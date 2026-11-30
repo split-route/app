@@ -1,0 +1,153 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../l10n/app_localizations.dart';
+import '../responsive.dart';
+import '../theme/colors.dart';
+import '../theme/type.dart';
+import 'basics.dart';
+
+/// A sheet in the look of the app: a title, a body and buttons at the end.
+class AppDialog extends StatelessWidget {
+  const AppDialog({super.key, required this.title, this.subtitle, required this.child, this.actions = const [], this.width = 520, this.leading, this.scrollable = true});
+  final String title;
+  final String? subtitle;
+  final Widget child;
+  final List<Widget> actions;
+  final double width;
+  final Widget? leading;
+  final bool scrollable;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final body = Padding(padding: const EdgeInsets.fromLTRB(24, 4, 24, 20), child: child);
+    // A phone: a sheet from the bottom, full width, instead of a floating box.
+    final sheet = context.isCompact;
+    final maxHeight = sheet ? MediaQuery.sizeOf(context).height * 0.92 : 640.0;
+    return Dialog(
+      alignment: sheet ? Alignment.bottomCenter : Alignment.center,
+      insetPadding: sheet ? EdgeInsets.zero : const EdgeInsets.all(24),
+      shape: sheet
+          ? RoundedRectangleBorder(borderRadius: const BorderRadius.vertical(top: Radius.circular(22)), side: BorderSide(color: c.hairline))
+          : null,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: sheet ? double.infinity : width, maxHeight: maxHeight),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 22, 24, 14),
+            child: Row(children: [
+              if (leading != null) ...[leading!, const SizedBox(width: 12)],
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: Type.heading.copyWith(fontSize: 17, color: c.ink)),
+                  if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(subtitle!, style: Type.secondary.copyWith(color: c.inkSecondary))),
+                ]),
+              ),
+            ]),
+          ),
+          Flexible(child: scrollable ? SingleChildScrollView(child: body) : body),
+          if (actions.isNotEmpty) ...[
+            const Hairline(),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                for (var i = 0; i < actions.length; i++) ...[if (i > 0) const SizedBox(width: 8), actions[i]],
+              ]),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+Future<T?> showAppDialog<T>(BuildContext context, WidgetBuilder builder) =>
+    showDialog<T>(context: context, barrierColor: Colors.black.withValues(alpha: 0.45), builder: builder);
+
+typedef ConfirmResult = ({bool ok, bool dontAskAgain});
+
+/// A confirmation with an optional "Don't ask again". Cancel asks again next time.
+Future<ConfirmResult> showConfirm(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String confirmLabel,
+  bool destructive = false,
+  bool offerDontAsk = false,
+}) async {
+  var dontAsk = false;
+  final l = AppL10n.of(context);
+  final ok = await showAppDialog<bool>(
+        context,
+        (ctx) => StatefulBuilder(
+          builder: (ctx, setState) => AppDialog(
+            title: title,
+            width: 420,
+            scrollable: false,
+            actions: [
+              AppButton(l.cancel, onPressed: () => Navigator.pop(ctx, false)),
+              AppButton(confirmLabel, kind: destructive ? ButtonKind.danger : ButtonKind.solid, onPressed: () => Navigator.pop(ctx, true)),
+            ],
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+              Text(message, style: Type.body.copyWith(color: ctx.c.inkSecondary)),
+              if (offerDontAsk) ...[
+                const SizedBox(height: 14),
+                Pressable(
+                  onTap: () => setState(() => dontAsk = !dontAsk),
+                  builder: (_, _, _, _) => Row(mainAxisSize: MainAxisSize.min, children: [
+                    AppCheck(value: dontAsk),
+                    const SizedBox(width: 8),
+                    Text(l.dontAskAgain, style: Type.body.copyWith(color: ctx.c.ink)),
+                  ]),
+                ),
+              ],
+            ]),
+          ),
+        ),
+      ) ??
+      false;
+  return (ok: ok, dontAskAgain: ok && dontAsk);
+}
+
+class AppCheck extends StatelessWidget {
+  const AppCheck({super.key, required this.value});
+  final bool value;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return AnimatedContainer(
+      duration: kFast,
+      width: 18,
+      height: 18,
+      decoration: BoxDecoration(
+        color: value ? c.accent : Colors.transparent,
+        borderRadius: BorderRadius.circular(5),
+        border: Border.all(color: value ? c.accent : c.inkSecondary, width: 1.4),
+      ),
+      child: value ? const Icon(Icons.check_rounded, size: 14, color: Colors.white) : null,
+    );
+  }
+}
+
+/// A single text value, saved or cancelled (DNS server, MTU, test address).
+Future<String?> showValueDialog(BuildContext context, {required String title, required String hint, String? note, String current = '', bool mono = true}) {
+  final ctl = TextEditingController(text: current);
+  final l = AppL10n.of(context);
+  return showAppDialog<String>(
+    context,
+    (ctx) => AppDialog(
+      title: title,
+      width: 440,
+      scrollable: false,
+      actions: [
+        AppButton(l.cancel, onPressed: () => Navigator.pop(ctx)),
+        AppButton(l.save, kind: ButtonKind.solid, onPressed: () => Navigator.pop(ctx, ctl.text.trim())),
+      ],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        AppField(controller: ctl, hint: hint, mono: mono, autofocus: true, onSubmitted: (v) => Navigator.pop(ctx, v.trim())),
+        if (note != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(note, style: Type.secondary.copyWith(color: ctx.c.inkSecondary))),
+      ]),
+    ),
+  );
+}

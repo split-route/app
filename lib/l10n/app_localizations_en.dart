@@ -1,0 +1,893 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppL10nEn extends AppL10n {
+  AppL10nEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appName => 'Split Route';
+
+  @override
+  String get home => 'Home';
+
+  @override
+  String get servers => 'Servers';
+
+  @override
+  String get routing => 'Routing';
+
+  @override
+  String get statistics => 'Statistics';
+
+  @override
+  String get general => 'General';
+
+  @override
+  String get advanced => 'Advanced';
+
+  @override
+  String get about => 'About';
+
+  @override
+  String get settingsGroup => 'Settings';
+
+  @override
+  String get search => 'Search';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String get add => 'Add';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get retry => 'Retry';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get name => 'Name';
+
+  @override
+  String get dontAskAgain => 'Don\'t ask again';
+
+  @override
+  String sidebarConnected(String name) {
+    return 'Connected · $name';
+  }
+
+  @override
+  String get sidebarNotConnected => 'Not connected';
+
+  @override
+  String andMore(int count) {
+    return 'and $count more';
+  }
+
+  @override
+  String get pageSoon => 'Coming with the logic layer';
+
+  @override
+  String get homeNotConnected => 'Not connected';
+
+  @override
+  String get homeConnecting => 'Connecting…';
+
+  @override
+  String get homeConnected => 'Connected';
+
+  @override
+  String get pillProtected => 'Protected';
+
+  @override
+  String get pillUnprotected => 'Unprotected';
+
+  @override
+  String get pillEstablishing => 'Establishing connection';
+
+  @override
+  String get pillFailed => 'Connection failed';
+
+  @override
+  String get pillNeedsSignIn => 'Needs sign-in';
+
+  @override
+  String get addServerFirst => 'Add a server first';
+
+  @override
+  String get secured => 'Secured';
+
+  @override
+  String get connect => 'Connect';
+
+  @override
+  String get disconnect => 'Disconnect';
+
+  @override
+  String get homeServer => 'Server';
+
+  @override
+  String get noneSelected => 'None selected';
+
+  @override
+  String get exitIp => 'Exit IP address';
+
+  @override
+  String get clickToCopy => 'Click to copy';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get lookingUp => 'Looking up…';
+
+  @override
+  String get defaultRoute => 'Default route';
+
+  @override
+  String get activeServer => 'Active server';
+
+  @override
+  String get autoSelect => 'Auto Select';
+
+  @override
+  String get autoSelectHint => 'Keeps the fastest server active';
+
+  @override
+  String get chipOn => 'ON';
+
+  @override
+  String get chipOff => 'OFF';
+
+  @override
+  String get chipIdle => 'IDLE';
+
+  @override
+  String get download => 'Download';
+
+  @override
+  String get upload => 'Upload';
+
+  @override
+  String get session => 'Session';
+
+  @override
+  String get peak => 'Peak';
+
+  @override
+  String get latency => 'Latency';
+
+  @override
+  String get runLatencyTest => 'Run latency test';
+
+  @override
+  String get latencyPing => 'Ping';
+
+  @override
+  String get latencyJitter => 'Jitter';
+
+  @override
+  String get latencyLoss => 'Loss';
+
+  @override
+  String get latencyIdle => 'Connect to measure the latency of the server.';
+
+  @override
+  String get latencyRunning => 'Measuring…';
+
+  @override
+  String get latencyExcellent => 'Excellent';
+
+  @override
+  String get latencyGood => 'Good';
+
+  @override
+  String get latencyFair => 'Fair';
+
+  @override
+  String get latencyPoor => 'Poor';
+
+  @override
+  String get searchServers => 'Search servers…';
+
+  @override
+  String get addServers => 'Add servers';
+
+  @override
+  String get testServers => 'Test every server';
+
+  @override
+  String get addFirstServer => 'Add your first server';
+
+  @override
+  String get addFirstServerMsg =>
+      'Paste a share link or a subscription address, or import an OpenVPN profile. Then connect.';
+
+  @override
+  String get noServersMatch => 'No servers match.';
+
+  @override
+  String get connection => 'Connection';
+
+  @override
+  String get disconnected => 'Disconnected';
+
+  @override
+  String get selectServerThenConnect => 'Select a server, then connect.';
+
+  @override
+  String get autoSelectDesc => 'Uses the fastest server';
+
+  @override
+  String get scopeAll => 'All servers';
+
+  @override
+  String get scopeGroup => 'Active group';
+
+  @override
+  String get addedServers => 'Added Servers';
+
+  @override
+  String serverCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count servers',
+      one: '1 server',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get testGroup => 'Test the servers of this group';
+
+  @override
+  String get updateSubscription => 'Update subscription';
+
+  @override
+  String get subscriptionInfo => 'Subscription details';
+
+  @override
+  String get editServer => 'Edit server';
+
+  @override
+  String get timeout => 'Timeout';
+
+  @override
+  String get filterAll => 'All servers';
+
+  @override
+  String get filterAnswered => 'Answered the test';
+
+  @override
+  String filterUnder(int ms) {
+    return 'Under $ms ms';
+  }
+
+  @override
+  String usageLeft(String left) {
+    return '$left left';
+  }
+
+  @override
+  String get usedUp => 'Used up';
+
+  @override
+  String expiresIn(int days) {
+    return 'Expires in $days d';
+  }
+
+  @override
+  String get needsSignInLabel => 'Needs sign-in';
+
+  @override
+  String get updatedBang => 'Updated!';
+
+  @override
+  String get groupEmpty => 'This group has no servers.';
+
+  @override
+  String get behindCloudflare => 'Behind Cloudflare';
+
+  @override
+  String get removeServerTitle => 'Remove this server?';
+
+  @override
+  String get removeServerMsg => 'It is deleted with its saved settings.';
+
+  @override
+  String get tabPaste => 'Paste';
+
+  @override
+  String get tabSubscription => 'Subscription';
+
+  @override
+  String get tabImportFile => 'Import file';
+
+  @override
+  String get tabManual => 'Manual';
+
+  @override
+  String get pasteHint =>
+      'Paste share links, or a sing-box or WireGuard configuration';
+
+  @override
+  String get subscriptionName => 'Name (optional)';
+
+  @override
+  String get subscriptionUrl => 'Subscription URL';
+
+  @override
+  String get advancedOptions => 'Advanced';
+
+  @override
+  String get userAgent => 'User-Agent';
+
+  @override
+  String get maxServers => 'Maximum servers';
+
+  @override
+  String get includeFilter => 'Keep names matching';
+
+  @override
+  String get excludeFilter => 'Drop names matching';
+
+  @override
+  String get dropFile => 'Drop a file here, or choose one';
+
+  @override
+  String get chooseFile => 'Choose file…';
+
+  @override
+  String get serverType => 'Type';
+
+  @override
+  String get serverAddress => 'Address';
+
+  @override
+  String get serverPort => 'Port';
+
+  @override
+  String get serverSecret => 'UUID or password';
+
+  @override
+  String get scanQr => 'Scan QR image';
+
+  @override
+  String get test => 'Test';
+
+  @override
+  String get action => 'Action';
+
+  @override
+  String get searchRules => 'Search rules…';
+
+  @override
+  String get addRule => 'Add rule';
+
+  @override
+  String get routingEmptyTitle => 'Choose where traffic goes';
+
+  @override
+  String get routingEmptyMsg =>
+      'Add a rule to send some sites or apps through a server, directly, or nowhere.';
+
+  @override
+  String get noRulesMatch => 'No rules match.';
+
+  @override
+  String get routingSwitchSub => 'Rules decide where each connection goes';
+
+  @override
+  String get profile => 'Profile';
+
+  @override
+  String get newProfile => 'New profile…';
+
+  @override
+  String get deleteProfile => 'Delete profile';
+
+  @override
+  String get defaultRouteSub => 'Where traffic no rule matches goes';
+
+  @override
+  String get actionDirect => 'Direct';
+
+  @override
+  String get actionBlock => 'Block';
+
+  @override
+  String get actionTunnel => 'Server';
+
+  @override
+  String get updateNow => 'Update now';
+
+  @override
+  String get editRule => 'Edit rule…';
+
+  @override
+  String get deleteRule => 'Delete rule';
+
+  @override
+  String get deleteRuleTitle => 'Delete this rule?';
+
+  @override
+  String get deleteRuleMsg => 'Its entries are deleted.';
+
+  @override
+  String entriesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count entries',
+      one: '1 entry',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get downloadFailed => 'Download failed';
+
+  @override
+  String get testRoute => 'Test a route';
+
+  @override
+  String get routeTestHint => 'Domain or IP address';
+
+  @override
+  String routeTestDecided(String rule, String action) {
+    return 'Decided by “$rule”: $action';
+  }
+
+  @override
+  String routeTestNoMatch(String action) {
+    return 'No rule matches. The default route applies: $action';
+  }
+
+  @override
+  String get ruleReady => 'Ready-made';
+
+  @override
+  String get ruleUrl => 'URL';
+
+  @override
+  String get ruleFile => 'File';
+
+  @override
+  String get ruleCustom => 'Custom';
+
+  @override
+  String get ruleUrlField => 'List address';
+
+  @override
+  String get ruleDomains => 'Domains';
+
+  @override
+  String get ruleSuffixes => 'Domain suffixes';
+
+  @override
+  String get ruleKeywords => 'Keywords';
+
+  @override
+  String get ruleIps => 'IP addresses';
+
+  @override
+  String get rulePorts => 'Ports';
+
+  @override
+  String get ruleApps => 'Applications';
+
+  @override
+  String get ruleOneLine => 'One per line';
+
+  @override
+  String get readyLocal => 'Local & private networks';
+
+  @override
+  String get readyAds => 'Ads & trackers';
+
+  @override
+  String get readyStreaming => 'Streaming';
+
+  @override
+  String get readyCountry => 'Domestic sites';
+
+  @override
+  String get rangeToday => 'Today';
+
+  @override
+  String get rangeWeek => 'Week';
+
+  @override
+  String get rangeMonth => 'Month';
+
+  @override
+  String get range3Months => '3 Months';
+
+  @override
+  String get totalDownload => 'Total download';
+
+  @override
+  String get totalUpload => 'Total upload';
+
+  @override
+  String get peakSpeed => 'Peak speed';
+
+  @override
+  String get viaServer => 'Server';
+
+  @override
+  String get viaDirect => 'Direct';
+
+  @override
+  String get trafficChart => 'Traffic';
+
+  @override
+  String get speedChart => 'Speed';
+
+  @override
+  String get speedChartHint => 'dots: average, lines: peak';
+
+  @override
+  String get nothingRecorded => 'Nothing recorded in this range yet.';
+
+  @override
+  String get deleteStats => 'Delete all statistics';
+
+  @override
+  String get deleteStatsMsg =>
+      'The recorded traffic is deleted. Counting goes on from now.';
+
+  @override
+  String tipAvg(String speed) {
+    return '$speed avg';
+  }
+
+  @override
+  String tipPeak(String speed) {
+    return 'Peak: $speed';
+  }
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get theme => 'Theme';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get speedUnit => 'Speed unit';
+
+  @override
+  String get unitBits => 'Bits (Mbps)';
+
+  @override
+  String get unitBytes => 'Bytes (MB/s)';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get langSystem => 'System';
+
+  @override
+  String get killSwitch => 'Kill switch';
+
+  @override
+  String get killSwitchDesc => 'Blocks all traffic when the connection drops';
+
+  @override
+  String get killSwitchLan => 'Allow the local network';
+
+  @override
+  String get alwaysOn => 'Always on';
+
+  @override
+  String get alwaysOnDesc =>
+      'Connects when the app opens and when the computer wakes';
+
+  @override
+  String get disconnectOnSleep => 'Disconnect on sleep';
+
+  @override
+  String get disconnectOnSleepDesc =>
+      'Not available while the kill switch is on';
+
+  @override
+  String get startup => 'Startup';
+
+  @override
+  String get launchAtLogin => 'Open at login';
+
+  @override
+  String get autoSelectSection => 'Auto Select';
+
+  @override
+  String get tolerance => 'Switch when faster by';
+
+  @override
+  String get checkEvery => 'Check every';
+
+  @override
+  String get never => 'Never';
+
+  @override
+  String minutesN(int n) {
+    return '$n min';
+  }
+
+  @override
+  String hoursN(int n) {
+    return '$n h';
+  }
+
+  @override
+  String msN(int n) {
+    return '$n ms';
+  }
+
+  @override
+  String secondsN(int n) {
+    return '$n s';
+  }
+
+  @override
+  String get autoSelectNote =>
+      'Uses the test address and timeout from Advanced. OpenVPN servers are never chosen or left.';
+
+  @override
+  String get sortByPing => 'Sort by ping';
+
+  @override
+  String get sortByPingDesc => 'After a test, the fastest servers come first';
+
+  @override
+  String get subUpdates => 'Subscription updates';
+
+  @override
+  String get updateAuto => 'Update automatically';
+
+  @override
+  String get updateEvery => 'Update every';
+
+  @override
+  String get updateOnOpen => 'Update when the app opens';
+
+  @override
+  String get ruleUpdates => 'Routing rule updates';
+
+  @override
+  String get confirmations => 'Confirmations';
+
+  @override
+  String get confirmDisconnectRow => 'Before disconnecting';
+
+  @override
+  String get confirmKillSwitchRow => 'Before turning the kill switch off';
+
+  @override
+  String get confirmRoutingRow => 'Before turning routing off';
+
+  @override
+  String get confirmProfileRow => 'Before changing the routing profile';
+
+  @override
+  String get quitAction => 'When quitting while connected';
+
+  @override
+  String get quitAsk => 'Ask';
+
+  @override
+  String get quitKeep => 'Keep connected';
+
+  @override
+  String get quitDisconnect => 'Disconnect';
+
+  @override
+  String get confirmDisconnectTitle => 'Disconnect?';
+
+  @override
+  String get confirmDisconnectMsg =>
+      'Traffic goes back to your normal connection.';
+
+  @override
+  String get confirmRoutingOffTitle => 'Turn routing off?';
+
+  @override
+  String get confirmRoutingOffMsg =>
+      'Every rule stops. Only the default route applies.';
+
+  @override
+  String get confirmKillSwitchTitle => 'Turn the kill switch off?';
+
+  @override
+  String get confirmKillSwitchMsg =>
+      'If the connection drops, traffic will leave unprotected.';
+
+  @override
+  String get confirmProfileTitle => 'Change the routing profile?';
+
+  @override
+  String get confirmProfileMsg =>
+      'The rules of the other profile apply at once.';
+
+  @override
+  String get turnOff => 'Turn off';
+
+  @override
+  String get change => 'Change';
+
+  @override
+  String get traffic => 'Traffic';
+
+  @override
+  String get blockIpv6 => 'Block IPv6';
+
+  @override
+  String get blockIpv6Desc => 'Keeps your real address from leaking over IPv6';
+
+  @override
+  String get blockStun => 'Block STUN';
+
+  @override
+  String get blockStunDesc =>
+      'Stops browsers from showing your address through WebRTC';
+
+  @override
+  String get blockQuic => 'Block QUIC';
+
+  @override
+  String get blockQuicDesc =>
+      'Browsers fall back to TCP, where rules can see the site name';
+
+  @override
+  String get serverAccess => 'Server access';
+
+  @override
+  String get bootstrap => 'Find server names with';
+
+  @override
+  String get bootstrapAuto => 'Automatic';
+
+  @override
+  String get bootstrapSystem => 'System resolver';
+
+  @override
+  String get tlsFingerprint => 'TLS fingerprint';
+
+  @override
+  String get fpDefault => 'Each server\'s own';
+
+  @override
+  String get network => 'Network';
+
+  @override
+  String get dnsType => 'DNS protocol';
+
+  @override
+  String get dnsServer => 'DNS server';
+
+  @override
+  String get dnsDefault => '1.1.1.1 (default)';
+
+  @override
+  String get tunStack => 'Network stack';
+
+  @override
+  String get stackSystem => 'System';
+
+  @override
+  String get mtu => 'MTU';
+
+  @override
+  String get mtuDefault => 'Default';
+
+  @override
+  String get valueIpNote =>
+      'An IP address, like 1.1.1.1 or 2606:4700:4700::1111. Not a name.';
+
+  @override
+  String get valueMtuNote => 'A number from 1280 to 9000.';
+
+  @override
+  String get testSection => 'Test';
+
+  @override
+  String get testMethod => 'Method';
+
+  @override
+  String get methodConnect => 'Request through the server';
+
+  @override
+  String get methodTcp => 'TCP to the server';
+
+  @override
+  String get methodIcmp => 'Ping';
+
+  @override
+  String get testTimeout => 'Timeout';
+
+  @override
+  String get testUrl => 'Test address';
+
+  @override
+  String get testUrlNote => 'An https address with a small reply.';
+
+  @override
+  String get systemService => 'System service';
+
+  @override
+  String get serviceRunning => 'Running';
+
+  @override
+  String get restart => 'Restart';
+
+  @override
+  String get uninstall => 'Uninstall…';
+
+  @override
+  String get uninstallTitle => 'Uninstall the service?';
+
+  @override
+  String get uninstallMsg =>
+      'Servers disconnect and routing stops until you install the service again.';
+
+  @override
+  String version(String v) {
+    return 'Version $v';
+  }
+
+  @override
+  String get checkUpdates => 'Check for updates';
+
+  @override
+  String get upToDate => 'You\'re up to date';
+
+  @override
+  String get autoCheck => 'Check for updates automatically';
+
+  @override
+  String get autoDownload => 'Download updates automatically';
+
+  @override
+  String get geoCredit => 'Country data by DB-IP.com (CC BY 4.0)';
+
+  @override
+  String get aboutTagline =>
+      'Route what you choose through the server you choose.';
+}

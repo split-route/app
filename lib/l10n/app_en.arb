@@ -1,0 +1,392 @@
+{
+  "@@locale": "en",
+  "appName": "Split Route",
+  "home": "Home",
+  "servers": "Servers",
+  "routing": "Routing",
+  "statistics": "Statistics",
+  "general": "General",
+  "advanced": "Advanced",
+  "about": "About",
+  "settingsGroup": "Settings",
+  "search": "Search",
+  "cancel": "Cancel",
+  "save": "Save",
+  "delete": "Delete",
+  "remove": "Remove",
+  "done": "Done",
+  "add": "Add",
+  "edit": "Edit",
+  "retry": "Retry",
+  "copy": "Copy",
+  "close": "Close",
+  "rename": "Rename",
+  "name": "Name",
+  "dontAskAgain": "Don't ask again",
+  "sidebarConnected": "Connected · {name}",
+  "@sidebarConnected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sidebarNotConnected": "Not connected",
+  "andMore": "and {count} more",
+  "@andMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pageSoon": "Coming with the logic layer",
+  "homeNotConnected": "Not connected",
+  "homeConnecting": "Connecting…",
+  "homeConnected": "Connected",
+  "pillProtected": "Protected",
+  "pillUnprotected": "Unprotected",
+  "pillEstablishing": "Establishing connection",
+  "pillFailed": "Connection failed",
+  "pillNeedsSignIn": "Needs sign-in",
+  "addServerFirst": "Add a server first",
+  "secured": "Secured",
+  "connect": "Connect",
+  "disconnect": "Disconnect",
+  "homeServer": "Server",
+  "noneSelected": "None selected",
+  "exitIp": "Exit IP address",
+  "clickToCopy": "Click to copy",
+  "copied": "Copied",
+  "lookingUp": "Looking up…",
+  "defaultRoute": "Default route",
+  "activeServer": "Active server",
+  "autoSelect": "Auto Select",
+  "autoSelectHint": "Keeps the fastest server active",
+  "chipOn": "ON",
+  "chipOff": "OFF",
+  "chipIdle": "IDLE",
+  "download": "Download",
+  "upload": "Upload",
+  "session": "Session",
+  "peak": "Peak",
+  "latency": "Latency",
+  "runLatencyTest": "Run latency test",
+  "latencyPing": "Ping",
+  "latencyJitter": "Jitter",
+  "latencyLoss": "Loss",
+  "latencyIdle": "Connect to measure the latency of the server.",
+  "latencyRunning": "Measuring…",
+  "latencyExcellent": "Excellent",
+  "latencyGood": "Good",
+  "latencyFair": "Fair",
+  "latencyPoor": "Poor",
+  "searchServers": "Search servers…",
+  "addServers": "Add servers",
+  "testServers": "Test every server",
+  "addFirstServer": "Add your first server",
+  "addFirstServerMsg": "Paste a share link or a subscription address, or import an OpenVPN profile. Then connect.",
+  "noServersMatch": "No servers match.",
+  "connection": "Connection",
+  "disconnected": "Disconnected",
+  "selectServerThenConnect": "Select a server, then connect.",
+  "autoSelectDesc": "Uses the fastest server",
+  "scopeAll": "All servers",
+  "scopeGroup": "Active group",
+  "addedServers": "Added Servers",
+  "serverCount": "{count, plural, =1{1 server} other{{count} servers}}",
+  "@serverCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "testGroup": "Test the servers of this group",
+  "updateSubscription": "Update subscription",
+  "subscriptionInfo": "Subscription details",
+  "editServer": "Edit server",
+  "timeout": "Timeout",
+  "filterAll": "All servers",
+  "filterAnswered": "Answered the test",
+  "filterUnder": "Under {ms} ms",
+  "@filterUnder": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "usageLeft": "{left} left",
+  "@usageLeft": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      }
+    }
+  },
+  "usedUp": "Used up",
+  "expiresIn": "Expires in {days} d",
+  "@expiresIn": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "needsSignInLabel": "Needs sign-in",
+  "updatedBang": "Updated!",
+  "groupEmpty": "This group has no servers.",
+  "behindCloudflare": "Behind Cloudflare",
+  "removeServerTitle": "Remove this server?",
+  "removeServerMsg": "It is deleted with its saved settings.",
+  "tabPaste": "Paste",
+  "tabSubscription": "Subscription",
+  "tabImportFile": "Import file",
+  "tabManual": "Manual",
+  "pasteHint": "Paste share links, or a sing-box or WireGuard configuration",
+  "subscriptionName": "Name (optional)",
+  "subscriptionUrl": "Subscription URL",
+  "advancedOptions": "Advanced",
+  "userAgent": "User-Agent",
+  "maxServers": "Maximum servers",
+  "includeFilter": "Keep names matching",
+  "excludeFilter": "Drop names matching",
+  "dropFile": "Drop a file here, or choose one",
+  "chooseFile": "Choose file…",
+  "serverType": "Type",
+  "serverAddress": "Address",
+  "serverPort": "Port",
+  "serverSecret": "UUID or password",
+  "scanQr": "Scan QR image",
+  "test": "Test",
+  "action": "Action",
+  "searchRules": "Search rules…",
+  "addRule": "Add rule",
+  "routingEmptyTitle": "Choose where traffic goes",
+  "routingEmptyMsg": "Add a rule to send some sites or apps through a server, directly, or nowhere.",
+  "noRulesMatch": "No rules match.",
+  "routingSwitchSub": "Rules decide where each connection goes",
+  "profile": "Profile",
+  "newProfile": "New profile…",
+  "deleteProfile": "Delete profile",
+  "defaultRouteSub": "Where traffic no rule matches goes",
+  "actionDirect": "Direct",
+  "actionBlock": "Block",
+  "actionTunnel": "Server",
+  "updateNow": "Update now",
+  "editRule": "Edit rule…",
+  "deleteRule": "Delete rule",
+  "deleteRuleTitle": "Delete this rule?",
+  "deleteRuleMsg": "Its entries are deleted.",
+  "entriesCount": "{count, plural, =1{1 entry} other{{count} entries}}",
+  "@entriesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadFailed": "Download failed",
+  "testRoute": "Test a route",
+  "routeTestHint": "Domain or IP address",
+  "routeTestDecided": "Decided by “{rule}”: {action}",
+  "@routeTestDecided": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      },
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "routeTestNoMatch": "No rule matches. The default route applies: {action}",
+  "@routeTestNoMatch": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleReady": "Ready-made",
+  "ruleUrl": "URL",
+  "ruleFile": "File",
+  "ruleCustom": "Custom",
+  "ruleUrlField": "List address",
+  "ruleDomains": "Domains",
+  "ruleSuffixes": "Domain suffixes",
+  "ruleKeywords": "Keywords",
+  "ruleIps": "IP addresses",
+  "rulePorts": "Ports",
+  "ruleApps": "Applications",
+  "ruleOneLine": "One per line",
+  "readyLocal": "Local & private networks",
+  "readyAds": "Ads & trackers",
+  "readyStreaming": "Streaming",
+  "readyCountry": "Domestic sites",
+  "rangeToday": "Today",
+  "rangeWeek": "Week",
+  "rangeMonth": "Month",
+  "range3Months": "3 Months",
+  "totalDownload": "Total download",
+  "totalUpload": "Total upload",
+  "peakSpeed": "Peak speed",
+  "viaServer": "Server",
+  "viaDirect": "Direct",
+  "trafficChart": "Traffic",
+  "speedChart": "Speed",
+  "speedChartHint": "dots: average, lines: peak",
+  "nothingRecorded": "Nothing recorded in this range yet.",
+  "deleteStats": "Delete all statistics",
+  "deleteStatsMsg": "The recorded traffic is deleted. Counting goes on from now.",
+  "tipAvg": "{speed} avg",
+  "@tipAvg": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "tipPeak": "Peak: {speed}",
+  "@tipPeak": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      }
+    }
+  },
+  "appearance": "Appearance",
+  "theme": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "speedUnit": "Speed unit",
+  "unitBits": "Bits (Mbps)",
+  "unitBytes": "Bytes (MB/s)",
+  "language": "Language",
+  "langSystem": "System",
+  "killSwitch": "Kill switch",
+  "killSwitchDesc": "Blocks all traffic when the connection drops",
+  "killSwitchLan": "Allow the local network",
+  "alwaysOn": "Always on",
+  "alwaysOnDesc": "Connects when the app opens and when the computer wakes",
+  "disconnectOnSleep": "Disconnect on sleep",
+  "disconnectOnSleepDesc": "Not available while the kill switch is on",
+  "startup": "Startup",
+  "launchAtLogin": "Open at login",
+  "autoSelectSection": "Auto Select",
+  "tolerance": "Switch when faster by",
+  "checkEvery": "Check every",
+  "never": "Never",
+  "minutesN": "{n} min",
+  "@minutesN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursN": "{n} h",
+  "@hoursN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "msN": "{n} ms",
+  "@msN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "secondsN": "{n} s",
+  "@secondsN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "autoSelectNote": "Uses the test address and timeout from Advanced. OpenVPN servers are never chosen or left.",
+  "sortByPing": "Sort by ping",
+  "sortByPingDesc": "After a test, the fastest servers come first",
+  "subUpdates": "Subscription updates",
+  "updateAuto": "Update automatically",
+  "updateEvery": "Update every",
+  "updateOnOpen": "Update when the app opens",
+  "ruleUpdates": "Routing rule updates",
+  "confirmations": "Confirmations",
+  "confirmDisconnectRow": "Before disconnecting",
+  "confirmKillSwitchRow": "Before turning the kill switch off",
+  "confirmRoutingRow": "Before turning routing off",
+  "confirmProfileRow": "Before changing the routing profile",
+  "quitAction": "When quitting while connected",
+  "quitAsk": "Ask",
+  "quitKeep": "Keep connected",
+  "quitDisconnect": "Disconnect",
+  "confirmDisconnectTitle": "Disconnect?",
+  "confirmDisconnectMsg": "Traffic goes back to your normal connection.",
+  "confirmRoutingOffTitle": "Turn routing off?",
+  "confirmRoutingOffMsg": "Every rule stops. Only the default route applies.",
+  "confirmKillSwitchTitle": "Turn the kill switch off?",
+  "confirmKillSwitchMsg": "If the connection drops, traffic will leave unprotected.",
+  "confirmProfileTitle": "Change the routing profile?",
+  "confirmProfileMsg": "The rules of the other profile apply at once.",
+  "turnOff": "Turn off",
+  "change": "Change",
+  "traffic": "Traffic",
+  "blockIpv6": "Block IPv6",
+  "blockIpv6Desc": "Keeps your real address from leaking over IPv6",
+  "blockStun": "Block STUN",
+  "blockStunDesc": "Stops browsers from showing your address through WebRTC",
+  "blockQuic": "Block QUIC",
+  "blockQuicDesc": "Browsers fall back to TCP, where rules can see the site name",
+  "serverAccess": "Server access",
+  "bootstrap": "Find server names with",
+  "bootstrapAuto": "Automatic",
+  "bootstrapSystem": "System resolver",
+  "tlsFingerprint": "TLS fingerprint",
+  "fpDefault": "Each server's own",
+  "network": "Network",
+  "dnsType": "DNS protocol",
+  "dnsServer": "DNS server",
+  "dnsDefault": "1.1.1.1 (default)",
+  "tunStack": "Network stack",
+  "stackSystem": "System",
+  "mtu": "MTU",
+  "mtuDefault": "Default",
+  "valueIpNote": "An IP address, like 1.1.1.1 or 2606:4700:4700::1111. Not a name.",
+  "valueMtuNote": "A number from 1280 to 9000.",
+  "testSection": "Test",
+  "testMethod": "Method",
+  "methodConnect": "Request through the server",
+  "methodTcp": "TCP to the server",
+  "methodIcmp": "Ping",
+  "testTimeout": "Timeout",
+  "testUrl": "Test address",
+  "testUrlNote": "An https address with a small reply.",
+  "systemService": "System service",
+  "serviceRunning": "Running",
+  "restart": "Restart",
+  "uninstall": "Uninstall…",
+  "uninstallTitle": "Uninstall the service?",
+  "uninstallMsg": "Servers disconnect and routing stops until you install the service again.",
+  "version": "Version {v}",
+  "@version": {
+    "placeholders": {
+      "v": {
+        "type": "String"
+      }
+    }
+  },
+  "checkUpdates": "Check for updates",
+  "upToDate": "You're up to date",
+  "autoCheck": "Check for updates automatically",
+  "autoDownload": "Download updates automatically",
+  "geoCredit": "Country data by DB-IP.com (CC BY 4.0)",
+  "aboutTagline": "Route what you choose through the server you choose."
+}

@@ -1,0 +1,90 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// UI preferences, stored with shared_preferences. Like the macOS app's `Prefs`, none of them is engine state.
+class PrefKey<T> {
+  const PrefKey(this.name, this.def);
+  final String name;
+  final T def;
+}
+
+abstract final class K {
+  static const theme = PrefKey<String>('theme', 'system'); // system | light | dark
+  static const locale = PrefKey<String>('locale', 'system'); // system | en | fa
+  static const speedUnit = PrefKey<String>('speedUnit', 'bits'); // bits | bytes
+  static const smartSelect = PrefKey<bool>('smartSelect', false);
+  static const smartScope = PrefKey<String>('smartScope', 'all');
+  static const smartTolerance = PrefKey<int>('smartTolerance', 100);
+  static const smartInterval = PrefKey<int>('smartInterval', 30);
+  static const killSwitch = PrefKey<bool>('killSwitch', false);
+  static const killSwitchLan = PrefKey<bool>('killSwitchLan', true);
+  static const alwaysOn = PrefKey<bool>('alwaysOn', false);
+  static const disconnectOnSleep = PrefKey<bool>('disconnectOnSleep', false);
+  static const launchAtLogin = PrefKey<bool>('launchAtLogin', false);
+  static const sortByPing = PrefKey<bool>('sortByPing', true);
+  static const subAutoUpdate = PrefKey<bool>('subAutoUpdate', true);
+  static const subInterval = PrefKey<int>('subInterval', 24);
+  static const subOnOpen = PrefKey<bool>('subOnOpen', false);
+  static const ruleAutoUpdate = PrefKey<bool>('ruleAutoUpdate', true);
+  static const ruleInterval = PrefKey<int>('ruleInterval', 24);
+  static const confirmDisconnect = PrefKey<bool>('confirmDisconnect', true);
+  static const confirmKillSwitch = PrefKey<bool>('confirmKillSwitch', true);
+  static const confirmRoutingOff = PrefKey<bool>('confirmRoutingOff', true);
+  static const confirmProfile = PrefKey<bool>('confirmProfile', true);
+  static const quitAction = PrefKey<String>('quitAction', 'ask'); // ask | keep | disconnect
+  static const blockIpv6 = PrefKey<bool>('blockIpv6', true);
+  static const blockStun = PrefKey<bool>('blockStun', false);
+  static const blockQuic = PrefKey<bool>('blockQuic', false);
+  static const bootstrap = PrefKey<String>('bootstrap', 'auto');
+  static const tlsFingerprint = PrefKey<String>('tlsFingerprint', '');
+  static const dnsType = PrefKey<String>('dnsType', 'udp');
+  static const dnsServer = PrefKey<String>('dnsServer', '');
+  static const tunStack = PrefKey<String>('tunStack', 'system');
+  static const tunMtu = PrefKey<int>('tunMtu', 0);
+  static const testMethod = PrefKey<String>('testMethod', 'connect'); // connect | tcp | icmp
+  static const testTimeout = PrefKey<int>('testTimeout', 5);
+  static const testUrl = PrefKey<String>('testUrl', 'https://www.gstatic.com/generate_204');
+  static const autoUpdateCheck = PrefKey<bool>('autoUpdateCheck', true);
+  static const autoUpdateDownload = PrefKey<bool>('autoUpdateDownload', true);
+  static const statsRange = PrefKey<String>('statsRange', 'today');
+  static const collapsed = PrefKey<String>('collapsed', ''); // comma separated group ids
+}
+
+final sharedPrefsProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError('override in main'));
+
+class Prefs {
+  const Prefs(this._store);
+  final SharedPreferences _store;
+
+  T get<T>(PrefKey<T> k) {
+    final v = _store.get(k.name);
+    return v is T ? v : k.def;
+  }
+}
+
+class PrefsNotifier extends Notifier<Prefs> {
+  @override
+  Prefs build() => Prefs(ref.watch(sharedPrefsProvider));
+
+  Future<void> set<T>(PrefKey<T> k, T value) async {
+    final s = ref.read(sharedPrefsProvider);
+    switch (value) {
+      case final bool v:
+        await s.setBool(k.name, v);
+      case final int v:
+        await s.setInt(k.name, v);
+      case final String v:
+        await s.setString(k.name, v);
+    }
+    // A new object so watchers rebuild; the store itself is the same.
+    state = Prefs(s);
+  }
+}
+
+final prefsProvider = NotifierProvider<PrefsNotifier, Prefs>(PrefsNotifier.new);
+
+extension PrefsRef on WidgetRef {
+  /// Watches one preference only.
+  T pref<T>(PrefKey<T> k) => watch(prefsProvider.select((p) => p.get(k)));
+  void setPref<T>(PrefKey<T> k, T v) => read(prefsProvider.notifier).set(k, v);
+}

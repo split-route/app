@@ -1,0 +1,1776 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations_en.dart';
+import 'app_localizations_fa.dart';
+
+// ignore_for_file: type=lint
+
+/// Callers can lookup localized strings with an instance of AppL10n
+/// returned by `AppL10n.of(context)`.
+///
+/// Applications need to include `AppL10n.delegate()` in their app's
+/// `localizationDelegates` list, and the locales they support in the app's
+/// `supportedLocales` list. For example:
+///
+/// ```dart
+/// import 'l10n/app_localizations.dart';
+///
+/// return MaterialApp(
+///   localizationsDelegates: AppL10n.localizationsDelegates,
+///   supportedLocales: AppL10n.supportedLocales,
+///   home: MyApplicationHome(),
+/// );
+/// ```
+///
+/// ## Update pubspec.yaml
+///
+/// Please make sure to update your pubspec.yaml to include the following
+/// packages:
+///
+/// ```yaml
+/// dependencies:
+///   # Internationalization support.
+///   flutter_localizations:
+///     sdk: flutter
+///   intl: any # Use the pinned version from flutter_localizations
+///
+///   # Rest of dependencies
+/// ```
+///
+/// ## iOS Applications
+///
+/// iOS applications define key application metadata, including supported
+/// locales, in an Info.plist file that is built into the application bundle.
+/// To configure the locales supported by your app, you’ll need to edit this
+/// file.
+///
+/// First, open your project’s ios/Runner.xcworkspace Xcode workspace file.
+/// Then, in the Project Navigator, open the Info.plist file under the Runner
+/// project’s Runner folder.
+///
+/// Next, select the Information Property List item, select Add Item from the
+/// Editor menu, then select Localizations from the pop-up menu.
+///
+/// Select and expand the newly-created Localizations item then, for each
+/// locale your application supports, add a new item and select the locale
+/// you wish to add from the pop-up menu in the Value field. This list should
+/// be consistent with the languages listed in the AppL10n.supportedLocales
+/// property.
+abstract class AppL10n {
+  AppL10n(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+
+  final String localeName;
+
+  static AppL10n of(BuildContext context) {
+    return Localizations.of<AppL10n>(context, AppL10n)!;
+  }
+
+  static const LocalizationsDelegate<AppL10n> delegate = _AppL10nDelegate();
+
+  /// A list of this localizations delegate along with the default localizations
+  /// delegates.
+  ///
+  /// Returns a list of localizations delegates containing this delegate along with
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
+  ///
+  /// Additional delegates can be added by appending to this list in
+  /// MaterialApp. This list does not have to be used at all if a custom list
+  /// of delegates is preferred or required.
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ];
+
+  /// A list of this localizations delegate's supported locales.
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('fa'),
+  ];
+
+  /// No description provided for @appName.
+  ///
+  /// In en, this message translates to:
+  /// **'Split Route'**
+  String get appName;
+
+  /// No description provided for @home.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get home;
+
+  /// No description provided for @servers.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get servers;
+
+  /// No description provided for @routing.
+  ///
+  /// In en, this message translates to:
+  /// **'Routing'**
+  String get routing;
+
+  /// No description provided for @statistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics'**
+  String get statistics;
+
+  /// No description provided for @general.
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get general;
+
+  /// No description provided for @advanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get advanced;
+
+  /// No description provided for @about.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get about;
+
+  /// No description provided for @settingsGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsGroup;
+
+  /// No description provided for @search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get search;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// No description provided for @save.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// No description provided for @delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @done.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get done;
+
+  /// No description provided for @add.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get add;
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @retry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get retry;
+
+  /// No description provided for @copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copy;
+
+  /// No description provided for @close.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
+
+  /// No description provided for @rename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get rename;
+
+  /// No description provided for @name.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get name;
+
+  /// No description provided for @dontAskAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t ask again'**
+  String get dontAskAgain;
+
+  /// No description provided for @sidebarConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected · {name}'**
+  String sidebarConnected(String name);
+
+  /// No description provided for @sidebarNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get sidebarNotConnected;
+
+  /// No description provided for @andMore.
+  ///
+  /// In en, this message translates to:
+  /// **'and {count} more'**
+  String andMore(int count);
+
+  /// No description provided for @pageSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming with the logic layer'**
+  String get pageSoon;
+
+  /// No description provided for @homeNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get homeNotConnected;
+
+  /// No description provided for @homeConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get homeConnecting;
+
+  /// No description provided for @homeConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected'**
+  String get homeConnected;
+
+  /// No description provided for @pillProtected.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected'**
+  String get pillProtected;
+
+  /// No description provided for @pillUnprotected.
+  ///
+  /// In en, this message translates to:
+  /// **'Unprotected'**
+  String get pillUnprotected;
+
+  /// No description provided for @pillEstablishing.
+  ///
+  /// In en, this message translates to:
+  /// **'Establishing connection'**
+  String get pillEstablishing;
+
+  /// No description provided for @pillFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failed'**
+  String get pillFailed;
+
+  /// No description provided for @pillNeedsSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs sign-in'**
+  String get pillNeedsSignIn;
+
+  /// No description provided for @addServerFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a server first'**
+  String get addServerFirst;
+
+  /// No description provided for @secured.
+  ///
+  /// In en, this message translates to:
+  /// **'Secured'**
+  String get secured;
+
+  /// No description provided for @connect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connect;
+
+  /// No description provided for @disconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get disconnect;
+
+  /// No description provided for @homeServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get homeServer;
+
+  /// No description provided for @noneSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'None selected'**
+  String get noneSelected;
+
+  /// No description provided for @exitIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit IP address'**
+  String get exitIp;
+
+  /// No description provided for @clickToCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Click to copy'**
+  String get clickToCopy;
+
+  /// No description provided for @copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copied;
+
+  /// No description provided for @lookingUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking up…'**
+  String get lookingUp;
+
+  /// No description provided for @defaultRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Default route'**
+  String get defaultRoute;
+
+  /// No description provided for @activeServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Active server'**
+  String get activeServer;
+
+  /// No description provided for @autoSelect.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto Select'**
+  String get autoSelect;
+
+  /// No description provided for @autoSelectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps the fastest server active'**
+  String get autoSelectHint;
+
+  /// No description provided for @chipOn.
+  ///
+  /// In en, this message translates to:
+  /// **'ON'**
+  String get chipOn;
+
+  /// No description provided for @chipOff.
+  ///
+  /// In en, this message translates to:
+  /// **'OFF'**
+  String get chipOff;
+
+  /// No description provided for @chipIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'IDLE'**
+  String get chipIdle;
+
+  /// No description provided for @download.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get download;
+
+  /// No description provided for @upload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get upload;
+
+  /// No description provided for @session.
+  ///
+  /// In en, this message translates to:
+  /// **'Session'**
+  String get session;
+
+  /// No description provided for @peak.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak'**
+  String get peak;
+
+  /// No description provided for @latency.
+  ///
+  /// In en, this message translates to:
+  /// **'Latency'**
+  String get latency;
+
+  /// No description provided for @runLatencyTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Run latency test'**
+  String get runLatencyTest;
+
+  /// No description provided for @latencyPing.
+  ///
+  /// In en, this message translates to:
+  /// **'Ping'**
+  String get latencyPing;
+
+  /// No description provided for @latencyJitter.
+  ///
+  /// In en, this message translates to:
+  /// **'Jitter'**
+  String get latencyJitter;
+
+  /// No description provided for @latencyLoss.
+  ///
+  /// In en, this message translates to:
+  /// **'Loss'**
+  String get latencyLoss;
+
+  /// No description provided for @latencyIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to measure the latency of the server.'**
+  String get latencyIdle;
+
+  /// No description provided for @latencyRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring…'**
+  String get latencyRunning;
+
+  /// No description provided for @latencyExcellent.
+  ///
+  /// In en, this message translates to:
+  /// **'Excellent'**
+  String get latencyExcellent;
+
+  /// No description provided for @latencyGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get latencyGood;
+
+  /// No description provided for @latencyFair.
+  ///
+  /// In en, this message translates to:
+  /// **'Fair'**
+  String get latencyFair;
+
+  /// No description provided for @latencyPoor.
+  ///
+  /// In en, this message translates to:
+  /// **'Poor'**
+  String get latencyPoor;
+
+  /// No description provided for @searchServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Search servers…'**
+  String get searchServers;
+
+  /// No description provided for @addServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Add servers'**
+  String get addServers;
+
+  /// No description provided for @testServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Test every server'**
+  String get testServers;
+
+  /// No description provided for @addFirstServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first server'**
+  String get addFirstServer;
+
+  /// No description provided for @addFirstServerMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a share link or a subscription address, or import an OpenVPN profile. Then connect.'**
+  String get addFirstServerMsg;
+
+  /// No description provided for @noServersMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No servers match.'**
+  String get noServersMatch;
+
+  /// No description provided for @connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get connection;
+
+  /// No description provided for @disconnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnected'**
+  String get disconnected;
+
+  /// No description provided for @selectServerThenConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a server, then connect.'**
+  String get selectServerThenConnect;
+
+  /// No description provided for @autoSelectDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the fastest server'**
+  String get autoSelectDesc;
+
+  /// No description provided for @scopeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All servers'**
+  String get scopeAll;
+
+  /// No description provided for @scopeGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Active group'**
+  String get scopeGroup;
+
+  /// No description provided for @addedServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Added Servers'**
+  String get addedServers;
+
+  /// No description provided for @serverCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 server} other{{count} servers}}'**
+  String serverCount(int count);
+
+  /// No description provided for @testGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Test the servers of this group'**
+  String get testGroup;
+
+  /// No description provided for @updateSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Update subscription'**
+  String get updateSubscription;
+
+  /// No description provided for @subscriptionInfo.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription details'**
+  String get subscriptionInfo;
+
+  /// No description provided for @editServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit server'**
+  String get editServer;
+
+  /// No description provided for @timeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeout'**
+  String get timeout;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All servers'**
+  String get filterAll;
+
+  /// No description provided for @filterAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'Answered the test'**
+  String get filterAnswered;
+
+  /// No description provided for @filterUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'Under {ms} ms'**
+  String filterUnder(int ms);
+
+  /// No description provided for @usageLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} left'**
+  String usageLeft(String left);
+
+  /// No description provided for @usedUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Used up'**
+  String get usedUp;
+
+  /// No description provided for @expiresIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires in {days} d'**
+  String expiresIn(int days);
+
+  /// No description provided for @needsSignInLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs sign-in'**
+  String get needsSignInLabel;
+
+  /// No description provided for @updatedBang.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated!'**
+  String get updatedBang;
+
+  /// No description provided for @groupEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This group has no servers.'**
+  String get groupEmpty;
+
+  /// No description provided for @behindCloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Behind Cloudflare'**
+  String get behindCloudflare;
+
+  /// No description provided for @removeServerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this server?'**
+  String get removeServerTitle;
+
+  /// No description provided for @removeServerMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted with its saved settings.'**
+  String get removeServerMsg;
+
+  /// No description provided for @tabPaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get tabPaste;
+
+  /// No description provided for @tabSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription'**
+  String get tabSubscription;
+
+  /// No description provided for @tabImportFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Import file'**
+  String get tabImportFile;
+
+  /// No description provided for @tabManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get tabManual;
+
+  /// No description provided for @pasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste share links, or a sing-box or WireGuard configuration'**
+  String get pasteHint;
+
+  /// No description provided for @subscriptionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name (optional)'**
+  String get subscriptionName;
+
+  /// No description provided for @subscriptionUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription URL'**
+  String get subscriptionUrl;
+
+  /// No description provided for @advancedOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get advancedOptions;
+
+  /// No description provided for @userAgent.
+  ///
+  /// In en, this message translates to:
+  /// **'User-Agent'**
+  String get userAgent;
+
+  /// No description provided for @maxServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum servers'**
+  String get maxServers;
+
+  /// No description provided for @includeFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep names matching'**
+  String get includeFilter;
+
+  /// No description provided for @excludeFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop names matching'**
+  String get excludeFilter;
+
+  /// No description provided for @dropFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Drop a file here, or choose one'**
+  String get dropFile;
+
+  /// No description provided for @chooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file…'**
+  String get chooseFile;
+
+  /// No description provided for @serverType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get serverType;
+
+  /// No description provided for @serverAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get serverAddress;
+
+  /// No description provided for @serverPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get serverPort;
+
+  /// No description provided for @serverSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'UUID or password'**
+  String get serverSecret;
+
+  /// No description provided for @scanQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR image'**
+  String get scanQr;
+
+  /// No description provided for @test.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get test;
+
+  /// No description provided for @action.
+  ///
+  /// In en, this message translates to:
+  /// **'Action'**
+  String get action;
+
+  /// No description provided for @searchRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Search rules…'**
+  String get searchRules;
+
+  /// No description provided for @addRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Add rule'**
+  String get addRule;
+
+  /// No description provided for @routingEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose where traffic goes'**
+  String get routingEmptyTitle;
+
+  /// No description provided for @routingEmptyMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a rule to send some sites or apps through a server, directly, or nowhere.'**
+  String get routingEmptyMsg;
+
+  /// No description provided for @noRulesMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No rules match.'**
+  String get noRulesMatch;
+
+  /// No description provided for @routingSwitchSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Rules decide where each connection goes'**
+  String get routingSwitchSub;
+
+  /// No description provided for @profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profile;
+
+  /// No description provided for @newProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'New profile…'**
+  String get newProfile;
+
+  /// No description provided for @deleteProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete profile'**
+  String get deleteProfile;
+
+  /// No description provided for @defaultRouteSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Where traffic no rule matches goes'**
+  String get defaultRouteSub;
+
+  /// No description provided for @actionDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct'**
+  String get actionDirect;
+
+  /// No description provided for @actionBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block'**
+  String get actionBlock;
+
+  /// No description provided for @actionTunnel.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get actionTunnel;
+
+  /// No description provided for @updateNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update now'**
+  String get updateNow;
+
+  /// No description provided for @editRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit rule…'**
+  String get editRule;
+
+  /// No description provided for @deleteRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete rule'**
+  String get deleteRule;
+
+  /// No description provided for @deleteRuleTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this rule?'**
+  String get deleteRuleTitle;
+
+  /// No description provided for @deleteRuleMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Its entries are deleted.'**
+  String get deleteRuleMsg;
+
+  /// No description provided for @entriesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 entry} other{{count} entries}}'**
+  String entriesCount(int count);
+
+  /// No description provided for @downloadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed'**
+  String get downloadFailed;
+
+  /// No description provided for @testRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Test a route'**
+  String get testRoute;
+
+  /// No description provided for @routeTestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain or IP address'**
+  String get routeTestHint;
+
+  /// No description provided for @routeTestDecided.
+  ///
+  /// In en, this message translates to:
+  /// **'Decided by “{rule}”: {action}'**
+  String routeTestDecided(String rule, String action);
+
+  /// No description provided for @routeTestNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No rule matches. The default route applies: {action}'**
+  String routeTestNoMatch(String action);
+
+  /// No description provided for @ruleReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready-made'**
+  String get ruleReady;
+
+  /// No description provided for @ruleUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'URL'**
+  String get ruleUrl;
+
+  /// No description provided for @ruleFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File'**
+  String get ruleFile;
+
+  /// No description provided for @ruleCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get ruleCustom;
+
+  /// No description provided for @ruleUrlField.
+  ///
+  /// In en, this message translates to:
+  /// **'List address'**
+  String get ruleUrlField;
+
+  /// No description provided for @ruleDomains.
+  ///
+  /// In en, this message translates to:
+  /// **'Domains'**
+  String get ruleDomains;
+
+  /// No description provided for @ruleSuffixes.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain suffixes'**
+  String get ruleSuffixes;
+
+  /// No description provided for @ruleKeywords.
+  ///
+  /// In en, this message translates to:
+  /// **'Keywords'**
+  String get ruleKeywords;
+
+  /// No description provided for @ruleIps.
+  ///
+  /// In en, this message translates to:
+  /// **'IP addresses'**
+  String get ruleIps;
+
+  /// No description provided for @rulePorts.
+  ///
+  /// In en, this message translates to:
+  /// **'Ports'**
+  String get rulePorts;
+
+  /// No description provided for @ruleApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications'**
+  String get ruleApps;
+
+  /// No description provided for @ruleOneLine.
+  ///
+  /// In en, this message translates to:
+  /// **'One per line'**
+  String get ruleOneLine;
+
+  /// No description provided for @readyLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local & private networks'**
+  String get readyLocal;
+
+  /// No description provided for @readyAds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ads & trackers'**
+  String get readyAds;
+
+  /// No description provided for @readyStreaming.
+  ///
+  /// In en, this message translates to:
+  /// **'Streaming'**
+  String get readyStreaming;
+
+  /// No description provided for @readyCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Domestic sites'**
+  String get readyCountry;
+
+  /// No description provided for @rangeToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get rangeToday;
+
+  /// No description provided for @rangeWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Week'**
+  String get rangeWeek;
+
+  /// No description provided for @rangeMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Month'**
+  String get rangeMonth;
+
+  /// No description provided for @range3Months.
+  ///
+  /// In en, this message translates to:
+  /// **'3 Months'**
+  String get range3Months;
+
+  /// No description provided for @totalDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Total download'**
+  String get totalDownload;
+
+  /// No description provided for @totalUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Total upload'**
+  String get totalUpload;
+
+  /// No description provided for @peakSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak speed'**
+  String get peakSpeed;
+
+  /// No description provided for @viaServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get viaServer;
+
+  /// No description provided for @viaDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct'**
+  String get viaDirect;
+
+  /// No description provided for @trafficChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic'**
+  String get trafficChart;
+
+  /// No description provided for @speedChart.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get speedChart;
+
+  /// No description provided for @speedChartHint.
+  ///
+  /// In en, this message translates to:
+  /// **'dots: average, lines: peak'**
+  String get speedChartHint;
+
+  /// No description provided for @nothingRecorded.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing recorded in this range yet.'**
+  String get nothingRecorded;
+
+  /// No description provided for @deleteStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all statistics'**
+  String get deleteStats;
+
+  /// No description provided for @deleteStatsMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'The recorded traffic is deleted. Counting goes on from now.'**
+  String get deleteStatsMsg;
+
+  /// No description provided for @tipAvg.
+  ///
+  /// In en, this message translates to:
+  /// **'{speed} avg'**
+  String tipAvg(String speed);
+
+  /// No description provided for @tipPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak: {speed}'**
+  String tipPeak(String speed);
+
+  /// No description provided for @appearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get appearance;
+
+  /// No description provided for @theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Theme'**
+  String get theme;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @speedUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed unit'**
+  String get speedUnit;
+
+  /// No description provided for @unitBits.
+  ///
+  /// In en, this message translates to:
+  /// **'Bits (Mbps)'**
+  String get unitBits;
+
+  /// No description provided for @unitBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'Bytes (MB/s)'**
+  String get unitBytes;
+
+  /// No description provided for @language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get language;
+
+  /// No description provided for @langSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get langSystem;
+
+  /// No description provided for @killSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Kill switch'**
+  String get killSwitch;
+
+  /// No description provided for @killSwitchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks all traffic when the connection drops'**
+  String get killSwitchDesc;
+
+  /// No description provided for @killSwitchLan.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow the local network'**
+  String get killSwitchLan;
+
+  /// No description provided for @alwaysOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Always on'**
+  String get alwaysOn;
+
+  /// No description provided for @alwaysOnDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Connects when the app opens and when the computer wakes'**
+  String get alwaysOnDesc;
+
+  /// No description provided for @disconnectOnSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect on sleep'**
+  String get disconnectOnSleep;
+
+  /// No description provided for @disconnectOnSleepDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Not available while the kill switch is on'**
+  String get disconnectOnSleepDesc;
+
+  /// No description provided for @startup.
+  ///
+  /// In en, this message translates to:
+  /// **'Startup'**
+  String get startup;
+
+  /// No description provided for @launchAtLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Open at login'**
+  String get launchAtLogin;
+
+  /// No description provided for @autoSelectSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto Select'**
+  String get autoSelectSection;
+
+  /// No description provided for @tolerance.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch when faster by'**
+  String get tolerance;
+
+  /// No description provided for @checkEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Check every'**
+  String get checkEvery;
+
+  /// No description provided for @never.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get never;
+
+  /// No description provided for @minutesN.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min'**
+  String minutesN(int n);
+
+  /// No description provided for @hoursN.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} h'**
+  String hoursN(int n);
+
+  /// No description provided for @msN.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} ms'**
+  String msN(int n);
+
+  /// No description provided for @secondsN.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} s'**
+  String secondsN(int n);
+
+  /// No description provided for @autoSelectNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Uses the test address and timeout from Advanced. OpenVPN servers are never chosen or left.'**
+  String get autoSelectNote;
+
+  /// No description provided for @sortByPing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by ping'**
+  String get sortByPing;
+
+  /// No description provided for @sortByPingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'After a test, the fastest servers come first'**
+  String get sortByPingDesc;
+
+  /// No description provided for @subUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription updates'**
+  String get subUpdates;
+
+  /// No description provided for @updateAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Update automatically'**
+  String get updateAuto;
+
+  /// No description provided for @updateEvery.
+  ///
+  /// In en, this message translates to:
+  /// **'Update every'**
+  String get updateEvery;
+
+  /// No description provided for @updateOnOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Update when the app opens'**
+  String get updateOnOpen;
+
+  /// No description provided for @ruleUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Routing rule updates'**
+  String get ruleUpdates;
+
+  /// No description provided for @confirmations.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmations'**
+  String get confirmations;
+
+  /// No description provided for @confirmDisconnectRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Before disconnecting'**
+  String get confirmDisconnectRow;
+
+  /// No description provided for @confirmKillSwitchRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Before turning the kill switch off'**
+  String get confirmKillSwitchRow;
+
+  /// No description provided for @confirmRoutingRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Before turning routing off'**
+  String get confirmRoutingRow;
+
+  /// No description provided for @confirmProfileRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Before changing the routing profile'**
+  String get confirmProfileRow;
+
+  /// No description provided for @quitAction.
+  ///
+  /// In en, this message translates to:
+  /// **'When quitting while connected'**
+  String get quitAction;
+
+  /// No description provided for @quitAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get quitAsk;
+
+  /// No description provided for @quitKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep connected'**
+  String get quitKeep;
+
+  /// No description provided for @quitDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get quitDisconnect;
+
+  /// No description provided for @confirmDisconnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect?'**
+  String get confirmDisconnectTitle;
+
+  /// No description provided for @confirmDisconnectMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic goes back to your normal connection.'**
+  String get confirmDisconnectMsg;
+
+  /// No description provided for @confirmRoutingOffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn routing off?'**
+  String get confirmRoutingOffTitle;
+
+  /// No description provided for @confirmRoutingOffMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Every rule stops. Only the default route applies.'**
+  String get confirmRoutingOffMsg;
+
+  /// No description provided for @confirmKillSwitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the kill switch off?'**
+  String get confirmKillSwitchTitle;
+
+  /// No description provided for @confirmKillSwitchMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'If the connection drops, traffic will leave unprotected.'**
+  String get confirmKillSwitchMsg;
+
+  /// No description provided for @confirmProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the routing profile?'**
+  String get confirmProfileTitle;
+
+  /// No description provided for @confirmProfileMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'The rules of the other profile apply at once.'**
+  String get confirmProfileMsg;
+
+  /// No description provided for @turnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get turnOff;
+
+  /// No description provided for @change.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get change;
+
+  /// No description provided for @traffic.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic'**
+  String get traffic;
+
+  /// No description provided for @blockIpv6.
+  ///
+  /// In en, this message translates to:
+  /// **'Block IPv6'**
+  String get blockIpv6;
+
+  /// No description provided for @blockIpv6Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps your real address from leaking over IPv6'**
+  String get blockIpv6Desc;
+
+  /// No description provided for @blockStun.
+  ///
+  /// In en, this message translates to:
+  /// **'Block STUN'**
+  String get blockStun;
+
+  /// No description provided for @blockStunDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops browsers from showing your address through WebRTC'**
+  String get blockStunDesc;
+
+  /// No description provided for @blockQuic.
+  ///
+  /// In en, this message translates to:
+  /// **'Block QUIC'**
+  String get blockQuic;
+
+  /// No description provided for @blockQuicDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Browsers fall back to TCP, where rules can see the site name'**
+  String get blockQuicDesc;
+
+  /// No description provided for @serverAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Server access'**
+  String get serverAccess;
+
+  /// No description provided for @bootstrap.
+  ///
+  /// In en, this message translates to:
+  /// **'Find server names with'**
+  String get bootstrap;
+
+  /// No description provided for @bootstrapAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get bootstrapAuto;
+
+  /// No description provided for @bootstrapSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System resolver'**
+  String get bootstrapSystem;
+
+  /// No description provided for @tlsFingerprint.
+  ///
+  /// In en, this message translates to:
+  /// **'TLS fingerprint'**
+  String get tlsFingerprint;
+
+  /// No description provided for @fpDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Each server\'s own'**
+  String get fpDefault;
+
+  /// No description provided for @network.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get network;
+
+  /// No description provided for @dnsType.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS protocol'**
+  String get dnsType;
+
+  /// No description provided for @dnsServer.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS server'**
+  String get dnsServer;
+
+  /// No description provided for @dnsDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'1.1.1.1 (default)'**
+  String get dnsDefault;
+
+  /// No description provided for @tunStack.
+  ///
+  /// In en, this message translates to:
+  /// **'Network stack'**
+  String get tunStack;
+
+  /// No description provided for @stackSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get stackSystem;
+
+  /// No description provided for @mtu.
+  ///
+  /// In en, this message translates to:
+  /// **'MTU'**
+  String get mtu;
+
+  /// No description provided for @mtuDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get mtuDefault;
+
+  /// No description provided for @valueIpNote.
+  ///
+  /// In en, this message translates to:
+  /// **'An IP address, like 1.1.1.1 or 2606:4700:4700::1111. Not a name.'**
+  String get valueIpNote;
+
+  /// No description provided for @valueMtuNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A number from 1280 to 9000.'**
+  String get valueMtuNote;
+
+  /// No description provided for @testSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get testSection;
+
+  /// No description provided for @testMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get testMethod;
+
+  /// No description provided for @methodConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Request through the server'**
+  String get methodConnect;
+
+  /// No description provided for @methodTcp.
+  ///
+  /// In en, this message translates to:
+  /// **'TCP to the server'**
+  String get methodTcp;
+
+  /// No description provided for @methodIcmp.
+  ///
+  /// In en, this message translates to:
+  /// **'Ping'**
+  String get methodIcmp;
+
+  /// No description provided for @testTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Timeout'**
+  String get testTimeout;
+
+  /// No description provided for @testUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Test address'**
+  String get testUrl;
+
+  /// No description provided for @testUrlNote.
+  ///
+  /// In en, this message translates to:
+  /// **'An https address with a small reply.'**
+  String get testUrlNote;
+
+  /// No description provided for @systemService.
+  ///
+  /// In en, this message translates to:
+  /// **'System service'**
+  String get systemService;
+
+  /// No description provided for @serviceRunning.
+  ///
+  /// In en, this message translates to:
+  /// **'Running'**
+  String get serviceRunning;
+
+  /// No description provided for @restart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart'**
+  String get restart;
+
+  /// No description provided for @uninstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstall…'**
+  String get uninstall;
+
+  /// No description provided for @uninstallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstall the service?'**
+  String get uninstallTitle;
+
+  /// No description provided for @uninstallMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers disconnect and routing stops until you install the service again.'**
+  String get uninstallMsg;
+
+  /// No description provided for @version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {v}'**
+  String version(String v);
+
+  /// No description provided for @checkUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get checkUpdates;
+
+  /// No description provided for @upToDate.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re up to date'**
+  String get upToDate;
+
+  /// No description provided for @autoCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates automatically'**
+  String get autoCheck;
+
+  /// No description provided for @autoDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download updates automatically'**
+  String get autoDownload;
+
+  /// No description provided for @geoCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Country data by DB-IP.com (CC BY 4.0)'**
+  String get geoCredit;
+
+  /// No description provided for @aboutTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Route what you choose through the server you choose.'**
+  String get aboutTagline;
+}
+
+class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {
+  const _AppL10nDelegate();
+
+  @override
+  Future<AppL10n> load(Locale locale) {
+    return SynchronousFuture<AppL10n>(lookupAppL10n(locale));
+  }
+
+  @override
+  bool isSupported(Locale locale) =>
+      <String>['en', 'fa'].contains(locale.languageCode);
+
+  @override
+  bool shouldReload(_AppL10nDelegate old) => false;
+}
+
+AppL10n lookupAppL10n(Locale locale) {
+  // Lookup logic when only language code is specified.
+  switch (locale.languageCode) {
+    case 'en':
+      return AppL10nEn();
+    case 'fa':
+      return AppL10nFa();
+  }
+
+  throw FlutterError(
+    'AppL10n.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.',
+  );
+}

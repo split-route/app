@@ -1,0 +1,450 @@
+import 'package:flutter/services.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/colors.dart';
+import '../theme/type.dart';
+
+const kFast = Duration(milliseconds: 160);
+const kMed = Duration(milliseconds: 240);
+
+/// A rule between rows.
+class Hairline extends StatelessWidget {
+  const Hairline({super.key, this.indent = 0});
+  final double indent;
+
+  @override
+  Widget build(BuildContext context) => Container(height: 1, margin: EdgeInsetsDirectional.only(start: indent), color: context.c.hairline.withValues(alpha: 0.7));
+}
+
+/// A card: a solid surface with an edge. Rows inside are separated by `Hairline`s.
+class Panel extends StatelessWidget {
+  const Panel({super.key, required this.child, this.radius = Radii.panel, this.color, this.borderColor, this.padding});
+  final Widget child;
+  final double radius;
+  final Color? color;
+  final Color? borderColor;
+  final EdgeInsetsGeometry? padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return AnimatedContainer(
+      duration: kMed,
+      curve: Curves.easeOut,
+      padding: padding,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: color ?? c.surface,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: borderColor ?? c.hairline),
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Hover, press and keyboard focus for anything clickable, with the pointer cursor and Enter/Space.
+class Pressable extends StatefulWidget {
+  const Pressable({super.key, required this.builder, this.onTap, this.semanticLabel, this.tooltip, this.behavior = HitTestBehavior.opaque});
+  final Widget Function(BuildContext context, bool hover, bool pressed, bool focused) builder;
+  final VoidCallback? onTap;
+  final String? semanticLabel;
+  final String? tooltip;
+  final HitTestBehavior behavior;
+
+  @override
+  State<Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<Pressable> {
+  bool _hover = false, _pressed = false, _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onTap != null;
+    Widget w = FocusableActionDetector(
+      enabled: enabled,
+      mouseCursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      onShowHoverHighlight: (v) => setState(() => _hover = v),
+      onShowFocusHighlight: (v) => setState(() => _focused = v),
+      actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => widget.onTap?.call())},
+      child: GestureDetector(
+        behavior: widget.behavior,
+        onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
+        onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
+        onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
+        onTap: widget.onTap,
+        child: widget.builder(context, _hover && enabled, _pressed && enabled, _focused && enabled),
+      ),
+    );
+    if (widget.semanticLabel != null) {
+      w = Semantics(button: true, enabled: enabled, label: widget.semanticLabel, excludeSemantics: true, onTap: widget.onTap, child: w);
+    }
+    if (widget.tooltip != null) w = Tooltip(message: widget.tooltip!, child: w);
+    return w;
+  }
+}
+
+Widget focusRing(BuildContext context, bool focused, Widget child, {double radius = 8}) => DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: focused ? context.c.accent : Colors.transparent, width: 2),
+      ),
+      child: child,
+    );
+
+/// A switch that is sure of its state while a change is applied (`pending`): it shows the new value and ignores taps.
+class AppSwitch extends StatelessWidget {
+  const AppSwitch({super.key, required this.value, required this.onChanged, this.pending = false, this.label});
+  final bool value;
+  final ValueChanged<bool>? onChanged;
+  final bool pending;
+  final String? label;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final enabled = onChanged != null;
+    return Opacity(
+      opacity: enabled ? 1 : 0.45,
+      child: Semantics(
+        toggled: value,
+        label: label,
+        child: Pressable(
+          onTap: enabled && !pending ? () => onChanged!(!value) : null,
+          builder: (context, hover, pressed, focused) => focusRing(
+            context,
+            focused,
+            AnimatedContainer(
+              duration: kFast,
+              curve: Curves.easeOut,
+              width: 40,
+              height: 24,
+              padding: const EdgeInsets.all(3),
+              alignment: value ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                color: value ? c.accent : Color.alphaBlend(c.control, c.inkSecondary.withValues(alpha: 0.28)),
+              ),
+              child: AnimatedContainer(
+                duration: kFast,
+                width: pressed ? 20 : 18,
+                height: 18,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(9),
+                  color: Colors.white,
+                  boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3, offset: Offset(0, 1))],
+                ),
+                child: pending
+                    ? const Padding(padding: EdgeInsets.all(4), child: CircularProgressIndicator(strokeWidth: 1.6, color: Color(0xFF8A94A6)))
+                    : null,
+              ),
+            ),
+            radius: 13,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum ButtonKind { solid, outline, danger, plain }
+
+class AppButton extends StatelessWidget {
+  const AppButton(this.label, {super.key, this.onPressed, this.kind = ButtonKind.outline, this.icon, this.busy = false, this.compact = false});
+  final String label;
+  final VoidCallback? onPressed;
+  final ButtonKind kind;
+  final IconData? icon;
+  final bool busy;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final enabled = onPressed != null && !busy;
+    return Opacity(
+      opacity: onPressed == null ? 0.45 : 1,
+      child: Pressable(
+        onTap: enabled ? onPressed : null,
+        semanticLabel: label,
+        builder: (context, hover, pressed, focused) {
+          final solid = kind == ButtonKind.solid;
+          final fg = solid
+              ? Colors.white
+              : kind == ButtonKind.danger
+                  ? c.danger
+                  : kind == ButtonKind.plain
+                      ? c.accent
+                      : c.ink;
+          final bg = solid
+              ? Color.lerp(c.accent, c.accentDeep, pressed ? 0.7 : (hover ? 0.25 : 0))!
+              : Color.alphaBlend(pressed ? c.control : (hover ? c.hover : Colors.transparent), Colors.transparent);
+          return focusRing(
+            context,
+            focused,
+            AnimatedContainer(
+              duration: kFast,
+              height: compact ? 28 : 32,
+              padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
+              decoration: BoxDecoration(
+                color: bg,
+                borderRadius: BorderRadius.circular(8),
+                border: kind == ButtonKind.outline || kind == ButtonKind.danger ? Border.all(color: kind == ButtonKind.danger ? c.danger.withValues(alpha: 0.5) : c.hairline) : null,
+              ),
+              child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                if (busy)
+                  SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: fg))
+                else if (icon != null)
+                  Icon(icon, size: 15, color: fg),
+                if (busy || icon != null) const SizedBox(width: 6),
+                Text(label, style: Type.bodyStrong.copyWith(color: fg)),
+              ]),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The round button of the top bar and of row ends.
+class RoundButton extends StatelessWidget {
+  const RoundButton({super.key, required this.icon, required this.onPressed, required this.tooltip, this.size = 34, this.busy = false, this.color, this.active = false, this.solid = false});
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final String tooltip;
+  final double size;
+  final bool busy;
+  final Color? color;
+  final bool active;
+
+  /// A filled accent button (Add).
+  final bool solid;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Opacity(
+      opacity: onPressed == null ? 0.4 : 1,
+      child: Pressable(
+        onTap: busy ? null : onPressed,
+        semanticLabel: tooltip,
+        tooltip: tooltip,
+        builder: (context, hover, pressed, focused) => focusRing(
+          context,
+          focused,
+          AnimatedContainer(
+            duration: kFast,
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: solid
+                  ? Color.lerp(c.accent, c.accentDeep, pressed ? 0.7 : (hover ? 0.3 : 0))
+                  : active
+                      ? c.accent.withValues(alpha: 0.16)
+                      : Color.alphaBlend(pressed ? c.control : (hover ? c.hover : Colors.transparent), c.control),
+            ),
+            child: AnimatedSwitcher(
+              duration: kFast,
+              child: busy
+                  ? SizedBox(key: const ValueKey('busy'), width: 14, height: 14, child: Center(child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: c.inkSecondary))))
+                  : Icon(icon, key: ValueKey(icon.codePoint), size: size * 0.44, color: solid ? Colors.white : (color ?? (active ? c.accent : c.ink))),
+            ),
+          ),
+          radius: size / 2,
+        ),
+      ),
+    );
+  }
+}
+
+/// A rounded square holding an icon, tinted with its color.
+class IconTile extends StatelessWidget {
+  const IconTile({super.key, required this.icon, required this.tone, this.size = 28});
+  final IconData icon;
+  final Color tone;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+        duration: kMed,
+        width: size,
+        height: size,
+        decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(size * 0.28)),
+        child: Center(child: AnimatedSwitcher(duration: kMed, child: Icon(icon, key: ValueKey('$icon$tone'), size: size * 0.52, color: tone))),
+      );
+}
+
+/// A colored capsule with a dot, like "Protected".
+class StatusPill extends StatefulWidget {
+  const StatusPill({super.key, required this.text, required this.tone, this.blink = false});
+  final String text;
+  final Color tone;
+  final bool blink;
+
+  @override
+  State<StatusPill> createState() => _StatusPillState();
+}
+
+class _StatusPillState extends State<StatusPill> with SingleTickerProviderStateMixin {
+  late final AnimationController _ctl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.blink) _ctl.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(StatusPill old) {
+    super.didUpdateWidget(old);
+    if (widget.blink && !_ctl.isAnimating) _ctl.repeat(reverse: true);
+    if (!widget.blink && _ctl.isAnimating) {
+      _ctl.stop();
+      _ctl.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+        duration: kMed,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(color: widget.tone.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          FadeTransition(
+            opacity: Tween(begin: 1.0, end: 0.25).animate(_ctl),
+            child: AnimatedContainer(duration: kMed, width: 8, height: 8, decoration: BoxDecoration(color: widget.tone, shape: BoxShape.circle)),
+          ),
+          const SizedBox(width: 8),
+          AnimatedSwitcher(duration: kFast, child: Text(widget.text, key: ValueKey(widget.text), style: inter(12, 600, widget.tone))),
+        ]),
+      );
+}
+
+/// A small chip: "ON", a count, a latency.
+class Chip2 extends StatelessWidget {
+  const Chip2(this.text, {super.key, required this.tone, this.mono = false});
+  final String text;
+  final Color tone;
+  final bool mono;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+        duration: kMed,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
+        child: Text(text, style: (mono ? Type.mono(11.5, 600) : inter(11, 700, null, 0.4)).copyWith(color: tone)),
+      );
+}
+
+/// A note line under a card: a warning or an error.
+class NoteLine extends StatelessWidget {
+  const NoteLine(this.text, {super.key, this.error = false});
+  final String text;
+  final bool error;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = error ? context.c.danger : context.c.warning;
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(LucideIcons.triangleAlert, size: 14, color: tone),
+      const SizedBox(width: 8),
+      Expanded(child: Text(text, style: Type.secondary.copyWith(color: tone))),
+    ]);
+  }
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({super.key, required this.icon, required this.title, required this.message, this.action, this.onAction});
+  final IconData icon;
+  final String title;
+  final String message;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 44, horizontal: 24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
+              child: Icon(icon, color: c.accent, size: 26),
+            ),
+            const SizedBox(height: 16),
+            Text(title, style: Type.heading.copyWith(color: c.ink), textAlign: TextAlign.center),
+            const SizedBox(height: 6),
+            Text(message, style: Type.body.copyWith(color: c.inkSecondary), textAlign: TextAlign.center),
+            if (action != null) ...[const SizedBox(height: 18), AppButton(action!, kind: ButtonKind.solid, onPressed: onAction)],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// A single-line text field in the look of the app.
+class AppField extends StatelessWidget {
+  const AppField({super.key, this.controller, this.hint, this.obscure = false, this.onChanged, this.mono = false, this.maxLines = 1, this.minLines, this.autofocus = false, this.suffix, this.onSubmitted, this.inputFormatters, this.textAlign = TextAlign.start});
+  final TextEditingController? controller;
+  final String? hint;
+  final bool obscure;
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final bool mono;
+  final int maxLines;
+  final int? minLines;
+  final bool autofocus;
+  final Widget? suffix;
+  final List<TextInputFormatter>? inputFormatters;
+  final TextAlign textAlign;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final style = (mono ? Type.mono(13, 500) : Type.body).copyWith(color: c.ink);
+    OutlineInputBorder border(Color col, [double w = 1]) =>
+        OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: col, width: w));
+    return TextField(
+      controller: controller,
+      obscureText: obscure,
+      onChanged: onChanged,
+      onSubmitted: onSubmitted,
+      maxLines: maxLines,
+      minLines: minLines,
+      autofocus: autofocus,
+      style: style,
+      textAlign: textAlign,
+      inputFormatters: inputFormatters,
+      cursorColor: c.accent,
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: hint,
+        hintStyle: style.copyWith(color: c.inkSecondary.withValues(alpha: 0.7)),
+        filled: true,
+        fillColor: c.inset,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        enabledBorder: border(c.hairline),
+        focusedBorder: border(c.accent, 1.5),
+        border: border(c.hairline),
+        suffixIcon: suffix,
+      ),
+    );
+  }
+}

@@ -1,0 +1,389 @@
+import 'dart:math' as math;
+
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/format.dart';
+import '../../core/responsive.dart';
+import '../../core/theme/colors.dart';
+import '../../core/theme/type.dart';
+import '../../core/widgets/basics.dart';
+import '../../core/widgets/controls.dart';
+import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/page_scaffold.dart';
+import '../../l10n/app_localizations.dart';
+import '../../models/models.dart';
+import '../../state/app_state.dart';
+import '../../state/prefs.dart';
+
+class StatisticsPage extends ConsumerStatefulWidget {
+  const StatisticsPage({super.key});
+  @override
+  ConsumerState<StatisticsPage> createState() => _StatisticsPageState();
+}
+
+class _StatisticsPageState extends ConsumerState<StatisticsPage> {
+  bool _cleared = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    final c = context.c;
+    final range = StatsRange.values.firstWhere((r) => r.name == ref.pref(K.statsRange), orElse: () => StatsRange.today);
+    final unit = ref.pref(K.speedUnit) == 'bytes' ? SpeedUnit.bytes : SpeedUnit.bits;
+    final data = _cleared ? const <StatBucket>[] : ref.watch(statsProvider(range));
+    final hasData = data.any((b) => b.down + b.up > 0);
+
+    int sum(int Function(StatBucket) f) => data.fold(0, (a, b) => a + f(b));
+    final proxyDown = sum((b) => b.proxyDown), directDown = sum((b) => b.directDown);
+    final proxyUp = sum((b) => b.proxyUp), directUp = sum((b) => b.directUp);
+    final peakDown = data.fold<int>(0, (a, b) => math.max(a, b.peakDown));
+    final peakUp = data.fold<int>(0, (a, b) => math.max(a, b.peakUp));
+
+    String rangeLabel(StatsRange r) => switch (r) { StatsRange.today => l.rangeToday, StatsRange.week => l.rangeWeek, StatsRange.month => l.rangeMonth, StatsRange.threeMonths => l.range3Months };
+    return PageScaffold(
+      title: l.statistics,
+      actions: RoundButton(
+        icon: LucideIcons.trash2,
+        tooltip: l.deleteStats,
+        onPressed: () async {
+          final r = await showConfirm(context, title: l.deleteStats, message: l.deleteStatsMsg, confirmLabel: l.delete, destructive: true);
+          if (r.ok) setState(() => _cleared = true);
+        },
+      ),
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SegmentTabs<StatsRange>(
+              options: StatsRange.values,
+              selected: range,
+              expand: context.isCompact,
+              label: rangeLabel,
+              onChanged: (r) {
+                setState(() => _cleared = false);
+                ref.setPref(K.statsRange, r.name);
+              },
+            ),
+          ),
+        ),
+        LayoutBuilder(builder: (context, box) {
+          final cards = [
+            _TotalCard(title: l.totalDownload, icon: LucideIcons.arrowDown, tone: c.accent, total: proxyDown + directDown, proxy: proxyDown, direct: directDown),
+            _TotalCard(title: l.totalUpload, icon: LucideIcons.arrowUp, tone: c.violet, total: proxyUp + directUp, proxy: proxyUp, direct: directUp),
+            _PeakCard(down: peakDown.toDouble(), up: peakUp.toDouble(), unit: unit),
+          ];
+          if (box.maxWidth < 640) {
+            return Column(children: [for (final w in cards) Padding(padding: const EdgeInsets.only(bottom: 12), child: w)]);
+          }
+          return IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var i = 0; i < cards.length; i++) ...[if (i > 0) const SizedBox(width: 12), Expanded(child: cards[i])],
+            ]),
+          );
+        }),
+        const SizedBox(height: 4),
+        if (!hasData)
+          Panel(child: Padding(padding: const EdgeInsets.symmetric(vertical: 56), child: Center(child: Text(l.nothingRecorded, style: Type.body.copyWith(color: c.inkSecondary)))))
+        else ...[
+          const SizedBox(height: 12),
+          _ChartCard(title: l.trafficChart, legend: [(l.viaServer, c.accent), (l.viaDirect, c.accent.withValues(alpha: 0.35)), (l.upload, c.violet)], child: _TrafficChart(data: data, range: range)),
+          const SizedBox(height: 16),
+          _ChartCard(title: l.speedChart, hint: l.speedChartHint, legend: [(l.download, c.accent), (l.upload, c.violet)], child: _SpeedChart(data: data, range: range, unit: unit)),
+        ],
+      ],
+    );
+  }
+}
+
+class _TotalCard extends StatelessWidget {
+  const _TotalCard({required this.title, required this.icon, required this.tone, required this.total, required this.proxy, required this.direct});
+  final String title;
+  final IconData icon;
+  final Color tone;
+  final int total, proxy, direct;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final l = AppL10n.of(context);
+    final p = bytesText(total).split(' ');
+    return Panel(
+      radius: Radii.card,
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [IconTile(icon: icon, tone: tone), const SizedBox(width: 10), Text(title, style: Type.bodyStrong.copyWith(color: c.inkSecondary))]),
+        const SizedBox(height: 14),
+        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          AnimatedSwitcher(duration: kMed, child: Text(p[0], key: ValueKey(p[0]), style: inter(28, 700, c.ink, -0.8))),
+          const SizedBox(width: 6),
+          Text(p[1], style: Type.body.copyWith(color: c.inkSecondary)),
+        ]),
+        const SizedBox(height: 12),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: SizedBox(
+            height: 6,
+            child: Row(children: [
+              Expanded(flex: math.max(proxy, 1), child: ColoredBox(color: tone)),
+              Expanded(flex: math.max(direct, 1), child: ColoredBox(color: tone.withValues(alpha: 0.3))),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(child: _Share(l.viaServer, bytesText(proxy), tone)),
+          Expanded(child: _Share(l.viaDirect, bytesText(direct), tone.withValues(alpha: 0.35))),
+        ]),
+      ]),
+    );
+  }
+}
+
+class _Share extends StatelessWidget {
+  const _Share(this.label, this.value, this.dot);
+  final String label, value;
+  final Color dot;
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+        const SizedBox(width: 6),
+        Flexible(child: Text('$label  $value', style: Type.secondary.copyWith(color: context.c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis)),
+      ]);
+}
+
+class _PeakCard extends StatelessWidget {
+  const _PeakCard({required this.down, required this.up, required this.unit});
+  final double down, up;
+  final SpeedUnit unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final l = AppL10n.of(context);
+    final d = speedParts(down, unit);
+    return Panel(
+      radius: Radii.card,
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [IconTile(icon: LucideIcons.gauge, tone: c.coral), const SizedBox(width: 10), Text(l.peakSpeed, style: Type.bodyStrong.copyWith(color: c.inkSecondary))]),
+        const SizedBox(height: 14),
+        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+          Text(d.value, style: inter(28, 700, c.ink, -0.8)),
+          const SizedBox(width: 6),
+          Text(d.unit, style: Type.body.copyWith(color: c.inkSecondary)),
+        ]),
+        const SizedBox(height: 12),
+        Text('↓ ${speedText(down, unit)}', style: Type.secondary.copyWith(color: c.inkSecondary)),
+        const SizedBox(height: 2),
+        Text('↑ ${speedText(up, unit)}', style: Type.secondary.copyWith(color: c.inkSecondary)),
+      ]),
+    );
+  }
+}
+
+class _ChartCard extends StatelessWidget {
+  const _ChartCard({required this.title, this.hint, required this.legend, required this.child});
+  final String title;
+  final String? hint;
+  final List<(String, Color)> legend;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Panel(
+      radius: Radii.card,
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 6, children: [
+          Text(title, style: Type.bodyStrong.copyWith(color: c.ink)),
+          if (hint != null) Text(hint!, style: Type.secondary.copyWith(color: c.inkSecondary)),
+          for (final e in legend)
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 8, height: 8, decoration: BoxDecoration(color: e.$2, shape: BoxShape.circle)),
+              const SizedBox(width: 5),
+              Text(e.$1, style: Type.secondary.copyWith(color: c.inkSecondary)),
+            ]),
+        ]),
+        const SizedBox(height: 16),
+        SizedBox(height: 210, child: child),
+      ]),
+    );
+  }
+}
+
+String _slotLabel(StatBucket b, StatsRange r, String locale) => switch (r) {
+      StatsRange.today => DateFormat.Hm(locale).format(b.start),
+      StatsRange.threeMonths => DateFormat.MMMd(locale).format(b.start),
+      _ => DateFormat.MMMd(locale).format(b.start),
+    };
+
+String _tipRange(StatBucket b, StatsRange r, String locale) => r == StatsRange.today
+    ? '${DateFormat.MMMd(locale).format(b.start)}, ${DateFormat.Hm(locale).format(b.start)} - ${DateFormat.Hm(locale).format(b.end)}'
+    : DateFormat.yMMMd(locale).format(b.start);
+
+FlTitlesData _titles(BuildContext context, List<StatBucket> data, StatsRange range) {
+  final c = context.c;
+  final locale = Localizations.localeOf(context).toString();
+  final every = math.max(1, (data.length / 6).ceil());
+  return FlTitlesData(
+    leftTitles: const AxisTitles(),
+    topTitles: const AxisTitles(),
+    rightTitles: const AxisTitles(),
+    bottomTitles: AxisTitles(
+      sideTitles: SideTitles(
+        showTitles: true,
+        reservedSize: 24,
+        interval: 1,
+        getTitlesWidget: (v, meta) {
+          final i = v.toInt();
+          if (i < 0 || i >= data.length || i % every != 0) return const SizedBox.shrink();
+          return Padding(padding: const EdgeInsets.only(top: 8), child: Text(_slotLabel(data[i], range, locale), style: Type.caption.copyWith(color: c.inkSecondary)));
+        },
+      ),
+    ),
+  );
+}
+
+class _TrafficChart extends StatelessWidget {
+  const _TrafficChart({required this.data, required this.range});
+  final List<StatBucket> data;
+  final StatsRange range;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final locale = Localizations.localeOf(context).toString();
+    final l = AppL10n.of(context);
+    final maxY = data.fold<double>(1, (a, b) => math.max(a, math.max(b.down, b.up).toDouble())) * 1.1;
+    return BarChart(
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeOutCubic,
+      BarChartData(
+        maxY: maxY,
+        alignment: BarChartAlignment.spaceAround,
+        gridData: FlGridData(drawVerticalLine: false, horizontalInterval: maxY / 4, getDrawingHorizontalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.6), strokeWidth: 1)),
+        borderData: FlBorderData(show: false),
+        titlesData: _titles(context, data, range),
+        barTouchData: BarTouchData(
+          touchTooltipData: BarTouchTooltipData(
+            getTooltipColor: (_) => c.ink.withValues(alpha: 0.94),
+            tooltipBorderRadius: BorderRadius.circular(10),
+            tooltipPadding: const EdgeInsets.all(10),
+            fitInsideHorizontally: true,
+            getTooltipItem: (group, gi, rod, ri) {
+              final b = data[group.x];
+              final s = TextStyle(fontFamily: 'Inter', fontSize: 12, color: c.ground, height: 1.5);
+              return BarTooltipItem(
+                '${_tipRange(b, range, locale)}\n',
+                s.copyWith(fontWeight: FontWeight.w700),
+                children: [
+                  TextSpan(text: '${l.download}: ${bytesText(b.down)}\n${l.upload}: ${bytesText(b.up)}\n', style: s),
+                  TextSpan(text: '${l.viaDirect}: ↓${bytesText(b.directDown)} / ↑${bytesText(b.directUp)}\n${l.viaServer}: ↓${bytesText(b.proxyDown)} / ↑${bytesText(b.proxyUp)}', style: s.copyWith(color: c.ground.withValues(alpha: 0.7))),
+                ],
+              );
+            },
+          ),
+        ),
+        barGroups: [
+          for (var i = 0; i < data.length; i++)
+            BarChartGroupData(x: i, barsSpace: 2, barRods: [
+              BarChartRodData(
+                toY: data[i].down.toDouble(),
+                width: data.length > 20 ? 5 : 9,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                rodStackItems: [
+                  BarChartRodStackItem(0, data[i].proxyDown.toDouble(), c.accent),
+                  BarChartRodStackItem(data[i].proxyDown.toDouble(), data[i].down.toDouble(), c.accent.withValues(alpha: 0.35)),
+                ],
+              ),
+              BarChartRodData(toY: data[i].up.toDouble(), width: data.length > 20 ? 5 : 9, color: c.violet, borderRadius: const BorderRadius.vertical(top: Radius.circular(3))),
+            ]),
+        ],
+      ),
+    );
+  }
+}
+
+/// Average (dots) on peak (line), per direction, on a square-root scale because peaks are far above averages.
+class _SpeedChart extends StatelessWidget {
+  const _SpeedChart({required this.data, required this.range, required this.unit});
+  final List<StatBucket> data;
+  final StatsRange range;
+  final SpeedUnit unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final locale = Localizations.localeOf(context).toString();
+    final l = AppL10n.of(context);
+    double sq(num v) => math.sqrt(v.toDouble());
+    final maxY = data.fold<double>(1, (a, b) => math.max(a, math.max(sq(b.peakDown), sq(b.peakUp)))) * 1.1;
+
+    LineChartBarData peak(List<double> ys, Color color) => LineChartBarData(
+          spots: [for (var i = 0; i < ys.length; i++) FlSpot(i.toDouble(), ys[i])],
+          isCurved: true,
+          curveSmoothness: 0.22,
+          color: color,
+          barWidth: 2,
+          dotData: const FlDotData(show: false),
+          belowBarData: BarAreaData(show: true, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [color.withValues(alpha: 0.22), color.withValues(alpha: 0)])),
+        );
+    LineChartBarData avg(List<double> ys, Color color) => LineChartBarData(
+          spots: [for (var i = 0; i < ys.length; i++) FlSpot(i.toDouble(), ys[i])],
+          color: Colors.transparent,
+          barWidth: 0,
+          dotData: FlDotData(getDotPainter: (_, _, _, _) => FlDotCirclePainter(radius: 3, color: color, strokeWidth: 1.5, strokeColor: c.surface)),
+        );
+
+    final bars = [
+      peak([for (final b in data) sq(b.peakDown)], c.accent),
+      peak([for (final b in data) sq(b.peakUp)], c.violet),
+      avg([for (final b in data) sq(b.avgDown)], c.accent),
+      avg([for (final b in data) sq(b.avgUp)], c.violet),
+    ];
+    return LineChart(
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.easeOutCubic,
+      LineChartData(
+        minY: 0,
+        maxY: maxY,
+        minX: 0,
+        maxX: (data.length - 1).toDouble(),
+        gridData: FlGridData(drawVerticalLine: false, horizontalInterval: maxY / 4, getDrawingHorizontalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.6), strokeWidth: 1)),
+        borderData: FlBorderData(show: false),
+        titlesData: _titles(context, data, range),
+        lineBarsData: bars,
+        lineTouchData: LineTouchData(
+          touchSpotThreshold: 40,
+          touchTooltipData: LineTouchTooltipData(
+            getTooltipColor: (_) => c.ink.withValues(alpha: 0.94),
+            tooltipBorderRadius: BorderRadius.circular(10),
+            tooltipPadding: const EdgeInsets.all(10),
+            fitInsideHorizontally: true,
+            getTooltipItems: (spots) {
+              if (spots.isEmpty) return [];
+              final b = data[spots.first.x.toInt().clamp(0, data.length - 1)];
+              final s = TextStyle(fontFamily: 'Inter', fontSize: 12, color: c.ground, height: 1.5);
+              // One tooltip for the column: the first touched line carries the text, the others stay empty.
+              return [
+                for (var i = 0; i < spots.length; i++)
+                  i == 0
+                      ? LineTooltipItem('${_tipRange(b, range, locale)}\n', s.copyWith(fontWeight: FontWeight.w700), children: [
+                          TextSpan(text: '${l.download}: ${l.tipAvg(speedText(b.avgDown, unit))}\n${l.tipPeak(speedText(b.peakDown.toDouble(), unit))}\n', style: s),
+                          TextSpan(text: '${l.upload}: ${l.tipAvg(speedText(b.avgUp, unit))}\n${l.tipPeak(speedText(b.peakUp.toDouble(), unit))}', style: s),
+                        ])
+                      : null,
+              ];
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
