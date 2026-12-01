@@ -11,17 +11,25 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/prefs.dart';
+import '../../state/services.dart' show apiProvider;
 import '../shared/actions.dart';
 import 'home_widgets.dart';
 
-/// The exit IP the world sees: fake until the logic layer. It is looked up when the connection comes up.
+/// The address the world sees through the selected server, asked of the service (which asks a fixed address through the
+/// tunnel and returns only an address and a country). Looked up when the connection comes up or the server changes, with a few
+/// tries, never on every poll.
 final exitIpProvider = FutureProvider.autoDispose<String?>((ref) async {
   final phase = ref.watch(connectionProvider.select((c) => c.phase));
-  final server = ref.watch(serversProvider.select((s) => s.selectedId));
+  ref.watch(prefsProvider.select((p) => p.get(D.selectedServer)));
   if (phase != Phase.on) return null;
-  await Future<void>.delayed(const Duration(milliseconds: 900));
-  final n = (server ?? '').hashCode.abs();
-  return '185.${100 + n % 100}.${n % 250}.${(n ~/ 7) % 250}';
+  for (var i = 0; i < 4; i++) {
+    try {
+      final r = await ref.read(apiProvider).exitIp();
+      if (r.ip.isNotEmpty) return r.ip;
+    } catch (_) {}
+    await Future<void>.delayed(Duration(seconds: 1 + i));
+  }
+  return null;
 });
 
 /// The first page: the connection, the speed now, the Routing and Auto Select switches and a latency test.

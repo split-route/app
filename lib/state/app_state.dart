@@ -1,11 +1,25 @@
 import 'dart:async';
-import 'dart:math';
+import 'dart:convert';
+import 'dart:math' as math;
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:grpc/grpc.dart' show GrpcError;
 
+import '../domain/describe.dart';
+import '../domain/releases.dart';
+import '../domain/snapshot_builder.dart';
+import '../domain/stats.dart';
+import '../domain/subscription_sync.dart';
+import '../domain/sync.dart';
+import '../link/daemon_link.dart';
 import '../models/models.dart';
-import 'mock_data.dart';
+import '../net/http.dart';
+import '../store/database.dart' as db;
+import '../store/database.dart' show RulesCompanion, ServersCompanion, SubscriptionsCompanion, TrafficBucketsCompanion;
+import '../store/repository.dart';
 import 'prefs.dart';
+import 'services.dart';
 
 // ───────────────────────── Navigation
 
@@ -39,48 +53,74 @@ class ScrollTopNotifier extends Notifier<int> {
 
 final scrollTopProvider = NotifierProvider<ScrollTopNotifier, int>(ScrollTopNotifier.new);
 
-// ───────────────────────── Connection (fake until the logic layer)
+// ───────────────────────── Connection
 
 class ConnectionState {
   const ConnectionState({this.phase = Phase.off, this.since, this.error});
   final Phase phase;
   final DateTime? since;
+
+  /// For [Phase.failed]: `needs_auth`, `service_down`, `service_old`, `no_server`, or the reason the service gave.
   final String? error;
 }
 
+/// What the person asked for (the VPN switch and the selected server, in the preferences) read against what the service says.
 class ConnectionNotifier extends Notifier<ConnectionState> {
-  Timer? _timer;
-
   @override
   ConnectionState build() {
-    ref.onDispose(() => _timer?.cancel());
-    return const ConnectionState();
+    final prefs = ref.watch(prefsProvider);
+    final sync = ref.watch(syncProvider);
+    if (!prefs.get(D.vpnOn)) return const ConnectionState();
+    ConnectionState failed(String why) => ConnectionState(phase: Phase.failed, error: why);
+    if (sync.link == LinkState.tooOld) return failed('service_old');
+    final status = sync.status;
+    if (sync.link != LinkState.up || status == null) return failed('service_down');
+    final sel = prefs.get(D.selectedServer);
+    if (sel.isEmpty) return failed('no_server');
+    final problem = sync.problems[sel];
+    if (problem != null) return failed(problem);
+    final t = status.tunnels[sel];
+    if (t == null) return status.error.isNotEmpty && !status.running ? failed(status.error) : const ConnectionState(phase: Phase.connecting);
+    return switch (t.state) {
+      'connected' || 'ready' => ConnectionState(
+          phase: Phase.on,
+          since: status.connectedSinceMs > 0 ? DateTime.fromMillisecondsSinceEpoch(status.connectedSinceMs.toInt()) : DateTime.now(),
+        ),
+      'needs_auth' => failed('needs_auth'),
+      'failed' => failed(t.error.isEmpty ? 'failed' : t.error),
+      _ => const ConnectionState(phase: Phase.connecting),
+    };
   }
 
+  SupervisorSync get _sync => ref.read(syncProvider.notifier).sync;
+
   void toggle() {
+    final prefs = ref.read(prefsProvider.notifier);
     switch (state.phase) {
-      case Phase.off || Phase.failed:
-        _connect();
+      case Phase.off:
+        _turnOn();
+      case Phase.failed:
+        retry();
       case Phase.connecting || Phase.on:
-        _timer?.cancel();
-        state = const ConnectionState();
+        prefs.set(D.vpnOn, false);
     }
   }
 
-  void _connect() {
-    _timer?.cancel();
-    final server = ref.read(serversProvider).selected;
-    state = const ConnectionState(phase: Phase.connecting);
-    _timer = Timer(const Duration(milliseconds: 1800), () {
-      if (server?.needsAuth ?? false) {
-        state = const ConnectionState(phase: Phase.failed, error: 'needs_auth');
-      } else {
-        state = ConnectionState(phase: Phase.on, since: DateTime.now());
-      }
-    });
+  void _turnOn() {
+    final prefs = ref.read(prefsProvider);
+    if (prefs.get(D.selectedServer).isEmpty) {
+      final first = ref.read(serverRowsProvider).value?.firstOrNull;
+      if (first != null) ref.read(prefsProvider.notifier).set(D.selectedServer, first.id);
+    }
+    _sync.retry(const ['*']); // the user asked: a server that failed may be tried again
+    ref.read(prefsProvider.notifier).set(D.vpnOn, true);
   }
 
-  void retry() => _connect();
+  /// A failed connection tried again (the Retry button).
+  void retry() {
+    if (!ref.read(prefsProvider).get(D.vpnOn)) return _turnOn();
+    _sync.retry(const ['*']);
+  }
 }
 
 final connectionProvider = NotifierProvider<ConnectionNotifier, ConnectionState>(ConnectionNotifier.new);
@@ -97,6 +137,7 @@ class ServersState {
     this.query = '',
     this.pingFilter,
     this.updating = const {},
+    this.message,
   });
 
   final List<Server> servers;
@@ -114,6 +155,9 @@ class ServersState {
   final int? pingFilter;
   final Set<String> updating;
 
+  /// The last thing that went wrong, for the page to show (a refused removal, a failed update).
+  final String? message;
+
   Server? get selected {
     for (final s in servers) {
       if (s.id == selectedId) return s;
@@ -123,6 +167,7 @@ class ServersState {
 
   ServersState copyWith({
     List<Server>? servers,
+    List<Subscription>? subscriptions,
     String? selectedId,
     Set<String>? testing,
     Map<String, int?>? pings,
@@ -130,74 +175,288 @@ class ServersState {
     int? pingFilter,
     bool clearFilter = false,
     Set<String>? updating,
+    String? message,
+    bool clearMessage = false,
   }) =>
       ServersState(
         servers: servers ?? this.servers,
-        subscriptions: subscriptions,
+        subscriptions: subscriptions ?? this.subscriptions,
         selectedId: selectedId ?? this.selectedId,
         testing: testing ?? this.testing,
         pings: pings ?? this.pings,
         query: query ?? this.query,
         pingFilter: clearFilter ? null : (pingFilter ?? this.pingFilter),
         updating: updating ?? this.updating,
+        message: clearMessage ? null : (message ?? this.message),
       );
 }
 
 class ServersNotifier extends Notifier<ServersState> {
-  final _rnd = Random(7);
+  // What lives only in the UI; the notifier outlives the rebuilds that follow a change in the database.
+  var _pings = <String, int?>{};
+  var _testing = <String>{};
+  var _updating = <String>{};
+  var _query = '';
+  int? _pingFilter;
+  String? _message;
 
   @override
-  ServersState build() => const ServersState(servers: MockData.servers, subscriptions: MockData.subscriptions, selectedId: 's1');
+  ServersState build() {
+    final rows = ref.watch(serverRowsProvider).value ?? const <db.Server>[];
+    final subs = ref.watch(subscriptionRowsProvider).value ?? const <db.Subscription>[];
+    final selected = ref.watch(prefsProvider.select((p) => p.get(D.selectedServer)));
+    final secrets = ref.read(secretsProvider);
+    return ServersState(
+      servers: [
+        for (final r in rows)
+          Server(
+            id: r.id,
+            name: r.name,
+            protocol: describeProtocol(r.protocol, r.options),
+            flag: flagOf(r.country),
+            groupId: r.subscriptionId,
+            cdn: r.country == 'XC',
+            needsAuth: r.needsAuth && (secrets.isRefused(r.id) || secrets.serverSecret(r.id) == null),
+          ),
+      ],
+      subscriptions: [
+        for (final s in subs)
+          Subscription(
+            id: s.id,
+            name: s.name,
+            usedGb: s.usedBytes == null ? null : s.usedBytes! / 1e9,
+            totalGb: s.totalBytes == null ? null : s.totalBytes! / 1e9,
+            expiresInDays: s.expiresAt?.difference(DateTime.now()).inDays,
+            updatedMinutesAgo: s.updatedAt == null ? 0 : DateTime.now().difference(s.updatedAt!).inMinutes,
+          ),
+      ],
+      selectedId: selected.isEmpty && rows.isNotEmpty ? rows.first.id : selected,
+      testing: _testing,
+      pings: _pings,
+      query: _query,
+      pingFilter: _pingFilter,
+      updating: _updating,
+      message: _message,
+    );
+  }
 
-  void select(String id) => state = state.copyWith(selectedId: id);
-  void setQuery(String q) => state = state.copyWith(query: q);
-  void setPingFilter(int? ms) => state = ms == null ? state.copyWith(clearFilter: true) : state.copyWith(pingFilter: ms, pings: state.pings);
+  void _set({Set<String>? testing, Map<String, int?>? pings, Set<String>? updating, String? message, bool clearMessage = false}) {
+    if (testing != null) _testing = testing;
+    if (pings != null) _pings = pings;
+    if (updating != null) _updating = updating;
+    if (clearMessage) _message = null;
+    if (message != null) _message = message;
+    state = state.copyWith(testing: _testing, pings: _pings, updating: _updating, message: _message, clearMessage: clearMessage);
+  }
 
-  void remove(String id) => state = state.copyWith(servers: [...state.servers.where((s) => s.id != id)]);
+  Repository get _repo => ref.read(repoProvider);
 
-  void add(Server s) => state = state.copyWith(servers: [...state.servers, s]);
+  void select(String id) => ref.read(prefsProvider.notifier).set(D.selectedServer, id);
+  void setQuery(String q) {
+    _query = q;
+    state = state.copyWith(query: q);
+  }
 
-  /// Fake test: results arrive one at a time.
+  void setPingFilter(int? ms) {
+    _pingFilter = ms;
+    state = ms == null ? state.copyWith(clearFilter: true) : state.copyWith(pingFilter: ms);
+  }
+
+  void clearMessage() => _set(clearMessage: true);
+
+  /// Removes a server. Returns why it can't be, or null.
+  Future<String?> remove(String id) async {
+    try {
+      await _repo.removeServer(id);
+    } on StoreError catch (e) {
+      _set(message: e.message);
+      return e.message;
+    }
+    await ref.read(secretsProvider).removeServer(id);
+    if (ref.read(prefsProvider).get(D.selectedServer) == id) ref.read(prefsProvider.notifier).set(D.selectedServer, '');
+    return null;
+  }
+
+  /// Tests servers one per call, eight at a time. A "connect" test goes through the engine, so it needs the connection on; the
+  /// TCP and ping methods time the server itself and need nothing.
   Future<void> test({String? groupId, bool all = false}) async {
     final key = all ? '*' : (groupId ?? '');
-    if (state.testing.contains(key)) return;
-    state = state.copyWith(testing: {...state.testing, key});
-    final targets = state.servers.where((s) => all || s.groupId == groupId).toList();
-    for (final s in targets) {
-      await Future<void>.delayed(Duration(milliseconds: 90 + _rnd.nextInt(160)));
-      final timeout = _rnd.nextInt(10) == 0;
-      final ms = timeout ? null : 40 + _rnd.nextInt(520);
-      state = state.copyWith(pings: {...state.pings, s.id: ms});
+    if (_testing.contains(key)) return;
+    final targets = [for (final s in state.servers) if (all || s.groupId == groupId) s.id];
+    if (targets.isEmpty) return;
+    _set(testing: {..._testing, key});
+    final p = ref.read(prefsProvider);
+    final method = p.get(K.testMethod);
+    final api = ref.read(apiProvider);
+    var next = 0;
+    Future<void> worker() async {
+      while (next < targets.length) {
+        final id = targets[next++];
+        int? ms;
+        try {
+          final r = await api.test([id], method: method == 'connect' ? '' : method, url: p.get(K.testUrl), timeoutMs: p.get(K.testTimeout) * 1000);
+          final t = r.results[id];
+          ms = t != null && t.error.isEmpty && t.ms > 0 ? t.ms : null;
+        } catch (_) {
+          ms = null;
+        }
+        _set(pings: {..._pings, id: ms});
+      }
     }
-    state = state.copyWith(testing: {...state.testing}..remove(key));
+
+    await Future.wait([for (var i = 0; i < 8; i++) worker()]);
+    _set(testing: {..._testing}..remove(key));
+  }
+
+  // ───── adding
+
+  /// Adds the servers in pasted text (share links, a sing-box or WireGuard configuration). Returns how many were added and
+  /// why others were skipped.
+  Future<({int added, List<String> skipped})> addFromText(String text, {String? subscriptionId}) async {
+    final nodes = await ref.read(apiProvider).parseLinks(text);
+    var added = 0;
+    for (final n in nodes.nodes) {
+      await _repo.addServer(
+        name: n.name,
+        protocol: n.protocol,
+        options: utf8.decode(n.options),
+        subscriptionId: subscriptionId,
+        sourceSha: hashOptions(utf8.decode(n.options)),
+        warning: n.warning,
+      );
+      added++;
+    }
+    if (added > 0 && ref.read(prefsProvider).get(D.selectedServer).isEmpty) {
+      final first = (await _repo.servers()).first;
+      select(first.id);
+    }
+    unawaited(_locate());
+    return (added: added, skipped: [for (final s in nodes.skipped) '${s.label}: ${s.reason}']);
+  }
+
+  /// Adds an OpenVPN profile after the core has checked it.
+  Future<void> addOpenVpn(String name, String profile) async {
+    final check = await ref.read(apiProvider).checkProfile(profile);
+    if (check.refused.isNotEmpty) throw StoreError(check.refused);
+    final s = await _repo.addServer(
+      name: name,
+      protocol: 'openvpn',
+      options: profile,
+      needsAuth: check.needsAuth,
+      keyEncrypted: check.keyEncrypted,
+      warning: check.scripts.isEmpty ? '' : 'Runs ${check.scripts.join(', ')}',
+    );
+    if (ref.read(prefsProvider).get(D.selectedServer).isEmpty) select(s.id);
+  }
+
+  /// The country of each server, for the flags: the service looks the address up offline, a batch at a time.
+  Future<void> _locate() async {
+    try {
+      final servers = (await _repo.servers()).where((s) => s.country.isEmpty || s.countryAt == null).toList();
+      for (var i = 0; i < servers.length; i += 40) {
+        final batch = servers.skip(i).take(40).toList();
+        final r = await ref.read(apiProvider).serverCountries([for (final s in batch) s.id]);
+        for (final s in batch) {
+          final c = r.countries[s.id];
+          if (c != null) await _repo.updateServer(s.id, ServersCompanion(country: Value(c), countryAt: Value(DateTime.now())));
+        }
+      }
+    } catch (_) {
+      // Flags are a courtesy: the service may be down or busy, and the next change asks again.
+    }
+  }
+
+  // ───── subscriptions
+
+  Future<Subscription?> addSubscription(String name, String url, {String userAgent = '', int max = 0, String include = '', String exclude = ''}) async {
+    final uri = Uri.tryParse(url.trim());
+    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+      _set(message: 'A subscription address must be an https address.');
+      return null;
+    }
+    final row = await _repo.addSubscription(name.trim().isEmpty ? uri.host : name.trim());
+    await ref.read(secretsProvider).saveSubscriptionUrl(row.id, url.trim());
+    await _repo.updateSubscription(row.id, SubscriptionsCompanion(userAgent: Value(userAgent), maxServers: Value(max), includeFilter: Value(include), excludeFilter: Value(exclude)));
+    await updateSubscription(row.id);
+    return Subscription(id: row.id, name: row.name);
   }
 
   Future<void> updateSubscription(String id) async {
-    state = state.copyWith(updating: {...state.updating, id});
-    await Future<void>.delayed(const Duration(milliseconds: 1400));
-    state = state.copyWith(updating: {...state.updating}..remove(id));
+    if (_updating.contains(id)) return;
+    _set(updating: {..._updating, id});
+    try {
+      final url = ref.read(secretsProvider).subscriptionUrl(id);
+      final sub = (await _repo.subscriptions()).firstWhere((s) => s.id == id);
+      if (url == null) throw const StoreError('This subscription has no saved address.');
+      final res = await ref.read(fetcherProvider).get(Uri.parse(url), userAgent: sub.userAgent.isEmpty ? null : sub.userAgent);
+      if (res.status != 200) throw StoreError('${Uri.parse(url).host} answered HTTP ${res.status}.');
+      final nodes = await ref.read(apiProvider).parseLinks(res.text);
+      if (nodes.nodes.isEmpty) throw const StoreError('No servers in the answer.');
+      final all = await _repo.servers();
+      final rules = await _repo.rules(ref.read(prefsProvider).get(D.profile));
+      final p = ref.read(prefsProvider);
+      final plan = planSubscriptionSync(
+        stored: [for (final s in all) if (s.subscriptionId == id) s],
+        nodes: nodes.nodes,
+        include: sub.includeFilter,
+        exclude: sub.excludeFilter,
+        max: sub.maxServers,
+        needed: {
+          if (p.get(D.selectedServer).isNotEmpty) p.get(D.selectedServer),
+          if (p.get(D.finalServer).isNotEmpty) p.get(D.finalServer),
+          for (final r in rules) ?r.serverId,
+          for (final s in all) ?s.via,
+        },
+      );
+      for (final n in plan.add) {
+        await _repo.addServer(name: n.name, protocol: n.protocol, options: utf8.decode(n.options), subscriptionId: id, sourceSha: hashOptions(utf8.decode(n.options)), warning: n.warning);
+      }
+      for (final e in plan.update.entries) {
+        await _repo.updateServer(e.key, ServersCompanion(options: Value(utf8.decode(e.value.options)), sourceSha: Value(hashOptions(utf8.decode(e.value.options))), country: const Value(''), countryAt: const Value(null)));
+      }
+      for (final r in plan.remove) {
+        await _repo.removeServer(r);
+      }
+      final u = parseUserinfo(res.headers['subscription-userinfo']);
+      await _repo.updateSubscription(
+        id,
+        SubscriptionsCompanion(
+          updatedAt: Value(DateTime.now()),
+          lastError: Value(plan.note ?? ''),
+          usedBytes: Value(u.used),
+          totalBytes: Value(u.total),
+          expiresAt: Value(u.expires),
+        ),
+      );
+      unawaited(_locate());
+    } on FetchError catch (e) {
+      await _repo.updateSubscription(id, SubscriptionsCompanion(lastError: Value(e.message)));
+      _set(message: e.message);
+    } on StoreError catch (e) {
+      await _repo.updateSubscription(id, SubscriptionsCompanion(lastError: Value(e.message)));
+      _set(message: e.message);
+    } catch (e) {
+      final why = e is GrpcError ? e.message ?? 'The service refused it.' : 'Could not update the subscription.';
+      await _repo.updateSubscription(id, SubscriptionsCompanion(lastError: Value(why)));
+      _set(message: why);
+    } finally {
+      _set(updating: {..._updating}..remove(id));
+    }
+  }
+
+  Future<String?> removeSubscription(String id) async {
+    try {
+      await _repo.removeSubscription(id);
+      await ref.read(secretsProvider).removeSubscription(id);
+      return null;
+    } on StoreError catch (e) {
+      _set(message: e.message);
+      return e.message;
+    }
   }
 }
 
 final serversProvider = NotifierProvider<ServersNotifier, ServersState>(ServersNotifier.new);
-
-/// Folded subscription groups (the preference stores their ids).
-class CollapsedNotifier extends Notifier<Set<String>> {
-  @override
-  Set<String> build() {
-    final raw = ref.read(prefsProvider).get(K.collapsed);
-    return raw.isEmpty ? {} : raw.split(',').toSet();
-  }
-
-  void toggle(String id) {
-    final next = {...state};
-    next.contains(id) ? next.remove(id) : next.add(id);
-    state = next;
-    ref.read(prefsProvider.notifier).set(K.collapsed, next.join(','));
-  }
-}
-
-final collapsedProvider = NotifierProvider<CollapsedNotifier, Set<String>>(CollapsedNotifier.new);
 
 // ───────────────────────── Routing
 
@@ -210,6 +469,7 @@ class RulesState {
     this.defaultAction = RuleAction.tunnel,
     this.defaultServerId,
     this.query = '',
+    this.message,
   });
 
   final List<RoutingRule> rules;
@@ -221,66 +481,248 @@ class RulesState {
   /// The server of the default route when the action is `tunnel`; null is the active server.
   final String? defaultServerId;
   final String query;
-
-  RulesState copyWith({
-    List<RoutingRule>? rules,
-    List<RoutingProfile>? profiles,
-    String? profileId,
-    bool? routingOn,
-    RuleAction? defaultAction,
-    String? defaultServerId,
-    bool clearDefaultServer = false,
-    String? query,
-  }) =>
-      RulesState(
-        rules: rules ?? this.rules,
-        profiles: profiles ?? this.profiles,
-        profileId: profileId ?? this.profileId,
-        routingOn: routingOn ?? this.routingOn,
-        defaultAction: defaultAction ?? this.defaultAction,
-        defaultServerId: clearDefaultServer ? null : (defaultServerId ?? this.defaultServerId),
-        query: query ?? this.query,
-      );
+  final String? message;
 }
 
+RuleAction _actionOf(String s) => switch (s) { 'direct' => RuleAction.direct, 'block' => RuleAction.block, _ => RuleAction.tunnel };
+
+RuleKind _kindOf(String source) => switch (source) {
+      'release' => RuleKind.ready,
+      'import' || 'ruleset' => RuleKind.url,
+      'file' => RuleKind.file,
+      _ => RuleKind.custom,
+    };
+
 class RulesNotifier extends Notifier<RulesState> {
+  final _progress = <String, double>{};
+  String? _message;
+  String _query = '';
+
   @override
-  RulesState build() => const RulesState(rules: MockData.rules, profiles: MockData.profiles);
-
-  void setRouting(bool on) => state = state.copyWith(routingOn: on);
-  void setQuery(String q) => state = state.copyWith(query: q);
-  void setProfile(String id) => state = state.copyWith(profileId: id);
-  void setDefault(RuleAction a, {String? serverId}) =>
-      state = state.copyWith(defaultAction: a, defaultServerId: serverId, clearDefaultServer: serverId == null);
-
-  void setAction(String ruleId, RuleAction a, {String? serverId}) => state = state.copyWith(rules: [
-        for (final r in state.rules) r.id == ruleId ? r.copyWith(action: a, serverId: serverId, clearServer: a != RuleAction.tunnel) : r,
-      ]);
-
-  void remove(String id) => state = state.copyWith(rules: [...state.rules.where((r) => r.id != id)]);
-
-  void add(RoutingRule r) => state = state.copyWith(rules: [...state.rules, r]);
-
-  void addProfile(String name) {
-    final id = 'p${state.profiles.length + 1}${name.hashCode}';
-    state = state.copyWith(profiles: [...state.profiles, RoutingProfile(id, name)], profileId: id, rules: const []);
+  RulesState build() {
+    final rows = ref.watch(ruleRowsProvider).value ?? const <db.Rule>[];
+    final profiles = ref.watch(profileRowsProvider).value ?? const <db.Profile>[];
+    final p = ref.watch(prefsProvider);
+    final finalServer = p.get(D.finalServer);
+    return RulesState(
+      rules: [
+        for (final r in rows)
+          RoutingRule(
+            id: r.id,
+            name: r.name,
+            note: _note(r),
+            action: _actionOf(r.action),
+            serverId: r.serverId,
+            kind: _kindOf(r.source),
+            entries: r.entries,
+            problem: r.lastError.isEmpty ? null : r.lastError,
+            progress: _progress[r.id],
+          ),
+      ],
+      profiles: [for (final x in profiles) RoutingProfile(x.id, x.name)],
+      profileId: p.get(D.profile),
+      routingOn: p.get(D.routingOn),
+      defaultAction: _actionOf(p.get(D.finalAction)),
+      defaultServerId: finalServer.isEmpty ? null : finalServer,
+      query: _query,
+      message: _message,
+    );
   }
 
-  void renameProfile(String id, String name) =>
-      state = state.copyWith(profiles: [for (final p in state.profiles) p.id == id ? RoutingProfile(id, name) : p]);
-
-  void removeProfile(String id) {
-    if (state.profiles.length < 2) return;
-    final rest = [...state.profiles.where((p) => p.id != id)];
-    state = state.copyWith(profiles: rest, profileId: state.profileId == id ? rest.first.id : state.profileId);
+  // ignore: todo
+  // TODO(l10n): these notes are English; they move to the ARB files with the rule dialogs' rework.
+  String _note(db.Rule r) {
+    final kind = switch (r.source) { 'release' => 'Ready-made', 'custom' => 'Custom', 'file' => 'File', _ => 'URL' };
+    if (r.lastError.isNotEmpty) return '$kind · download failed';
+    final n = r.entries;
+    final count = n == 0 ? '' : ' · ${n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ' ')} entries';
+    return '$kind$count';
   }
 
-  void retryDownload(String id) => state = state.copyWith(rules: [
-        for (final r in state.rules)
-          r.id == id
-              ? RoutingRule(id: r.id, name: r.name, note: 'URL · updated just now · 1 380 entries', action: r.action, serverId: r.serverId, kind: r.kind, entries: 1380)
-              : r,
-      ]);
+  Repository get _repo => ref.read(repoProvider);
+  PrefsNotifier get _prefs => ref.read(prefsProvider.notifier);
+
+  void setRouting(bool on) => _prefs.set(D.routingOn, on);
+  void setQuery(String q) {
+    _query = q;
+    state = RulesState(
+      rules: state.rules,
+      profiles: state.profiles,
+      profileId: state.profileId,
+      routingOn: state.routingOn,
+      defaultAction: state.defaultAction,
+      defaultServerId: state.defaultServerId,
+      query: q,
+      message: _message,
+    );
+  }
+
+  void setProfile(String id) => _prefs.set(D.profile, id);
+
+  void setDefault(RuleAction a, {String? serverId}) {
+    _prefs.set(D.finalAction, a.name);
+    _prefs.set(D.finalServer, a == RuleAction.tunnel ? (serverId ?? '') : '');
+  }
+
+  Future<void> setAction(String ruleId, RuleAction a, {String? serverId}) =>
+      _repo.updateRule(ruleId, RulesCompanion(action: Value(a.name), serverId: Value(a == RuleAction.tunnel ? serverId : null)));
+
+  Future<void> remove(String id) async {
+    await _repo.removeRule(id);
+    await ref.read(listFilesProvider).remove(id);
+  }
+
+  /// Adds a ready-made list of the release and downloads it.
+  Future<void> addRelease(String name, {required RuleAction action, String? serverId}) async {
+    try {
+      final c = describeRelease(name);
+      final r = await _repo.addRule(
+        profileId: ref.read(prefsProvider).get(D.profile),
+        name: c.title,
+        source: 'release',
+        action: action.name,
+        serverId: action == RuleAction.tunnel ? serverId : null,
+        url: name, // the release file's name
+      );
+      unawaited(download(r.id));
+    } on StoreError catch (e) {
+      _fail(e.message);
+    }
+  }
+
+  /// Adds a list kept at an https address and downloads it.
+  Future<void> addUrl(String name, String url, {required RuleAction action, String? serverId}) async {
+    try {
+      final r = await _repo.addRule(
+        profileId: ref.read(prefsProvider).get(D.profile),
+        name: name,
+        source: 'import',
+        action: action.name,
+        serverId: action == RuleAction.tunnel ? serverId : null,
+        url: url.trim(),
+      );
+      unawaited(download(r.id));
+    } on StoreError catch (e) {
+      _fail(e.message);
+    }
+  }
+
+  /// Adds a rule built from fields, after the service has checked every value.
+  Future<String?> addCustom(String name, Map<String, dynamic> spec, {required RuleAction action, String? serverId}) async {
+    try {
+      await ref.read(apiProvider).checkRules(ruleSpecFromJson(spec));
+      await _repo.addRule(
+        profileId: ref.read(prefsProvider).get(D.profile),
+        name: name,
+        source: 'custom',
+        action: action.name,
+        serverId: action == RuleAction.tunnel ? serverId : null,
+        builder: jsonEncode(spec),
+        entries: spec.values.whereType<List>().fold(0, (n, l) => n + l.length),
+      );
+      return null;
+    } on StoreError catch (e) {
+      return e.message;
+    } on GrpcError catch (e) {
+      return e.message ?? 'The service refused the rule.';
+    }
+  }
+
+  /// Adds the text of a file the person picked (a plain list, a hosts file, a domain list) as a list.
+  Future<String?> addText(String name, String text, {required RuleAction action, String? serverId}) async {
+    try {
+      final info = await ref.read(apiProvider).parseEntries(text);
+      if (info.count == 0) return 'No entries found in the file.';
+      final r = await _repo.addRule(
+        profileId: ref.read(prefsProvider).get(D.profile),
+        name: name,
+        source: 'file',
+        action: action.name,
+        serverId: action == RuleAction.tunnel ? serverId : null,
+        entries: info.count,
+      );
+      await ref.read(listFilesProvider).writeText(r.id, text);
+      ref.read(syncProvider.notifier).sync.markDirty();
+      return null;
+    } on StoreError catch (e) {
+      return e.message;
+    } on GrpcError catch (e) {
+      return e.message ?? 'The service refused the file.';
+    }
+  }
+
+  /// Downloads a list and, when it verifies and parses, replaces the saved copy. A failure keeps the last good copy.
+  Future<void> download(String id) async {
+    final rule = (await _repo.rules(ref.read(prefsProvider).get(D.profile))).where((r) => r.id == id).firstOrNull;
+    if (rule == null || rule.url == null) return;
+    _progress[id] = 0;
+    ref.invalidateSelf();
+    try {
+      final fetcher = ref.read(fetcherProvider);
+      void report(double? f) {
+        _progress[id] = f ?? 0;
+        state = RulesState(
+          rules: [for (final r in state.rules) r.id == id ? r.withProgress(f ?? 0) : r],
+          profiles: state.profiles,
+          profileId: state.profileId,
+          routingOn: state.routingOn,
+          defaultAction: state.defaultAction,
+          defaultServerId: state.defaultServerId,
+          query: state.query,
+          message: state.message,
+        );
+      }
+
+      String text;
+      if (rule.source == 'release') {
+        final r = await downloadRelease(fetcher, rule.url!, progress: report);
+        if (r.text == null) throw FetchError(r.error!);
+        text = r.text!;
+      } else {
+        final r = await fetcher.get(Uri.parse(rule.url!), limit: maxListBytes, progress: report);
+        if (r.status != 200) throw FetchError('${Uri.parse(rule.url!).host} answered HTTP ${r.status}.');
+        text = r.text;
+      }
+      final info = await ref.read(apiProvider).parseEntries(text);
+      if (info.count == 0) throw const FetchError('No entries found in what was downloaded.');
+      await ref.read(listFilesProvider).writeText(id, text);
+      await _repo.updateRule(id, RulesCompanion(entries: Value(info.count), lastError: const Value(''), fetchedAt: Value(DateTime.now()), checkedAt: Value(DateTime.now()), sha256: Value(sha256Hex(utf8.encode(text)))));
+      ref.read(syncProvider.notifier).sync.markDirty();
+    } on FetchError catch (e) {
+      await _repo.updateRule(id, RulesCompanion(lastError: Value(e.message), checkedAt: Value(DateTime.now())));
+    } on GrpcError catch (e) {
+      await _repo.updateRule(id, RulesCompanion(lastError: Value(e.message ?? 'The service refused the list.'), checkedAt: Value(DateTime.now())));
+    } finally {
+      _progress.remove(id);
+      ref.invalidateSelf();
+    }
+  }
+
+  Future<void> retryDownload(String id) => download(id);
+
+  void _fail(String message) {
+    _message = message;
+    ref.invalidateSelf();
+  }
+
+  // ───── profiles
+
+  Future<void> addProfile(String name) async {
+    final p = await _repo.addProfile(name);
+    _prefs.set(D.profile, p.id);
+  }
+
+  Future<void> renameProfile(String id, String name) => _repo.renameProfile(id, name);
+
+  Future<void> removeProfile(String id) async {
+    try {
+      final rest = (await _repo.profiles()).where((p) => p.id != id).toList();
+      await _repo.removeProfile(id);
+      if (ref.read(prefsProvider).get(D.profile) == id) _prefs.set(D.profile, rest.first.id);
+    } on StoreError catch (e) {
+      _fail(e.message);
+    }
+  }
 }
 
 final rulesProvider = NotifierProvider<RulesNotifier, RulesState>(RulesNotifier.new);
@@ -306,41 +748,57 @@ class TrafficState {
   final double peakDown, peakUp;
 }
 
+/// The engine's own per-second rates, asked of the service once a second while connected and Home is on screen: the tun's byte
+/// counters count a proxied byte twice, so they read about double.
 class TrafficNotifier extends Notifier<TrafficState> {
   Timer? _timer;
-  final _rnd = Random();
-  double _dn = 3.2e6, _upn = 4e5;
+  int _since = 0;
+  var _last = const TrafficState();
 
   @override
   TrafficState build() {
     ref.onDispose(() => _timer?.cancel());
-    ref.listen(connectionProvider.select((c) => c.phase), (_, p) {
-      _timer?.cancel();
-      if (p == Phase.on) {
-        _timer = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-      } else {
-        state = const TrafficState();
-      }
-    });
-    return const TrafficState();
+    final on = ref.watch(connectionProvider.select((c) => c.phase == Phase.on));
+    final home = ref.watch(navProvider.select((n) => n.page == Destination.home));
+    _timer?.cancel();
+    _timer = null;
+    if (on && home) {
+      _timer = Timer.periodic(const Duration(seconds: 1), (_) => unawaited(_poll()));
+      unawaited(_poll());
+    } else if (!on) {
+      _since = 0;
+      return _last = const TrafficState();
+    }
+    return _last;
   }
 
-  void _tick() {
-    // A smooth random walk so the meter looks like a real link.
-    _dn = (_dn * (0.85 + _rnd.nextDouble() * 0.35) + _rnd.nextDouble() * 1.2e6).clamp(2e4, 2.4e7);
-    _upn = (_upn * (0.8 + _rnd.nextDouble() * 0.4) + _rnd.nextDouble() * 1.5e5).clamp(5e3, 2.5e6);
-    List<double> push(List<double> h, double v) => [...(h.length >= 28 ? h.sublist(h.length - 27) : h), v];
-    state = TrafficState(
-      down: _dn,
-      up: _upn,
-      downHistory: push(state.downHistory, _dn),
-      upHistory: push(state.upHistory, _upn),
-      sessionDown: state.sessionDown + _dn.round(),
-      sessionUp: state.sessionUp + _upn.round(),
-      peakDown: max(state.peakDown, _dn),
-      peakUp: max(state.peakUp, _upn),
-    );
+  Future<void> _poll() async {
+    try {
+      final r = await ref.read(apiProvider).traffic(sinceSpeedMs: _since == 0 ? DateTime.now().millisecondsSinceEpoch - 60000 : _since);
+      if (!r.recording || r.speeds.isEmpty) return;
+      _since = r.speeds.last.tMs.toInt() + 1;
+      List<double> push(List<double> h, Iterable<double> v) => [...h, ...v].takeLast(28);
+      final downs = [for (final s in r.speeds) s.down.toDouble()];
+      final ups = [for (final s in r.speeds) s.up.toDouble()];
+      final session = r.hasSession() ? r.session : null;
+      state = _last = TrafficState(
+        down: downs.last,
+        up: ups.last,
+        downHistory: push(state.downHistory, downs),
+        upHistory: push(state.upHistory, ups),
+        sessionDown: session?.down.toInt() ?? state.sessionDown,
+        sessionUp: session?.up.toInt() ?? state.sessionUp,
+        peakDown: session?.peakDown.toDouble() ?? state.peakDown,
+        peakUp: session?.peakUp.toDouble() ?? state.peakUp,
+      );
+    } catch (_) {
+      // A missed second is a gap in the meter, not an error.
+    }
   }
+}
+
+extension on List<double> {
+  List<double> takeLast(int n) => length <= n ? this : sublist(length - n);
 }
 
 final trafficProvider = NotifierProvider<TrafficNotifier, TrafficState>(TrafficNotifier.new);
@@ -356,33 +814,71 @@ class LatencyState {
   final LatencyResult? result;
 }
 
+/// Ten requests through the active server, 100 ms apart, the way Settings says to test (method, address, timeout). Ping is the
+/// median, jitter the mean difference between consecutive answers, loss the share without an answer. The first three all failing
+/// stops it.
 class LatencyNotifier extends Notifier<LatencyState> {
-  final _rnd = Random();
+  int _run = 0;
 
   @override
   LatencyState build() {
     ref.listen(connectionProvider.select((c) => c.phase), (prev, p) {
+      _run++; // whatever was running measured another connection
       if (p == Phase.on) {
-        run();
+        unawaited(run());
       } else {
         state = const LatencyState();
+      }
+    });
+    ref.listen(prefsProvider.select((p) => p.get(D.selectedServer)), (_, _) {
+      if (ref.read(connectionProvider).phase == Phase.on) {
+        _run++;
+        unawaited(run());
       }
     });
     return const LatencyState();
   }
 
   Future<void> run() async {
-    if (state.running || ref.read(connectionProvider).phase != Phase.on) return;
-    final id = ref.read(serversProvider).selectedId ?? '';
+    final id = ref.read(prefsProvider).get(D.selectedServer);
+    if (state.running || id.isEmpty || ref.read(connectionProvider).phase != Phase.on) return;
+    final mine = ++_run;
+    final p = ref.read(prefsProvider);
+    final method = p.get(K.testMethod);
+    final api = ref.read(apiProvider);
     state = LatencyState(running: true, result: state.result);
+    final times = <int?>[];
     for (var i = 1; i <= 10; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 170));
-      if (ref.read(connectionProvider).phase != Phase.on) return;
+      if (mine != _run || ref.read(connectionProvider).phase != Phase.on) return;
+      int? ms;
+      try {
+        final r = await api.test([id], method: method == 'connect' ? '' : method, url: p.get(K.testUrl), timeoutMs: p.get(K.testTimeout) * 1000);
+        final t = r.results[id];
+        ms = t != null && t.error.isEmpty && t.ms > 0 ? t.ms : null;
+      } catch (_) {}
+      times.add(ms);
+      if (mine != _run) return;
       state = LatencyState(running: true, progress: i, result: state.result);
+      if (times.length == 3 && times.every((t) => t == null)) {
+        state = LatencyState(result: state.result);
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
     }
-    state = LatencyState(
-      result: LatencyResult(pingMs: 60 + _rnd.nextInt(260), jitterMs: 2 + _rnd.nextInt(30), loss: _rnd.nextInt(8) == 0 ? 0.1 : 0, serverId: id),
-    );
+    final ok = [for (final t in times) ?t]..sort();
+    if (mine != _run) return;
+    if (ok.isEmpty) {
+      state = LatencyState(result: state.result);
+      return;
+    }
+    final seq = [for (final t in times) ?t];
+    var jitter = 0.0;
+    for (var i = 1; i < seq.length; i++) {
+      jitter += (seq[i] - seq[i - 1]).abs();
+    }
+    jitter = seq.length > 1 ? jitter / (seq.length - 1) : 0;
+    final median = ok.length.isOdd ? ok[ok.length ~/ 2] : ((ok[ok.length ~/ 2 - 1] + ok[ok.length ~/ 2]) / 2).round();
+    state = LatencyState(result: LatencyResult(pingMs: median, jitterMs: jitter.round(), loss: 1 - ok.length / times.length, serverId: id));
   }
 }
 
@@ -390,4 +886,87 @@ final latencyProvider = NotifierProvider<LatencyNotifier, LatencyState>(LatencyN
 
 // ───────────────────────── Statistics
 
-final statsProvider = Provider.family<List<StatBucket>, StatsRange>((ref, range) => MockData.stats(range, DateTime.now()));
+/// Keeps the traffic table up to date: asks the service for the 5-minute buckets after its newest one every 30 s while the
+/// service is reachable, and merges them (each field takes the larger value). Recording is always on; nothing about where the
+/// traffic went is kept.
+class TrafficLogNotifier extends Notifier<int> {
+  Timer? _timer;
+
+  @override
+  int build() {
+    ref.onDispose(() => _timer?.cancel());
+    final up = ref.watch(syncProvider.select((s) => s.link == LinkState.up));
+    _timer?.cancel();
+    if (up) {
+      _timer = Timer.periodic(const Duration(seconds: 30), (_) => unawaited(pull()));
+      unawaited(pull());
+    }
+    return 0;
+  }
+
+  Future<void> pull() async {
+    try {
+      final repo = ref.read(repoProvider);
+      final newest = math.max(await repo.newestBucket() ?? 0, ref.read(prefsProvider).get(D.statsFrom));
+      final r = await ref.read(apiProvider).traffic(sinceBucket: newest);
+      if (!r.recording || r.buckets.isEmpty) return;
+      await repo.mergeTraffic([
+        for (final b in r.buckets)
+          TrafficBucketsCompanion(
+            bucket: Value(b.bucket.toInt()),
+            directDown: Value(b.directDown.toInt()),
+            directUp: Value(b.directUp.toInt()),
+            proxyDown: Value(b.proxyDown.toInt()),
+            proxyUp: Value(b.proxyUp.toInt()),
+            peakDown: Value(b.peakDown.toInt()),
+            peakUp: Value(b.peakUp.toInt()),
+          )
+      ]);
+      await repo.pruneTraffic(DateTime.now().subtract(const Duration(days: 92)).millisecondsSinceEpoch ~/ 300000);
+      state++;
+    } catch (_) {
+      // The next pull asks again from the newest bucket.
+    }
+  }
+
+  Future<void> reset() async {
+    await ref.read(repoProvider).resetTraffic();
+    await ref.read(prefsProvider.notifier).set(D.statsFrom, DateTime.now().millisecondsSinceEpoch ~/ 300000 + 1);
+    state++;
+  }
+}
+
+final trafficLogProvider = NotifierProvider<TrafficLogNotifier, int>(TrafficLogNotifier.new);
+
+/// The columns of a range: hours for today, days for a week and a month, weeks for three months.
+final statsProvider = Provider.family<List<StatBucket>, StatsRange>((ref, range) {
+  ref.watch(trafficLogProvider);
+  final rows = ref.watch(statsRowsProvider(range)).value ?? const <db.TrafficBucket>[];
+  return aggregateStats(rows, range, DateTime.now());
+});
+
+final statsRowsProvider = FutureProvider.family<List<db.TrafficBucket>, StatsRange>((ref, range) {
+  ref.watch(trafficLogProvider);
+  final (count, step) = rangeShape(range);
+  final first = rangeStart(range, DateTime.now(), count, step);
+  return ref.watch(repoProvider).trafficSince(first.millisecondsSinceEpoch ~/ 300000);
+});
+
+/// Folded subscription groups (the preference stores their ids).
+class CollapsedNotifier extends Notifier<Set<String>> {
+  @override
+  Set<String> build() {
+    final raw = ref.read(prefsProvider).get(K.collapsed);
+    return raw.isEmpty ? {} : raw.split(',').toSet();
+  }
+
+  void toggle(String id) {
+    final next = {...state};
+    next.contains(id) ? next.remove(id) : next.add(id);
+    state = next;
+    ref.read(prefsProvider.notifier).set(K.collapsed, next.join(','));
+  }
+}
+
+final collapsedProvider = NotifierProvider<CollapsedNotifier, Set<String>>(CollapsedNotifier.new);
+

@@ -1,0 +1,168 @@
+import 'dart:io';
+import 'dart:math';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:fixnum/fixnum.dart';
+import 'package:drift/native.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:splitroute/domain/sync.dart';
+import 'package:splitroute/link/daemon_link.dart';
+import 'package:splitroute/models/models.dart' as ui;
+import 'package:splitroute/state/prefs.dart';
+import 'package:splitroute/state/services.dart';
+import 'package:splitroute/store/database.dart';
+import 'package:splitroute/store/files.dart';
+import 'package:splitroute/store/repository.dart';
+import 'package:splitroute/store/secrets.dart';
+import 'package:splitroute/wire/splitroute/v1/supervisor.pb.dart' as pb;
+
+import 'mock_data.dart';
+
+/// A service that behaves like the real one closely enough for the screens: what it was last applied is what it reports, a
+/// selected server connects, the others are ready, a server that needs a sign-in waits for it.
+class FakeService implements ServiceApi {
+  pb.Snapshot? applied;
+  final _bootId = 'fake-boot';
+  int connectedSince = 0;
+  final _rnd = Random(3);
+  double _down = 3e6, _up = 3e5;
+  bool down = false;
+
+  @override
+  Future<pb.StatusResponse?> status() async {
+    if (down) return null;
+    final s = applied;
+    final r = pb.StatusResponse(version: 'fake', apiRev: requiredApiRev, bootId: _bootId, running: s?.vpn ?? false);
+    if (s != null && s.vpn) {
+      for (final t in s.tunnels) {
+        final state = t.id == s.selected ? (t.needsAuth && t.password.isEmpty ? 'needs_auth' : 'connected') : 'ready';
+        r.tunnels[t.id] = pb.TunnelStatus(state: state);
+      }
+      if (r.tunnels.values.any((t) => t.state == 'connected')) r.connectedSinceMs = Int64(connectedSince);
+    }
+    return r;
+  }
+
+  @override
+  Future<void> apply(pb.Snapshot s) async {
+    if (!(applied?.vpn ?? false) && s.vpn) connectedSince = DateTime.now().millisecondsSinceEpoch;
+    applied = s;
+  }
+
+  @override
+  Future<pb.TestResponse> test(List<String> ids, {String method = '', String url = '', int timeoutMs = 0}) async => pb.TestResponse(results: [
+        for (final id in ids) MapEntry(id, _rnd.nextInt(10) == 0 ? pb.TestResult(error: 'Timeout') : pb.TestResult(ms: 40 + _rnd.nextInt(500))),
+      ]);
+
+  @override
+  Future<pb.TrafficResponse> traffic({int sinceBucket = 0, int sinceSpeedMs = 0}) async {
+    _down = (_down * (0.85 + _rnd.nextDouble() * 0.35) + _rnd.nextDouble() * 1.2e6).clamp(2e4, 2.4e7);
+    _up = (_up * (0.8 + _rnd.nextDouble() * 0.4) + _rnd.nextDouble() * 1.5e5).clamp(5e3, 2.5e6);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return pb.TrafficResponse(
+      recording: true,
+      speeds: [pb.SpeedSample(tMs: Int64(now), down: Int64(_down.round()), up: Int64(_up.round()))],
+      session: pb.TrafficSession(down: Int64(_down.round() * 10), up: Int64(_up.round() * 10), peakDown: Int64(_down.round()), peakUp: Int64(_up.round())),
+    );
+  }
+
+  @override
+  Future<pb.ExitIpResponse> exitIp() async => pb.ExitIpResponse(ip: '185.1.2.3', country: 'DE');
+  @override
+  Future<pb.ServerCountriesResponse> serverCountries(List<String> ids) async => pb.ServerCountriesResponse();
+  @override
+  Future<pb.RouteResult> routeTest(String query) async => pb.RouteResult(kind: 'default', action: 'tunnel');
+  @override
+  Future<pb.LogsResponse> logs() async => pb.LogsResponse();
+  @override
+  Future<void> answer(String id, String username, String password) async {}
+  @override
+  Future<void> restart() async {}
+  @override
+  Future<pb.LegacyState> legacyExport() async => pb.LegacyState();
+  @override
+  Future<pb.Nodes> parseLinks(String text) async => pb.Nodes();
+  @override
+  Future<pb.TunnelCheck> checkProfile(String text) async => pb.TunnelCheck();
+  @override
+  Future<pb.Entries> parseEntries(String text, {String format = 'import', bool wantLines = false}) async =>
+      pb.Entries(count: text.split('\n').where((l) => l.trim().isNotEmpty).length);
+  @override
+  Future<void> checkRules(pb.RuleSpec rules) async {}
+  @override
+  Future<pb.RuleSetInfo> checkRuleSet(List<int> data) async => pb.RuleSetInfo();
+  @override
+  Future<pb.CanonEntriesResponse> canonEntries(List<String> lines) async => pb.CanonEntriesResponse();
+}
+
+
+/// The scaffold's mock data, as rows in an in-memory database: the screens render the same content as before, through the real
+/// state layer.
+Future<void> seed(Repository repo, AppDatabase db) async {
+  for (final s in MockData.subscriptions) {
+    await db.into(db.subscriptions).insert(SubscriptionsCompanion.insert(id: s.id, name: s.name, usedBytes: Value(s.usedGb == null ? null : (s.usedGb! * 1e9).round()), totalBytes: Value(s.totalGb == null ? null : (s.totalGb! * 1e9).round()), expiresAt: Value(s.expiresInDays == null ? null : DateTime.now().add(Duration(days: s.expiresInDays!))), updatedAt: Value(DateTime.now().subtract(Duration(minutes: s.updatedMinutesAgo)))));
+  }
+  var i = 0;
+  for (final s in MockData.servers) {
+    final protocol = s.protocol.split(' ').first.toLowerCase();
+    await db.into(db.servers).insert(ServersCompanion.insert(
+          id: s.id,
+          name: s.name,
+          protocol: protocol,
+          options: protocol == 'openvpn' ? 'client\nremote a.example 443 tcp\n' : '{"type":"$protocol"}',
+          needsAuth: Value(s.needsAuth),
+          subscriptionId: Value(s.groupId),
+          country: Value(_country(s.flag)),
+          position: i++,
+        ));
+  }
+  for (final p in MockData.profiles.skip(1)) {
+    await db.into(db.profiles).insert(ProfilesCompanion.insert(id: p.id, name: p.name, position: 1));
+  }
+  var j = 0;
+  for (final r in MockData.rules) {
+    await db.into(db.rules).insert(RulesCompanion.insert(
+          id: r.id,
+          profileId: 'p1',
+          name: r.name,
+          source: switch (r.kind) { ui.RuleKind.ready => 'release', ui.RuleKind.url => 'import', ui.RuleKind.file => 'file', ui.RuleKind.custom => 'custom' },
+          action: r.action.name,
+          serverId: Value(r.serverId),
+          entries: Value(r.entries),
+          lastError: Value(r.problem ?? ''),
+          position: j++,
+        ));
+  }
+}
+
+String _country(String flag) {
+  if (flag == '☁️') return 'XC';
+  final u = flag.runes.toList();
+  if (u.length != 2 || u.first < 0x1F1E6) return '';
+  return String.fromCharCodes([for (final c in u) c - 0x1F1E6 + 0x41]);
+}
+
+class Harness {
+  Harness(this.db, this.service, this.overrides);
+  final AppDatabase db;
+  final FakeService service;
+  final List<dynamic> overrides;
+}
+
+/// Everything the app needs, in memory. [prefsValues] seeds the preferences.
+Future<Harness> harness({Map<String, Object> prefsValues = const {}, bool seeded = true}) async {
+  SharedPreferences.setMockInitialValues(prefsValues);
+  final prefs = await SharedPreferences.getInstance();
+  final db = AppDatabase(NativeDatabase.memory());
+  final repo = Repository(db);
+  if (seeded) await seed(repo, db);
+  final tmp = Directory.systemTemp.createTempSync('sr');
+  final service = FakeService();
+  return Harness(db, service, [
+    sharedPrefsProvider.overrideWithValue(prefs),
+    databaseProvider.overrideWithValue(db),
+    listFilesProvider.overrideWithValue(ListFiles(Directory('${tmp.path}/lists'))),
+    secretsProvider.overrideWithValue(Secrets(File('${tmp.path}/secrets.json'))),
+    apiProvider.overrideWithValue(service),
+  ]);
+}

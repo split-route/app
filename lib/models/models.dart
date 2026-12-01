@@ -80,6 +80,9 @@ class RoutingRule {
   /// A download in progress, 0 to 1.
   final double? progress;
 
+  RoutingRule withProgress(double p) => RoutingRule(
+      id: id, name: name, note: note, action: action, serverId: serverId, kind: kind, entries: entries, problem: problem, progress: p);
+
   RoutingRule copyWith({RuleAction? action, String? serverId, bool clearServer = false}) => RoutingRule(
         id: id,
         name: name,

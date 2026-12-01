@@ -51,7 +51,10 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
         tooltip: l.deleteStats,
         onPressed: () async {
           final r = await showConfirm(context, title: l.deleteStats, message: l.deleteStatsMsg, confirmLabel: l.delete, destructive: true);
-          if (r.ok) setState(() => _cleared = true);
+          if (r.ok) {
+            await ref.read(trafficLogProvider.notifier).reset();
+            if (mounted) setState(() => _cleared = false);
+          }
         },
       ),
       children: [

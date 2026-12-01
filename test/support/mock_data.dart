@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import '../models/models.dart';
+import 'package:splitroute/models/models.dart';
 
 /// Fake data for the UI-only build. Delete this file when the logic layer arrives.
 abstract final class MockData {

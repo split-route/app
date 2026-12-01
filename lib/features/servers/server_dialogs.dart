@@ -10,7 +10,17 @@ import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
+import 'package:grpc/grpc.dart' show GrpcError;
+
+import '../../domain/manual_server.dart';
+import 'dart:async';
+
+import 'package:drift/drift.dart' show Value;
+
 import '../../state/app_state.dart';
+import '../../state/services.dart' show repoProvider, secretsProvider;
+import '../../store/database.dart' show SubscriptionsCompanion;
+import '../../store/repository.dart' show StoreError;
 
 const _protocols = ['VLESS', 'VMess', 'Trojan', 'Shadowsocks', 'Hysteria2', 'TUIC', 'WireGuard', 'SOCKS', 'HTTP', 'SSH'];
 
@@ -73,18 +83,44 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
         _Tab.manual => _address.text.trim().isNotEmpty,
       };
 
-  void _add() {
+  String? _error;
+  bool _busy = false;
+
+  Future<void> _add() async {
     final n = ref.read(serversProvider.notifier);
-    final id = 'n${DateTime.now().microsecondsSinceEpoch}';
-    switch (_tab) {
-      case _Tab.manual:
-        n.add(Server(id: id, name: _name.text.trim().isEmpty ? _address.text.trim() : _name.text.trim(), protocol: _type, flag: '🌐'));
-      case _Tab.paste:
-        n.add(Server(id: id, name: 'Imported server', protocol: 'VLESS', flag: '🌐'));
-      default:
-        break;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      switch (_tab) {
+        case _Tab.manual:
+          final r = await n.addFromText(manualOutbound(_type, _name.text.trim(), _address.text.trim(), int.tryParse(_port.text) ?? 443, _secret.text));
+          if (r.added == 0) throw StoreError(r.skipped.isEmpty ? 'Nothing was added.' : r.skipped.join('\n'));
+        case _Tab.paste:
+          final r = await n.addFromText(_paste.text);
+          if (r.added == 0) throw StoreError(r.skipped.isEmpty ? 'No server found in the text.' : r.skipped.join('\n'));
+        case _Tab.subscription:
+          final sub = await n.addSubscription(
+            _subName.text,
+            _subUrl.text,
+            userAgent: _ua.text.trim(),
+            max: int.tryParse(_max.text) ?? 0,
+            include: _include.text.trim(),
+            exclude: _exclude.text.trim(),
+          );
+          if (sub == null) throw StoreError(ref.read(serversProvider).message ?? 'The subscription could not be added.');
+        case _Tab.file:
+          return;
+      }
+      if (mounted) Navigator.pop(context);
+    } on StoreError catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } on GrpcError catch (e) {
+      if (mounted) setState(() => _error = e.message ?? 'The service refused it.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
-    Navigator.pop(context);
   }
 
   @override
@@ -97,7 +133,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
       width: 560,
       actions: [
         AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(l.add, kind: ButtonKind.solid, onPressed: _canAdd ? _add : null),
+        AppButton(l.add, kind: ButtonKind.solid, onPressed: _canAdd && !_busy ? _add : null),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SegmentTabs<_Tab>(options: _Tab.values, selected: _tab, label: tabLabel, onChanged: (t) => setState(() => _tab = t), expand: true),
@@ -162,6 +198,10 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
             ),
           ),
         ),
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          Text(_error!, style: Type.secondary.copyWith(color: c.danger)),
+        ],
       ]),
     );
   }
@@ -266,8 +306,9 @@ class _EditServerDialogState extends ConsumerState<_EditServerDialog> {
         AppButton(l.remove, kind: ButtonKind.danger, onPressed: () async {
           final r = await showConfirm(context, title: l.removeServerTitle, message: l.removeServerMsg, confirmLabel: l.remove, destructive: true);
           if (!r.ok || !context.mounted) return;
-          ref.read(serversProvider.notifier).remove(s.id);
-          Navigator.pop(context);
+          final why = await ref.read(serversProvider.notifier).remove(s.id);
+          if (!context.mounted) return;
+          if (why == null) Navigator.pop(context);
         }),
         const Spacer(),
         AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
@@ -299,21 +340,35 @@ class _EditServerDialogState extends ConsumerState<_EditServerDialog> {
   }
 }
 
-class _SubscriptionDialog extends StatefulWidget {
+class _SubscriptionDialog extends ConsumerStatefulWidget {
   const _SubscriptionDialog({required this.sub});
   final Subscription sub;
   @override
-  State<_SubscriptionDialog> createState() => _SubscriptionDialogState();
+  ConsumerState<_SubscriptionDialog> createState() => _SubscriptionDialogState();
 }
 
-class _SubscriptionDialogState extends State<_SubscriptionDialog> {
+class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
   late final _name = TextEditingController(text: widget.sub.name);
-  final _url = TextEditingController(text: 'https://sub.example.net/api/v1/6f3a9c1e22b7');
+  late final _url = TextEditingController(text: ref.read(secretsProvider).subscriptionUrl(widget.sub.id) ?? '');
   final _ua = TextEditingController();
   final _max = TextEditingController();
   final _include = TextEditingController();
   final _exclude = TextEditingController();
   bool _show = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    ref.read(repoProvider).subscriptions().then((rows) {
+      final r = rows.where((s) => s.id == widget.sub.id).firstOrNull;
+      if (r == null || !mounted) return;
+      _ua.text = r.userAgent;
+      _max.text = r.maxServers == 0 ? '' : '${r.maxServers}';
+      _include.text = r.includeFilter;
+      _exclude.text = r.excludeFilter;
+    });
+  }
 
   @override
   void dispose() {
@@ -321,6 +376,30 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
       c.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _save() async {
+    final url = Uri.tryParse(_url.text.trim());
+    if (url == null || url.scheme != 'https' || url.host.isEmpty) {
+      setState(() => _error = 'A subscription address must be an https address.');
+      return;
+    }
+    final repo = ref.read(repoProvider);
+    await repo.updateSubscription(
+      widget.sub.id,
+      SubscriptionsCompanion(
+        name: Value(_name.text.trim().isEmpty ? widget.sub.name : _name.text.trim()),
+        userAgent: Value(_ua.text.trim()),
+        maxServers: Value(int.tryParse(_max.text) ?? 0),
+        includeFilter: Value(_include.text.trim()),
+        excludeFilter: Value(_exclude.text.trim()),
+      ),
+    );
+    await ref.read(secretsProvider).saveSubscriptionUrl(widget.sub.id, _url.text.trim());
+    if (!mounted) return;
+    Navigator.pop(context);
+    // The options change what the update keeps, so saving downloads it again.
+    unawaited(ref.read(serversProvider.notifier).updateSubscription(widget.sub.id));
   }
 
   @override
@@ -331,8 +410,20 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
       title: widget.sub.name,
       subtitle: l.subscriptionInfo,
       actions: [
+        AppButton(l.remove, kind: ButtonKind.danger, onPressed: () async {
+          final r = await showConfirm(context, title: l.removeServerTitle, message: l.removeServerMsg, confirmLabel: l.remove, destructive: true);
+          if (!r.ok || !context.mounted) return;
+          final why = await ref.read(serversProvider.notifier).removeSubscription(widget.sub.id);
+          if (!context.mounted) return;
+          if (why == null) {
+            Navigator.pop(context);
+          } else {
+            setState(() => _error = why);
+          }
+        }),
+        const Spacer(),
         AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(l.save, kind: ButtonKind.solid, onPressed: () => Navigator.pop(context)),
+        AppButton(l.save, kind: ButtonKind.solid, onPressed: _save),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Labeled(l.name, AppField(controller: _name)),
@@ -349,6 +440,7 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
         Labeled(l.maxServers, AppField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
         Labeled(l.includeFilter, AppField(controller: _include, mono: true)),
         Labeled(l.excludeFilter, AppField(controller: _exclude, mono: true)),
+        if (_error != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(_error!, style: Type.secondary.copyWith(color: c.danger))),
       ]),
     );
   }

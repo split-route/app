@@ -97,4 +97,7 @@ abstract final class D {
   static const finalAction = PrefKey<String>('finalAction', 'tunnel'); // direct | block | tunnel
   static const finalServer = PrefKey<String>('finalServer', ''); // '' is the selected server
   static const profile = PrefKey<String>('profile', 'p1');
+
+  /// The first bucket Statistics may pull from the service: after a reset, the service's older log is not pulled back.
+  static const statsFrom = PrefKey<int>('statsFrom', 0);
 }

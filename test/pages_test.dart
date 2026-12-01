@@ -4,11 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:splitroute/app.dart';
 import 'package:splitroute/features/shell/shell.dart';
 import 'package:splitroute/state/app_state.dart';
-import 'package:splitroute/state/prefs.dart';
+import 'support/harness.dart';
 
 /// Every page renders in both themes and both languages without a layout error, at the window's default and smallest sizes.
 /// With `SHOTS=dir` set, each state is also written as a PNG (for a look at the screens without a window).
@@ -18,11 +17,11 @@ Future<void> _loadFonts() async {
 }
 
 Future<ProviderContainer> _pump(WidgetTester t, {String theme = 'light', String locale = 'en', Size size = const Size(950, 640)}) async {
-  SharedPreferences.setMockInitialValues({'theme': theme, 'locale': locale});
-  final prefs = await SharedPreferences.getInstance();
+  final h = await t.runAsync(() => harness(prefsValues: {'theme': theme, 'locale': locale, 'selectedServer': 's1'})) as Harness;
+  addTearDown(() => t.runAsync(h.db.close));
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
-  await t.pumpWidget(ProviderScope(overrides: [sharedPrefsProvider.overrideWithValue(prefs)], child: const SplitrouteApp()));
+  await t.pumpWidget(ProviderScope(overrides: [...h.overrides], child: const SplitrouteApp()));
   await t.pump(const Duration(milliseconds: 400));
   return ProviderScope.containerOf(t.element(find.byType(Shell)));
 }

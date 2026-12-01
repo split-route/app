@@ -1,0 +1,110 @@
+import 'dart:async';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../domain/snapshot_builder.dart';
+import '../domain/sync.dart';
+import '../link/daemon_link.dart';
+import '../net/http.dart';
+import '../store/database.dart';
+import '../store/files.dart';
+import '../store/repository.dart';
+import '../store/secrets.dart';
+import 'prefs.dart';
+
+// What the app is built on. `main` (and the tests) override the first four with real or in-memory ones.
+final databaseProvider = Provider<AppDatabase>((ref) => throw UnimplementedError('override in main'));
+final listFilesProvider = Provider<ListFiles>((ref) => throw UnimplementedError('override in main'));
+final secretsProvider = Provider<Secrets>((ref) => throw UnimplementedError('override in main'));
+final repoProvider = Provider<Repository>((ref) => Repository(ref.watch(databaseProvider)));
+final fetcherProvider = Provider<Fetcher>((ref) => HttpFetcher());
+
+/// The privileged service over its local socket.
+final apiProvider = Provider<ServiceApi>((ref) {
+  final link = DaemonLink();
+  ref.onDispose(link.close);
+  return LinkedService(link);
+});
+
+final serverRowsProvider = StreamProvider<List<Server>>((ref) => ref.watch(repoProvider).watchServers());
+final subscriptionRowsProvider = StreamProvider<List<Subscription>>((ref) => ref.watch(repoProvider).watchSubscriptions());
+final profileRowsProvider = StreamProvider<List<Profile>>((ref) => ref.watch(repoProvider).watchProfiles());
+final ruleRowsProvider = StreamProvider<List<Rule>>((ref) {
+  final profile = ref.watch(prefsProvider.select((p) => p.get(D.profile)));
+  return ref.watch(repoProvider).watchRules(profile);
+});
+
+/// The preferences whose change reaches the service: everything the snapshot is built from.
+const _snapshotPrefs = <PrefKey<dynamic>>[
+  D.vpnOn, D.selectedServer, D.routingOn, D.finalAction, D.finalServer, D.profile, //
+  K.killSwitch, K.killSwitchLan, K.blockIpv6, K.blockStun, K.blockQuic, K.bootstrap, K.tlsFingerprint, //
+  K.dnsType, K.dnsServer, K.tunStack, K.tunMtu,
+];
+
+/// Owns the [SupervisorSync] and the poll that drives it, and is what the rest of the app reads of the service.
+class SyncNotifier extends Notifier<SyncState> {
+  late final SupervisorSync sync;
+  Timer? _poll;
+
+  /// A connectivity test sets this: the service then loads every server, OpenVPN ones too.
+  set loadAll(bool v) {
+    sync.loadAll = v;
+    sync.markDirty();
+  }
+
+  @override
+  SyncState build() {
+    sync = SupervisorSync(ref.watch(apiProvider), _build, onState: (s) => state = s);
+    ref.onDispose(() {
+      _poll?.cancel();
+      sync.dispose();
+    });
+
+    void dirty<T>(T? previous, T next) => sync.markDirty();
+    ref.listen(serverRowsProvider, dirty);
+    ref.listen(ruleRowsProvider, dirty);
+    ref.listen(prefsProvider, (a, b) {
+      if (a == null || _snapshotPrefs.any((k) => a.get(k) != b.get(k))) sync.markDirty();
+    });
+
+    _poll = Timer.periodic(const Duration(seconds: 2), (_) => unawaited(sync.poll()));
+    unawaited(sync.poll());
+    return const SyncState();
+  }
+
+  Future<BuiltSnapshot> _build(Set<String> retry, bool loadAll, int? rev) async {
+    final repo = ref.read(repoProvider);
+    final p = ref.read(prefsProvider);
+    final files = ref.read(listFilesProvider);
+    final servers = await repo.servers();
+    final rules = await repo.rules(p.get(D.profile));
+    final finalServer = p.get(D.finalServer);
+    return buildSnapshot(SnapshotInput(
+      vpn: p.get(D.vpnOn),
+      servers: servers,
+      rules: rules,
+      listsOn: p.get(D.routingOn),
+      selectedId: p.get(D.selectedServer).isEmpty ? null : p.get(D.selectedServer),
+      finalAction: p.get(D.finalAction),
+      finalServerId: finalServer.isEmpty ? null : finalServer,
+      blockQuic: p.get(K.blockQuic),
+      blockStun: p.get(K.blockStun),
+      blockIpv6: p.get(K.blockIpv6),
+      tlsFingerprint: p.get(K.tlsFingerprint),
+      bootstrap: p.get(K.bootstrap),
+      dnsType: p.get(K.dnsType),
+      dnsServer: p.get(K.dnsServer),
+      tunStack: p.get(K.tunStack),
+      tunMtu: p.get(K.tunMtu),
+      killSwitch: p.get(K.killSwitch),
+      killSwitchLan: p.get(K.killSwitchLan),
+      secrets: ref.read(secretsProvider).forSnapshot,
+      retry: retry,
+      loadAll: loadAll,
+      serviceRev: rev,
+      listText: (r) => files.text(r.id),
+      listData: (r) => files.data(r.id),
+    ));
+  }
+}
+
+final syncProvider = NotifierProvider<SyncNotifier, SyncState>(SyncNotifier.new);

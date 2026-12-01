@@ -9,7 +9,11 @@ import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
+import 'package:grpc/grpc.dart' show GrpcError;
+
+import '../../domain/releases.dart' show catalog;
 import '../../state/app_state.dart';
+import '../../state/services.dart' show apiProvider;
 import '../servers/server_dialogs.dart' show Labeled;
 import 'routing_page.dart' show actionLabel;
 
@@ -64,27 +68,54 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
         _Kind.custom => _name.text.trim().isNotEmpty && [_domains, _suffixes, _keywords, _ips, _ports].any((c) => c.text.trim().isNotEmpty),
       };
 
-  void _save() {
+  String? _error;
+  bool _busy = false;
+
+  Map<String, dynamic> _spec() {
+    List<String> lines(TextEditingController c) => [for (final x in c.text.split(RegExp(r'[\n,]'))) if (x.trim().isNotEmpty) x.trim()];
+    return {
+      if (lines(_domains).isNotEmpty) 'domain': lines(_domains),
+      if (lines(_suffixes).isNotEmpty) 'domain_suffix': lines(_suffixes),
+      if (lines(_keywords).isNotEmpty) 'domain_keyword': lines(_keywords),
+      if (lines(_ips).isNotEmpty) 'ip_cidr': lines(_ips),
+      if (lines(_ports).isNotEmpty) 'port': [for (final x in lines(_ports)) int.tryParse(x) ?? -1],
+    };
+  }
+
+  Future<void> _save() async {
     final n = ref.read(rulesProvider.notifier);
     if (widget.editing != null) {
-      n.setAction(widget.editing!.id, _action, serverId: _serverId);
-    } else if (_kind == _Kind.ready) {
-      final l = AppL10n.of(context);
-      final names = {'local': l.readyLocal, 'ads': l.readyAds, 'streaming': l.readyStreaming, 'country': l.readyCountry};
-      for (final k in _ready) {
-        n.add(RoutingRule(id: 'n$k${DateTime.now().microsecondsSinceEpoch}', name: names[k]!, note: 'Ready-made', action: _action, serverId: _serverId, entries: 1200));
-      }
-    } else {
-      n.add(RoutingRule(
-        id: 'n${DateTime.now().microsecondsSinceEpoch}',
-        name: _name.text.trim(),
-        note: _kind == _Kind.url ? 'URL · just now' : 'Custom',
-        action: _action,
-        serverId: _serverId,
-        kind: _kind == _Kind.url ? RuleKind.url : RuleKind.custom,
-      ));
+      await n.setAction(widget.editing!.id, _action, serverId: _serverId);
+      if (mounted) Navigator.pop(context);
+      return;
     }
-    Navigator.pop(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    String? why;
+    switch (_kind) {
+      case _Kind.ready:
+        for (final k in _ready) {
+          await n.addRelease(k, action: _action, serverId: _serverId);
+        }
+      case _Kind.url:
+        await n.addUrl(_name.text.trim(), _url.text, action: _action, serverId: _serverId);
+      case _Kind.custom:
+        why = await n.addCustom(_name.text.trim(), _spec(), action: _action, serverId: _serverId);
+      case _Kind.file:
+        return;
+    }
+    why ??= ref.read(rulesProvider).message;
+    if (!mounted) return;
+    if (why != null) {
+      setState(() {
+        _busy = false;
+        _error = why;
+      });
+    } else {
+      Navigator.pop(context);
+    }
   }
 
   @override
@@ -94,13 +125,14 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     final servers = ref.watch(serversProvider).servers;
     final editing = widget.editing != null;
     String tab(_Kind k) => switch (k) { _Kind.ready => l.ruleReady, _Kind.url => l.ruleUrl, _Kind.file => l.ruleFile, _Kind.custom => l.ruleCustom };
-    final ready = {'local': l.readyLocal, 'ads': l.readyAds, 'streaming': l.readyStreaming, 'country': l.readyCountry};
+    // The release's lists; their titles are the release's own content, not the app's text.
+    final ready = {for (final e in catalog) e.name: e.title};
     return AppDialog(
       title: editing ? widget.editing!.name : l.addRule,
       width: 580,
       actions: [
         AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(editing ? l.save : l.add, kind: ButtonKind.solid, onPressed: editing || _valid ? _save : null),
+        AppButton(editing ? l.save : l.add, kind: ButtonKind.solid, onPressed: (editing || _valid) && !_busy ? _save : null),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (!editing) ...[
@@ -168,6 +200,10 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
             ],
           ]),
         ),
+        if (_error != null) ...[
+          const SizedBox(height: 10),
+          Text(_error!, style: Type.secondary.copyWith(color: c.danger)),
+        ],
       ]),
     );
   }
@@ -189,18 +225,19 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
     super.dispose();
   }
 
-  void _run() {
+  Future<void> _run() async {
     final l = AppL10n.of(context);
     final st = ref.read(rulesProvider);
-    final q = _ctl.text.trim().toLowerCase();
+    final q = _ctl.text.trim();
     if (q.isEmpty) return;
-    // A fake match: the first rule whose first word is in the name. The real one is the engine's.
-    final hit = st.rules.where((r) => r.name.toLowerCase().split(' ').any((w) => w.length > 3 && q.contains(w))).firstOrNull;
-    setState(() {
-      _result = hit != null
-          ? l.routeTestDecided(hit.name, actionLabel(l, hit.action))
-          : l.routeTestNoMatch(actionLabel(l, st.defaultAction));
-    });
+    try {
+      final r = await ref.read(apiProvider).routeTest(q);
+      final action = RuleAction.values.firstWhere((a) => a.name == r.action, orElse: () => st.defaultAction);
+      if (!mounted) return;
+      setState(() => _result = r.kind == 'list' ? l.routeTestDecided(r.list, actionLabel(l, action)) : l.routeTestNoMatch(actionLabel(l, action)));
+    } on GrpcError catch (e) {
+      if (mounted) setState(() => _result = e.message ?? 'The service could not answer.');
+    }
   }
 
   @override
