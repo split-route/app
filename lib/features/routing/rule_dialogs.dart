@@ -158,6 +158,15 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     super.dispose();
   }
 
+  /// Applications picked in the system's own panel are added as their paths: matched as the application and everything inside it.
+  Future<void> _pickApplications() async {
+    final r = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: const ['app'], initialDirectory: '/Applications');
+    final paths = [for (final f in r) ?f.path];
+    if (paths.isEmpty) return;
+    final have = _lines('applications');
+    setState(() => _ctl('applications').text = [...have, for (final p in paths) if (!have.contains(p)) p].join('\n'));
+  }
+
   List<String> _lines(String key) => [for (final x in _ctl(key).text.split('\n')) if (x.trim().isNotEmpty) x.trim()];
 
   Map<String, dynamic> _spec() => {
@@ -322,6 +331,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               AppField(controller: _ctl(f.key), mono: true, hint: f.example.split('\n').first, minLines: 1, maxLines: 4, onChanged: (_) => setState(() {})),
               Padding(padding: const EdgeInsets.only(top: 4), child: Text(f.hint, style: Type.caption.copyWith(color: c.inkSecondary))),
+              if (f.key == 'applications' && Platform.isMacOS) Padding(padding: const EdgeInsets.only(top: 6), child: AppButton(l.addApplications, compact: true, onPressed: _pickApplications)),
             ]),
           ),
       ],

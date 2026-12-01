@@ -2952,6 +2952,12 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Forced on every server at each update, where its protocol has the setting. Default leaves what the provider sent. Allowing insecure certificates lets anyone on the path read the traffic.'**
   String get subForcedNote;
+
+  /// No description provided for @addApplications.
+  ///
+  /// In en, this message translates to:
+  /// **'Add applications…'**
+  String get addApplications;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

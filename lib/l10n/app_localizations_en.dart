@@ -1574,4 +1574,7 @@ class AppL10nEn extends AppL10n {
   @override
   String get subForcedNote =>
       'Forced on every server at each update, where its protocol has the setting. Default leaves what the provider sent. Allowing insecure certificates lets anyone on the path read the traffic.';
+
+  @override
+  String get addApplications => 'Add applications…';
 }

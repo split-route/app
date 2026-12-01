@@ -7,6 +7,7 @@ import '../../core/theme/colors.dart';
 import '../../core/theme/type.dart';
 import '../../link/daemon_link.dart' show LinkState;
 import '../../state/native_events.dart' show launchAtLoginProvider;
+import '../../domain/sync.dart' show SyncState;
 import '../../state/services.dart';
 
 import '../../core/widgets/controls.dart';
@@ -15,6 +16,14 @@ import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
 import 'settings_tabs.dart';
 import '../../state/prefs.dart';
+
+/// The row's text: what it does, and what the service says about it (armed, or why it could not change): the one safety signal.
+String _killSwitchLine(AppL10n l, bool wanted, SyncState sync) {
+  final ks = sync.status?.killSwitch;
+  if (ks != null && ks.error.isNotEmpty) return l.killSwitchError(ks.error);
+  if (ks != null && wanted) return '${l.killSwitchRowDesc} ${ks.armed ? l.killSwitchArmed : l.killSwitchNotArmed}';
+  return l.killSwitchRowDesc;
+}
 
 class GeneralPage extends ConsumerWidget {
   const GeneralPage({super.key});
@@ -81,7 +90,7 @@ class GeneralPage extends ConsumerWidget {
           SettingsSection(title: l.killSwitch, footer: l.killSwitchNote, children: [
             ToggleRow(
               title: l.killSwitchRowTitle,
-              subtitle: l.killSwitchRowDesc,
+              subtitle: _killSwitchLine(l, p.get(K.killSwitch), sync),
               value: p.get(K.killSwitch),
               onChanged: (v) async {
                 if (!v && p.get(K.confirmKillSwitch)) {
