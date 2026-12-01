@@ -1,18 +1,33 @@
 # Split Route app
 
-The cross-platform Flutter UI for [Split Route](https://github.com/split-route). Desktop first (macOS, Windows, Linux).
-This repo is **UI only** for now: every screen runs on fake data (`lib/state/mock_data.dart`) until the Go logic layer
-(`client` over FFI) is wired in. The macOS Swift app in `split-route/macos` is the reference for look and behavior.
+The cross-platform Flutter app for [Split Route](https://github.com/split-route). Desktop first (macOS, Windows, Linux). The macOS
+Swift app in `split-route/macos` is the reference for look and behavior.
+
+The app owns the data (a Drift database, the preferences, the secrets) and builds a snapshot of what the network layer should run;
+the privileged service (`splitrouted`, from [`split-route/core`](https://github.com/split-route/core)) runs it. They talk gRPC over a
+local socket whose peer the kernel authenticates. The service keeps nothing: it needs the snapshot after every change and again
+when it restarts.
 
 ## Run
 
 ```sh
 flutter pub get
 flutter gen-l10n          # after editing lib/l10n/*.arb
+dart run build_runner build --delete-conflicting-outputs   # after editing lib/store/database.dart
+./scripts/gen_wire.sh     # after the proto in core changes (needs a core checkout, CORE_DIR, default ../core)
 flutter run -d macos      # or windows, linux
-flutter test              # every page, both themes, both languages, two window sizes
+flutter test              # unit, state, contract and page tests
 flutter analyze
 ```
+
+The service the app talks to is `splitroute-next`, kept apart from the Swift app's `splitroute` (socket, state directory, firewall
+anchor) until the release that replaces it. Install it from Settings > Advanced, or run `splitrouted watch` as root. To develop
+without root and without sing-box, run core's `devservice` (`go run ./cmd/devservice -socket /var/run/splitroute-next.sock`): the
+real API, validation and parsers with a simulated engine.
+
+`test/integration/contract_test.dart` runs the app's snapshot builder, sync and parsers against core's real `devservice` (needs Go
+and a core checkout; skipped otherwise). `./scripts/package_macos.sh` builds the app with the service program inside it (untested
+in CI).
 
 `SHOTS=<dir> flutter test test/pages_test.dart --update-goldens` writes a PNG of every page and state to `<dir>`.
 
@@ -23,9 +38,14 @@ flutter analyze
 | `lib/core/theme/` | Palette (`AppColors`, the macOS app's tones), type scale (Inter, variable `wght` axis), `ThemeData` |
 | `lib/core/widgets/` | Shared pieces: `Panel`, `AppSwitch`, `AppButton`, `RoundButton`, `SelectMenu`, `SegmentTabs`, `PageScaffold`, dialogs |
 | `lib/features/<page>/` | `home`, `servers`, `routing`, `statistics`, `settings` (general, advanced, about), `shell` (sidebar and page switch) |
-| `lib/state/` | Riverpod: `app_state.dart` (connection, servers, rules, traffic), `prefs.dart` (typed UI preferences), `mock_data.dart` |
+| `lib/state/` | Riverpod: `services.dart` (database, service, sync), `app_state.dart` (connection, servers, rules, traffic, latency, statistics), `smart_select.dart`, `automation.dart`, `prefs.dart` (preferences, and `D`: what the person wants the service to run) |
+| `lib/domain/` | Pure logic with tests: `snapshot_builder.dart`, `sync.dart` (the push rules), `subscription_sync.dart`, `releases.dart`, `smart_select.dart`, `automation.dart`, `stats.dart`, `updates.dart` |
+| `lib/store/` | Drift schema and `Repository` (the one place data rules live), `ListFiles`, `Secrets` |
+| `lib/link/` | `DaemonLink` (gRPC over the local socket), `ServiceInstaller` |
+| `lib/wire/` | Generated Dart from core's proto. Never hand-edited |
+| `lib/net/` | `Fetcher`: https only, size-capped, errors that never repeat a subscription address |
 | `lib/l10n/` | `app_en.arb` (template) and `app_fa.arb`; generated `app_localizations*.dart` is committed |
-| `lib/models/` | Plain UI models. The logic layer fills these later |
+| `lib/models/` | Plain UI models. The state layer fills them |
 
 ## Rules
 
