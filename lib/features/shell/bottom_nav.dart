@@ -42,25 +42,37 @@ class BottomNav extends ConsumerWidget {
                   context,
                   focused,
                   AnimatedContainer(
-                    duration: kFast,
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOutCubic,
                     constraints: const BoxConstraints(minHeight: 52),
                     margin: const EdgeInsets.symmetric(horizontal: 2),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
-                      gradient: selected ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [c.accentLight, c.accent]) : null,
-                      color: !selected && (hover || pressed) ? c.hover : null,
+                      // Always a gradient: a solid color and a gradient don't blend, which flickered at the halfway point.
+                      gradient: selected
+                          ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [c.accentLight, c.accent])
+                          : LinearGradient(colors: [if (hover || pressed) c.hover else c.hover.withValues(alpha: 0), if (hover || pressed) c.hover else c.hover.withValues(alpha: 0)]),
                     ),
                     child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
                       AnimatedContainer(
-                        duration: kFast,
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
                         width: 26,
                         height: 26,
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(7),
-                          color: selected ? Colors.white : null,
-                          gradient: selected ? null : LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [d.tile.withValues(alpha: 0.85), d.tile]),
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [selected ? Colors.white : d.tile.withValues(alpha: 0.85), selected ? Colors.white.withValues(alpha: 0.9) : d.tile],
+                          ),
                         ),
-                        child: Icon(d.icon, size: 14, color: selected ? c.accent : Colors.white),
+                        child: TweenAnimationBuilder<Color?>(
+                          tween: ColorTween(end: selected ? c.accent : Colors.white),
+                          duration: const Duration(milliseconds: 220),
+                          curve: Curves.easeOutCubic,
+                          builder: (_, color, _) => Icon(d.icon, size: 14, color: color),
+                        ),
                       ),
                       const SizedBox(height: 3),
                       Text(

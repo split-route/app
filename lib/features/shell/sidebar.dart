@@ -72,7 +72,8 @@ class Sidebar extends ConsumerWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: AnimatedDefaultTextStyle(
-                        duration: kFast,
+                        duration: const Duration(milliseconds: 220),
+                        curve: Curves.easeOutCubic,
                         style: (selected ? Type.sidebarStrong : Type.sidebar).copyWith(color: selected ? Colors.white : c.inkSecondary),
                         child: Text(d.title(l), maxLines: 1, overflow: TextOverflow.ellipsis),
                       ),
@@ -178,23 +179,35 @@ class Sidebar extends ConsumerWidget {
   }
 }
 
+/// The icon tile. Both states are gradients and the icon's color is animated with the tile, with the same time and curve as the pill
+/// that slides to the chosen item: a solid color and a gradient don't blend, which showed as a flicker at the halfway point.
 class _Tile extends StatelessWidget {
   const _Tile(this.d, {required this.selected});
   final Destination d;
   final bool selected;
 
   @override
-  Widget build(BuildContext context) => AnimatedContainer(
-        duration: kFast,
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(7),
-          color: selected ? Colors.white : null,
-          gradient: selected ? null : LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [d.tile.withValues(alpha: 0.85), d.tile]),
-        ),
-        child: Icon(d.icon, size: 15, color: selected ? context.c.accent : Colors.white),
-      );
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final from = selected ? Colors.white : d.tile.withValues(alpha: 0.85);
+    final to = selected ? Colors.white.withValues(alpha: 0.9) : d.tile;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(7),
+        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [from, to]),
+      ),
+      child: TweenAnimationBuilder<Color?>(
+        tween: ColorTween(end: selected ? c.accent : Colors.white),
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+        builder: (_, color, _) => Icon(d.icon, size: 15, color: color),
+      ),
+    );
+  }
 }
 
 class _Logo extends StatelessWidget {
