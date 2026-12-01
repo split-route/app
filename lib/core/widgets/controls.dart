@@ -25,6 +25,7 @@ class SelectMenu<T> extends StatefulWidget {
 
 class _SelectMenuState<T> extends State<SelectMenu<T>> {
   bool _open = false;
+  bool _hover = false;
 
   @override
   Widget build(BuildContext context) {
@@ -57,12 +58,21 @@ class _SelectMenuState<T> extends State<SelectMenu<T>> {
             ),
           ...?widget.footer,
         ],
-        child: AnimatedContainer(
+        child: MouseRegion(
+          cursor: widget.enabled ? SystemMouseCursors.click : MouseCursor.defer,
+          onEnter: (_) => setState(() => _hover = true),
+          onExit: (_) => setState(() => _hover = false),
+          child: AnimatedContainer(
           duration: kFast,
           width: widget.width,
           height: 32,
           padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
-          decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(16), border: Border.all(color: _open ? c.accent : Colors.transparent)),
+          // The hover is the control's own fill with the hover tint over it.
+          decoration: BoxDecoration(
+            color: Color.alphaBlend(widget.enabled && (_hover || _open) ? c.hover : Colors.transparent, c.control),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _open ? c.accent : Colors.transparent),
+          ),
           child: Row(mainAxisSize: widget.width == null ? MainAxisSize.min : MainAxisSize.max, children: [
             if (widget.leading != null) ...[widget.leading!, const SizedBox(width: 6)],
             // A menu with a given width spreads: the label takes the room and the chevron sits at the end.
@@ -73,6 +83,7 @@ class _SelectMenuState<T> extends State<SelectMenu<T>> {
             const SizedBox(width: 4),
             AnimatedRotation(turns: _open ? 0.5 : 0, duration: kFast, child: Icon(LucideIcons.chevronDown, size: 15, color: c.inkSecondary)),
           ]),
+        ),
         ),
       ),
     );

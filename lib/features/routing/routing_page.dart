@@ -286,6 +286,7 @@ class _ActionMenu extends ConsumerWidget {
     final l = AppL10n.of(context);
     final tone = actionTone(c, rule.action);
     final text = rule.action == RuleAction.tunnel ? (serverName ?? l.activeServer) : actionLabel(l, rule.action);
+    var hover = false;
     return PopupMenuButton<String>(
       tooltip: '',
       offset: const Offset(0, 38),
@@ -305,11 +306,16 @@ class _ActionMenu extends ConsumerWidget {
         PopupMenuItem(value: 'active', height: 36, child: _item(c, l.activeServer, LucideIcons.shield, c.accent)),
         for (final s in servers) PopupMenuItem(value: 's:${s.id}', height: 34, child: Row(children: [Text(s.flag), const SizedBox(width: 10), Text(s.name, style: Type.body.copyWith(color: c.ink))])),
       ],
-      child: Container(
+      child: StatefulBuilder(builder: (context, setHover) {
+        return MouseRegion(
+          cursor: SystemMouseCursors.click,
+          onEnter: (_) => setHover(() => hover = true),
+          onExit: (_) => setHover(() => hover = false),
+          child: Container(
         height: 30,
         constraints: const BoxConstraints(maxWidth: 180),
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(color: tone.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(15)),
+        decoration: BoxDecoration(color: tone.withValues(alpha: hover ? 0.22 : 0.13), borderRadius: BorderRadius.circular(15)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(actionIcon(rule.action), size: 13, color: tone),
           const SizedBox(width: 6),
@@ -318,6 +324,8 @@ class _ActionMenu extends ConsumerWidget {
           Icon(LucideIcons.chevronDown, size: 14, color: tone),
         ]),
       ),
+        );
+      }),
     );
   }
 
