@@ -171,36 +171,68 @@ final class TrafficLightsView: NSView {
 
   private func index(at p: NSPoint) -> Int? { (0..<3).first { rect($0).insetBy(dx: -gap / 2, dy: -4).contains(p) } }
 
+  private static func lighten(_ c: NSColor, _ f: CGFloat) -> NSColor { c.blended(withFraction: f, of: .white) ?? c }
+  private static func darken(_ c: NSColor, _ f: CGFloat) -> NSColor { c.blended(withFraction: f, of: .black) ?? c }
+
   override func draw(_ dirtyRect: NSRect) {
     let colors: [NSColor] = [NSColor(srgbRed: 1.0, green: 0.37, blue: 0.34, alpha: 1), NSColor(srgbRed: 1.0, green: 0.74, blue: 0.18, alpha: 1), NSColor(srgbRed: 0.16, green: 0.78, blue: 0.25, alpha: 1)]
-    let gray = NSColor(white: 0.5, alpha: 0.35)
-    for i in 0..<3 {
-      let r = rect(i).insetBy(dx: 0.5, dy: 0.5)
-      let base = active ? colors[i] : gray
-      (pressed == i ? base.blended(withFraction: 0.25, of: .black) ?? base : base).setFill()
-      let circle = NSBezierPath(ovalIn: r)
+    for i in 0..<3 { drawLight(rect(i).insetBy(dx: 0.5, dy: 0.5), base: colors[i], kind: i) }
+  }
+
+  /// A glossy, glass-like button: a body that is lighter at the top, a bright cap over its upper half, a light rim inside and a dark
+  /// hairline outside, and a soft lift under it. Gray and flat when the window is not in front.
+  private func drawLight(_ r: NSRect, base: NSColor, kind: Int) {
+    let circle = NSBezierPath(ovalIn: r)
+    if !active {
+      NSColor(white: 0.5, alpha: 0.30).setFill()
       circle.fill()
-      NSColor.black.withAlphaComponent(0.18).setStroke()
+      NSColor.black.withAlphaComponent(0.10).setStroke()
       circle.lineWidth = 0.5
       circle.stroke()
-      guard hovering && active else { continue }
-      NSColor.black.withAlphaComponent(0.55).setStroke()
-      let c = NSPoint(x: r.midX, y: r.midY), k: CGFloat = 3
-      let glyph = NSBezierPath()
-      glyph.lineWidth = 1.3
-      glyph.lineCapStyle = .round
-      switch i {
-      case 0:
-        glyph.move(to: NSPoint(x: c.x - k, y: c.y - k)); glyph.line(to: NSPoint(x: c.x + k, y: c.y + k))
-        glyph.move(to: NSPoint(x: c.x - k, y: c.y + k)); glyph.line(to: NSPoint(x: c.x + k, y: c.y - k))
-      case 1:
-        glyph.move(to: NSPoint(x: c.x - k, y: c.y)); glyph.line(to: NSPoint(x: c.x + k, y: c.y))
-      default:
-        glyph.move(to: NSPoint(x: c.x - k, y: c.y)); glyph.line(to: NSPoint(x: c.x + k, y: c.y))
-        glyph.move(to: NSPoint(x: c.x, y: c.y - k)); glyph.line(to: NSPoint(x: c.x, y: c.y + k))
-      }
-      glyph.stroke()
+      return
     }
+    let b = pressed == kind ? Self.darken(base, 0.18) : base
+    NSGraphicsContext.saveGraphicsState()
+    let lift = NSShadow()
+    lift.shadowColor = NSColor.black.withAlphaComponent(0.28)
+    lift.shadowBlurRadius = 1.6
+    lift.shadowOffset = NSSize(width: 0, height: -0.6)
+    lift.set()
+    b.setFill()
+    circle.fill()
+    NSGraphicsContext.restoreGraphicsState()
+    NSGraphicsContext.saveGraphicsState()
+    circle.addClip()
+    NSGradient(colors: [Self.lighten(b, 0.30), b, Self.darken(b, 0.14)], atLocations: [0, 0.55, 1], colorSpace: .sRGB)?.draw(in: r, angle: -90)
+    let cap = NSRect(x: r.minX + r.width * 0.12, y: r.midY + r.height * 0.02, width: r.width * 0.76, height: r.height * 0.46)
+    NSGradient(colors: [NSColor.white.withAlphaComponent(0.62), NSColor.white.withAlphaComponent(0.04)])?.draw(in: NSBezierPath(ovalIn: cap), angle: -90)
+    let low = NSRect(x: r.minX + r.width * 0.2, y: r.minY, width: r.width * 0.6, height: r.height * 0.3)
+    NSGradient(colors: [NSColor.white.withAlphaComponent(0.0), NSColor.white.withAlphaComponent(0.22)])?.draw(in: NSBezierPath(ovalIn: low), angle: -90)
+    NSGraphicsContext.restoreGraphicsState()
+    let inner = NSBezierPath(ovalIn: r.insetBy(dx: 0.6, dy: 0.6))
+    inner.lineWidth = 0.6
+    NSColor.white.withAlphaComponent(0.35).setStroke()
+    inner.stroke()
+    NSColor.black.withAlphaComponent(0.22).setStroke()
+    circle.lineWidth = 0.5
+    circle.stroke()
+    guard hovering else { return }
+    Self.darken(base, 0.62).withAlphaComponent(0.85).setStroke()
+    let c = NSPoint(x: r.midX, y: r.midY), k = r.width * 0.2
+    let g = NSBezierPath()
+    g.lineWidth = 1.35
+    g.lineCapStyle = .round
+    switch kind {
+    case 0:
+      g.move(to: NSPoint(x: c.x - k, y: c.y - k)); g.line(to: NSPoint(x: c.x + k, y: c.y + k))
+      g.move(to: NSPoint(x: c.x - k, y: c.y + k)); g.line(to: NSPoint(x: c.x + k, y: c.y - k))
+    case 1:
+      g.move(to: NSPoint(x: c.x - k, y: c.y)); g.line(to: NSPoint(x: c.x + k, y: c.y))
+    default:
+      g.move(to: NSPoint(x: c.x - k, y: c.y)); g.line(to: NSPoint(x: c.x + k, y: c.y))
+      g.move(to: NSPoint(x: c.x, y: c.y - k)); g.line(to: NSPoint(x: c.x, y: c.y + k))
+    }
+    g.stroke()
   }
 
   override func mouseEntered(with event: NSEvent) { hovering = true }
