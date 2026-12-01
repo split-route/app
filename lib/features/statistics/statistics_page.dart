@@ -272,14 +272,17 @@ class _TrafficChart extends StatelessWidget {
             fitInsideVertically: true,
             getTooltipItem: (group, gi, rod, ri) {
               final b = data[group.x];
-              final s = TextStyle(fontFamily: 'Inter', fontSize: 12, color: c.ground, height: 1.5);
+              final s = inter(12, 400, c.ground, null, 1.5);
+              final bold = inter(12, 700, c.ground, null, 1.5);
               return BarTooltipItem(
                 '${_tipRange(b, range, locale)}\n',
-                s.copyWith(fontWeight: FontWeight.w700),
+                bold,
                 textAlign: TextAlign.start,
                 children: [
-                  TextSpan(text: '${l.download}: ${bytesText(b.down)}\n${l.upload}: ${bytesText(b.up)}\n', style: s),
-                  TextSpan(text: '${l.viaDirect}: ↓${bytesText(b.directDown)} / ↑${bytesText(b.directUp)}\n${l.viaServer}: ↓${bytesText(b.proxyDown)} / ↑${bytesText(b.proxyUp)}', style: s.copyWith(color: c.ground.withValues(alpha: 0.7))),
+                  ..._tipLine('${l.download}: ${bytesText(b.down)}', s, bold),
+                  ..._tipLine('${l.upload}: ${bytesText(b.up)}', s, bold),
+                  ..._tipLine('${l.viaDirect}: ↓${bytesText(b.directDown)} / ↑${bytesText(b.directUp)}', s, bold, soft: true),
+                  ..._tipLine('${l.viaServer}: ↓${bytesText(b.proxyDown)} / ↑${bytesText(b.proxyUp)}', s, bold, soft: true, last: true),
                 ],
               );
             },
@@ -368,14 +371,17 @@ class _SpeedChart extends StatelessWidget {
             getTooltipItems: (spots) {
               if (spots.isEmpty) return [];
               final b = data[spots.first.x.toInt().clamp(0, data.length - 1)];
-              final s = TextStyle(fontFamily: 'Inter', fontSize: 12, color: c.ground, height: 1.5);
+              final s = inter(12, 400, c.ground, null, 1.5);
+              final bold = inter(12, 700, c.ground, null, 1.5);
               // One tooltip for the column: the first touched line carries the text, the others stay empty.
               return [
                 for (var i = 0; i < spots.length; i++)
                   i == 0
-                      ? LineTooltipItem('${_tipRange(b, range, locale)}\n', s.copyWith(fontWeight: FontWeight.w700), textAlign: TextAlign.start, children: [
-                          TextSpan(text: '${l.download}: ${l.tipAvg(speedText(b.avgDown, unit))}\n${l.tipPeak(speedText(b.peakDown.toDouble(), unit))}\n', style: s),
-                          TextSpan(text: '${l.upload}: ${l.tipAvg(speedText(b.avgUp, unit))}\n${l.tipPeak(speedText(b.peakUp.toDouble(), unit))}', style: s),
+                      ? LineTooltipItem('${_tipRange(b, range, locale)}\n', bold, textAlign: TextAlign.start, children: [
+                          ..._tipLine('${l.download}: ${l.tipAvg(speedText(b.avgDown, unit))}', s, bold),
+                          ..._tipLine(l.tipPeak(speedText(b.peakDown.toDouble(), unit)), s, bold),
+                          ..._tipLine('${l.upload}: ${l.tipAvg(speedText(b.avgUp, unit))}', s, bold),
+                          ..._tipLine(l.tipPeak(speedText(b.peakUp.toDouble(), unit)), s, bold, last: true),
                         ])
                       : null,
               ];
@@ -385,4 +391,13 @@ class _SpeedChart extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One tooltip line: what comes before the first ": " (the label) is bold, the value regular; [soft] dims the line.
+List<TextSpan> _tipLine(String text, TextStyle regular, TextStyle bold, {bool soft = false, bool last = false}) {
+  final fade = soft ? (Color c) => c.withValues(alpha: 0.7) : (Color c) => c;
+  final r = regular.copyWith(color: fade(regular.color!)), b = bold.copyWith(color: fade(bold.color!));
+  final i = text.indexOf(': ');
+  final end = last ? '' : '\n';
+  return i < 0 ? [TextSpan(text: '$text$end', style: r)] : [TextSpan(text: text.substring(0, i + 2), style: b), TextSpan(text: '${text.substring(i + 2)}$end', style: r)];
 }
