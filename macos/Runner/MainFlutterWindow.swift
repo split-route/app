@@ -120,18 +120,22 @@ class MainFlutterWindow: NSWindow {
       f.origin.y = frame.height - height
       titlebar.frame = f
     }
+    // This runs inside AppKit's display cycle (layoutIfNeeded), where marking a view as needing display raises an exception that
+    // aborts the app. So nothing is assigned unless it changed: a setter such as isHidden or a didSet that redraws does so even when
+    // the value is the same.
     let full = styleMask.contains(.fullScreen)
-    for b in [close, mini, zoom] { b.isHidden = !full }
+    for b in [close, mini, zoom] where b.isHidden == full { b.isHidden = !full }
     if trafficLights == nil, let host = close.superview {
       let v = TrafficLightsView(window: self)
       host.addSubview(v)
       trafficLights = v
     }
     guard let lights = trafficLights else { return }
-    lights.isHidden = full
+    if lights.isHidden != full { lights.isHidden = full }
     let size = lights.intrinsicContentSize
-    lights.frame = NSRect(x: 24, y: (height - size.height) / 2, width: size.width, height: size.height)
-    lights.active = isKeyWindow
+    let target = NSRect(x: 24, y: (height - size.height) / 2, width: size.width, height: size.height)
+    if lights.frame != target { lights.frame = target }
+    if lights.active != isKeyWindow { lights.active = isKeyWindow }
   }
 
   override func layoutIfNeeded() {
@@ -147,9 +151,9 @@ final class TrafficLightsView: NSView {
   private let diameter: CGFloat = 15
   private let gap: CGFloat = 9
   private weak var win: NSWindow?
-  private var hovering = false { didSet { needsDisplay = true } }
-  var active = true { didSet { needsDisplay = true } }
-  private var pressed: Int? { didSet { needsDisplay = true } }
+  private var hovering = false { didSet { if hovering != oldValue { needsDisplay = true } } }
+  var active = true { didSet { if active != oldValue { needsDisplay = true } } }
+  private var pressed: Int? { didSet { if pressed != oldValue { needsDisplay = true } } }
 
   init(window: NSWindow) {
     win = window
