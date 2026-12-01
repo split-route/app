@@ -65,7 +65,11 @@ class _SelectMenuState<T> extends State<SelectMenu<T>> {
           decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(16), border: Border.all(color: _open ? c.accent : Colors.transparent)),
           child: Row(mainAxisSize: widget.width == null ? MainAxisSize.min : MainAxisSize.max, children: [
             if (widget.leading != null) ...[widget.leading!, const SizedBox(width: 6)],
-            Flexible(child: Text(widget.label(widget.selected), style: Type.body.copyWith(color: c.ink), overflow: TextOverflow.ellipsis)),
+            // A menu with a given width spreads: the label takes the room and the chevron sits at the end.
+            if (widget.width == null)
+              Flexible(child: Text(widget.label(widget.selected), style: Type.body.copyWith(color: c.ink), overflow: TextOverflow.ellipsis))
+            else
+              Expanded(child: Text(widget.label(widget.selected), style: Type.body.copyWith(color: c.ink), overflow: TextOverflow.ellipsis)),
             const SizedBox(width: 4),
             AnimatedRotation(turns: _open ? 0.5 : 0, duration: kFast, child: Icon(LucideIcons.chevronDown, size: 15, color: c.inkSecondary)),
           ]),
