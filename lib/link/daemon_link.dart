@@ -12,8 +12,10 @@ const requiredApiRev = 25;
 /// One message either way: a snapshot carries every list's entries. The same bound as the service (`api.MaxMessage`).
 const maxMessage = 64 << 20;
 
-/// Where the desktop service listens.
-String defaultSocketPath() => Platform.isMacOS ? '/var/run/splitroute.sock' : '/run/splitroute.sock';
+/// Where the desktop service listens. `splitroute-next` is the new service's name, kept apart from the Swift app's
+/// (`splitroute`) until the release that replaces it.
+const serviceName = 'splitroute-next';
+String defaultSocketPath() => Platform.isMacOS ? '/var/run/$serviceName.sock' : '/run/$serviceName.sock';
 
 enum LinkState { down, up, tooOld }
 
@@ -39,13 +41,14 @@ class DaemonLink {
         ),
       );
 
-  /// The service's status, or null when it can't be reached.
+  /// The service's status, or null when it can't be reached or doesn't answer this API.
   Future<StatusResponse?> status() async {
     try {
       return await supervisor.status(StatusRequest(), options: CallOptions(timeout: const Duration(seconds: 5)));
-    } on GrpcError catch (e) {
-      if (e.code == StatusCode.unavailable || e.code == StatusCode.deadlineExceeded) return null;
-      rethrow;
+    } on GrpcError {
+      // Any refusal means there is no usable service at that address (down, another program, another protocol): never an
+      // exception the poller would die of.
+      return null;
     }
   }
 

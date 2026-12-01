@@ -11,7 +11,8 @@ part 'database.g.dart';
 /// (see `Secrets`); only what the UI shows is.
 class Subscriptions extends Table {
   TextColumn get id => text()();
-  TextColumn get name => text().withLength(min: 1, max: 64)();
+  /// Unique ignoring case, like the service's own check: a snapshot with two servers of one name is refused whole.
+  TextColumn get name => text().customConstraint('NOT NULL COLLATE NOCASE UNIQUE CHECK (length(name) BETWEEN 1 AND 64)')();
   TextColumn get lastError => text().withDefault(const Constant(''))();
   DateTimeColumn get updatedAt => dateTime().nullable()();
   IntColumn get usedBytes => integer().nullable()();
@@ -29,8 +30,10 @@ class Subscriptions extends Table {
 /// name there. `options` is the sing-box options JSON (or the OpenVPN profile text for `protocol == 'openvpn'`): it holds keys
 /// and passwords, so the database file is created 0600.
 class Servers extends Table {
-  TextColumn get id => text().withLength(min: 1, max: 32)();
-  TextColumn get name => text().withLength(min: 1, max: 64)();
+  /// `t<counter>` from [Meta]: the service turns it into a tag and a file name, and never expects one to come back.
+  TextColumn get id => text().customConstraint("NOT NULL CHECK (length(id) BETWEEN 1 AND 32 AND id GLOB '[a-z0-9]*' AND id NOT GLOB '*[^a-z0-9_-]*')")();
+  /// Unique ignoring case: the core refuses a snapshot with two servers of one name, and a subscription often has duplicates.
+  TextColumn get name => text().customConstraint('NOT NULL COLLATE NOCASE UNIQUE CHECK (length(name) BETWEEN 1 AND 64)')();
   TextColumn get protocol => text().withLength(min: 1, max: 32)();
   TextColumn get options => text()();
   BoolColumn get needsAuth => boolean().withDefault(const Constant(false))();
@@ -50,6 +53,14 @@ class Servers extends Table {
   IntColumn get position => integer()();
   @override
   Set<Column> get primaryKey => {id};
+}
+
+/// Counters that never go back (server ids are never reused).
+class Meta extends Table {
+  TextColumn get key => text()();
+  IntColumn get value => integer()();
+  @override
+  Set<Column> get primaryKey => {key};
 }
 
 class Profiles extends Table {
@@ -103,7 +114,7 @@ class TrafficBuckets extends Table {
   Set<Column> get primaryKey => {bucket};
 }
 
-@DriftDatabase(tables: [Subscriptions, Servers, Profiles, Rules, TrafficBuckets])
+@DriftDatabase(tables: [Subscriptions, Servers, Profiles, Rules, TrafficBuckets, Meta])
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 

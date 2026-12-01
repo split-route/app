@@ -39,6 +39,7 @@ Rule rule(String name, {String action = 'direct', String source = 'release', Str
     );
 
 void main() {
+  overrideTests();
   test('servers become tunnels and the selected one is named only when it is sent', () {
     final b = buildSnapshot(SnapshotInput(vpn: true, servers: [server('t1', 'A'), server('t2', 'B')], rules: const [], selectedId: 't2', serviceRev: 25));
     expect(b.snapshot.vpn, isTrue);
@@ -100,21 +101,25 @@ void main() {
   test('rules: no action and empty custom rules are not sent, a tunnel rule names its server', () {
     final b = buildSnapshot(SnapshotInput(
       vpn: true,
-      servers: [server('t1', 'Alpha')],
-      serviceRev: 25,
+      servers: [server('t1', 'Alpha'), server('t9', 'Chained', via: 't1')],
+      serviceRev: 24,
       rules: [
         rule('none', action: 'none'),
         rule('empty', source: 'custom', builder: '{"mode":"or"}'),
         rule('mine', source: 'custom', action: 'tunnel', serverId: 't1', builder: '{"domain_suffix":["example.org"],"port":[443],"ip_version":6}'),
-        rule('gone', action: 'tunnel', serverId: 'zzz'),
+        rule('gone', action: 'tunnel', serverId: 't9'),
       ],
       listText: (r) => r.name == 'gone' ? 'example.com\n' : null,
     ));
     expect([for (final l in b.snapshot.lists) l.name], ['mine', 'gone']);
     final mine = b.snapshot.lists.first;
     expect([mine.format, mine.tunnel, mine.rules.domainSuffix, mine.rules.port, mine.rules.ipVersion], ['rules', 'Alpha', ['example.org'], [443], 6]);
-    expect(b.snapshot.lists.last.tunnel, '', reason: 'a missing server is sent as none: the service then blocks it, never sends it elsewhere');
+    
     expect(b.snapshot.lists.last.text, 'example.com\n');
+    // The server is dropped (the service is too old for chains) but the rule still names it: the service blocks that rule, and
+    // an empty name would send its traffic through the selected server.
+    expect(b.snapshot.tunnels.map((t) => t.id), ['t1']);
+    expect(b.snapshot.lists.last.tunnel, 'Chained');
   });
 
   test('the default route is sent only when it is not the selected server', () {
@@ -122,5 +127,30 @@ void main() {
     expect(buildSnapshot(inp()).snapshot.hasFinal_4(), isFalse);
     expect(buildSnapshot(inp(a: 'direct')).snapshot.final_4.action, 'direct');
     expect(buildSnapshot(inp(id: 't1')).snapshot.final_4.tunnel, 'Alpha');
+  });
+}
+
+void overrideTests() {
+  const p = 'client\nremote a.example 443 tcp\n';
+  test('a bad server override is refused by name, never put in the profile', () {
+    for (final bad in ['a b', 'host\nremote evil 1', 'host:0', 'host:65536', 'host:x', '2001:db8::1', '[zz]:1', '', '-host-', 'host:1:2']) {
+      expect(() => overrideRemote(p, bad), throwsFormatException, reason: bad);
+    }
+    expect(() => overrideRemote('client\n', 'host'), throwsFormatException, reason: 'no remote line to replace');
+    final b = buildSnapshot(SnapshotInput(
+        vpn: true, servers: [server('t1', 'O', protocol: 'openvpn', options: p, override: 'a b')], rules: const [], serviceRev: 25));
+    expect(b.snapshot.tunnels, isEmpty);
+    expect(b.problems['t1'], contains('override'));
+  });
+
+  // The raw defaults of the settings screen must be accepted by the service (core: Snapshot.Validate allows only '' as the
+  // default of dns type, tun stack and bootstrap).
+  test('the settings defaults map to the spellings the service accepts', () {
+    final s = buildSnapshot(SnapshotInput(vpn: true, servers: [server('t1', 'A')], rules: const [], dnsType: 'udp', tunStack: 'system', bootstrap: 'auto', serviceRev: 25)).snapshot;
+    expect(s.hasDns(), isFalse);
+    expect(s.hasTun(), isFalse);
+    expect(s.bootstrap, '');
+    final d = buildSnapshot(SnapshotInput(vpn: true, servers: [server('t1', 'A')], rules: const [], dnsType: 'tls', dnsServer: '9.9.9.9', tunStack: 'gvisor', tunMtu: 1400, bootstrap: '8.8.8.8', serviceRev: 25)).snapshot;
+    expect([d.dns.type, d.dns.server, d.tun.stack, d.tun.mtu, d.bootstrap], ['tls', '9.9.9.9', 'gvisor', 1400, '8.8.8.8']);
   });
 }

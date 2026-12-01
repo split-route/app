@@ -24,12 +24,10 @@ class $SubscriptionsTable extends Subscriptions
     'name',
     aliasedName,
     false,
-    additionalChecks: GeneratedColumn.checkTextLength(
-      minTextLength: 1,
-      maxTextLength: 64,
-    ),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL COLLATE NOCASE UNIQUE CHECK (length(name) BETWEEN 1 AND 64)',
   );
   static const VerificationMeta _lastErrorMeta = const VerificationMeta(
     'lastError',
@@ -298,6 +296,8 @@ class $SubscriptionsTable extends Subscriptions
 
 class Subscription extends DataClass implements Insertable<Subscription> {
   final String id;
+
+  /// Unique ignoring case, like the service's own check: a snapshot with two servers of one name is refused whole.
   final String name;
   final String lastError;
   final DateTime? updatedAt;
@@ -680,12 +680,9 @@ class $ServersTable extends Servers with TableInfo<$ServersTable, Server> {
     'id',
     aliasedName,
     false,
-    additionalChecks: GeneratedColumn.checkTextLength(
-      minTextLength: 1,
-      maxTextLength: 32,
-    ),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(id) BETWEEN 1 AND 32 AND id GLOB \'[a-z0-9]*\' AND id NOT GLOB \'*[^a-z0-9_-]*\')',
   );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
@@ -693,12 +690,10 @@ class $ServersTable extends Servers with TableInfo<$ServersTable, Server> {
     'name',
     aliasedName,
     false,
-    additionalChecks: GeneratedColumn.checkTextLength(
-      minTextLength: 1,
-      maxTextLength: 64,
-    ),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL COLLATE NOCASE UNIQUE CHECK (length(name) BETWEEN 1 AND 64)',
   );
   static const VerificationMeta _protocolMeta = const VerificationMeta(
     'protocol',
@@ -1075,7 +1070,10 @@ class $ServersTable extends Servers with TableInfo<$ServersTable, Server> {
 }
 
 class Server extends DataClass implements Insertable<Server> {
+  /// `t<counter>` from [Meta]: the service turns it into a tag and a file name, and never expects one to come back.
   final String id;
+
+  /// Unique ignoring case: the core refuses a snapshot with two servers of one name, and a subscription often has duplicates.
   final String name;
   final String protocol;
   final String options;
@@ -3159,6 +3157,211 @@ class TrafficBucketsCompanion extends UpdateCompanion<TrafficBucket> {
   }
 }
 
+class $MetaTable extends Meta with TableInfo<$MetaTable, MetaData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MetaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<int> value = GeneratedColumn<int>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'meta';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MetaData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  MetaData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MetaData(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $MetaTable createAlias(String alias) {
+    return $MetaTable(attachedDatabase, alias);
+  }
+}
+
+class MetaData extends DataClass implements Insertable<MetaData> {
+  final String key;
+  final int value;
+  const MetaData({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<int>(value);
+    return map;
+  }
+
+  MetaCompanion toCompanion(bool nullToAbsent) {
+    return MetaCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory MetaData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MetaData(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<int>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<int>(value),
+    };
+  }
+
+  MetaData copyWith({String? key, int? value}) =>
+      MetaData(key: key ?? this.key, value: value ?? this.value);
+  MetaData copyWithCompanion(MetaCompanion data) {
+    return MetaData(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MetaData(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MetaData && other.key == this.key && other.value == this.value);
+}
+
+class MetaCompanion extends UpdateCompanion<MetaData> {
+  final Value<String> key;
+  final Value<int> value;
+  final Value<int> rowid;
+  const MetaCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MetaCompanion.insert({
+    required String key,
+    required int value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<MetaData> custom({
+    Expression<String>? key,
+    Expression<int>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MetaCompanion copyWith({
+    Value<String>? key,
+    Value<int>? value,
+    Value<int>? rowid,
+  }) {
+    return MetaCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<int>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MetaCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3167,6 +3370,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ProfilesTable profiles = $ProfilesTable(this);
   late final $RulesTable rules = $RulesTable(this);
   late final $TrafficBucketsTable trafficBuckets = $TrafficBucketsTable(this);
+  late final $MetaTable meta = $MetaTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3177,6 +3381,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     profiles,
     rules,
     trafficBuckets,
+    meta,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -5327,6 +5532,138 @@ typedef $$TrafficBucketsTableProcessedTableManager =
       TrafficBucket,
       PrefetchHooks Function()
     >;
+typedef $$MetaTableCreateCompanionBuilder = MetaCompanion Function({
+  required String key,
+  required int value,
+  Value<int> rowid,
+});
+typedef $$MetaTableUpdateCompanionBuilder = MetaCompanion Function({
+  Value<String> key,
+  Value<int> value,
+  Value<int> rowid,
+});
+
+class $$MetaTableFilterComposer extends Composer<_$AppDatabase, $MetaTable> {
+  $$MetaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MetaTableOrderingComposer extends Composer<_$AppDatabase, $MetaTable> {
+  $$MetaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MetaTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MetaTable> {
+  $$MetaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<int> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$MetaTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MetaTable,
+          MetaData,
+          $$MetaTableFilterComposer,
+          $$MetaTableOrderingComposer,
+          $$MetaTableAnnotationComposer,
+          $$MetaTableCreateCompanionBuilder,
+          $$MetaTableUpdateCompanionBuilder,
+          (MetaData, BaseReferences<_$AppDatabase, $MetaTable, MetaData>),
+          MetaData,
+          PrefetchHooks Function()
+        > {
+  $$MetaTableTableManager(_$AppDatabase db, $MetaTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MetaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MetaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MetaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> key = const Value.absent(),
+            Value<int> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => MetaCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback: ({
+            required String key,
+            required int value,
+            Value<int> rowid = const Value.absent(),
+          }) => MetaCompanion.insert(key: key, value: value, rowid: rowid),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MetaTable, MetaData>(table),
+                  BaseReferences<_$AppDatabase, $MetaTable, MetaData>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MetaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MetaTable,
+      MetaData,
+      $$MetaTableFilterComposer,
+      $$MetaTableOrderingComposer,
+      $$MetaTableAnnotationComposer,
+      $$MetaTableCreateCompanionBuilder,
+      $$MetaTableUpdateCompanionBuilder,
+      (MetaData, BaseReferences<_$AppDatabase, $MetaTable, MetaData>),
+      MetaData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5341,4 +5678,5 @@ class $AppDatabaseManager {
       $$RulesTableTableManager(_db, _db.rules);
   $$TrafficBucketsTableTableManager get trafficBuckets =>
       $$TrafficBucketsTableTableManager(_db, _db.trafficBuckets);
+  $$MetaTableTableManager get meta => $$MetaTableTableManager(_db, _db.meta);
 }

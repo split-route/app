@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import '../store/database.dart';
@@ -111,7 +112,12 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
     if (s.via != null) spec.via = s.via!;
     final secret = i.secrets[s.id];
     if (s.protocol == 'openvpn') {
-      spec.profile = s.serverOverride.isEmpty ? s.options : overrideRemote(s.options, s.serverOverride);
+      try {
+        spec.profile = s.serverOverride.isEmpty ? s.options : overrideRemote(s.options, s.serverOverride);
+      } on FormatException catch (e) {
+        problems[s.id] = "The server override isn't valid: ${e.message}";
+        continue;
+      }
       if (secret != null) {
         if (s.needsAuth && secret.hasSignIn) {
           spec
@@ -153,8 +159,11 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
     }
   }
 
-  final names = {for (final s in kept) s.id: s.name};
-  final selected = i.selectedId != null && names.containsKey(i.selectedId) ? i.selectedId! : '';
+  // A rule or the default route names a server by its stored name even when that server was left out: the service then
+  // finds no such tunnel and blocks it. An empty name would mean "the selected server", sending its traffic somewhere else.
+  final names = {for (final s in i.servers) s.id: s.name};
+  final sent = {for (final s in kept) s.id};
+  final selected = i.selectedId != null && sent.contains(i.selectedId) ? i.selectedId! : '';
 
   final lists = <pb.ListSpec>[];
   for (final r in i.rules) {
@@ -201,7 +210,7 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
     blockIpv6: i.blockIpv6,
     stats: i.stats,
     tlsFingerprint: i.tlsFingerprint,
-    bootstrap: i.bootstrap,
+    bootstrap: i.bootstrap == 'auto' ? '' : i.bootstrap,
     killSwitch: i.killSwitch,
     killSwitchLan: i.killSwitchLan,
     retry: i.retry,
@@ -210,8 +219,11 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
     lists: lists,
   );
   if (finalSpec != null) snap.final_4 = finalSpec;
-  if (i.dnsType.isNotEmpty || i.dnsServer.isNotEmpty) snap.dns = pb.DnsSpec(type: i.dnsType, server: i.dnsServer);
-  if (i.tunStack.isNotEmpty || i.tunMtu != 0) snap.tun = pb.TunSpec(stack: i.tunStack, mtu: i.tunMtu);
+  // The service accepts one spelling of each default: '' (never 'udp', 'system' or 'auto'), so the settings' own words are mapped.
+  final dnsType = i.dnsType == 'udp' ? '' : i.dnsType;
+  if (dnsType.isNotEmpty || i.dnsServer.isNotEmpty) snap.dns = pb.DnsSpec(type: dnsType, server: i.dnsServer);
+  final stack = i.tunStack == 'system' ? '' : i.tunStack;
+  if (stack.isNotEmpty || i.tunMtu != 0) snap.tun = pb.TunSpec(stack: stack, mtu: i.tunMtu);
   return BuiltSnapshot(snap, problems);
 }
 
@@ -257,23 +269,33 @@ pb.RuleSpec ruleSpecFromJson(Map<String, dynamic> j) {
 }
 
 /// An OpenVPN server override ("host", "host:port" or "[v6]:port") replaces every `remote` line of the profile; the profile
-/// file and its stored hash never change. The first remote's port and protocol are kept when none is given.
+/// file and its stored hash never change. The first remote's port and protocol are kept when none is given. A value that is
+/// not a host name or address, or has a port outside 1-65535, throws a [FormatException]: the text goes into a profile the
+/// service runs, so nothing but a host and a port may pass.
 String overrideRemote(String profile, String override) {
-  final lines = profile.split('\n');
-  final remote = RegExp(r'^\s*remote\s+(\S+)(?:\s+(\d+))?(?:\s+(\S+))?', multiLine: false);
-  String host = override, port = '';
-  final v6 = RegExp(r'^\[(.+)\](?::(\d+))?$').firstMatch(override);
+  var host = override.trim(), port = '';
+  final v6 = RegExp(r'^\[([0-9A-Fa-f:.]+)\](?::(\d+))?$').firstMatch(host);
   if (v6 != null) {
     host = v6.group(1)!;
     port = v6.group(2) ?? '';
-  } else if (override.split(':').length == 2) {
-    final parts = override.split(':');
-    host = parts[0];
-    port = parts[1];
+    if (InternetAddress.tryParse(host)?.type != InternetAddressType.IPv6) throw const FormatException('not an IPv6 address');
+  } else {
+    final parts = host.split(':');
+    if (parts.length > 2) throw const FormatException('an IPv6 address needs brackets');
+    if (parts.length == 2) {
+      host = parts[0];
+      port = parts[1];
+    }
+    if (!RegExp(r'^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$').hasMatch(host)) throw const FormatException('not a host name or address');
   }
+  if (port.isNotEmpty) {
+    final n = int.tryParse(port);
+    if (!RegExp(r'^\d{1,5}$').hasMatch(port) || n == null || n < 1 || n > 65535) throw const FormatException('the port must be 1 to 65535');
+  }
+  final remote = RegExp(r'^\s*remote\s+(\S+)(?:\s+(\d+))?(?:\s+(\S+))?');
   var done = false;
   final out = <String>[];
-  for (final line in lines) {
+  for (final line in profile.split('\n')) {
     final m = remote.firstMatch(line);
     if (m == null) {
       out.add(line);
@@ -283,5 +305,6 @@ String overrideRemote(String profile, String override) {
     done = true;
     out.add('remote $host ${port.isNotEmpty ? port : (m.group(2) ?? '1194')}${m.group(3) != null ? ' ${m.group(3)}' : ''}');
   }
+  if (!done) throw const FormatException('the profile has no remote line');
   return out.join('\n');
 }
