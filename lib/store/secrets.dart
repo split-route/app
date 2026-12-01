@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -28,6 +29,10 @@ class Secrets {
   }
 
   final File _file;
+  final _changes = StreamController<void>.broadcast();
+
+  /// Fires when a sign-in is saved, marked refused or removed: the server list shows "needs sign-in" from it.
+  Stream<void> get changes => _changes.stream;
   final _servers = <String, Secret>{};
   final _subs = <String, String>{};
   final _refused = <String>{};
@@ -78,6 +83,7 @@ class Secrets {
   }
 
   Future<void> _flush() async {
+    _changes.add(null);
     await _file.parent.create(recursive: true);
     final tmp = File('${_file.path}.tmp');
     await tmp.writeAsString(jsonEncode({

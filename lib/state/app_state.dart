@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show debugPrint;
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grpc/grpc.dart' show GrpcError;
@@ -136,6 +138,7 @@ class ServersState {
     this.selectedId,
     this.testing = const {},
     this.pings = const {},
+    this.pingErrors = const {},
     this.query = '',
     this.pingFilter,
     this.updating = const {},
@@ -151,6 +154,9 @@ class ServersState {
 
   /// Server id → milliseconds (null is a timeout).
   final Map<String, int?> pings;
+
+  /// Server id → why its test failed, when it was not a plain timeout ("Not loaded", a TLS error...).
+  final Map<String, String> pingErrors;
   final String query;
 
   /// Only servers that answered, or answered under this many ms; null shows all.
@@ -173,6 +179,7 @@ class ServersState {
     String? selectedId,
     Set<String>? testing,
     Map<String, int?>? pings,
+    Map<String, String>? pingErrors,
     String? query,
     int? pingFilter,
     bool clearFilter = false,
@@ -186,6 +193,7 @@ class ServersState {
         selectedId: selectedId ?? this.selectedId,
         testing: testing ?? this.testing,
         pings: pings ?? this.pings,
+        pingErrors: pingErrors ?? this.pingErrors,
         query: query ?? this.query,
         pingFilter: clearFilter ? null : (pingFilter ?? this.pingFilter),
         updating: updating ?? this.updating,
@@ -196,6 +204,7 @@ class ServersState {
 class ServersNotifier extends Notifier<ServersState> {
   // What lives only in the UI; the notifier outlives the rebuilds that follow a change in the database.
   var _pings = <String, int?>{};
+  var _pingErrors = <String, String>{};
   var _testing = <String>{};
   var _updating = <String>{};
   var _query = '';
@@ -204,11 +213,13 @@ class ServersNotifier extends Notifier<ServersState> {
 
   @override
   ServersState build() {
+    ref.listen(syncProvider.select((s) => s.pushes), (_, _) => unawaited(_locate()));
     final rows = ref.watch(serverRowsProvider).value ?? const <db.Server>[];
     final subs = ref.watch(subscriptionRowsProvider).value ?? const <db.Subscription>[];
     final selected = ref.watch(prefsProvider.select((p) => p.get(D.selectedServer)));
     // Rebuilt when a server's sign-in is refused (the service reports it failed); the sync itself changes every poll.
     ref.watch(syncProvider.select((s) => ([for (final e in s.status?.tunnels.entries ?? const <MapEntry<String, pb.TunnelStatus>>[]) if (e.value.state == 'failed' || e.value.state == 'needs_auth') e.key]..sort()).join(',')));
+    ref.watch(secretsChangesProvider);
     final secrets = ref.read(secretsProvider);
     return ServersState(
       servers: [
@@ -237,6 +248,7 @@ class ServersNotifier extends Notifier<ServersState> {
       selectedId: selected.isEmpty && rows.isNotEmpty ? rows.first.id : selected,
       testing: _testing,
       pings: _pings,
+      pingErrors: _pingErrors,
       query: _query,
       pingFilter: _pingFilter,
       updating: _updating,
@@ -244,13 +256,14 @@ class ServersNotifier extends Notifier<ServersState> {
     );
   }
 
-  void _set({Set<String>? testing, Map<String, int?>? pings, Set<String>? updating, String? message, bool clearMessage = false}) {
+  void _set({Set<String>? testing, Map<String, int?>? pings, Map<String, String>? pingErrors, Set<String>? updating, String? message, bool clearMessage = false}) {
     if (testing != null) _testing = testing;
     if (pings != null) _pings = pings;
+    if (pingErrors != null) _pingErrors = pingErrors;
     if (updating != null) _updating = updating;
     if (clearMessage) _message = null;
     if (message != null) _message = message;
-    state = state.copyWith(testing: _testing, pings: _pings, updating: _updating, message: _message, clearMessage: clearMessage);
+    state = state.copyWith(testing: _testing, pings: _pings, pingErrors: _pingErrors, updating: _updating, message: _message, clearMessage: clearMessage);
   }
 
   Repository get _repo => ref.read(repoProvider);
@@ -300,14 +313,21 @@ class ServersNotifier extends Notifier<ServersState> {
       while (next < targets.length) {
         final id = targets[next++];
         int? ms;
+        String? why;
         try {
           final r = await api.test([id], method: method == 'connect' ? '' : method, url: p.get(K.testUrl), timeoutMs: p.get(K.testTimeout) * 1000);
           final t = r.results[id];
           ms = t != null && t.error.isEmpty && t.ms > 0 ? t.ms : null;
-        } catch (_) {
-          ms = null;
+          if (ms == null && t != null && t.error.isNotEmpty && t.error != 'Timeout') why = t.detail.isNotEmpty ? '${t.error}: ${t.detail}' : t.error;
+        } on GrpcError catch (e) {
+          why = e.message ?? 'The service did not answer.';
+        } catch (e) {
+          why = '$e';
         }
-        _set(pings: {..._pings, id: ms});
+        if (why != null) debugPrint('test $id: $why');
+        final errors = {..._pingErrors};
+        why == null ? errors.remove(id) : errors[id] = why;
+        _set(pings: {..._pings, id: ms}, pingErrors: errors);
       }
     }
 
@@ -338,7 +358,6 @@ class ServersNotifier extends Notifier<ServersState> {
       final first = (await _repo.servers()).first;
       select(first.id);
     }
-    unawaited(_locate());
     return (added: added, skipped: [for (final s in nodes.skipped) '${s.label}: ${s.reason}']);
   }
 
@@ -357,10 +376,20 @@ class ServersNotifier extends Notifier<ServersState> {
     if (ref.read(prefsProvider).get(D.selectedServer).isEmpty) select(s.id);
   }
 
-  /// The country of each server, for the flags: the service looks the address up offline, a batch at a time.
+  final _locateTried = <String, DateTime>{};
+
+  /// The country of each server, for the flags: the service looks the address up offline, a batch at a time. It knows the servers
+  /// only from the snapshot it was last given, so this runs after each accepted snapshot, not when the row is added. A server
+  /// that gets no answer is asked again after an hour.
   Future<void> _locate() async {
     try {
-      final servers = (await _repo.servers()).where((s) => s.country.isEmpty || s.countryAt == null).toList();
+      final now = DateTime.now();
+      final servers = (await _repo.servers())
+          .where((s) => (s.country.isEmpty || s.countryAt == null) && now.difference(_locateTried[s.id] ?? DateTime.fromMillisecondsSinceEpoch(0)) > const Duration(hours: 1))
+          .toList();
+      for (final s in servers) {
+        _locateTried[s.id] = now;
+      }
       for (var i = 0; i < servers.length; i += 40) {
         final batch = servers.skip(i).take(40).toList();
         final r = await ref.read(apiProvider).serverCountries([for (final s in batch) s.id]);
@@ -436,7 +465,6 @@ class ServersNotifier extends Notifier<ServersState> {
           expiresAt: Value(u.expires),
         ),
       );
-      unawaited(_locate());
     } on FetchError catch (e) {
       await _repo.updateSubscription(id, SubscriptionsCompanion(lastError: Value(e.message)));
       _set(message: e.message);

@@ -17,6 +17,8 @@ import 'prefs.dart';
 final databaseProvider = Provider<AppDatabase>((ref) => throw UnimplementedError('override in main'));
 final listFilesProvider = Provider<ListFiles>((ref) => throw UnimplementedError('override in main'));
 final secretsProvider = Provider<Secrets>((ref) => throw UnimplementedError('override in main'));
+/// Bumps when a sign-in changes (what the servers' "needs sign-in" depends on).
+final secretsChangesProvider = StreamProvider<void>((ref) => ref.watch(secretsProvider).changes);
 final repoProvider = Provider<Repository>((ref) => Repository(ref.watch(databaseProvider)));
 final fetcherProvider = Provider<Fetcher>((ref) => HttpFetcher());
 final installerProvider = Provider<ServiceInstaller>((ref) => ServiceInstaller());

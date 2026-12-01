@@ -49,9 +49,10 @@ class ServersPage extends ConsumerWidget {
     final st = ref.watch(serversProvider);
     final sortByPing = ref.pref(K.sortByPing);
     final searching = st.query.trim().isNotEmpty || st.pingFilter != null;
+    // The servers added by hand always come first, then each subscription.
     final groups = <({Subscription? sub, List<Server> servers})>[
-      for (final sub in st.subscriptions) (sub: sub, servers: _visible(st.servers.where((s) => s.groupId == sub.id).toList(), st, sortByPing)),
       (sub: null, servers: _visible(st.servers.where((s) => s.groupId == null).toList(), st, sortByPing)),
+      for (final sub in st.subscriptions) (sub: sub, servers: _visible(st.servers.where((s) => s.groupId == sub.id).toList(), st, sortByPing)),
     ].where((g) => g.sub != null || g.servers.isNotEmpty || (!searching && st.servers.any((s) => s.groupId == null))).toList();
     final empty = st.servers.isEmpty && st.subscriptions.isEmpty;
     final visibleCount = groups.fold<int>(0, (n, g) => n + g.servers.length);
@@ -360,6 +361,11 @@ class _ServerRow extends ConsumerWidget {
         color: selected ? c.accent.withValues(alpha: 0.07) : (hover ? c.hover : Colors.transparent),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(children: [
+          _ActiveMark(active: selected, label: l.activeServer, onTap: () {
+            ref.read(serversProvider.notifier).select(server.id);
+            if (server.needsAuth) showSignIn(context, server.id);
+          }),
+          const SizedBox(width: 10),
           SizedBox(width: 30, child: Text(server.flag, style: const TextStyle(fontSize: 19))),
           const SizedBox(width: 10),
           Expanded(
@@ -373,16 +379,43 @@ class _ServerRow extends ConsumerWidget {
           if (hasPing)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 10),
-              child: Chip2(ms == null ? l.timeout : '$ms ms', mono: true, tone: ms == null ? c.danger : (ms < 300 ? c.success : (ms <= 1000 ? c.warning : c.danger))),
+              child: Chip2(ms == null ? (st.pingErrors[server.id] ?? l.timeout) : '$ms ms', mono: true, tone: ms == null ? c.danger : (ms < 300 ? c.success : (ms <= 1000 ? c.warning : c.danger))),
             ),
-          AnimatedOpacity(duration: kFast, opacity: selected ? 1 : 0, child: Icon(LucideIcons.check, size: 17, color: c.accent)),
-          const SizedBox(width: 10),
           AnimatedOpacity(
             duration: kFast,
             opacity: hover || focused ? 1 : 0.55,
             child: RoundButton(icon: LucideIcons.pencil, size: 28, tooltip: l.editServer, onPressed: () => showEditServer(context, server)),
           ),
         ]),
+      ),
+    );
+  }
+}
+
+/// The dot at the left of a server row: filled for the active server, a ring for the others; pressing it makes the server active.
+class _ActiveMark extends StatelessWidget {
+  const _ActiveMark({required this.active, required this.label, required this.onTap});
+  final bool active;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Pressable(
+      onTap: onTap,
+      semanticLabel: label,
+      builder: (_, hover, _, _) => AnimatedContainer(
+        duration: kFast,
+        width: 20,
+        height: 20,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: active ? c.accent : Colors.transparent,
+          border: Border.all(color: active ? c.accent : (hover ? c.accent.withValues(alpha: 0.7) : c.inkSecondary.withValues(alpha: 0.45)), width: 1.5),
+        ),
+        child: active ? const Icon(LucideIcons.check, size: 12, color: Colors.white) : null,
       ),
     );
   }

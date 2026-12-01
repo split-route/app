@@ -75,7 +75,7 @@ class LinkedService implements ServiceApi {
 
 /// What the UI shows of the service.
 class SyncState {
-  const SyncState({this.link = LinkState.down, this.status, this.problems = const {}, this.error, this.heard = false});
+  const SyncState({this.link = LinkState.down, this.status, this.problems = const {}, this.error, this.heard = false, this.pushes = 0});
   final LinkState link;
   final pb.StatusResponse? status;
 
@@ -87,6 +87,9 @@ class SyncState {
 
   /// Whether the service has answered at least once.
   final bool heard;
+
+  /// How many snapshots the service has accepted. Things that need the service to know the servers (their countries) wait for it to grow.
+  final int pushes;
 }
 
 /// Keeps the service on the desired state: the port of the Swift `ServiceLink`. The service keeps nothing, so it needs the
@@ -119,6 +122,7 @@ class SupervisorSync {
   final _retry = <String>{};
   Timer? _timer;
   bool _disposed = false;
+  int _pushes = 0;
 
   /// Something changed: send the snapshot soon.
   void markDirty() {
@@ -140,14 +144,14 @@ class SupervisorSync {
     if (_disposed) return;
     final link = DaemonLink.stateOf(s);
     if (s == null || link == LinkState.tooOld) {
-      _emit(SyncState(link: link, status: s, problems: state.problems, error: state.error, heard: state.heard || s != null));
+      _emit(SyncState(pushes: _pushes, link: link, status: s, problems: state.problems, error: state.error, heard: state.heard || s != null));
       if (s == null) return;
       // A service older than the app needs is heard but never driven.
       _note(s);
       return;
     }
     _note(s);
-    _emit(SyncState(link: link, status: s, problems: state.problems, error: state.error, heard: true));
+    _emit(SyncState(pushes: _pushes, link: link, status: s, problems: state.problems, error: state.error, heard: true));
     if (_dirty) await _push();
   }
 
@@ -175,7 +179,7 @@ class SupervisorSync {
         } catch (e) {
           // What the snapshot is built from couldn't be read: nothing is sent, and the next poll tries again.
           _dirty = true;
-          if (!_disposed) _emit(SyncState(link: state.link, status: state.status, problems: state.problems, error: '$e', heard: true));
+          if (!_disposed) _emit(SyncState(pushes: _pushes, link: state.link, status: state.status, problems: state.problems, error: '$e', heard: true));
           return;
         }
         if (_disposed) return;
@@ -184,11 +188,12 @@ class SupervisorSync {
           await _api.apply(built.snapshot);
         } catch (e) {
           _dirty = true; // sent again at the next poll
-          _emit(SyncState(link: state.link, status: state.status, problems: built.problems, error: '$e', heard: true));
+          _emit(SyncState(pushes: _pushes, link: state.link, status: state.status, problems: built.problems, error: '$e', heard: true));
           return;
         }
         _retry.removeAll(sentRetry);
-        _emit(SyncState(link: state.link, status: state.status, problems: built.problems, heard: true));
+        _pushes++;
+        _emit(SyncState(pushes: _pushes, link: state.link, status: state.status, problems: built.problems, heard: true));
       } while (_dirty);
     } finally {
       _pushing = false;
