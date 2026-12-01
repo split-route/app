@@ -1848,6 +1848,24 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Directly'**
   String get connectDirect;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} is available'**
+  String updateAvailable(String version);
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check: {reason}'**
+  String updateCheckFailed(String reason);
+
+  /// No description provided for @openReleasePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the release page'**
+  String get openReleasePage;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

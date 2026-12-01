@@ -946,4 +946,17 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get connectDirect => 'مستقیم';
+
+  @override
+  String updateAvailable(String version) {
+    return 'نسخه $version در دسترس است';
+  }
+
+  @override
+  String updateCheckFailed(String reason) {
+    return 'بررسی انجام نشد: $reason';
+  }
+
+  @override
+  String get openReleasePage => 'باز کردن صفحه نسخه';
 }

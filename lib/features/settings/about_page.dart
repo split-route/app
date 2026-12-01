@@ -8,7 +8,12 @@ import '../../core/widgets/basics.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
 import 'settings_tabs.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../domain/updates.dart';
+import '../../net/http.dart' show FetchError;
 import '../../state/prefs.dart';
+import '../../state/services.dart' show fetcherProvider;
 
 const kAppVersion = '0.1.0';
 
@@ -21,17 +26,29 @@ class AboutPage extends ConsumerStatefulWidget {
 class _AboutPageState extends ConsumerState<AboutPage> {
   bool _checking = false;
   bool _checked = false;
+  UpdateInfo? _update;
+  String? _failure;
 
   Future<void> _check() async {
     setState(() {
       _checking = true;
       _checked = false;
+      _update = null;
+      _failure = null;
     });
-    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    UpdateInfo? found;
+    String? failure;
+    try {
+      found = await checkForUpdate(ref.read(fetcherProvider), kAppVersion);
+    } on FetchError catch (e) {
+      failure = e.message;
+    }
     if (mounted) {
       setState(() {
         _checking = false;
-        _checked = true;
+        _checked = failure == null && found == null;
+        _update = found;
+        _failure = failure;
       });
     }
   }
@@ -78,8 +95,14 @@ class _AboutPageState extends ConsumerState<AboutPage> {
         SettingsSection(title: l.about, children: [
           FormRow(
             title: l.checkUpdates,
-            subtitle: _checked ? l.upToDate : null,
-            trailing: AppButton(l.checkUpdates, busy: _checking, compact: true, onPressed: _check),
+            subtitle: _update != null ? l.updateAvailable(_update!.version) : (_failure != null ? l.updateCheckFailed(_failure!) : (_checked ? l.upToDate : null)),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (_update != null) ...[
+                AppButton(l.openReleasePage, kind: ButtonKind.solid, compact: true, onPressed: () => launchUrl(Uri.parse(_update!.url))),
+                const SizedBox(width: 8),
+              ],
+              AppButton(l.checkUpdates, busy: _checking, compact: true, onPressed: _check),
+            ]),
           ),
           ToggleRow(title: l.autoCheck, value: p.get(K.autoUpdateCheck), onChanged: (v) => set(K.autoUpdateCheck, v)),
           ToggleRow(title: l.autoDownload, value: p.get(K.autoUpdateDownload), enabled: p.get(K.autoUpdateCheck), onChanged: (v) => set(K.autoUpdateDownload, v)),

@@ -291,5 +291,8 @@
   "signInRemember": "روی این رایانه به خاطر بسپار",
   "signInNote": "برای اتصال استفاده می‌شود. دوباره نشان داده نمی‌شود و فقط به سرویس فرستاده می‌شود.",
   "connectThrough": "اتصال از طریق",
-  "connectDirect": "مستقیم"
+  "connectDirect": "مستقیم",
+  "updateAvailable": "نسخه {version} در دسترس است",
+  "updateCheckFailed": "بررسی انجام نشد: {reason}",
+  "openReleasePage": "باز کردن صفحه نسخه"
 }

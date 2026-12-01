@@ -408,5 +408,10 @@
   "signInRemember": "Remember on this computer",
   "signInNote": "Used to connect. Never shown again, and never sent anywhere but the service.",
   "connectThrough": "Connect through",
-  "connectDirect": "Directly"
+  "connectDirect": "Directly",
+  "updateAvailable": "Version {version} is available",
+  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "updateCheckFailed": "Could not check: {reason}",
+  "@updateCheckFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "openReleasePage": "Open the release page"
 }

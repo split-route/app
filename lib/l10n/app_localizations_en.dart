@@ -951,4 +951,17 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get connectDirect => 'Directly';
+
+  @override
+  String updateAvailable(String version) {
+    return 'Version $version is available';
+  }
+
+  @override
+  String updateCheckFailed(String reason) {
+    return 'Could not check: $reason';
+  }
+
+  @override
+  String get openReleasePage => 'Open the release page';
 }
