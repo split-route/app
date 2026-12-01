@@ -82,6 +82,7 @@ flutter:
 
   assets:
     - assets/fonts/OFL-Inter.txt
+    - assets/fonts/OFL-Vazirmatn.txt
     - assets/app_icon.png
 
   # Inter (OFL) is a variable font; weights come from the `wght` axis (see lib/core/theme/type.dart).
@@ -89,6 +90,11 @@ flutter:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf
+    # Vazirmatn (OFL), the Arabic-script part only: Persian text in every weight (the system's own fallback has few weights, so a medium
+    # weight showed as bold). Latin text is never set in it: it is the fallback behind the main face.
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/fonts/Vazirmatn-NL.ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

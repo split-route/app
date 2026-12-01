@@ -20,6 +20,7 @@ ThemeData buildTheme(Brightness brightness) {
     scaffoldBackgroundColor: c.ground,
     canvasColor: c.surface,
     fontFamily: appFont,
+    fontFamilyFallback: const ['Vazirmatn'],
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
     hoverColor: Colors.transparent,
