@@ -102,7 +102,7 @@ class Sidebar extends ConsumerWidget {
               const _Logo(),
               if (!rail) ...[
                 const SizedBox(width: 12),
-                SizedBox(width: kSidebarWidth - 20 - 16 - 36 - 12, child: Text(l.appName, style: Type.heading.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                Flexible(child: Text(l.appName, style: Type.heading.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
               ],
             ]),
           ),
@@ -159,8 +159,7 @@ class Sidebar extends ConsumerWidget {
               ),
               if (!rail) ...[
                 const SizedBox(width: 8),
-                SizedBox(
-                  width: kSidebarWidth - 20 - 16 - 17,
+                Flexible(
                   child: AnimatedSwitcher(
                     duration: kFast,
                     child: Align(
