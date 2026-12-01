@@ -213,9 +213,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                             if (phase == Phase.failed) ...[
                               const SizedBox(width: 10),
                               Pressable(
-                                onTap: () => conn.error == 'service_down' ? ref.read(installerProvider).install() : ref.read(connectionProvider.notifier).retry(),
-                                semanticLabel: conn.error == 'service_down' ? l.serviceInstall : l.retry,
-                                builder: (_, hover, _, _) => Text(conn.error == 'service_down' ? l.serviceInstall : l.retry, style: inter(14, 600, c.accent).copyWith(decoration: hover ? TextDecoration.underline : null)),
+                                onTap: () => ref.read(connectionProvider).error == 'service_down' ? ref.read(installerProvider).install() : ref.read(connectionProvider.notifier).retry(),
+                                semanticLabel: ref.read(connectionProvider).error == 'service_down' ? l.serviceInstall : l.retry,
+                                builder: (_, hover, _, _) => Text(ref.read(connectionProvider).error == 'service_down' ? l.serviceInstall : l.retry, style: inter(14, 600, c.accent).copyWith(decoration: hover ? TextDecoration.underline : null)),
                               ),
                             ],
                           ]),
