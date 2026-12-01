@@ -14,7 +14,7 @@ import '../../state/app_state.dart';
 import '../../state/prefs.dart';
 import '../../core/widgets/app_menu.dart';
 import '../shared/actions.dart';
-import '../shared/server_groups.dart';
+import '../../domain/server_groups.dart';
 import 'rule_dialogs.dart';
 
 String actionLabel(AppL10n l, RuleAction a) => switch (a) { RuleAction.direct => l.actionDirect, RuleAction.block => l.actionBlock, RuleAction.tunnel => l.actionTunnel, RuleAction.none => l.actionNone };
@@ -289,8 +289,8 @@ class _ActionMenu extends ConsumerWidget {
         MenuOption('block', l.actionBlock, icon: LucideIcons.ban, tone: c.danger, selected: action == RuleAction.block),
         const MenuDivider(),
         MenuOption('active', l.activeServer, icon: LucideIcons.shield, tone: c.accent, selected: action == RuleAction.tunnel && serverId == null),
-        for (final g in serverGroups(st, l)) ...[
-          MenuHeader(g.title),
+        for (final g in groupServers(st.servers, st.subscriptions)) ...[
+          MenuHeader(g.title ?? l.addedServers),
           for (final s in g.servers) MenuOption('s:${s.id}', s.name, leading: Text(s.flag), selected: action == RuleAction.tunnel && serverId == s.id),
         ],
       ],

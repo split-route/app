@@ -8,7 +8,7 @@ import '../link/daemon_link.dart';
 import '../models/models.dart';
 import '../native/native_api.dart';
 import 'app_state.dart';
-import '../features/shared/server_groups.dart';
+import '../domain/server_groups.dart';
 import 'prefs.dart';
 import 'services.dart';
 
@@ -232,9 +232,9 @@ final nativeEventsProvider = NotifierProvider<NativeEventsNotifier, void>(Native
 List<TrayItem> _trayServers(ServersState st, AppL10n l) {
   var left = 60;
   final out = <TrayItem>[];
-  for (final g in serverGroups(st, l)) {
+  for (final g in groupServers(st.servers, st.subscriptions)) {
     if (left <= 0) break;
-    out.add(TrayItem.header(g.title));
+    out.add(TrayItem.header(g.title ?? l.addedServers));
     for (final s in g.servers.take(left)) {
       out.add(TrayItem('server:${s.id}', s.name, checked: s.id == st.selectedId));
     }
