@@ -12,6 +12,7 @@ import '../domain/describe.dart';
 import '../domain/names.dart';
 import '../domain/smart_lists.dart';
 import '../domain/releases.dart';
+import '../domain/server_form.dart' as form;
 import '../domain/snapshot_builder.dart';
 import '../domain/stats.dart';
 import '../domain/subscription_sync.dart';
@@ -420,7 +421,7 @@ class ServersNotifier extends Notifier<ServersState> {
 
   // ───── subscriptions
 
-  Future<Subscription?> addSubscription(String name, String url, {String userAgent = '', int max = 0, String include = '', String exclude = ''}) async {
+  Future<Subscription?> addSubscription(String name, String url, {String userAgent = '', int max = 0, String include = '', String exclude = '', String udpRelay = '', String allowInsecure = '', String tcpFastOpen = ''}) async {
     final uri = Uri.tryParse(url.trim());
     if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
       _set(message: 'A subscription address must be an https address.');
@@ -428,7 +429,7 @@ class ServersNotifier extends Notifier<ServersState> {
     }
     final row = await _repo.addSubscription(name.trim().isEmpty ? uri.host : name.trim());
     await ref.read(secretsProvider).saveSubscriptionUrl(row.id, url.trim());
-    await _repo.updateSubscription(row.id, SubscriptionsCompanion(userAgent: Value(userAgent), maxServers: Value(max), includeFilter: Value(include), excludeFilter: Value(exclude)));
+    await _repo.updateSubscription(row.id, SubscriptionsCompanion(userAgent: Value(userAgent), maxServers: Value(max), includeFilter: Value(include), excludeFilter: Value(exclude), udpRelay: Value(udpRelay), allowInsecure: Value(allowInsecure), tcpFastOpen: Value(tcpFastOpen)));
     await updateSubscription(row.id);
     return Subscription(id: row.id, name: row.name);
   }
@@ -442,8 +443,11 @@ class ServersNotifier extends Notifier<ServersState> {
       if (url == null) throw const StoreError('This subscription has no saved address.');
       final res = await ref.read(fetcherProvider).get(Uri.parse(url), userAgent: sub.userAgent.isEmpty ? null : sub.userAgent);
       if (res.status != 200) throw StoreError('${Uri.parse(url).host} answered HTTP ${res.status}.');
-      final nodes = await ref.read(apiProvider).parseLinks(res.text);
-      if (nodes.nodes.isEmpty) throw const StoreError('No servers in the answer.');
+      final parsed = await ref.read(apiProvider).parseLinks(res.text);
+      if (parsed.nodes.isEmpty) throw const StoreError('No servers in the answer.');
+      // What the subscription forces on every server (UDP relay, insecure certificates, TCP Fast Open) is applied before the hash,
+      // so an answer that did not change is no change.
+      final nodes = pb.Nodes(skipped: parsed.skipped, nodes: [for (final n in parsed.nodes) _forced(sub, n)]);
       final all = await _repo.servers();
       final rules = await _repo.rules(ref.read(prefsProvider).get(D.profile));
       final p = ref.read(prefsProvider);
@@ -492,6 +496,17 @@ class ServersNotifier extends Notifier<ServersState> {
       _set(message: why);
     } finally {
       _set(updating: {..._updating}..remove(id));
+    }
+  }
+
+  pb.Node _forced(db.Subscription sub, pb.Node n) {
+    if (sub.udpRelay.isEmpty && sub.allowInsecure.isEmpty && sub.tcpFastOpen.isEmpty) return n;
+    try {
+      final o = Map<String, dynamic>.from(jsonDecode(utf8.decode(n.options)) as Map);
+      final f = form.applyForced(o, udpRelay: sub.udpRelay, allowInsecure: sub.allowInsecure, tcpFastOpen: sub.tcpFastOpen);
+      return f.toString() == o.toString() ? n : (pb.Node.fromBuffer(n.writeToBuffer())..options = utf8.encode(jsonEncode(f)));
+    } catch (_) {
+      return n;
     }
   }
 

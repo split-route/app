@@ -1535,4 +1535,35 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get noProxyServers => 'سرور پروکسی‌ای نیست.';
+
+  @override
+  String get tabConnection => 'اتصال';
+
+  @override
+  String get tabTransport => 'انتقال';
+
+  @override
+  String get tabSecurity => 'امنیت';
+
+  @override
+  String get subUdpRelay => 'رله UDP';
+
+  @override
+  String get subAllowInsecure => 'پذیرفتن گواهی ناامن';
+
+  @override
+  String get subTcpFastOpen => 'TCP Fast Open';
+
+  @override
+  String get forcedDefault => 'پیش‌فرض';
+
+  @override
+  String get forcedOn => 'روشن';
+
+  @override
+  String get forcedOff => 'خاموش';
+
+  @override
+  String get subForcedNote =>
+      'در هر به‌روزرسانی روی همه سرورها اعمال می‌شود، جایی که پروتکل آن این تنظیم را دارد. «پیش‌فرض» آنچه ارائه‌دهنده فرستاده را می‌گذارد. پذیرفتن گواهی ناامن به هر کسی در مسیر اجازه می‌دهد ترافیک را بخواند.';
 }

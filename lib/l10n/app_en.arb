@@ -717,5 +717,15 @@
   },
   "smartListEditTip": "Edit this list",
   "smartListDeleteTip": "Delete this list",
-  "noProxyServers": "No proxy servers."
+  "noProxyServers": "No proxy servers.",
+  "tabConnection": "Connection",
+  "tabTransport": "Transport",
+  "tabSecurity": "Security",
+  "subUdpRelay": "UDP relay",
+  "subAllowInsecure": "Allow insecure certificate",
+  "subTcpFastOpen": "TCP Fast Open",
+  "forcedDefault": "Default",
+  "forcedOn": "On",
+  "forcedOff": "Off",
+  "subForcedNote": "Forced on every server at each update, where its protocol has the setting. Default leaves what the provider sent. Allowing insecure certificates lets anyone on the path read the traffic."
 }

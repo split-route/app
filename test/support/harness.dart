@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -91,7 +92,17 @@ class FakeService implements ServiceApi {
   @override
   Future<pb.LegacyState> legacyExport() async => pb.LegacyState();
   @override
-  Future<pb.Nodes> parseLinks(String text) async => pb.Nodes();
+  Future<pb.Nodes> parseLinks(String text) async {
+    // A sing-box configuration with one outbound or endpoint comes back as one node (the real importer does the same, with its checks).
+    try {
+      final j = jsonDecode(text) as Map<String, dynamic>;
+      final item = ((j['outbounds'] ?? j['endpoints']) as List).first as Map<String, dynamic>;
+      final tag = item.remove('tag') as String? ?? 'x';
+      return pb.Nodes(nodes: [pb.Node(name: tag, protocol: item['type'] as String, options: utf8.encode(jsonEncode(item)))]);
+    } catch (_) {
+      return pb.Nodes();
+    }
+  }
   @override
   Future<pb.TunnelCheck> checkProfile(String text) async => pb.TunnelCheck();
   @override

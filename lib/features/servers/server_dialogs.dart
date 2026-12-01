@@ -19,19 +19,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
+import '../../store/database.dart' show SubscriptionsCompanion;
 
 import '../../state/app_state.dart';
-import '../../state/prefs.dart';
-import '../../state/services.dart' show apiProvider, repoProvider, secretsProvider, syncProvider;
-import '../../store/database.dart' as db show Server;
-import '../../store/database.dart' show ServersCompanion, SubscriptionsCompanion;
-import '../../domain/snapshot_builder.dart' show overrideRemote;
+import '../../state/services.dart' show repoProvider, secretsProvider;
 import '../../store/repository.dart' show StoreError;
 
 const _protocols = ['VLESS', 'VMess', 'Trojan', 'Shadowsocks', 'Hysteria2', 'TUIC', 'WireGuard', 'SOCKS', 'HTTP', 'SSH'];
 
 Future<void> showAddServers(BuildContext context) => showAppDialog<void>(context, (_) => const _AddServersDialog());
-Future<void> showEditServer(BuildContext context, Server s) => showAppDialog<void>(context, (_) => _EditServerDialog(server: s));
 Future<void> showSubscriptionDialog(BuildContext context, Subscription s) => showAppDialog<void>(context, (_) => _SubscriptionDialog(sub: s));
 
 /// A caption over a field.
@@ -89,6 +85,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
         _Tab.manual => _address.text.trim().isNotEmpty,
       };
 
+  String _udp = '', _insecure = '', _tfo = '';
   String? _error;
   bool _busy = false;
   String? _fileName;
@@ -142,6 +139,9 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
             max: int.tryParse(_max.text) ?? 0,
             include: _include.text.trim(),
             exclude: _exclude.text.trim(),
+            udpRelay: _udp,
+            allowInsecure: _insecure,
+            tcpFastOpen: _tfo,
           );
           if (sub == null) throw StoreError(ref.read(serversProvider).message ?? 'The subscription could not be added.');
         case _Tab.file:
@@ -220,6 +220,10 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                       Labeled(l.maxServers, AppField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
                       Labeled(l.includeFilter, AppField(controller: _include, mono: true, hint: '^(DE|NL)')),
                       Labeled(l.excludeFilter, AppField(controller: _exclude, mono: true, hint: 'test|expired')),
+                      _forcedRow(l.subUdpRelay, _udp, (v) => setState(() => _udp = v), l),
+                      _forcedRow(l.subAllowInsecure, _insecure, (v) => setState(() => _insecure = v), l),
+                      _forcedRow(l.subTcpFastOpen, _tfo, (v) => setState(() => _tfo = v), l),
+                      Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(l.subForcedNote, style: Type.secondary.copyWith(color: c.inkSecondary))),
                     ],
                   ]),
                 _Tab.file => _DropZone(label: _fileName ?? l.pickFileHint, button: l.chooseFile, onChoose: _choose, picked: _fileName != null),
@@ -299,185 +303,6 @@ class _DashedBorder extends CustomPainter {
   bool shouldRepaint(_DashedBorder old) => old.color != color;
 }
 
-class _EditServerDialog extends ConsumerStatefulWidget {
-  const _EditServerDialog({required this.server});
-  final Server server;
-  @override
-  ConsumerState<_EditServerDialog> createState() => _EditServerDialogState();
-}
-
-class _EditServerDialogState extends ConsumerState<_EditServerDialog> {
-  late final _name = TextEditingController(text: widget.server.name);
-  final _options = TextEditingController();
-  final _override = TextEditingController();
-  db.Server? _row;
-  String? _via;
-  bool _testing = false;
-  bool _saving = false;
-  String? _result;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    ref.read(repoProvider).servers().then((rows) {
-      final r = rows.where((x) => x.id == widget.server.id).firstOrNull;
-      if (r == null || !mounted) return;
-      setState(() {
-        _row = r;
-        _via = r.via;
-        _override.text = r.serverOverride;
-        _options.text = r.protocol == 'openvpn' ? '' : _pretty(r.options);
-      });
-    });
-  }
-
-  String _pretty(String json) {
-    try {
-      return const JsonEncoder.withIndent('  ').convert(jsonDecode(json));
-    } catch (_) {
-      return json;
-    }
-  }
-
-  @override
-  void dispose() {
-    for (final c in [_name, _options, _override]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  Future<void> _test() async {
-    final p = ref.read(prefsProvider);
-    setState(() {
-      _testing = true;
-      _result = null;
-    });
-    String text;
-    try {
-      final method = p.get(K.testMethod);
-      final r = await ref.read(apiProvider).test([widget.server.id], method: method == 'connect' ? '' : method, url: p.get(K.testUrl), timeoutMs: p.get(K.testTimeout) * 1000);
-      final t = r.results[widget.server.id];
-      text = t != null && t.error.isEmpty && t.ms > 0 ? '${t.ms} ms' : (t?.error.isNotEmpty ?? false ? t!.error : 'Timeout');
-    } on GrpcError catch (e) {
-      text = e.message ?? 'The service could not test it.';
-    }
-    if (mounted) {
-      setState(() {
-        _testing = false;
-        _result = text;
-      });
-    }
-  }
-
-  /// Checks options the way an import does: as the one outbound of a sing-box configuration, through the core's importer, which
-  /// applies every refusal. Returns the canonical options.
-  Future<String> _validated(db.Server r) async {
-    final raw = jsonDecode(_options.text) as Map<String, dynamic>;
-    final key = const {'wireguard', 'openconnect'}.contains(r.protocol) ? 'endpoints' : 'outbounds';
-    final nodes = await ref.read(apiProvider).parseLinks(jsonEncode({key: [{...raw, 'tag': r.name}]}));
-    if (nodes.nodes.isEmpty) throw StoreError(nodes.skipped.isEmpty ? 'These options are not valid.' : nodes.skipped.map((x) => x.reason).join('\n'));
-    return utf8.decode(nodes.nodes.first.options);
-  }
-
-  Future<void> _save() async {
-    final r = _row;
-    if (r == null) return;
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    try {
-      final repo = ref.read(repoProvider);
-      var changed = false;
-      if (_name.text.trim().isNotEmpty && _name.text.trim() != r.name) await repo.renameServer(r.id, _name.text);
-      if (r.protocol == 'openvpn') {
-        final o = _override.text.trim();
-        if (o != r.serverOverride) {
-          if (o.isNotEmpty) overrideRemote(r.options, o);
-          await repo.updateServer(r.id, ServersCompanion(serverOverride: Value(o), country: const Value(''), countryAt: const Value(null)));
-          changed = true;
-        }
-      } else if (_pretty(r.options) != _options.text.trim()) {
-        final canonical = await _validated(r);
-        await repo.updateServer(r.id, ServersCompanion(options: Value(canonical), country: const Value(''), countryAt: const Value(null)));
-        changed = true;
-      }
-      if (_via != r.via) {
-        await repo.updateServer(r.id, ServersCompanion(via: Value(_via)));
-        changed = true;
-      }
-      // A server that failed on its old options is tried again with the new ones.
-      if (changed) ref.read(syncProvider.notifier).sync.retry([r.id]);
-      if (mounted) Navigator.pop(context);
-    } on StoreError catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } on FormatException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } on GrpcError catch (e) {
-      if (mounted) setState(() => _error = e.message ?? 'The service refused it.');
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppL10n.of(context);
-    final c = context.c;
-    final s = widget.server;
-    final r = _row;
-    final others = ref.watch(serversProvider).servers.where((x) => x.id != s.id).toList();
-    return AppDialog(
-      title: s.name,
-      subtitle: s.protocol,
-      leading: Text(s.flag, style: const TextStyle(fontSize: 26)),
-      width: 520,
-      actions: [
-        AppButton(l.remove, kind: ButtonKind.danger, onPressed: () async {
-          final r = await showConfirm(context, title: l.removeServerTitle, message: l.removeServerMsg, confirmLabel: l.remove, destructive: true);
-          if (!r.ok || !context.mounted) return;
-          final why = await ref.read(serversProvider.notifier).remove(s.id);
-          if (!context.mounted) return;
-          if (why == null) {
-            Navigator.pop(context);
-          } else {
-            setState(() => _error = why);
-          }
-        }),
-        const Spacer(),
-        AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(l.save, kind: ButtonKind.solid, busy: _saving, onPressed: r == null ? null : _save),
-      ],
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Labeled(l.name, AppField(controller: _name)),
-        if (r != null && r.protocol == 'openvpn')
-          Labeled(l.serverOverride, AppField(controller: _override, mono: true, hint: 'vpn.example.com:443'))
-        else if (r != null)
-          Labeled(l.serverOptions, AppField(controller: _options, mono: true, minLines: 8, maxLines: 14)),
-        if (r != null && r.protocol != 'openvpn' && const {'vless', 'vmess', 'trojan', 'shadowsocks'}.contains(r.protocol))
-          Labeled(
-            l.connectThrough,
-            SelectMenu<String?>(
-              options: [null, ...others.map((x) => x.id)],
-              selected: _via,
-              label: (id) => id == null ? l.connectDirect : others.firstWhere((x) => x.id == id).name,
-              onChanged: (v) => setState(() => _via = v),
-              width: 240,
-            ),
-          ),
-        Row(children: [
-          AppButton(l.test, icon: LucideIcons.activity, busy: _testing, compact: true, onPressed: _test),
-          const SizedBox(width: 12),
-          if (_result != null) Chip2(_result!, mono: true, tone: c.success),
-        ]),
-        if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: Type.secondary.copyWith(color: c.danger))),
-      ]),
-    );
-  }
-}
-
 class _SubscriptionDialog extends ConsumerStatefulWidget {
   const _SubscriptionDialog({required this.sub});
   final Subscription sub;
@@ -492,6 +317,7 @@ class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
   final _max = TextEditingController();
   final _include = TextEditingController();
   final _exclude = TextEditingController();
+  String _udp = '', _insecure = '', _tfo = '';
   bool _show = false;
   String? _error;
 
@@ -505,6 +331,11 @@ class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
       _max.text = r.maxServers == 0 ? '' : '${r.maxServers}';
       _include.text = r.includeFilter;
       _exclude.text = r.excludeFilter;
+      setState(() {
+        _udp = r.udpRelay;
+        _insecure = r.allowInsecure;
+        _tfo = r.tcpFastOpen;
+      });
     });
   }
 
@@ -531,6 +362,9 @@ class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
         maxServers: Value(int.tryParse(_max.text) ?? 0),
         includeFilter: Value(_include.text.trim()),
         excludeFilter: Value(_exclude.text.trim()),
+        udpRelay: Value(_udp),
+        allowInsecure: Value(_insecure),
+        tcpFastOpen: Value(_tfo),
       ),
     );
     await ref.read(secretsProvider).saveSubscriptionUrl(widget.sub.id, _url.text.trim());
@@ -578,8 +412,27 @@ class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
         Labeled(l.maxServers, AppField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
         Labeled(l.includeFilter, AppField(controller: _include, mono: true)),
         Labeled(l.excludeFilter, AppField(controller: _exclude, mono: true)),
+        _forcedRow(l.subUdpRelay, _udp, (v) => setState(() => _udp = v), l),
+        _forcedRow(l.subAllowInsecure, _insecure, (v) => setState(() => _insecure = v), l),
+        _forcedRow(l.subTcpFastOpen, _tfo, (v) => setState(() => _tfo = v), l),
+        Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(l.subForcedNote, style: Type.secondary.copyWith(color: c.inkSecondary))),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(_error!, style: Type.secondary.copyWith(color: c.danger))),
       ]),
     );
   }
 }
+
+/// One forced setting of a subscription: leave the provider's, or set it on or off.
+Widget _forcedRow(String title, String value, ValueChanged<String> onChanged, AppL10n l) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(children: [
+        Expanded(child: Text(title)),
+        SelectMenu<String>(
+          options: const ['', 'on', 'off'],
+          selected: value,
+          label: (v) => switch (v) { 'on' => l.forcedOn, 'off' => l.forcedOff, _ => l.forcedDefault },
+          onChanged: onChanged,
+          width: 130,
+        ),
+      ]),
+    );

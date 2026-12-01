@@ -2892,6 +2892,66 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'No proxy servers.'**
   String get noProxyServers;
+
+  /// No description provided for @tabConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get tabConnection;
+
+  /// No description provided for @tabTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get tabTransport;
+
+  /// No description provided for @tabSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get tabSecurity;
+
+  /// No description provided for @subUdpRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'UDP relay'**
+  String get subUdpRelay;
+
+  /// No description provided for @subAllowInsecure.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow insecure certificate'**
+  String get subAllowInsecure;
+
+  /// No description provided for @subTcpFastOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'TCP Fast Open'**
+  String get subTcpFastOpen;
+
+  /// No description provided for @forcedDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get forcedDefault;
+
+  /// No description provided for @forcedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get forcedOn;
+
+  /// No description provided for @forcedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get forcedOff;
+
+  /// No description provided for @subForcedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Forced on every server at each update, where its protocol has the setting. Default leaves what the provider sent. Allowing insecure certificates lets anyone on the path read the traffic.'**
+  String get subForcedNote;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

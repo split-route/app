@@ -14,7 +14,8 @@ import '../../state/app_state.dart';
 import '../../state/prefs.dart';
 import '../shared/actions.dart';
 import '../../domain/smart_lists.dart';
-import 'server_dialogs.dart';
+import 'server_dialogs.dart' show showAddServers, showSubscriptionDialog;
+import 'server_editor.dart';
 import 'smart_list_dialog.dart';
 import 'sign_in.dart';
 

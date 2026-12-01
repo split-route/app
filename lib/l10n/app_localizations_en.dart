@@ -1543,4 +1543,35 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get noProxyServers => 'No proxy servers.';
+
+  @override
+  String get tabConnection => 'Connection';
+
+  @override
+  String get tabTransport => 'Transport';
+
+  @override
+  String get tabSecurity => 'Security';
+
+  @override
+  String get subUdpRelay => 'UDP relay';
+
+  @override
+  String get subAllowInsecure => 'Allow insecure certificate';
+
+  @override
+  String get subTcpFastOpen => 'TCP Fast Open';
+
+  @override
+  String get forcedDefault => 'Default';
+
+  @override
+  String get forcedOn => 'On';
+
+  @override
+  String get forcedOff => 'Off';
+
+  @override
+  String get subForcedNote =>
+      'Forced on every server at each update, where its protocol has the setting. Default leaves what the provider sent. Allowing insecure certificates lets anyone on the path read the traffic.';
 }

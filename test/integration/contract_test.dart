@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
 import 'package:splitroute/domain/names.dart';
+import 'package:splitroute/domain/server_form.dart' as form;
 import 'package:splitroute/domain/snapshot_builder.dart';
 import 'package:splitroute/domain/sync.dart';
 import 'package:splitroute/link/daemon_link.dart';
@@ -116,6 +117,24 @@ void main() {
     final built = buildSnapshot(SnapshotInput(vpn: false, servers: [server('t1', long, vless)], rules: const [], serviceRev: requiredApiRev));
     expect(nameBytes(built.snapshot.tunnels.single.name), lessThanOrEqualTo(64));
     await api.apply(built.snapshot); // accepted
+  }, skip: skip);
+
+  test('what the server form writes is accepted by the real importer, one outbound per protocol', () async {
+    final cases = <String, Map<String, dynamic>>{
+      'vless': {'type': 'vless', 'server': 'a.example', 'server_port': 443, 'uuid': 'b0e80a62-8a51-47f0-91f1-f0f7faf8d9d4', 'tls': {'enabled': true, 'server_name': 'a.example', 'utls': {'fingerprint': 'chrome'}}, 'transport': {'type': 'ws', 'path': '/x', 'headers': {'Host': 'a.example'}}},
+      'vmess': {'type': 'vmess', 'server': 'a.example', 'server_port': 443, 'uuid': 'b0e80a62-8a51-47f0-91f1-f0f7faf8d9d4', 'security': 'auto'},
+      'trojan': {'type': 'trojan', 'server': 'a.example', 'server_port': 443, 'password': 'p', 'tls': {'enabled': true}},
+      'shadowsocks': {'type': 'shadowsocks', 'server': 'a.example', 'server_port': 8388, 'method': 'chacha20-ietf-poly1305', 'password': 'p'},
+      'hysteria2': {'type': 'hysteria2', 'server': 'a.example', 'server_port': 443, 'password': 'p', 'tls': {'enabled': true}},
+      'tuic': {'type': 'tuic', 'server': 'a.example', 'server_port': 443, 'uuid': 'b0e80a62-8a51-47f0-91f1-f0f7faf8d9d4', 'password': 'p', 'tls': {'enabled': true}},
+      'socks': {'type': 'socks', 'server': 'a.example', 'server_port': 1080},
+      'http': {'type': 'http', 'server': 'a.example', 'server_port': 8080},
+    };
+    for (final e in cases.entries) {
+      final n = await api.parseLinks(form.wrapped(form.normalized(e.value)));
+      expect(n.nodes, hasLength(1), reason: '${e.key}: ${n.skipped.map((x) => x.reason).join('; ')}');
+      expect(n.nodes.single.protocol, e.key);
+    }
   }, skip: skip);
 
   test('the parsers: a share link becomes a server, a list becomes entries, a bad rule is refused by name', () async {
