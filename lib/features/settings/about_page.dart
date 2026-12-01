@@ -15,8 +15,8 @@ import '../shell/legacy_offer.dart';
 import '../../state/prefs.dart';
 import '../../state/services.dart' show fetcherProvider, legacyRootProvider;
 
-/// The release passes the version it is built as (`--dart-define=APP_VERSION=`); a development build says 0.1.1.
-const kAppVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.1.1');
+/// The release passes the version it is built as (`--dart-define=APP_VERSION=`); a development build says 0.1.2.
+const kAppVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.1.2');
 
 class AboutPage extends ConsumerStatefulWidget {
   const AboutPage({super.key});
