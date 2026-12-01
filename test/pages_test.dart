@@ -17,6 +17,13 @@ Future<void> _loadFonts() async {
 }
 
 Future<ProviderContainer> _pump(WidgetTester t, {String theme = 'light', String locale = 'en', Size size = const Size(950, 640)}) async {
+  // Flutter's debug warning that it has no Cupertino strings for Persian is not an error of ours: the app uses no Cupertino widget,
+  // and flutter_localizations has none for `fa` to install.
+  final onError = FlutterError.onError;
+  FlutterError.onError = (d) {
+    if (!'${d.exception}'.startsWith("Warning: This application's locale")) { if (Platform.environment.containsKey('DBGERR')) FlutterError.dumpErrorToConsole(d); onError!(d); }
+  };
+  addTearDown(() => FlutterError.onError = onError);
   final h = await t.runAsync(() => harness(prefsValues: {'theme': theme, 'locale': locale, 'selectedServer': 's1'})) as Harness;
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
@@ -49,7 +56,7 @@ void main() {
           addTearDown(() => t.view.resetPhysicalSize());
           for (final d in Destination.values) {
             await _go(t, c, d);
-            expect(tester(t), isNull);
+            expect(tester(t), isNull, reason: d.name);
             await _shot(t, '${theme}_${locale}_${size.width.toInt()}x${size.height.toInt()}_${d.name}');
           }
           await t.pumpWidget(const SizedBox());

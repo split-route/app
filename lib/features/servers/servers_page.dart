@@ -356,11 +356,16 @@ class _Usage extends StatelessWidget {
     final expiry = sub.expiresInDays == null ? '' : l.expiresIn(sub.expiresInDays!);
     return Padding(
       padding: const EdgeInsets.only(top: 3),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (text.isNotEmpty) Text(text, style: Type.secondary.copyWith(color: tone)),
-        if (text.isNotEmpty && expiry.isNotEmpty) Text('  ·  ', style: Type.secondary.copyWith(color: c.inkSecondary)),
-        if (expiry.isNotEmpty) Text(expiry, style: Type.secondary.copyWith(color: c.inkSecondary)),
-      ]),
+      // One line that gives way with an ellipsis on a narrow window (a Row of two texts overflowed).
+      child: Text.rich(
+        TextSpan(children: [
+          if (text.isNotEmpty) TextSpan(text: text, style: Type.secondary.copyWith(color: tone)),
+          if (text.isNotEmpty && expiry.isNotEmpty) TextSpan(text: '  ·  ', style: Type.secondary.copyWith(color: c.inkSecondary)),
+          if (expiry.isNotEmpty) TextSpan(text: expiry, style: Type.secondary.copyWith(color: c.inkSecondary)),
+        ]),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
     );
   }
 }
