@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../theme/colors.dart';
 import '../theme/text_styles.dart';
 import 'basics.dart';
+import 'drag_area.dart';
 
 /// One line of an [AppMenuButton]'s menu.
 sealed class MenuEntry<T> {
@@ -63,12 +64,14 @@ class _AppMenuButtonState<T> extends State<AppMenuButton<T>> {
 
   @override
   void dispose() {
+    if (_entry != null) DragGate.unblock();
     _entry?.remove();
     _entry = null;
     super.dispose();
   }
 
   void _close() {
+    if (_entry != null) DragGate.unblock();
     _entry?.remove();
     _entry = null;
     if (mounted) setState(() {});
@@ -117,6 +120,7 @@ class _AppMenuButtonState<T> extends State<AppMenuButton<T>> {
       ]),
     );
     Overlay.of(context).insert(_entry!);
+    DragGate.block(); // the window does not start a drag while the menu is open
     setState(() {});
   }
 

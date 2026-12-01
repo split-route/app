@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,5 +68,54 @@ class _DragAreaState extends State<DragArea> {
     if (!DragArea._desktop) return widget.child;
     if (!DragArea.reportToWindow) return DragToMoveArea(child: ColoredBox(color: const Color(0x00000000), child: widget.child));
     return widget.child;
+  }
+}
+
+/// Turns window dragging off while something modal is open (a dialog, a dropdown). The window starts a drag from a press before
+/// Flutter sees it, so without this a press on the top strip would drag the window instead of dismissing the menu under it.
+abstract final class DragGate {
+  static const _channel = MethodChannel('splitroute/native');
+  static int _blockers = 0;
+
+  static void block() => _set(_blockers + 1);
+  static void unblock() => _set(_blockers > 0 ? _blockers - 1 : 0);
+
+  static void _set(int n) {
+    final was = _blockers == 0;
+    _blockers = n;
+    if (DragArea.reportToWindow && was != (_blockers == 0)) {
+      unawaited(_channel.invokeMethod<void>('window.dragEnabled', _blockers == 0).catchError((_) {}));
+    }
+  }
+
+  @visibleForTesting
+  static int get blockers => _blockers;
+}
+
+/// Counts the dialogs and menus (routes that cover the page) for [DragGate].
+class DragGateObserver extends NavigatorObserver {
+  final _open = <Route<dynamic>>{};
+
+  void _add(Route<dynamic> r) {
+    if (r is PopupRoute && _open.add(r)) DragGate.block();
+  }
+
+  void _remove(Route<dynamic> r) {
+    if (_open.remove(r)) DragGate.unblock();
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => _add(route);
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _remove(route);
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => _remove(route);
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    if (oldRoute != null) _remove(oldRoute);
+    if (newRoute != null) _add(newRoute);
   }
 }

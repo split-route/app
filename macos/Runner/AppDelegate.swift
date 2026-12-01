@@ -40,6 +40,9 @@ final class NativeBridge: NSObject {
     case "tray.hide":
       if let i = item { NSStatusBar.system.removeStatusItem(i); item = nil }
       result(nil)
+    case "window.dragEnabled":
+      MainFlutterWindow.dragEnabled = call.arguments as? Bool ?? true
+      result(nil)
     case "window.dragRegion":
       if let a = call.arguments as? [String: Any], let id = a["id"] as? Int {
         if a["remove"] as? Bool == true {

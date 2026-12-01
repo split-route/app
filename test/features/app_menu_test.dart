@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/core/theme/theme.dart';
 import 'package:splitroute/core/widgets/app_menu.dart';
 import 'package:splitroute/core/widgets/controls.dart';
+import 'package:splitroute/core/widgets/drag_area.dart';
 import 'package:splitroute/l10n/app_localizations.dart';
 
 void main() {
@@ -81,5 +82,24 @@ void main() {
     await t.tap(find.text('Do it'));
     await t.pump(const Duration(milliseconds: 200));
     expect((action, picked), (1, 0));
+  });
+
+  testWidgets('an open menu blocks window dragging, so a press on the top strip reaches the menu\'s backdrop', (t) async {
+    t.view.physicalSize = const Size(800, 700);
+    t.view.devicePixelRatio = 1;
+    expect(DragGate.blockers, 0);
+    await t.pumpWidget(app(SelectMenu<int>(options: const [1, 2], selected: 1, label: (i) => 'Item $i', onChanged: (_) {})));
+    await t.tap(find.text('Item 1'));
+    await t.pump(const Duration(milliseconds: 200));
+    expect(DragGate.blockers, 1);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
+    await t.pump(const Duration(milliseconds: 200));
+    expect(DragGate.blockers, 0);
+    // Leaving the page with the menu open lets go too.
+    await t.tap(find.text('Item 1'));
+    await t.pump(const Duration(milliseconds: 200));
+    expect(DragGate.blockers, 1);
+    await t.pumpWidget(const SizedBox());
+    expect(DragGate.blockers, 0);
   });
 }

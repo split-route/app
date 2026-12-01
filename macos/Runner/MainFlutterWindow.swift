@@ -49,7 +49,7 @@ class MainFlutterWindow: NSWindow {
       let line = "press at \(NSStringFromPoint(event.locationInWindow)) (from top \(Int(frame.height - event.locationInWindow.y))) zone=\(isDragZone(event.locationInWindow)) movable=\(isMovable) clicks=\(event.clickCount) regions=\(Self.dragRegions.values.map { NSStringFromRect($0) })"
       Logger(subsystem: "io.github.aliraghebi.splitroute", category: "dragzone").notice("dragzone \(line, privacy: .public)")
     }
-    if event.type == .leftMouseDown, !styleMask.contains(.fullScreen), isDragZone(event.locationInWindow) {
+    if event.type == .leftMouseDown, Self.dragEnabled, !styleMask.contains(.fullScreen), isDragZone(event.locationInWindow) {
       // A second press is a double click: what the person chose for a title bar's double click (System Settings > Desktop & Dock),
       // which is zoom unless it says otherwise. A single press starts the drag.
       if event.clickCount >= 2 { titleBarDoubleClick() } else { performDrag(with: event) }
@@ -74,6 +74,9 @@ class MainFlutterWindow: NSWindow {
 
   /// Rectangles (from the window's top left, in points) the app says are drag areas: a page's title side, keyed by the area's id.
   static var dragRegions: [Int: NSRect] = [:]
+
+  /// Off while a dialog or a menu is open: a press must reach it (to dismiss it), not start a drag.
+  static var dragEnabled = true
 
   private func isDragZone(_ p: NSPoint) -> Bool {
     // The traffic lights are never a drag zone, whatever is under them.

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
 import 'package:splitroute/core/widgets/drag_area.dart';
+import 'package:splitroute/core/widgets/dialogs.dart';
 import 'package:splitroute/features/shell/shell.dart';
 import 'package:splitroute/state/app_state.dart';
 
@@ -66,5 +67,24 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(milliseconds: 10));
     expect(live, isEmpty, reason: 'a removed area is no longer reported');
+  });
+
+  testWidgets('a dialog blocks window dragging until it is closed', (t) async {
+    final h = await t.runAsync(() => harness(prefsValues: {'selectedServer': 's1'})) as Harness;
+    t.view.physicalSize = const Size(1000, 700);
+    t.view.devicePixelRatio = 1;
+    addTearDown(() => t.view.resetPhysicalSize());
+    await t.pumpWidget(ProviderScope(overrides: [...h.overrides], child: const SplitrouteApp()));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(DragGate.blockers, 0);
+    final ctx = t.element(find.byType(Shell));
+    showConfirm(ctx, title: 'Sure?', message: 'm', confirmLabel: 'Yes');
+    await t.pump(const Duration(milliseconds: 400));
+    expect(DragGate.blockers, 1);
+    await t.tap(find.text('Yes'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(DragGate.blockers, 0);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(milliseconds: 10));
   });
 }

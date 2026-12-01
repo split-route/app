@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/theme.dart';
+import 'core/widgets/drag_area.dart';
 import 'features/shell/shell.dart';
 import 'l10n/app_localizations.dart';
 import 'state/app_state.dart';
@@ -41,6 +42,7 @@ class SplitrouteApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
+      navigatorObservers: [DragGateObserver()],
       home: const Shell(),
     );
   }
