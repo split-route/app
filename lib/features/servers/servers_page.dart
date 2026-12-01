@@ -14,6 +14,7 @@ import '../../state/app_state.dart';
 import '../../state/prefs.dart';
 import '../shared/actions.dart';
 import 'server_dialogs.dart';
+import 'sign_in.dart';
 
 class ServersPage extends ConsumerWidget {
   const ServersPage({super.key});
@@ -349,7 +350,10 @@ class _ServerRow extends ConsumerWidget {
     final hasPing = st.pings.containsKey(server.id);
     final ms = st.pings[server.id];
     return Pressable(
-      onTap: () => ref.read(serversProvider.notifier).select(server.id),
+      onTap: () {
+        ref.read(serversProvider.notifier).select(server.id);
+        if (server.needsAuth) showSignIn(context, server.id);
+      },
       semanticLabel: server.name,
       builder: (context, hover, pressed, focused) => AnimatedContainer(
         duration: kFast,

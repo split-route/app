@@ -279,5 +279,17 @@
   "serviceOld": "نیاز به به‌روزرسانی",
   "serviceInstallFailed": "سرویس نصب نشد: {reason}",
   "serviceMissing": "برنامه سرویس در این نسخه نیست.",
-  "serviceRunningVersion": "نسخه {version}"
+  "serviceRunningVersion": "نسخه {version}",
+  "serverOptions": "گزینه‌ها (JSON)",
+  "serverOptionsNote": "تنظیمات سرور به همان شکلی که موتور می‌خواند. سرویس هر چیزی را که فایل بخواند رد می‌کند.",
+  "serverOverride": "نشانی سرور",
+  "serverOverrideNote": "خطوط remote پروفایل را جایگزین می‌کند. host یا host:port یا [v6]:port.",
+  "signInTitle": "ورود",
+  "signInUser": "نام کاربری",
+  "signInPassword": "گذرواژه",
+  "signInKeyPassword": "گذرواژه کلید",
+  "signInRemember": "روی این رایانه به خاطر بسپار",
+  "signInNote": "برای اتصال استفاده می‌شود. دوباره نشان داده نمی‌شود و فقط به سرویس فرستاده می‌شود.",
+  "connectThrough": "اتصال از طریق",
+  "connectDirect": "مستقیم"
 }

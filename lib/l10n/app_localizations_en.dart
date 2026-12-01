@@ -912,4 +912,43 @@ class AppL10nEn extends AppL10n {
   String serviceRunningVersion(String version) {
     return 'Version $version';
   }
+
+  @override
+  String get serverOptions => 'Options (JSON)';
+
+  @override
+  String get serverOptionsNote =>
+      'The server\'s settings as the engine reads them. The service refuses anything that reads a file.';
+
+  @override
+  String get serverOverride => 'Server address';
+
+  @override
+  String get serverOverrideNote =>
+      'Replaces the profile\'s remote lines. Host, host:port or [v6]:port.';
+
+  @override
+  String get signInTitle => 'Sign in';
+
+  @override
+  String get signInUser => 'User name';
+
+  @override
+  String get signInPassword => 'Password';
+
+  @override
+  String get signInKeyPassword => 'Key password';
+
+  @override
+  String get signInRemember => 'Remember on this computer';
+
+  @override
+  String get signInNote =>
+      'Used to connect. Never shown again, and never sent anywhere but the service.';
+
+  @override
+  String get connectThrough => 'Connect through';
+
+  @override
+  String get connectDirect => 'Directly';
 }

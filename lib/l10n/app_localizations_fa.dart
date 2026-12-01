@@ -907,4 +907,43 @@ class AppL10nFa extends AppL10n {
   String serviceRunningVersion(String version) {
     return 'نسخه $version';
   }
+
+  @override
+  String get serverOptions => 'گزینه‌ها (JSON)';
+
+  @override
+  String get serverOptionsNote =>
+      'تنظیمات سرور به همان شکلی که موتور می‌خواند. سرویس هر چیزی را که فایل بخواند رد می‌کند.';
+
+  @override
+  String get serverOverride => 'نشانی سرور';
+
+  @override
+  String get serverOverrideNote =>
+      'خطوط remote پروفایل را جایگزین می‌کند. host یا host:port یا [v6]:port.';
+
+  @override
+  String get signInTitle => 'ورود';
+
+  @override
+  String get signInUser => 'نام کاربری';
+
+  @override
+  String get signInPassword => 'گذرواژه';
+
+  @override
+  String get signInKeyPassword => 'گذرواژه کلید';
+
+  @override
+  String get signInRemember => 'روی این رایانه به خاطر بسپار';
+
+  @override
+  String get signInNote =>
+      'برای اتصال استفاده می‌شود. دوباره نشان داده نمی‌شود و فقط به سرویس فرستاده می‌شود.';
+
+  @override
+  String get connectThrough => 'اتصال از طریق';
+
+  @override
+  String get connectDirect => 'مستقیم';
 }

@@ -14,12 +14,16 @@ import 'package:grpc/grpc.dart' show GrpcError;
 
 import '../../domain/manual_server.dart';
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
 
 import '../../state/app_state.dart';
-import '../../state/services.dart' show repoProvider, secretsProvider;
-import '../../store/database.dart' show SubscriptionsCompanion;
+import '../../state/prefs.dart';
+import '../../state/services.dart' show apiProvider, repoProvider, secretsProvider, syncProvider;
+import '../../store/database.dart' as db show Server;
+import '../../store/database.dart' show ServersCompanion, SubscriptionsCompanion;
+import '../../domain/snapshot_builder.dart' show overrideRemote;
 import '../../store/repository.dart' show StoreError;
 
 const _protocols = ['VLESS', 'VMess', 'Trojan', 'Shadowsocks', 'Hysteria2', 'TUIC', 'WireGuard', 'SOCKS', 'HTTP', 'SSH'];
@@ -263,32 +267,117 @@ class _EditServerDialog extends ConsumerStatefulWidget {
 
 class _EditServerDialogState extends ConsumerState<_EditServerDialog> {
   late final _name = TextEditingController(text: widget.server.name);
-  final _address = TextEditingController(text: 'edge.example.net');
-  final _port = TextEditingController(text: '443');
-  final _secret = TextEditingController(text: '3f1c9a52-7d0e-4b18-9a63-0c2f77b1e4aa');
-  bool _show = false;
+  final _options = TextEditingController();
+  final _override = TextEditingController();
+  db.Server? _row;
+  String? _via;
   bool _testing = false;
+  bool _saving = false;
   String? _result;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    ref.read(repoProvider).servers().then((rows) {
+      final r = rows.where((x) => x.id == widget.server.id).firstOrNull;
+      if (r == null || !mounted) return;
+      setState(() {
+        _row = r;
+        _via = r.via;
+        _override.text = r.serverOverride;
+        _options.text = r.protocol == 'openvpn' ? '' : _pretty(r.options);
+      });
+    });
+  }
+
+  String _pretty(String json) {
+    try {
+      return const JsonEncoder.withIndent('  ').convert(jsonDecode(json));
+    } catch (_) {
+      return json;
+    }
+  }
 
   @override
   void dispose() {
-    for (final c in [_name, _address, _port, _secret]) {
+    for (final c in [_name, _options, _override]) {
       c.dispose();
     }
     super.dispose();
   }
 
   Future<void> _test() async {
+    final p = ref.read(prefsProvider);
     setState(() {
       _testing = true;
       _result = null;
     });
-    await Future<void>.delayed(const Duration(milliseconds: 900));
+    String text;
+    try {
+      final method = p.get(K.testMethod);
+      final r = await ref.read(apiProvider).test([widget.server.id], method: method == 'connect' ? '' : method, url: p.get(K.testUrl), timeoutMs: p.get(K.testTimeout) * 1000);
+      final t = r.results[widget.server.id];
+      text = t != null && t.error.isEmpty && t.ms > 0 ? '${t.ms} ms' : (t?.error.isNotEmpty ?? false ? t!.error : 'Timeout');
+    } on GrpcError catch (e) {
+      text = e.message ?? 'The service could not test it.';
+    }
     if (mounted) {
       setState(() {
         _testing = false;
-        _result = '${80 + (widget.server.name.length * 13) % 200} ms';
+        _result = text;
       });
+    }
+  }
+
+  /// Checks options the way an import does: as the one outbound of a sing-box configuration, through the core's importer, which
+  /// applies every refusal. Returns the canonical options.
+  Future<String> _validated(db.Server r) async {
+    final raw = jsonDecode(_options.text) as Map<String, dynamic>;
+    final key = const {'wireguard', 'openconnect'}.contains(r.protocol) ? 'endpoints' : 'outbounds';
+    final nodes = await ref.read(apiProvider).parseLinks(jsonEncode({key: [{...raw, 'tag': r.name}]}));
+    if (nodes.nodes.isEmpty) throw StoreError(nodes.skipped.isEmpty ? 'These options are not valid.' : nodes.skipped.map((x) => x.reason).join('\n'));
+    return utf8.decode(nodes.nodes.first.options);
+  }
+
+  Future<void> _save() async {
+    final r = _row;
+    if (r == null) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      final repo = ref.read(repoProvider);
+      var changed = false;
+      if (_name.text.trim().isNotEmpty && _name.text.trim() != r.name) await repo.renameServer(r.id, _name.text);
+      if (r.protocol == 'openvpn') {
+        final o = _override.text.trim();
+        if (o != r.serverOverride) {
+          if (o.isNotEmpty) overrideRemote(r.options, o);
+          await repo.updateServer(r.id, ServersCompanion(serverOverride: Value(o), country: const Value(''), countryAt: const Value(null)));
+          changed = true;
+        }
+      } else if (_pretty(r.options) != _options.text.trim()) {
+        final canonical = await _validated(r);
+        await repo.updateServer(r.id, ServersCompanion(options: Value(canonical), country: const Value(''), countryAt: const Value(null)));
+        changed = true;
+      }
+      if (_via != r.via) {
+        await repo.updateServer(r.id, ServersCompanion(via: Value(_via)));
+        changed = true;
+      }
+      // A server that failed on its old options is tried again with the new ones.
+      if (changed) ref.read(syncProvider.notifier).sync.retry([r.id]);
+      if (mounted) Navigator.pop(context);
+    } on StoreError catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } on FormatException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } on GrpcError catch (e) {
+      if (mounted) setState(() => _error = e.message ?? 'The service refused it.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 
@@ -297,6 +386,8 @@ class _EditServerDialogState extends ConsumerState<_EditServerDialog> {
     final l = AppL10n.of(context);
     final c = context.c;
     final s = widget.server;
+    final r = _row;
+    final others = ref.watch(serversProvider).servers.where((x) => x.id != s.id).toList();
     return AppDialog(
       title: s.name,
       subtitle: s.protocol,
@@ -308,33 +399,39 @@ class _EditServerDialogState extends ConsumerState<_EditServerDialog> {
           if (!r.ok || !context.mounted) return;
           final why = await ref.read(serversProvider.notifier).remove(s.id);
           if (!context.mounted) return;
-          if (why == null) Navigator.pop(context);
+          if (why == null) {
+            Navigator.pop(context);
+          } else {
+            setState(() => _error = why);
+          }
         }),
         const Spacer(),
         AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(l.save, kind: ButtonKind.solid, onPressed: () => Navigator.pop(context)),
+        AppButton(l.save, kind: ButtonKind.solid, busy: _saving, onPressed: r == null ? null : _save),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Labeled(l.name, AppField(controller: _name)),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(flex: 3, child: Labeled(l.serverAddress, AppField(controller: _address, mono: true))),
-          const SizedBox(width: 12),
-          Expanded(child: Labeled(l.serverPort, AppField(controller: _port, mono: true))),
-        ]),
-        Labeled(
-          l.serverSecret,
-          AppField(
-            controller: _secret,
-            mono: true,
-            obscure: !_show,
-            suffix: IconButton(onPressed: () => setState(() => _show = !_show), icon: Icon(_show ? LucideIcons.eyeOff : LucideIcons.eye, size: 16, color: c.inkSecondary)),
+        if (r != null && r.protocol == 'openvpn')
+          Labeled(l.serverOverride, AppField(controller: _override, mono: true, hint: 'vpn.example.com:443'))
+        else if (r != null)
+          Labeled(l.serverOptions, AppField(controller: _options, mono: true, minLines: 8, maxLines: 14)),
+        if (r != null && r.protocol != 'openvpn' && const {'vless', 'vmess', 'trojan', 'shadowsocks'}.contains(r.protocol))
+          Labeled(
+            l.connectThrough,
+            SelectMenu<String?>(
+              options: [null, ...others.map((x) => x.id)],
+              selected: _via,
+              label: (id) => id == null ? l.connectDirect : others.firstWhere((x) => x.id == id).name,
+              onChanged: (v) => setState(() => _via = v),
+              width: 240,
+            ),
           ),
-        ),
         Row(children: [
           AppButton(l.test, icon: LucideIcons.activity, busy: _testing, compact: true, onPressed: _test),
           const SizedBox(width: 12),
           if (_result != null) Chip2(_result!, mono: true, tone: c.success),
         ]),
+        if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: Type.secondary.copyWith(color: c.danger))),
       ]),
     );
   }

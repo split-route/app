@@ -1776,6 +1776,78 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Version {version}'**
   String serviceRunningVersion(String version);
+
+  /// No description provided for @serverOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Options (JSON)'**
+  String get serverOptions;
+
+  /// No description provided for @serverOptionsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s settings as the engine reads them. The service refuses anything that reads a file.'**
+  String get serverOptionsNote;
+
+  /// No description provided for @serverOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get serverOverride;
+
+  /// No description provided for @serverOverrideNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces the profile\'s remote lines. Host, host:port or [v6]:port.'**
+  String get serverOverrideNote;
+
+  /// No description provided for @signInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInTitle;
+
+  /// No description provided for @signInUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User name'**
+  String get signInUser;
+
+  /// No description provided for @signInPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get signInPassword;
+
+  /// No description provided for @signInKeyPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Key password'**
+  String get signInKeyPassword;
+
+  /// No description provided for @signInRemember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember on this computer'**
+  String get signInRemember;
+
+  /// No description provided for @signInNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Used to connect. Never shown again, and never sent anywhere but the service.'**
+  String get signInNote;
+
+  /// No description provided for @connectThrough.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect through'**
+  String get connectThrough;
+
+  /// No description provided for @connectDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Directly'**
+  String get connectDirect;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

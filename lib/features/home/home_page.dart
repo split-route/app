@@ -12,6 +12,7 @@ import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/prefs.dart';
 import '../../state/services.dart' show apiProvider, installerProvider;
+import '../servers/sign_in.dart';
 import '../shared/actions.dart';
 import 'home_widgets.dart';
 
@@ -41,6 +42,20 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> {
   bool _copied = false;
+
+  /// What the failed state's link does: install the service when it is missing, ask for the sign-in when that is what is wanted,
+  /// try again otherwise.
+  void _retry(BuildContext context) {
+    switch (ref.read(connectionProvider).error) {
+      case 'service_down':
+        ref.read(installerProvider).install();
+      case 'needs_auth':
+        final id = ref.read(prefsProvider).get(D.selectedServer);
+        if (id.isNotEmpty) showSignIn(context, id);
+      default:
+        ref.read(connectionProvider.notifier).retry();
+    }
+  }
 
   Future<void> _copy(String ip) async {
     await Clipboard.setData(ClipboardData(text: ip));
@@ -213,7 +228,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                             if (phase == Phase.failed) ...[
                               const SizedBox(width: 10),
                               Pressable(
-                                onTap: () => ref.read(connectionProvider).error == 'service_down' ? ref.read(installerProvider).install() : ref.read(connectionProvider.notifier).retry(),
+                                onTap: () => _retry(context),
                                 semanticLabel: ref.read(connectionProvider).error == 'service_down' ? l.serviceInstall : l.retry,
                                 builder: (_, hover, _, _) => Text(ref.read(connectionProvider).error == 'service_down' ? l.serviceInstall : l.retry, style: inter(14, 600, c.accent).copyWith(decoration: hover ? TextDecoration.underline : null)),
                               ),

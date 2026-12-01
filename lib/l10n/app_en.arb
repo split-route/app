@@ -396,5 +396,17 @@
   "@serviceInstallFailed": {"placeholders": {"reason": {"type": "String"}}},
   "serviceMissing": "The service program is not part of this build.",
   "serviceRunningVersion": "Version {version}",
-  "@serviceRunningVersion": {"placeholders": {"version": {"type": "String"}}}
+  "@serviceRunningVersion": {"placeholders": {"version": {"type": "String"}}},
+  "serverOptions": "Options (JSON)",
+  "serverOptionsNote": "The server's settings as the engine reads them. The service refuses anything that reads a file.",
+  "serverOverride": "Server address",
+  "serverOverrideNote": "Replaces the profile's remote lines. Host, host:port or [v6]:port.",
+  "signInTitle": "Sign in",
+  "signInUser": "User name",
+  "signInPassword": "Password",
+  "signInKeyPassword": "Key password",
+  "signInRemember": "Remember on this computer",
+  "signInNote": "Used to connect. Never shown again, and never sent anywhere but the service.",
+  "connectThrough": "Connect through",
+  "connectDirect": "Directly"
 }
