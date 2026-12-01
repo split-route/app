@@ -42,7 +42,7 @@ class MainFlutterWindow: NSWindow {
   /// not by Flutter: Flutter's drag area starts the drag only after the pointer has moved, and that often missed. A double click does what
   /// one on a title bar does.
   override func sendEvent(_ event: NSEvent) {
-    if event.type == .leftMouseDown, UserDefaults.standard.bool(forKey: "dragLog") {
+    if event.type == .leftMouseDown, dragLogOn() {
       // For finding a missed zone: defaults write io.github.aliraghebi.splitroute.app dragLog -bool true, then `log stream --predicate 'eventMessage contains "dragzone"'`.
       NSLog("dragzone press at %@ (from top: %.0f) hit=%d regions=%@", NSStringFromPoint(event.locationInWindow), frame.height - event.locationInWindow.y, isDragZone(event.locationInWindow) ? 1 : 0, "\(Self.dragRegions.values.map { NSStringFromRect($0) })")
     }
@@ -53,6 +53,12 @@ class MainFlutterWindow: NSWindow {
       return
     }
     super.sendEvent(event)
+  }
+
+  /// The log switch is read afresh on each press: a `defaults write` made while the app runs is not always seen by `UserDefaults.standard`.
+  private func dragLogOn() -> Bool {
+    CFPreferencesAppSynchronize(kCFPreferencesCurrentApplication)
+    return CFPreferencesGetAppBooleanValue("dragLog" as CFString, kCFPreferencesCurrentApplication, nil)
   }
 
   private func titleBarDoubleClick() {
