@@ -1577,4 +1577,10 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get addApplications => 'Add applications…';
+
+  @override
+  String get latencyNotTested => 'Not tested yet';
+
+  @override
+  String get jsonNotValid => 'The JSON is not valid.';
 }

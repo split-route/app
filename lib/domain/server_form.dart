@@ -673,8 +673,8 @@ Options normalized(Options o) {
 
 /// The service's parser reads sing-box configurations, so a server is checked as the one outbound of one (WireGuard and OpenConnect,
 /// endpoints in sing-box, as the one endpoint).
-String wrapped(Options o) {
-  final item = Map<String, dynamic>.from(o)..['tag'] = 'edit';
+String wrapped(Options o, {String tag = 'edit'}) {
+  final item = Map<String, dynamic>.from(o)..['tag'] = tag;
   final key = const {'wireguard', 'openconnect'}.contains(o['type']) ? 'endpoints' : 'outbounds';
   return jsonEncode({
     key: [item]

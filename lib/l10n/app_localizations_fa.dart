@@ -1569,4 +1569,10 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get addApplications => 'افزودن برنامه‌ها…';
+
+  @override
+  String get latencyNotTested => 'هنوز آزمون نشده';
+
+  @override
+  String get jsonNotValid => 'JSON معتبر نیست.';
 }

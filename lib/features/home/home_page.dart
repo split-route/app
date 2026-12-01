@@ -143,7 +143,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Expanded(child: Column(children: [speed, const SizedBox(height: 12), switches])),
                     const SizedBox(width: 12),
-                    SizedBox(width: 230, child: LatencyCard(connected: on)),
+                    SizedBox(width: 230, child: LatencyCard(connected: on, fill: true)),
                   ]),
                 )
               else ...[

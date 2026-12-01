@@ -13,7 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import 'package:grpc/grpc.dart' show GrpcError;
 
-import '../../domain/manual_server.dart';
+import '../../domain/server_form.dart' as form;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -22,10 +22,9 @@ import 'package:drift/drift.dart' show Value;
 import '../../store/database.dart' show SubscriptionsCompanion;
 
 import '../../state/app_state.dart';
+import 'server_form_view.dart';
 import '../../state/services.dart' show repoProvider, secretsProvider;
 import '../../store/repository.dart' show StoreError;
-
-const _protocols = ['VLESS', 'VMess', 'Trojan', 'Shadowsocks', 'Hysteria2', 'TUIC', 'WireGuard', 'SOCKS', 'HTTP', 'SSH'];
 
 Future<void> showAddServers(BuildContext context) => showAppDialog<void>(context, (_) => const _AddServersDialog());
 Future<void> showSubscriptionDialog(BuildContext context, Subscription s) => showAppDialog<void>(context, (_) => _SubscriptionDialog(sub: s));
@@ -67,7 +66,6 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
   final _address = TextEditingController();
   final _port = TextEditingController(text: '443');
   final _secret = TextEditingController();
-  String _type = 'VLESS';
   bool _advanced = false;
 
   @override
@@ -82,10 +80,11 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
         _Tab.paste => _paste.text.trim().isNotEmpty,
         _Tab.subscription => _subUrl.text.trim().startsWith('https://'),
         _Tab.file => _fileText != null,
-        _Tab.manual => _address.text.trim().isNotEmpty,
+        _Tab.manual => true,
       };
 
   String _udp = '', _insecure = '', _tfo = '';
+  final _manual = ServerFormController('vless', form.blank('vless'));
   String? _error;
   bool _busy = false;
   String? _fileName;
@@ -119,6 +118,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
 
   Future<void> _add() async {
     final n = ref.read(serversProvider.notifier);
+    final l0 = AppL10n.of(context);
     setState(() {
       _busy = true;
       _error = null;
@@ -126,7 +126,12 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
     try {
       switch (_tab) {
         case _Tab.manual:
-          final r = await n.addFromText(manualOutbound(_type, _name.text.trim(), _address.text.trim(), int.tryParse(_port.text) ?? 443, _secret.text));
+          // The same form as the editor: checked here, then by the core's importer (every refusal applies), then added.
+          if (!_manual.flush()) throw StoreError(l0.jsonNotValid);
+          final why = form.problem(_manual.kind, _manual.opts);
+          if (why != null) throw StoreError(why);
+          final tag = _name.text.trim().isEmpty ? (form.string(_manual.opts, ['server']).isEmpty ? form.string(_manual.opts, ['peers', '0', 'address']) : form.string(_manual.opts, ['server'])) : _name.text.trim();
+          final r = await n.addFromText(form.wrapped(form.normalized(_manual.opts), tag: tag));
           if (r.added == 0) throw StoreError(r.skipped.isEmpty ? 'Nothing was added.' : r.skipped.join('\n'));
         case _Tab.paste:
           final r = await n.addFromText(_paste.text);
@@ -229,16 +234,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                 _Tab.file => _DropZone(label: _fileName ?? l.pickFileHint, button: l.chooseFile, onChoose: _choose, picked: _fileName != null),
                 _Tab.manual => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Labeled(l.name, AppField(controller: _name)),
-                    Labeled(
-                      l.serverType,
-                      SelectMenu<String>(options: _protocols, selected: _type, label: (v) => v, onChanged: (v) => setState(() => _type = v), width: 200),
-                    ),
-                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Expanded(flex: 3, child: Labeled(l.serverAddress, AppField(controller: _address, mono: true, onChanged: (_) => setState(() {})))),
-                      const SizedBox(width: 12),
-                      Expanded(child: Labeled(l.serverPort, AppField(controller: _port, mono: true, inputFormatters: [FilteringTextInputFormatter.digitsOnly]))),
-                    ]),
-                    Labeled(l.serverSecret, AppField(controller: _secret, mono: true, obscure: true)),
+                    ServerFormView(controller: _manual),
                   ]),
               },
             ),
@@ -405,7 +401,7 @@ class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
             controller: _url,
             mono: true,
             obscure: !_show,
-            suffix: IconButton(onPressed: () => setState(() => _show = !_show), icon: Icon(_show ? LucideIcons.eyeOff : LucideIcons.eye, size: 16, color: c.inkSecondary)),
+            suffix: IconButton(onPressed: () => setState(() => _show = !_show), padding: EdgeInsets.zero, constraints: const BoxConstraints.tightFor(width: 30, height: 30), icon: Icon(_show ? LucideIcons.eyeOff : LucideIcons.eye, size: 16, color: c.inkSecondary)),
           ),
         ),
         Labeled(l.userAgent, AppField(controller: _ua, hint: 'Splitroute')),

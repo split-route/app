@@ -395,9 +395,12 @@ class _Stat extends StatelessWidget {
 
 /// The latency card: ping, jitter and loss of the active server over ten requests, with a gauge.
 class LatencyCard extends ConsumerWidget {
-  const LatencyCard({super.key, required this.connected, this.compact = false});
+  const LatencyCard({super.key, required this.connected, this.compact = false, this.fill = false});
   final bool connected;
   final bool compact;
+
+  /// The height is given by the cards beside it: the tiles and the button sit at the bottom of it.
+  final bool fill;
 
   ({String text, Color tone}) _band(AppL10n l, AppColors c, int ms) {
     if (ms < 150) return (text: l.latencyExcellent, tone: c.success);
@@ -415,52 +418,68 @@ class LatencyCard extends ConsumerWidget {
     final band = r == null ? null : _band(l, c, r.pingMs);
     // The gauge is the square root of a share of 1 s.
     final share = r == null ? 0.0 : math.sqrt((r.pingMs / 1000).clamp(0.0, 1.0));
-    // The old app's card: the gauge carries the ping, "Connect to test" while off; jitter and loss sit in two tiles; the card is
-    // no taller than the cards beside it, so nothing here may grow.
+    // The old app's card: a half circle carries the ping ("Connect to test" while off), jitter and loss sit in two tiles, and the
+    // button is at the bottom, so the tiles above it sit low and the card fills the height of the cards beside it.
+    final gauge = Center(
+      child: SizedBox(
+        width: 198,
+        height: 112,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: share),
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.easeOutCubic,
+          builder: (_, v, _) => CustomPaint(
+            painter: _GaugePainter(value: v, track: c.control, color: band?.tone ?? c.inkSecondary),
+            child: Stack(fit: StackFit.expand, children: [
+              // While the first probes are out and there is no number yet, a short arc runs along the track.
+              if (st.running && r == null && !MediaQuery.of(context).disableAnimations) _ArcSweep(color: c.accent),
+              Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: r == null ? 26 : 2),
+                child: r == null
+                    ? Text(st.running ? l.latencyRunning : (connected ? l.latencyNotTested : l.latencyConnectToTest), textAlign: TextAlign.center, maxLines: 1, style: inter(13, 600, c.inkSecondary))
+                    : Column(mainAxisSize: MainAxisSize.min, children: [
+                        Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                          Text('${r.pingMs}', style: inter(34, 700, c.ink, -1).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                          const SizedBox(width: 4),
+                          Text('ms', style: inter(14, 600, c.inkSecondary)),
+                        ]),
+                        Text(band!.text, style: inter(11, 600, band.tone)),
+                      ]),
+              ),
+            ),
+            ]),
+          ),
+        ),
+      ),
+    );
+    final top = Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      Row(children: [
+        IconTile(icon: LucideIcons.activity, tone: connected ? c.accent : c.inkSecondary, size: 28),
+        const SizedBox(width: 10),
+        Text(l.latency, style: Type.bodyStrong.copyWith(color: c.ink)),
+      ]),
+      const SizedBox(height: 8),
+      gauge,
+    ]);
+    final bottom = Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: _tile(context, l.latencyJitter, r == null ? '—' : '${r.jitterMs} ms')),
+        const SizedBox(width: 8),
+        Expanded(child: _tile(context, l.latencyLoss, r == null ? '—' : '${(r.loss * 100).round()}%')),
+      ])),
+      const SizedBox(height: 10),
+      AppButton(st.running ? '${st.progress}/10' : l.runLatencyTest, busy: st.running, onPressed: connected ? () => ref.read(latencyProvider.notifier).run() : null),
+    ]);
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.card), border: Border.all(color: c.hairline)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        Row(children: [
-          IconTile(icon: LucideIcons.activity, tone: connected ? c.accent : c.inkSecondary, size: 28),
-          const SizedBox(width: 10),
-          Text(l.latency, style: Type.bodyStrong.copyWith(color: c.ink)),
-        ]),
-        const SizedBox(height: 6),
-        Center(
-          child: SizedBox(
-            width: 150,
-            height: 88,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: share),
-              duration: const Duration(milliseconds: 700),
-              curve: Curves.easeOutCubic,
-              builder: (_, v, _) => CustomPaint(
-                painter: _GaugePainter(value: v, track: c.control, color: band?.tone ?? c.inkSecondary),
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 22),
-                    child: r == null
-                        ? Text(st.running ? l.latencyRunning : (connected ? '' : l.latencyConnectToTest), textAlign: TextAlign.center, style: Type.bodyStrong.copyWith(color: c.inkSecondary))
-                        : Column(mainAxisSize: MainAxisSize.min, children: [
-                            Text('${r.pingMs}', style: inter(26, 700, c.ink, -0.6).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-                            Text('ms · ${band!.text}', style: Type.secondary.copyWith(color: band.tone)),
-                          ]),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(child: _tile(context, l.latencyJitter, r == null ? '—' : '${r.jitterMs} ms')),
-          const SizedBox(width: 8),
-          Expanded(child: _tile(context, l.latencyLoss, r == null ? '—' : '${(r.loss * 100).round()}%')),
-        ]),
-        const SizedBox(height: 10),
-        AppButton(st.running ? '${st.progress}/10' : l.runLatencyTest, busy: st.running, onPressed: connected ? () => ref.read(latencyProvider.notifier).run() : null),
-      ]),
+      // Beside the other cards the height is given and the button sits at the bottom; on a phone the card is as tall as its content
+      // (a LayoutBuilder here would break IntrinsicHeight, which the row around it needs).
+      child: fill
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [top, bottom])
+          : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [top, const SizedBox(height: 14), bottom]),
     );
   }
 
@@ -478,6 +497,7 @@ class LatencyCard extends ConsumerWidget {
   }
 }
 
+/// The top half of a circle, from the left end over the top, [value] of the way to the right end (the macOS app's gauge).
 class _GaugePainter extends CustomPainter {
   _GaugePainter({required this.value, required this.track, required this.color});
   final double value;
@@ -485,16 +505,63 @@ class _GaugePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromCenter(center: Offset(size.width / 2, size.height * 0.62), width: size.width - 16, height: (size.width - 16));
-    const start = math.pi * 0.8, sweep = math.pi * 1.4;
+    final radius = math.min(size.width / 2 - 20, size.height - 34);
+    final rect = Rect.fromCircle(center: Offset(size.width / 2, 22 + radius), radius: radius);
     final base = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 9
+      ..strokeWidth = 12
       ..strokeCap = StrokeCap.round;
-    canvas.drawArc(rect, start, sweep, false, base..color = track);
-    if (value > 0.001) canvas.drawArc(rect, start, sweep * value, false, base..color = color);
+    canvas.drawArc(rect, math.pi, math.pi, false, base..color = track);
+    if (value > 0.001) canvas.drawArc(rect, math.pi, math.pi * value, false, base..color = color);
   }
 
   @override
   bool shouldRepaint(_GaugePainter old) => old.value != value || old.color != color || old.track != track;
+}
+
+/// A short arc that runs along the gauge from end to end and back while a test is under way (a Core Animation-style loop, only while
+/// it is on screen: the controller stops with the widget).
+class _ArcSweep extends StatefulWidget {
+  const _ArcSweep({required this.color});
+  final Color color;
+  @override
+  State<_ArcSweep> createState() => _ArcSweepState();
+}
+
+class _ArcSweepState extends State<_ArcSweep> with SingleTickerProviderStateMixin {
+  late final AnimationController _ctl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: AnimatedBuilder(animation: _ctl, builder: (_, _) => CustomPaint(painter: _SweepPainter(_ctl.value, widget.color))),
+      );
+}
+
+class _SweepPainter extends CustomPainter {
+  _SweepPainter(this.t, this.color);
+  final double t;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = math.min(size.width / 2 - 20, size.height - 34);
+    final rect = Rect.fromCircle(center: Offset(size.width / 2, 22 + radius), radius: radius);
+    // Out along the half circle and back: an eased position, a head 0.22 of the arc long.
+    final p = Curves.easeInOut.transform(t < 0.5 ? t * 2 : (1 - t) * 2);
+    const len = 0.22;
+    canvas.drawArc(rect, math.pi + math.pi * (1 - len) * p, math.pi * len, false, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 12
+      ..strokeCap = StrokeCap.round
+      ..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_SweepPainter old) => old.t != t || old.color != color;
 }

@@ -180,7 +180,7 @@ class _ChartCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-          Flexible(
+          Expanded(
             child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 4, children: [
               Text(title, style: Type.bodyStrong.copyWith(color: c.ink)),
               if (hint != null) Text(hint!, style: Type.secondary.copyWith(color: c.inkSecondary)),

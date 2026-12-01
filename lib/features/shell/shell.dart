@@ -55,17 +55,18 @@ class Shell extends ConsumerWidget {
         Destination.about => const AboutPage(),
       };
 
+  /// A page change slides sideways: the new page comes in from the right and the old one leaves to the left (the other way when
+  /// going back up the sidebar), both fading, so the motion reads as one move. Reduce Motion turns it off.
   Widget _pages(Nav nav, bool reduce) => AnimatedSwitcher(
-        duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
+        duration: reduce ? Duration.zero : const Duration(milliseconds: 280),
         switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeIn,
+        switchOutCurve: Curves.easeInCubic,
         transitionBuilder: (child, anim) {
           final incoming = child.key == ValueKey(nav.page);
-          final dx = (nav.forward ? 20.0 : -20.0) / 800;
-          return FadeTransition(
-            opacity: anim,
-            child: incoming ? SlideTransition(position: Tween(begin: Offset(dx, 0), end: Offset.zero).animate(anim), child: child) : child,
-          );
+          final dir = nav.forward ? 1.0 : -1.0;
+          // The incoming page starts a step to the side it comes from; the outgoing one (its animation runs backwards) ends a step on the other.
+          final begin = Offset((incoming ? dir : -dir) * 0.06, 0);
+          return FadeTransition(opacity: anim, child: SlideTransition(position: Tween(begin: begin, end: Offset.zero).animate(anim), child: child));
         },
         child: KeyedSubtree(key: ValueKey(nav.page), child: _page(nav.page)),
       );

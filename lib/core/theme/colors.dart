@@ -87,26 +87,28 @@ class AppColors extends ThemeExtension<AppColors> {
     sidebar: Color(0xFFE4E8EC),
   );
 
+  /// A graphite with a trace of blue, close to macOS's own dark windows: the window is the darkest layer, the sidebar one step above
+  /// it, cards another, and a card's wells darker again, so depth reads without borders doing all the work.
   static const dark = AppColors(
-    ground: Color(0xFF0F1623),
-    surface: Color(0xFF172033),
-    ink: Color(0xFFE8EDF5),
-    inkSecondary: Color(0xFF9FABBD),
-    hairline: Color(0xFF2A3447),
-    danger: Color(0xFFFF7A7A),
-    success: Color(0xFF5FD38A),
-    warning: Color(0xFFF7BC3A),
-    violet: Color(0xFFB48CFF),
-    coral: Color(0xFFFF8A7A),
-    onSuccess: Color(0xFF08140E),
-    accent: Color(0xFF3B7DF5),
-    accentLight: Color(0xFF4F94FA),
-    accentDeep: Color(0xFF1F55DB),
-    control: Color(0x17FFFFFF),
+    ground: Color(0xFF141416),
+    surface: Color(0xFF1E1F23),
+    ink: Color(0xFFF3F4F7),
+    inkSecondary: Color(0xFF9C9FAB),
+    hairline: Color(0xFF2C2E35),
+    danger: Color(0xFFFF7B72),
+    success: Color(0xFF55D68B),
+    warning: Color(0xFFF5BA3E),
+    violet: Color(0xFFB794FF),
+    coral: Color(0xFFFF8C78),
+    onSuccess: Color(0xFF07140D),
+    accent: Color(0xFF3D82F7),
+    accentLight: Color(0xFF5496FA),
+    accentDeep: Color(0xFF2257DB),
+    control: Color(0x1AFFFFFF),
     header: Color(0x0AFFFFFF),
-    inset: Color(0x38000000),
-    hover: Color(0x0AFFFFFF),
-    sidebar: Color(0xFF0B111B),
+    inset: Color(0x40000000),
+    hover: Color(0x0DFFFFFF),
+    sidebar: Color(0xFF191A1D),
   );
 
   /// The tile behind a page's icon in the sidebar.

@@ -2958,6 +2958,18 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Add applications…'**
   String get addApplications;
+
+  /// No description provided for @latencyNotTested.
+  ///
+  /// In en, this message translates to:
+  /// **'Not tested yet'**
+  String get latencyNotTested;
+
+  /// No description provided for @jsonNotValid.
+  ///
+  /// In en, this message translates to:
+  /// **'The JSON is not valid.'**
+  String get jsonNotValid;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

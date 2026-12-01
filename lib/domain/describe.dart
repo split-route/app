@@ -1,5 +1,8 @@
 import 'dart:convert';
 
+/// The protocol's own name (`VLESS`, `Hysteria2`), for a menu of types.
+String protocolName(String protocol) => describeProtocol(protocol, 'null').split(' · ').first;
+
 /// What the server row shows under the name: `VLESS · Reality`, `Hysteria2`, `WireGuard`.
 String describeProtocol(String protocol, String options) {
   const names = {
