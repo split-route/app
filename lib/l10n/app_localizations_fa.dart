@@ -959,4 +959,8 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get openReleasePage => 'باز کردن صفحه نسخه';
+
+  @override
+  String get pickFileHint =>
+      'یک فایل انتخاب کنید: لینک اشتراک، فایل WireGuard یا sing-box یا پروفایل OpenVPN';
 }

@@ -964,4 +964,8 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get openReleasePage => 'Open the release page';
+
+  @override
+  String get pickFileHint =>
+      'Choose a file: share links, a WireGuard or sing-box file, or an OpenVPN profile';
 }

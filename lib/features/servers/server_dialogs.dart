@@ -1,4 +1,3 @@
-import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -223,7 +222,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                       Labeled(l.excludeFilter, AppField(controller: _exclude, mono: true, hint: 'test|expired')),
                     ],
                   ]),
-                _Tab.file => _DropZone(label: _fileName ?? l.dropFile, button: l.chooseFile, onChoose: _choose, onDrop: _load, picked: _fileName != null),
+                _Tab.file => _DropZone(label: _fileName ?? l.pickFileHint, button: l.chooseFile, onChoose: _choose, picked: _fileName != null),
                 _Tab.manual => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Labeled(l.name, AppField(controller: _name)),
                     Labeled(
@@ -250,44 +249,29 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
   }
 }
 
-class _DropZone extends StatefulWidget {
-  const _DropZone({required this.label, required this.button, required this.onChoose, required this.onDrop, this.picked = false});
+class _DropZone extends StatelessWidget {
+  const _DropZone({required this.label, required this.button, required this.onChoose, this.picked = false});
   final String label, button;
   final VoidCallback onChoose;
-  final void Function(String path) onDrop;
   final bool picked;
-
-  @override
-  State<_DropZone> createState() => _DropZoneState();
-}
-
-class _DropZoneState extends State<_DropZone> {
-  bool _over = false;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return DropTarget(
-      onDragEntered: (_) => setState(() => _over = true),
-      onDragExited: (_) => setState(() => _over = false),
-      onDragDone: (d) {
-        setState(() => _over = false);
-        if (d.files.isNotEmpty) widget.onDrop(d.files.first.path);
-      },
-      child: CustomPaint(
-        foregroundPainter: _DashedBorder((_over ? c.accent : c.inkSecondary).withValues(alpha: _over ? 0.9 : 0.5)),
-        child: Container(
-          height: 170,
-          width: double.infinity,
-          decoration: BoxDecoration(color: _over ? c.accent.withValues(alpha: 0.08) : c.inset, borderRadius: BorderRadius.circular(12)),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(widget.picked ? LucideIcons.fileCheck : LucideIcons.fileUp, size: 28, color: widget.picked ? c.success : c.inkSecondary),
-            const SizedBox(height: 10),
-            Text(widget.label, style: Type.body.copyWith(color: widget.picked ? c.ink : c.inkSecondary)),
-            const SizedBox(height: 12),
-            AppButton(widget.button, compact: true, onPressed: widget.onChoose),
-          ]),
-        ),
+    return CustomPaint(
+      foregroundPainter: _DashedBorder(c.inkSecondary.withValues(alpha: 0.5)),
+      child: Container(
+        height: 170,
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        decoration: BoxDecoration(color: c.inset, borderRadius: BorderRadius.circular(12)),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(picked ? LucideIcons.fileCheck : LucideIcons.fileUp, size: 28, color: picked ? c.success : c.inkSecondary),
+          const SizedBox(height: 10),
+          Text(label, textAlign: TextAlign.center, style: Type.body.copyWith(color: picked ? c.ink : c.inkSecondary)),
+          const SizedBox(height: 12),
+          AppButton(button, compact: true, onPressed: onChoose),
+        ]),
       ),
     );
   }

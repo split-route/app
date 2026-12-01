@@ -294,5 +294,6 @@
   "connectDirect": "مستقیم",
   "updateAvailable": "نسخه {version} در دسترس است",
   "updateCheckFailed": "بررسی انجام نشد: {reason}",
-  "openReleasePage": "باز کردن صفحه نسخه"
+  "openReleasePage": "باز کردن صفحه نسخه",
+  "pickFileHint": "یک فایل انتخاب کنید: لینک اشتراک، فایل WireGuard یا sing-box یا پروفایل OpenVPN"
 }

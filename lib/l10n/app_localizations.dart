@@ -1866,6 +1866,12 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Open the release page'**
   String get openReleasePage;
+
+  /// No description provided for @pickFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file: share links, a WireGuard or sing-box file, or an OpenVPN profile'**
+  String get pickFileHint;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {
