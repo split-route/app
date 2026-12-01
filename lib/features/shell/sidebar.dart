@@ -16,17 +16,22 @@ const double kSidebarWidth = 256;
 const double kRailWidth = 96;
 const double _itemHeight = 48;
 
+/// The icon rail's entries are squares (the chosen one is a highlighted square, not a bar across the rail).
+const double _railItemHeight = 56;
+const double _railSquare = 50;
+
 /// The window's navigation on a wide window: the full sidebar, or (`rail`) a column of icons on a narrow one.
 class Sidebar extends ConsumerWidget {
   const Sidebar({super.key, this.rail = false});
   final bool rail;
 
   double get _sectionHeight => rail ? 28 : 46;
+  double get _h => rail ? _railItemHeight : _itemHeight;
 
   double _offset(Destination d) {
     final i = mainPages.indexOf(d);
-    if (i >= 0) return i * _itemHeight;
-    return mainPages.length * _itemHeight + _sectionHeight + settingsPages.indexOf(d) * _itemHeight;
+    if (i >= 0) return i * _h;
+    return mainPages.length * _h + _sectionHeight + settingsPages.indexOf(d) * _h;
   }
 
   @override
@@ -51,18 +56,18 @@ class Sidebar extends ConsumerWidget {
     Widget item(Destination d) {
       final selected = nav.page == d;
       return SizedBox(
-        height: _itemHeight,
+        height: _h,
         child: Pressable(
           onTap: () => open(d),
           semanticLabel: d.title(l),
           tooltip: rail ? d.title(l) : null,
           builder: (context, hover, pressed, focused) => Padding(
-            padding: const EdgeInsets.symmetric(vertical: 2),
+            padding: EdgeInsets.symmetric(vertical: rail ? (_railItemHeight - _railSquare) / 2 : 2, horizontal: rail ? (kRailWidth - 24 - _railSquare) / 2 : 0),
             child: focusRing(
               context,
               focused,
               Container(
-                decoration: BoxDecoration(color: !selected && hover ? c.hover : Colors.transparent, borderRadius: BorderRadius.circular(12)),
+                decoration: BoxDecoration(color: !selected && hover ? c.hover : Colors.transparent, borderRadius: BorderRadius.circular(rail ? 16 : 12)),
                 padding: EdgeInsets.symmetric(horizontal: rail ? 0 : 10),
                 child: Row(mainAxisAlignment: rail ? MainAxisAlignment.center : MainAxisAlignment.start, children: [
                   _Tile(d, selected: selected, big: rail),
@@ -79,14 +84,14 @@ class Sidebar extends ConsumerWidget {
                   ],
                 ]),
               ),
-              radius: 12,
+              radius: rail ? 16 : 12,
             ),
           ),
         ),
       );
     }
 
-    final listHeight = mainPages.length * _itemHeight + _sectionHeight + settingsPages.length * _itemHeight;
+    final listHeight = mainPages.length * _h + _sectionHeight + settingsPages.length * _h;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       curve: Curves.easeOutCubic,
@@ -113,7 +118,12 @@ class Sidebar extends ConsumerWidget {
             ]),
           ),
         ),
-        Padding(
+        // The list scrolls when the window is too short for it (the rail's squares are taller than rows); `flex: 100` gives it nearly
+        // all the free height, the empty drag area under it the rest.
+        Flexible(
+          flex: 100,
+          child: SingleChildScrollView(
+            child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
           child: SizedBox(
             height: listHeight,
@@ -123,13 +133,13 @@ class Sidebar extends ConsumerWidget {
               AnimatedPositionedDirectional(
                 duration: const Duration(milliseconds: 160),
                 curve: Curves.easeOutCubic,
-                start: 0,
-                end: 0,
-                top: _offset(nav.page) + 2,
-                height: _itemHeight - 4,
+                start: rail ? (kRailWidth - 24 - _railSquare) / 2 : 0,
+                end: rail ? (kRailWidth - 24 - _railSquare) / 2 : 0,
+                top: _offset(nav.page) + (rail ? (_railItemHeight - _railSquare) / 2 : 2),
+                height: rail ? _railSquare : _h - 4,
                 child: Container(
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(rail ? 16 : 12),
                     gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [c.accentLight, c.accent]),
                     boxShadow: [BoxShadow(color: c.accent.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 3))],
                   ),
@@ -149,6 +159,8 @@ class Sidebar extends ConsumerWidget {
                 for (final d in settingsPages) item(d),
               ]),
             ]),
+          ),
+            ),
           ),
         ),
         // The empty part of the panel drags the window too, like the head.
