@@ -1,0 +1,133 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+part 'database.g.dart';
+
+/// A subscription: a group of servers that one address provides. The address carries the user's token, so it is not here
+/// (see `Secrets`); only what the UI shows is.
+class Subscriptions extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text().withLength(min: 1, max: 64)();
+  TextColumn get lastError => text().withDefault(const Constant(''))();
+  DateTimeColumn get updatedAt => dateTime().nullable()();
+  IntColumn get usedBytes => integer().nullable()();
+  IntColumn get totalBytes => integer().nullable()();
+  DateTimeColumn get expiresAt => dateTime().nullable()();
+  TextColumn get userAgent => text().withDefault(const Constant(''))();
+  IntColumn get maxServers => integer().withDefault(const Constant(0))();
+  TextColumn get includeFilter => text().withDefault(const Constant(''))();
+  TextColumn get excludeFilter => text().withDefault(const Constant(''))();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A server, as the core calls it a tunnel. `id` is what the service sees (`t12`): never reused, it becomes a tag and a file
+/// name there. `options` is the sing-box options JSON (or the OpenVPN profile text for `protocol == 'openvpn'`): it holds keys
+/// and passwords, so the database file is created 0600.
+class Servers extends Table {
+  TextColumn get id => text().withLength(min: 1, max: 32)();
+  TextColumn get name => text().withLength(min: 1, max: 64)();
+  TextColumn get protocol => text().withLength(min: 1, max: 32)();
+  TextColumn get options => text()();
+  BoolColumn get needsAuth => boolean().withDefault(const Constant(false))();
+  BoolColumn get keyEncrypted => boolean().withDefault(const Constant(false))();
+  TextColumn get subscriptionId => text().nullable().references(Subscriptions, #id, onDelete: KeyAction.restrict)();
+  /// The server this one connects through (a chain).
+  TextColumn get via => text().nullable()();
+  /// OpenVPN: replaces the profile's remote lines.
+  TextColumn get serverOverride => text().withDefault(const Constant(''))();
+  /// The two-letter country of its address, `XC` for a CDN, '' for unknown.
+  TextColumn get country => text().withDefault(const Constant(''))();
+  DateTimeColumn get countryAt => dateTime().nullable()();
+  /// The provider's own hash of the options, kept when the user edits a subscription's server.
+  TextColumn get originSha => text().nullable()();
+  TextColumn get sourceSha => text().withDefault(const Constant(''))();
+  TextColumn get warning => text().withDefault(const Constant(''))();
+  IntColumn get position => integer()();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class Profiles extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text().withLength(min: 1, max: 64)();
+  IntColumn get position => integer()();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// A routing rule, which the service and the core call a list. Its entries are not rows: a custom rule is a `RuleSpec` JSON
+/// in `builder`, anything downloaded or imported is a file the app keeps (`ListFiles`), because an import can hold hundreds of
+/// thousands of lines.
+class Rules extends Table {
+  TextColumn get id => text()();
+  TextColumn get profileId => text().references(Profiles, #id, onDelete: KeyAction.cascade)();
+  TextColumn get name => text().withLength(min: 1, max: 64)();
+  /// release | custom | import | ruleset | file
+  TextColumn get source => text()();
+  /// none | direct | block | tunnel
+  TextColumn get action => text()();
+  /// action == tunnel only: null is the active server.
+  TextColumn get serverId => text().nullable().references(Servers, #id, onDelete: KeyAction.restrict)();
+  TextColumn get builder => text().nullable()();
+  TextColumn get url => text().nullable()();
+  IntColumn get refreshHours => integer().withDefault(const Constant(0))();
+  TextColumn get etag => text().withDefault(const Constant(''))();
+  TextColumn get sha256 => text().withDefault(const Constant(''))();
+  DateTimeColumn get fetchedAt => dateTime().nullable()();
+  DateTimeColumn get checkedAt => dateTime().nullable()();
+  TextColumn get lastError => text().withDefault(const Constant(''))();
+  IntColumn get entries => integer().withDefault(const Constant(0))();
+  IntColumn get position => integer()();
+  @override
+  Set<Column> get primaryKey => {id};
+  @override
+  List<Set<Column>> get uniqueKeys => [{profileId, name}];
+}
+
+/// What the engine carried in one 5-minute slot, as the service reports it. Merged by taking the larger value, so a slot that
+/// was still filling and is sent again never counts twice.
+class TrafficBuckets extends Table {
+  IntColumn get bucket => integer()();
+  IntColumn get directDown => integer()();
+  IntColumn get directUp => integer()();
+  IntColumn get proxyDown => integer()();
+  IntColumn get proxyUp => integer()();
+  IntColumn get peakDown => integer()();
+  IntColumn get peakUp => integer()();
+  @override
+  Set<Column> get primaryKey => {bucket};
+}
+
+@DriftDatabase(tables: [Subscriptions, Servers, Profiles, Rules, TrafficBuckets])
+class AppDatabase extends _$AppDatabase {
+  AppDatabase(super.e);
+
+  /// The database in the app's support directory, created 0600: it holds servers' keys and passwords.
+  static Future<AppDatabase> open() async {
+    final dir = await getApplicationSupportDirectory();
+    final file = File(p.join(dir.path, 'splitroute.db'));
+    if (!file.existsSync()) {
+      await file.create(recursive: true);
+      if (!Platform.isWindows) await Process.run('chmod', ['600', file.path]);
+    }
+    return AppDatabase(NativeDatabase.createInBackground(file));
+  }
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) async {
+          await m.createAll();
+          await into(profiles).insert(ProfilesCompanion.insert(id: 'p1', name: 'Default', position: 0));
+        },
+        // A newer schema than the app knows is refused by drift itself; a migration is a new `from` branch here, never an edit.
+        beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
+      );
+}
