@@ -102,7 +102,8 @@ class Shell extends ConsumerWidget {
                 bottom: false,
                 child: Stack(children: [
                   Column(children: [
-                    if (Platform.isMacOS) const DragArea(child: SizedBox(height: 28, width: double.infinity)),
+                    // On macOS the traffic lights sit over the page's top here (there is no sidebar to hold them): room for them, with a margin.
+                    if (Platform.isMacOS) const DragArea(child: SizedBox(height: 48, width: double.infinity)),
                     Expanded(child: ClipRect(child: _pages(nav, reduce, bottomBar: true))),
                   ]),
                   const Align(alignment: Alignment.bottomCenter, child: BottomNav()),
