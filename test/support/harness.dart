@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:fixnum/fixnum.dart';
 import 'package:drift/native.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -22,6 +22,9 @@ import 'mock_data.dart';
 /// selected server connects, the others are ready, a server that needs a sign-in waits for it.
 class FakeService implements ServiceApi {
   pb.Snapshot? applied;
+
+  /// Every snapshot that arrived, oldest first.
+  final history = <pb.Snapshot>[];
   final _bootId = 'fake-boot';
   int connectedSince = 0;
   final _rnd = Random(3);
@@ -47,6 +50,7 @@ class FakeService implements ServiceApi {
   Future<void> apply(pb.Snapshot s) async {
     if (!(applied?.vpn ?? false) && s.vpn) connectedSince = DateTime.now().millisecondsSinceEpoch;
     applied = s;
+    history.add(s);
   }
 
   @override
@@ -151,6 +155,7 @@ class Harness {
 
 /// Everything the app needs, in memory. [prefsValues] seeds the preferences.
 Future<Harness> harness({Map<String, Object> prefsValues = const {}, bool seeded = true}) async {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true; // every test has its own in-memory database
   SharedPreferences.setMockInitialValues(prefsValues);
   final prefs = await SharedPreferences.getInstance();
   final db = AppDatabase(NativeDatabase.memory());

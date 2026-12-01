@@ -62,8 +62,18 @@ class SyncNotifier extends Notifier<SyncState> {
     void dirty<T>(T? previous, T next) => sync.markDirty();
     ref.listen(serverRowsProvider, dirty);
     ref.listen(ruleRowsProvider, dirty);
-    ref.listen(prefsProvider, (a, b) {
-      if (a == null || _snapshotPrefs.any((k) => a.get(k) != b.get(k))) sync.markDirty();
+    // Prefs reads the live store, so the old and the new object can't be compared: keep the values last seen.
+    List<Object?> seen(Prefs p) => [for (final k in _snapshotPrefs) p.get(k)];
+    var last = seen(ref.read(prefsProvider));
+    ref.listen(prefsProvider, (_, p) {
+      final now = seen(p);
+      for (var i = 0; i < now.length; i++) {
+        if (now[i] != last[i]) {
+          last = now;
+          sync.markDirty();
+          break;
+        }
+      }
     });
 
     _poll = Timer.periodic(const Duration(seconds: 2), (_) => unawaited(sync.poll()));

@@ -18,7 +18,6 @@ Future<void> _loadFonts() async {
 
 Future<ProviderContainer> _pump(WidgetTester t, {String theme = 'light', String locale = 'en', Size size = const Size(950, 640)}) async {
   final h = await t.runAsync(() => harness(prefsValues: {'theme': theme, 'locale': locale, 'selectedServer': 's1'})) as Harness;
-  addTearDown(() => t.runAsync(h.db.close));
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
   await t.pumpWidget(ProviderScope(overrides: [...h.overrides], child: const SplitrouteApp()));
