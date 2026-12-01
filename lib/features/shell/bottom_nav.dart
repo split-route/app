@@ -21,8 +21,8 @@ class BottomNav extends ConsumerWidget {
     final current = settingsPages.contains(page) ? Destination.general : page;
     // A floating dark capsule: the chosen page is a white pill with its icon and name, the others are icons. The pill grows and
     // shrinks with the content (AnimatedSize), so the change glides instead of jumping.
-    const bar = Color(0xFF17181C);
-    const quiet = Color(0xFF9C9FAB);
+    const bar = Color(0xFF1B2735);
+    const quiet = Color(0xFF8798AB);
     return SafeArea(
       top: false,
       child: Padding(
