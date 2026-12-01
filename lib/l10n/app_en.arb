@@ -444,8 +444,6 @@
   "speedLive": "LIVE",
   "speedIdle": "IDLE",
   "warnings": "Warnings",
-  "faFont": "Persian font (test)",
-  "faFontDesc": "Applies after the app is restarted.",
   "themeDesc": "Light, dark or system.",
   "speedUnitDesc": "Megabits a second (Mbps) or megabytes a second (MB/s). Sizes are always bytes.",
   "killSwitchRowTitle": "Block traffic if the connection drops",

@@ -980,12 +980,6 @@ class AppL10nFa extends AppL10n {
   String get warnings => 'هشدارها';
 
   @override
-  String get faFont => 'فونت فارسی (آزمایشی)';
-
-  @override
-  String get faFontDesc => 'پس از راه‌اندازی دوباره برنامه اعمال می‌شود.';
-
-  @override
   String get themeDesc => 'روشن، تاریک یا مطابق سیستم.';
 
   @override

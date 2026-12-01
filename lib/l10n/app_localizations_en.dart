@@ -985,12 +985,6 @@ class AppL10nEn extends AppL10n {
   String get warnings => 'Warnings';
 
   @override
-  String get faFont => 'Persian font (test)';
-
-  @override
-  String get faFontDesc => 'Applies after the app is restarted.';
-
-  @override
   String get themeDesc => 'Light, dark or system.';
 
   @override

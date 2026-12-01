@@ -1903,18 +1903,6 @@ abstract class AppL10n {
   /// **'Warnings'**
   String get warnings;
 
-  /// No description provided for @faFont.
-  ///
-  /// In en, this message translates to:
-  /// **'Persian font (test)'**
-  String get faFont;
-
-  /// No description provided for @faFontDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Applies after the app is restarted.'**
-  String get faFontDesc;
-
   /// No description provided for @themeDesc.
   ///
   /// In en, this message translates to:
