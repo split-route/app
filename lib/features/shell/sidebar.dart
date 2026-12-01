@@ -34,9 +34,8 @@ class Sidebar extends ConsumerWidget {
     final c = context.c;
     final l = AppL10n.of(context);
     final nav = ref.watch(navProvider);
-    final conn = ref.watch(connectionProvider);
     final server = ref.watch(serversProvider.select((s) => s.selected));
-    final on = conn.phase == Phase.on;
+    final on = ref.watch(connectionProvider.select((c) => c.phase == Phase.on));
     // On macOS the title bar is hidden and the traffic lights sit over the sidebar's top.
     final topInset = Platform.isMacOS ? 40.0 : 16.0;
     final statusText = on ? l.sidebarConnected(server?.name ?? '') : l.sidebarNotConnected;

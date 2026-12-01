@@ -271,8 +271,9 @@ class _ActionMenu extends ConsumerWidget {
     final c = context.c;
     final l = AppL10n.of(context);
     final tone = actionTone(c, action);
-    final st = ref.watch(serversProvider);
-    final serverName = st.servers.where((s) => s.id == serverId).map((s) => s.name).firstOrNull;
+    // Only the servers and their groups, not the pings and the tests that change all the time.
+    final (servers, subscriptions) = ref.watch(serversProvider.select((s) => (s.servers, s.subscriptions)));
+    final serverName = servers.where((s) => s.id == serverId).map((s) => s.name).firstOrNull;
     final text = action == RuleAction.tunnel ? (serverName ?? l.activeServer) : actionLabel(l, action);
     return AppMenuButton<String>(
       minWidth: 220,
@@ -289,7 +290,7 @@ class _ActionMenu extends ConsumerWidget {
         MenuOption('block', l.actionBlock, icon: LucideIcons.ban, tone: c.danger, selected: action == RuleAction.block),
         const MenuDivider(),
         MenuOption('active', l.activeServer, icon: LucideIcons.shield, tone: c.accent, selected: action == RuleAction.tunnel && serverId == null),
-        for (final g in groupServers(st.servers, st.subscriptions)) ...[
+        for (final g in groupServers(servers, subscriptions)) ...[
           MenuHeader(g.title ?? l.addedServers),
           for (final s in g.servers) MenuOption('s:${s.id}', s.name, leading: Text(s.flag), selected: action == RuleAction.tunnel && serverId == s.id),
         ],

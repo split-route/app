@@ -378,10 +378,8 @@ class _ServerRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
     final l = AppL10n.of(context);
-    final st = ref.watch(serversProvider);
-    final selected = st.selectedId == server.id;
-    final hasPing = st.pings.containsKey(server.id);
-    final ms = st.pings[server.id];
+    // Only this row's own part of the state: a test updates every row's ping, and each row rebuilds only when its own changes.
+    final (selected, hasPing, ms, pingError) = ref.watch(serversProvider.select((s) => (s.selectedId == server.id, s.pings.containsKey(server.id), s.pings[server.id], s.pingErrors[server.id])));
     return Pressable(
       onTap: () {
         ref.read(serversProvider.notifier).select(server.id);
@@ -411,7 +409,7 @@ class _ServerRow extends ConsumerWidget {
           if (hasPing)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 10),
-              child: Chip2(ms == null ? (st.pingErrors[server.id] ?? l.timeout) : '$ms ms', mono: true, tone: ms == null ? c.danger : (ms < 300 ? c.success : (ms <= 1000 ? c.warning : c.danger))),
+              child: Chip2(ms == null ? (pingError ?? l.timeout) : '$ms ms', mono: true, tone: ms == null ? c.danger : (ms < 300 ? c.success : (ms <= 1000 ? c.warning : c.danger))),
             ),
           AnimatedOpacity(
             duration: kFast,
