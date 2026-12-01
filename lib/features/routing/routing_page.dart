@@ -140,22 +140,8 @@ class _DefaultRouteCard extends ConsumerWidget {
     final c = context.c;
     final l = AppL10n.of(context);
     final st = ref.watch(rulesProvider);
-    final servers = ref.watch(serversProvider).servers;
     final n = ref.read(rulesProvider.notifier);
-    final groups = serverGroups(ref.watch(serversProvider), l);
-    final byId = {for (final s in servers) s.id: s};
-    final groupName = {for (final g in groups) for (final s in g.servers) s.id: g.title};
-    final serverMenu = st.defaultAction == RuleAction.tunnel
-        ? SelectMenu<String?>(
-            options: [null, for (final g in groups) ...g.servers.map((s) => s.id)],
-            selected: byId.containsKey(st.defaultServerId) ? st.defaultServerId : null,
-            label: (id) => id == null ? l.activeServer : byId[id]!.name,
-            groupOf: (id) => id == null ? null : groupName[id],
-            decorate: (id) => id == null ? (icon: LucideIcons.shield, tone: c.accent) : null,
-            leadingOf: (id) => id == null ? null : Text(byId[id]!.flag),
-            onChanged: (id) => n.setDefault(RuleAction.tunnel, serverId: id),
-          )
-        : null;
+    final menu = _ActionMenu(action: st.defaultAction, serverId: st.defaultServerId, allowNone: false, onPick: (a, id) => n.setDefault(a, serverId: id));
     final head = Row(children: [
       IconTile(icon: LucideIcons.signpost, tone: c.violet, size: 40),
       const SizedBox(width: 16),
@@ -166,8 +152,6 @@ class _DefaultRouteCard extends ConsumerWidget {
         ]),
       ),
     ]);
-    SegmentTabs<RuleAction> tabs(bool expand) =>
-        SegmentTabs<RuleAction>(options: const [RuleAction.direct, RuleAction.block, RuleAction.tunnel], selected: st.defaultAction, label: (a) => actionLabel(l, a), iconOf: actionIcon, toneOf: (a) => actionTone(c, a), expand: expand, onChanged: (a) => n.setDefault(a, serverId: st.defaultServerId));
     return Panel(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -176,16 +160,11 @@ class _DefaultRouteCard extends ConsumerWidget {
           if (box.maxWidth < 560) {
             return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               head,
-              const SizedBox(height: 14),
-              tabs(true),
-              if (serverMenu != null) ...[const SizedBox(height: 10), Align(alignment: AlignmentDirectional.centerStart, child: serverMenu)],
+              const SizedBox(height: 12),
+              Align(alignment: AlignmentDirectional.centerStart, child: menu),
             ]);
           }
-          return Row(children: [
-            Expanded(child: head),
-            if (serverMenu != null) ...[serverMenu, const SizedBox(width: 10)],
-            tabs(false),
-          ]);
+          return Row(children: [Expanded(child: head), const SizedBox(width: 12), menu]);
         }),
       ),
     );
@@ -207,10 +186,8 @@ class _RuleRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
     final l = AppL10n.of(context);
-    final servers = ref.watch(serversProvider).servers;
     final n = ref.read(rulesProvider.notifier);
     final bad = rule.problem != null;
-    final serverName = servers.where((s) => s.id == rule.serverId).map((s) => s.name).firstOrNull;
     return Pressable(
       behavior: HitTestBehavior.translucent,
       builder: (context, hover, _, _) => AnimatedContainer(
@@ -220,7 +197,7 @@ class _RuleRow extends ConsumerWidget {
         child: Column(children: [
           LayoutBuilder(builder: (context, box) {
             final phone = box.maxWidth < 520;
-            final menu = _ActionMenu(rule: rule, servers: servers, serverName: serverName);
+            final menu = _ActionMenu(action: rule.action, serverId: rule.serverId, onPick: (a, id) => n.setAction(rule.id, a, serverId: id));
             final more = AppMenuButton<String>(
               minWidth: 170,
               onSelected: (v) {
@@ -281,48 +258,49 @@ class _RuleRow extends ConsumerWidget {
   }
 }
 
-/// Direct, Block or a server, as a menu in a capsule tinted by the action.
+/// Direct, Block or a server, as a menu in a capsule tinted by the action (a rule's, or the default route's, which has no "none").
 class _ActionMenu extends ConsumerWidget {
-  const _ActionMenu({required this.rule, required this.servers, required this.serverName});
-  final RoutingRule rule;
-  final List<Server> servers;
-  final String? serverName;
+  const _ActionMenu({required this.action, required this.serverId, required this.onPick, this.allowNone = true});
+  final RuleAction action;
+  final String? serverId;
+  final bool allowNone;
+  final void Function(RuleAction action, String? serverId) onPick;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
     final l = AppL10n.of(context);
-    final tone = actionTone(c, rule.action);
-    final text = rule.action == RuleAction.tunnel ? (serverName ?? l.activeServer) : actionLabel(l, rule.action);
+    final tone = actionTone(c, action);
     final st = ref.watch(serversProvider);
+    final serverName = st.servers.where((s) => s.id == serverId).map((s) => s.name).firstOrNull;
+    final text = action == RuleAction.tunnel ? (serverName ?? l.activeServer) : actionLabel(l, action);
     return AppMenuButton<String>(
       minWidth: 220,
       onSelected: (v) {
-        final n = ref.read(rulesProvider.notifier);
-        if (v == 'none') n.setAction(rule.id, RuleAction.none);
-        if (v == 'direct') n.setAction(rule.id, RuleAction.direct);
-        if (v == 'block') n.setAction(rule.id, RuleAction.block);
-        if (v == 'active') n.setAction(rule.id, RuleAction.tunnel);
-        if (v.startsWith('s:')) n.setAction(rule.id, RuleAction.tunnel, serverId: v.substring(2));
+        if (v == 'none') onPick(RuleAction.none, null);
+        if (v == 'direct') onPick(RuleAction.direct, null);
+        if (v == 'block') onPick(RuleAction.block, null);
+        if (v == 'active') onPick(RuleAction.tunnel, null);
+        if (v.startsWith('s:')) onPick(RuleAction.tunnel, v.substring(2));
       },
       entries: [
-        MenuOption('none', l.actionNone, icon: LucideIcons.circleSlash, tone: c.inkSecondary, selected: rule.action == RuleAction.none),
-        MenuOption('direct', l.actionDirect, icon: LucideIcons.arrowRight, tone: c.success, selected: rule.action == RuleAction.direct),
-        MenuOption('block', l.actionBlock, icon: LucideIcons.ban, tone: c.danger, selected: rule.action == RuleAction.block),
+        if (allowNone) MenuOption('none', l.actionNone, icon: LucideIcons.circleSlash, tone: c.inkSecondary, selected: action == RuleAction.none),
+        MenuOption('direct', l.actionDirect, icon: LucideIcons.arrowRight, tone: c.success, selected: action == RuleAction.direct),
+        MenuOption('block', l.actionBlock, icon: LucideIcons.ban, tone: c.danger, selected: action == RuleAction.block),
         const MenuDivider(),
-        MenuOption('active', l.activeServer, icon: LucideIcons.shield, tone: c.accent, selected: rule.action == RuleAction.tunnel && rule.serverId == null),
+        MenuOption('active', l.activeServer, icon: LucideIcons.shield, tone: c.accent, selected: action == RuleAction.tunnel && serverId == null),
         for (final g in serverGroups(st, l)) ...[
           MenuHeader(g.title),
-          for (final s in g.servers) MenuOption('s:${s.id}', s.name, leading: Text(s.flag), selected: rule.action == RuleAction.tunnel && rule.serverId == s.id),
+          for (final s in g.servers) MenuOption('s:${s.id}', s.name, leading: Text(s.flag), selected: action == RuleAction.tunnel && serverId == s.id),
         ],
       ],
       builder: (context, open, hover) => Container(
         height: 30,
-        constraints: const BoxConstraints(maxWidth: 180),
+        constraints: const BoxConstraints(maxWidth: 220),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(color: tone.withValues(alpha: open || hover ? 0.22 : 0.13), borderRadius: BorderRadius.circular(15)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(actionIcon(rule.action), size: 13, color: tone),
+          Icon(actionIcon(action), size: 13, color: tone),
           const SizedBox(width: 6),
           Flexible(child: Text(text, style: inter(12.5, 600, tone), maxLines: 1, overflow: TextOverflow.ellipsis)),
           const SizedBox(width: 2),
