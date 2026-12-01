@@ -13,6 +13,7 @@ import 'state/prefs.dart';
 import 'state/services.dart';
 import 'store/database.dart';
 import 'core/saved_window.dart';
+import 'core/theme/type.dart';
 import 'store/files.dart';
 import 'store/secrets.dart';
 
@@ -21,6 +22,7 @@ Future<void> main() async {
   await windowManager.ensureInitialized();
 
   final prefs = await SharedPreferences.getInstance();
+  persianFonts = switch (prefs.getString(K.faFont.name)) { 'sfarabic' => const ['SF Arabic'], 'system' => const [], _ => const ['Vazirmatn'] };
   final saved = SavedWindow.read(prefs);
   // The window is sized for a 13-inch screen (1440 x 900), like the macOS app: do not make the default bigger. The size and place
   // of the last run win over it.

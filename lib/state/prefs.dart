@@ -11,6 +11,7 @@ class PrefKey<T> {
 abstract final class K {
   static const theme = PrefKey<String>('theme', 'system'); // system | light | dark
   static const locale = PrefKey<String>('locale', 'system'); // system | en | fa
+  static const faFont = PrefKey<String>('faFont', 'vazir'); // vazir | sfarabic | system: the face for Persian text (a test, read at start)
   static const speedUnit = PrefKey<String>('speedUnit', 'bits'); // bits | bytes
   static const smartSelect = PrefKey<bool>('smartSelect', false);
   static const smartScope = PrefKey<String>('smartScope', 'all'); // all | group | list:<id>

@@ -66,6 +66,16 @@ class GeneralPage extends ConsumerWidget {
             ),
           ),
           FormRow(
+            title: l.faFont,
+            subtitle: l.faFontDesc,
+            trailing: SelectMenu<String>(
+              options: const ['vazir', 'sfarabic', 'system'],
+              selected: p.get(K.faFont),
+              label: (v) => switch (v) { 'sfarabic' => 'SF Arabic', 'system' => l.themeSystem, _ => 'Vazirmatn' },
+              onChanged: (v) => set(K.faFont, v),
+            ),
+          ),
+          FormRow(
             title: l.speedUnit,
             subtitle: l.speedUnitDesc,
             trailing: SelectMenu<String>(
