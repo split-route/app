@@ -1,22 +1,76 @@
 import 'dart:async';
 
+import 'package:fixnum/fixnum.dart';
+
 import '../link/daemon_link.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'snapshot_builder.dart';
 
-/// What the sync needs of the service; [DaemonLink] is the real one and tests give a fake.
-abstract interface class SupervisorApi {
+/// What the app asks of the service; [LinkedService] is the real one (gRPC over the local socket) and tests give a fake.
+abstract interface class ServiceApi {
   Future<pb.StatusResponse?> status();
   Future<void> apply(pb.Snapshot snapshot);
+  Future<pb.TestResponse> test(List<String> ids, {String method = '', String url = '', int timeoutMs = 0});
+  Future<pb.TrafficResponse> traffic({int sinceBucket = 0, int sinceSpeedMs = 0});
+  Future<pb.ExitIpResponse> exitIp();
+  Future<pb.ServerCountriesResponse> serverCountries(List<String> ids);
+  Future<pb.RouteResult> routeTest(String query);
+  Future<pb.LogsResponse> logs();
+  Future<void> answer(String id, String username, String password);
+  Future<void> restart();
+  Future<pb.LegacyState> legacyExport();
+
+  // The stateless parsers (the core's Tools service).
+  Future<pb.Nodes> parseLinks(String text);
+  Future<pb.TunnelCheck> checkProfile(String text);
+  Future<pb.Entries> parseEntries(String text, {String format = 'import', bool wantLines = false});
+  Future<void> checkRules(pb.RuleSpec rules);
+  Future<pb.RuleSetInfo> checkRuleSet(List<int> data);
+  Future<pb.CanonEntriesResponse> canonEntries(List<String> lines);
 }
 
-class LinkedService implements SupervisorApi {
+class LinkedService implements ServiceApi {
   LinkedService(this.link);
   final DaemonLink link;
+
   @override
   Future<pb.StatusResponse?> status() => link.status();
   @override
   Future<void> apply(pb.Snapshot snapshot) => link.supervisor.apply(pb.ApplyRequest(snapshot: snapshot)).then((_) {});
+  @override
+  Future<pb.TestResponse> test(List<String> ids, {String method = '', String url = '', int timeoutMs = 0}) =>
+      link.supervisor.test(pb.TestRequest(ids: ids, method: method, url: url, timeoutMs: timeoutMs));
+  @override
+  Future<pb.TrafficResponse> traffic({int sinceBucket = 0, int sinceSpeedMs = 0}) =>
+      link.supervisor.traffic(pb.TrafficRequest(sinceBucket: Int64(sinceBucket), sinceSpeedMs: Int64(sinceSpeedMs)));
+  @override
+  Future<pb.ExitIpResponse> exitIp() => link.supervisor.exitIp(pb.ExitIpRequest());
+  @override
+  Future<pb.ServerCountriesResponse> serverCountries(List<String> ids) => link.supervisor.serverCountries(pb.ServerCountriesRequest(ids: ids));
+  @override
+  Future<pb.RouteResult> routeTest(String query) => link.supervisor.routeTest(pb.RouteTestRequest(query: query));
+  @override
+  Future<pb.LogsResponse> logs() => link.supervisor.logs(pb.LogsRequest());
+  @override
+  Future<void> answer(String id, String username, String password) =>
+      link.supervisor.answer(pb.AnswerRequest(id: id, username: username, password: password)).then((_) {});
+  @override
+  Future<void> restart() => link.supervisor.restart(pb.RestartRequest()).then((_) {});
+  @override
+  Future<pb.LegacyState> legacyExport() => link.supervisor.legacyExport(pb.LegacyExportRequest());
+  @override
+  Future<pb.Nodes> parseLinks(String text) => link.tools.parseLinks(pb.ParseLinksRequest(text: text));
+  @override
+  Future<pb.TunnelCheck> checkProfile(String text) => link.tools.checkProfile(pb.CheckProfileRequest(text: text));
+  @override
+  Future<pb.Entries> parseEntries(String text, {String format = 'import', bool wantLines = false}) =>
+      link.tools.parseEntries(pb.ParseEntriesRequest(text: text, format: format, wantLines: wantLines));
+  @override
+  Future<void> checkRules(pb.RuleSpec rules) => link.tools.checkRules(pb.CheckRulesRequest(rules: rules)).then((_) {});
+  @override
+  Future<pb.RuleSetInfo> checkRuleSet(List<int> data) => link.tools.checkRuleSet(pb.CheckRuleSetRequest(data: data));
+  @override
+  Future<pb.CanonEntriesResponse> canonEntries(List<String> lines) => link.tools.canonEntries(pb.CanonEntriesRequest(lines: lines));
 }
 
 /// What the UI shows of the service.
@@ -49,7 +103,7 @@ class SupervisorSync {
   SupervisorSync(this._api, this._input, {this.settle = const Duration(milliseconds: 150), void Function(SyncState)? onState})
       : _onState = onState;
 
-  final SupervisorApi _api;
+  final ServiceApi _api;
 
   /// Builds the snapshot from what the app holds now. [retry] and [loadAll] are this class's, handed over to be sent.
   final Future<BuiltSnapshot> Function(Set<String> retry, bool loadAll, int? serviceRev) _input;

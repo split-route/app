@@ -7,7 +7,7 @@ import 'package:splitroute/domain/sync.dart';
 import 'package:splitroute/link/daemon_link.dart';
 import 'package:splitroute/wire/splitroute/v1/supervisor.pb.dart' as pb;
 
-class FakeService implements SupervisorApi {
+class FakeService implements ServiceApi {
   String bootId = 'b1';
   int apiRev = requiredApiRev;
   bool down = false;
@@ -17,6 +17,9 @@ class FakeService implements SupervisorApi {
 
   @override
   Future<pb.StatusResponse?> status() async => down ? null : pb.StatusResponse(bootId: bootId, apiRev: apiRev);
+
+  @override
+  noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
   Future<void> apply(pb.Snapshot s) async {

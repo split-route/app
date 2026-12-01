@@ -88,3 +88,13 @@ extension PrefsRef on WidgetRef {
   T pref<T>(PrefKey<T> k) => watch(prefsProvider.select((p) => p.get(k)));
   void setPref<T>(PrefKey<T> k, T v) => read(prefsProvider.notifier).set(k, v);
 }
+
+/// What the user wants the service to run. These are the app's own state (not engine state): the snapshot is built from them.
+abstract final class D {
+  static const vpnOn = PrefKey<bool>('vpnOn', false);
+  static const selectedServer = PrefKey<String>('selectedServer', '');
+  static const routingOn = PrefKey<bool>('routingOn', true);
+  static const finalAction = PrefKey<String>('finalAction', 'tunnel'); // direct | block | tunnel
+  static const finalServer = PrefKey<String>('finalServer', ''); // '' is the selected server
+  static const profile = PrefKey<String>('profile', 'p1');
+}
