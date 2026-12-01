@@ -67,7 +67,7 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
           ),
         )
       else
-        const SizedBox(height: 28, width: double.infinity),
+        const DragArea(child: SizedBox(height: 28, width: double.infinity)),
       Expanded(
         child: LayoutBuilder(builder: (context, box) {
           final side = ((box.maxWidth - widget.maxWidth) / 2).clamp(gutter, double.infinity);

@@ -12,5 +12,5 @@ class DragArea extends StatelessWidget {
   static bool get _desktop => Platform.isMacOS || Platform.isWindows || Platform.isLinux;
 
   @override
-  Widget build(BuildContext context) => _desktop ? DragToMoveArea(child: child) : child;
+  Widget build(BuildContext context) => _desktop ? DragToMoveArea(child: ColoredBox(color: const Color(0x00000000), child: child)) : child; // opaque to hits: empty space drags too
 }
