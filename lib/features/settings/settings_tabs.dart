@@ -41,17 +41,32 @@ class SettingsHost extends ConsumerWidget {
     final reduce = MediaQuery.of(context).disableAnimations;
     return PageScaffold(title: l.settingsGroup, children: [
       const SettingsTabs(),
+      // The height follows the new tab at once and is eased by AnimatedSize; the old tab leaves over it without taking part in the
+      // layout (a Stack of both is as tall as the taller one, and its height jumped when the old tab was removed).
       ClipRect(
-        child: AnimatedSwitcher(
+        child: AnimatedSize(
           duration: reduce ? Duration.zero : const Duration(milliseconds: 260),
-          switchInCurve: Curves.easeOutCubic,
-          switchOutCurve: Curves.easeInCubic,
-          transitionBuilder: (child, anim) {
-            final incoming = child.key == ValueKey(nav.page);
-            final dir = nav.forward ? 1.0 : -1.0;
-            return SlideTransition(position: Tween(begin: Offset((incoming ? dir : -dir), 0), end: Offset.zero).animate(anim), child: child);
-          },
-          child: KeyedSubtree(key: ValueKey(nav.page), child: SettingsEmbed(child: page(nav.page))),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: AnimatedSwitcher(
+            duration: reduce ? Duration.zero : const Duration(milliseconds: 260),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.topCenter,
+              clipBehavior: Clip.none,
+              children: [
+                for (final p in previous) Positioned(top: 0, left: 0, right: 0, child: p),
+                if (current != null) current,
+              ],
+            ),
+            transitionBuilder: (child, anim) {
+              final incoming = child.key == ValueKey(nav.page);
+              final dir = nav.forward ? 1.0 : -1.0;
+              return SlideTransition(position: Tween(begin: Offset((incoming ? dir : -dir), 0), end: Offset.zero).animate(anim), child: child);
+            },
+            child: KeyedSubtree(key: ValueKey(nav.page), child: SettingsEmbed(child: page(nav.page))),
+          ),
         ),
       ),
     ]);
