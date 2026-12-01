@@ -49,17 +49,21 @@ class MainFlutterWindow: NSWindow {
     super.sendEvent(event)
   }
 
+  /// Rectangles (from the window's top left, in points) the app says are drag areas: a page's title side, keyed by the area's id.
+  static var dragRegions: [Int: NSRect] = [:]
+
   private func isDragZone(_ p: NSPoint) -> Bool {
+    // The traffic lights are never a drag zone, whatever is under them.
+    for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+      if let b = standardWindowButton(kind), b.convert(b.bounds, to: nil).insetBy(dx: -4, dy: -4).contains(p) { return false }
+    }
     let top = frame.height - p.y
+    if Self.dragRegions.values.contains(where: { $0.contains(NSPoint(x: p.x, y: top)) }) { return true }
     // The top 28 pt of every page is free of controls (the buttons of a page's header start below it).
     if top < 28 { return true }
     guard frame.width >= 640 else { return false } // a phone-sized window has the bottom bar and no sidebar head
     let side: CGFloat = frame.width < 880 ? 86 : 266 // the icon rail or the full sidebar, with the gutter
-    guard p.x < side, top < 100 else { return false } // down to the logo row's bottom; the first page entry starts below
-    for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-      if let b = standardWindowButton(kind), b.convert(b.bounds, to: nil).insetBy(dx: -4, dy: -4).contains(p) { return false }
-    }
-    return true
+    return p.x < side && top < 100 // down to the logo row's bottom; the first page entry starts below
   }
 
   /// The traffic lights sit inside the floating sidebar panel (inset 10 pt from the window's edges), not on its rim: the title bar's

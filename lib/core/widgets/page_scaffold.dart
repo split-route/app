@@ -54,17 +54,23 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
     final gutter = compact ? 16.0 : 24.0;
     return Column(children: [
       if (hasHeader)
-        DragArea(
-          child: Container(
-            // A wide window has room above the title (the traffic lights sit beside it), so the title is not up against the edge.
-            height: compact ? 56 : 76,
-            padding: EdgeInsetsDirectional.only(start: compact ? 16 : 28, end: compact ? 12 : 20, top: compact ? 0 : 14),
-            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _scrolled ? c.hairline : Colors.transparent))),
-            child: Row(children: [
-              if (widget.title != null) Expanded(child: Text(widget.title!, style: AppText.title.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)) else const Spacer(),
-              if (widget.actions != null) widget.actions!,
-            ]),
-          ),
+        Container(
+          // A wide window has room above the title (the traffic lights sit beside it), so the title is not up against the edge.
+          height: compact ? 56 : 76,
+          padding: EdgeInsetsDirectional.only(start: compact ? 16 : 28, end: compact ? 12 : 20, top: compact ? 0 : 14),
+          decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _scrolled ? c.hairline : Colors.transparent))),
+          // Only the title's side drags the window: the buttons on the other side must stay buttons.
+          child: Row(children: [
+            Expanded(
+              child: DragArea(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: widget.title == null ? const SizedBox.expand() : Text(widget.title!, style: AppText.title.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+              ),
+            ),
+            if (widget.actions != null) widget.actions!,
+          ]),
         )
       else
         // A page without a title row (Home) starts at the top of the sidebar panel (10 px), so its content does not clip under a strip;
