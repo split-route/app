@@ -41,7 +41,7 @@ class BottomNav extends ConsumerWidget {
             color: bar,
             borderRadius: BorderRadius.circular(30),
             border: Border.all(color: rim),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 16, offset: const Offset(0, 6))],
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: light ? 0.16 : 0.25), blurRadius: 18, offset: const Offset(0, 6))],
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             for (final d in bottomNavPages)

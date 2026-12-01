@@ -96,11 +96,16 @@ class Shell extends ConsumerWidget {
           backgroundColor: context.c.ground,
           body: switch (context.sizeClass) {
             // A phone: the page over a bottom bar. On macOS the traffic lights need a strip of their own.
+            // The bar floats over the page (no strip of its own): the page shows around the capsule, and its content has room to
+            // scroll clear of it (PageScaffold's bottom padding).
             SizeClass.compact => SafeArea(
-                child: Column(children: [
-                  if (Platform.isMacOS) const DragArea(child: SizedBox(height: 28, width: double.infinity)),
-                  Expanded(child: ClipRect(child: _pages(nav, reduce, bottomBar: true))),
-                  const BottomNav(),
+                bottom: false,
+                child: Stack(children: [
+                  Column(children: [
+                    if (Platform.isMacOS) const DragArea(child: SizedBox(height: 28, width: double.infinity)),
+                    Expanded(child: ClipRect(child: _pages(nav, reduce, bottomBar: true))),
+                  ]),
+                  const Align(alignment: Alignment.bottomCenter, child: BottomNav()),
                 ]),
               ),
             // The whole top edge drags the window: the 10 px of window background above the sidebar panel and the page.

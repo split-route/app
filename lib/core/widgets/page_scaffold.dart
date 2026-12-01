@@ -8,6 +8,9 @@ import '../theme/text_styles.dart';
 import 'basics.dart';
 import 'drag_area.dart';
 
+/// The room a phone's page leaves at its end for the floating bottom bar (its height and margins).
+const double kBottomBarRoom = 100;
+
 /// A page: a title with its buttons on top (a rule shows under it once the content scrolls) and the content below,
 /// centered and at most 860 wide. Choosing the open page in the sidebar again scrolls it to the top.
 class PageScaffold extends ConsumerStatefulWidget {
@@ -91,7 +94,7 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
                       child: Padding(
                         // On a wide window the content starts level with the sidebar panel's top (the 10 px strip above is the panel's margin) and ends level
                         // with its bottom (10 px), so when it scrolls its first card lines up with the panel.
-                        padding: EdgeInsets.fromLTRB(side, compact ? 16 : 0, side, compact ? 16 : 10),
+                        padding: EdgeInsets.fromLTRB(side, compact ? 16 : 0, side, compact ? kBottomBarRoom : 10),
                         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.children),
                       ),
                     ),
@@ -99,7 +102,7 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
                 )
               else
                 SliverPadding(
-                  padding: EdgeInsets.fromLTRB(side, 8, side, 32),
+                  padding: EdgeInsets.fromLTRB(side, 8, side, compact ? kBottomBarRoom : 32),
                   sliver: SliverList.list(children: widget.children),
                 ),
             ],
