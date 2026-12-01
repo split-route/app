@@ -56,8 +56,9 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
       if (hasHeader)
         DragArea(
           child: Container(
-            height: compact ? 56 : 60,
-            padding: EdgeInsetsDirectional.only(start: compact ? 16 : 28, end: compact ? 12 : 20),
+            // A wide window has room above the title (the traffic lights sit beside it), so the title is not up against the edge.
+            height: compact ? 56 : 76,
+            padding: EdgeInsetsDirectional.only(start: compact ? 16 : 28, end: compact ? 12 : 20, top: compact ? 0 : 14),
             decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _scrolled ? c.hairline : Colors.transparent))),
             child: Row(children: [
               if (widget.title != null) Expanded(child: Text(widget.title!, style: Type.title.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)) else const Spacer(),

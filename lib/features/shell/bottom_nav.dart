@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/colors.dart';
 import '../../core/theme/type.dart';
 import '../../core/widgets/basics.dart';
 import '../../l10n/app_localizations.dart';
@@ -17,78 +16,72 @@ class BottomNav extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.c;
     final l = AppL10n.of(context);
     final page = ref.watch(navProvider).page;
     final current = settingsPages.contains(page) ? Destination.general : page;
-    return Container(
-      decoration: BoxDecoration(color: c.sidebar, border: Border(top: BorderSide(color: c.hairline))),
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
-      child: Row(children: [
-        for (final d in bottomNavPages)
-          Expanded(
-            child: Pressable(
-              onTap: () {
-                if (d == current && d == page) {
-                  ref.read(scrollTopProvider.notifier).request();
-                } else if (d != current) {
-                  ref.read(navProvider.notifier).go(d);
-                }
-              },
-              semanticLabel: d == Destination.general ? l.settingsGroup : d.title(l),
-              builder: (context, hover, pressed, focused) {
-                final selected = d == current;
-                return focusRing(
-                  context,
-                  focused,
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOutCubic,
-                    constraints: const BoxConstraints(minHeight: 52),
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      // Always a gradient: a solid color and a gradient don't blend, which flickered at the halfway point.
-                      gradient: selected
-                          ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [c.accentLight, c.accent])
-                          : LinearGradient(colors: [if (hover || pressed) c.hover else c.hover.withValues(alpha: 0), if (hover || pressed) c.hover else c.hover.withValues(alpha: 0)]),
-                    ),
-                    child: Column(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        width: 26,
-                        height: 26,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(7),
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [selected ? Colors.white : d.tile.withValues(alpha: 0.85), selected ? Colors.white.withValues(alpha: 0.9) : d.tile],
-                          ),
-                        ),
-                        child: TweenAnimationBuilder<Color?>(
-                          tween: ColorTween(end: selected ? c.accent : Colors.white),
-                          duration: const Duration(milliseconds: 220),
-                          curve: Curves.easeOutCubic,
-                          builder: (_, color, _) => Icon(d.icon, size: 14, color: color),
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        d == Destination.general ? l.settingsGroup : d.title(l),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: inter(10.5, selected ? 600 : 500, selected ? Colors.white : c.inkSecondary),
-                      ),
-                    ]),
-                  ),
-                  radius: 12,
-                );
-              },
-            ),
+    // A floating dark capsule: the chosen page is a white pill with its icon and name, the others are icons. The pill grows and
+    // shrinks with the content (AnimatedSize), so the change glides instead of jumping.
+    const bar = Color(0xFF17181C);
+    const quiet = Color(0xFF9C9FAB);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
+        child: Container(
+          height: 60,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            color: bar,
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 16, offset: const Offset(0, 6))],
           ),
-      ]),
+          child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            for (final d in bottomNavPages)
+              Pressable(
+                onTap: () {
+                  if (d == current && d == page) {
+                    ref.read(scrollTopProvider.notifier).request();
+                  } else if (d != current) {
+                    ref.read(navProvider.notifier).go(d);
+                  }
+                },
+                semanticLabel: d == Destination.general ? l.settingsGroup : d.title(l),
+                builder: (context, hover, pressed, focused) {
+                  final selected = d == current;
+                  final label = d == Destination.general ? l.settingsGroup : d.title(l);
+                  return focusRing(
+                    context,
+                    focused,
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutCubic,
+                      height: 44,
+                      padding: EdgeInsets.symmetric(horizontal: selected ? 14 : 10),
+                      decoration: BoxDecoration(
+                        color: selected ? Colors.white : Colors.white.withValues(alpha: hover || pressed ? 0.08 : 0),
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: AnimatedSize(
+                        duration: const Duration(milliseconds: 260),
+                        curve: Curves.easeOutCubic,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(d.icon, size: 20, color: selected ? bar : quiet),
+                          if (selected) ...[
+                            const SizedBox(width: 8),
+                            Text(label, maxLines: 1, style: inter(13.5, 600, bar)),
+                          ],
+                        ]),
+                      ),
+                    ),
+                    radius: 22,
+                  );
+                },
+              ),
+          ]),
+        ),
+      ),
     );
   }
 }
