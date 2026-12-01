@@ -1,5 +1,6 @@
 import Cocoa
 import FlutterMacOS
+import os
 
 class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
@@ -44,7 +45,9 @@ class MainFlutterWindow: NSWindow {
   override func sendEvent(_ event: NSEvent) {
     if event.type == .leftMouseDown, dragLogOn() {
       // For finding a missed zone: defaults write io.github.aliraghebi.splitroute.app dragLog -bool true, then `log stream --predicate 'eventMessage contains "dragzone"'`.
-      NSLog("dragzone press at %@ (from top: %.0f) hit=%d regions=%@", NSStringFromPoint(event.locationInWindow), frame.height - event.locationInWindow.y, isDragZone(event.locationInWindow) ? 1 : 0, "\(Self.dragRegions.values.map { NSStringFromRect($0) })")
+      // `.public`: NSLog's text is shown as <private> in the unified log, which hid these lines the first time.
+      let line = "press at \(NSStringFromPoint(event.locationInWindow)) (from top \(Int(frame.height - event.locationInWindow.y))) zone=\(isDragZone(event.locationInWindow)) movable=\(isMovable) clicks=\(event.clickCount) regions=\(Self.dragRegions.values.map { NSStringFromRect($0) })"
+      Logger(subsystem: "io.github.aliraghebi.splitroute", category: "dragzone").notice("dragzone \(line, privacy: .public)")
     }
     if event.type == .leftMouseDown, !styleMask.contains(.fullScreen), isDragZone(event.locationInWindow) {
       // A second press is a double click: what the person chose for a title bar's double click (System Settings > Desktop & Dock),
@@ -84,6 +87,15 @@ class MainFlutterWindow: NSWindow {
     guard frame.width >= 640 else { return false } // a phone-sized window has the bottom bar and no sidebar head
     let side: CGFloat = frame.width < 880 ? 86 : 266 // the icon rail or the full sidebar, with the gutter
     return p.x < side && top < 100 // down to the logo row's bottom; the first page entry starts below
+  }
+
+  /// Always movable. The window package turns this off when the title bar is hidden, to keep the system from moving the window for a
+  /// drag that starts in the title bar band over the content; but then `performDrag` starts no move either: the log showed AppKit's
+  /// "Window move completed without beginning" after each press in a zone. The band holds no control (the traffic lights are AppKit's
+  /// own), so the system moving the window from it is fine.
+  override var isMovable: Bool {
+    get { true }
+    set {}
   }
 
   /// The traffic lights sit inside the floating sidebar panel (inset 10 pt from the window's edges), not on its rim: the title bar's
