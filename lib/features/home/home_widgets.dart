@@ -280,76 +280,115 @@ class SpeedCard extends ConsumerWidget {
     final l = AppL10n.of(context);
     final t = ref.watch(trafficProvider);
     final unit = ref.pref(K.speedUnit) == 'bytes' ? SpeedUnit.bytes : SpeedUnit.bits;
-    final speed = download ? t.down : t.up;
     final history = download ? t.downHistory : t.upHistory;
+    // The average of the last 3 s, like the macOS app: a figure that jumps every second can't be read.
+    final recent = history.length <= 3 ? history : history.sublist(history.length - 3);
+    final speed = recent.isEmpty ? 0.0 : recent.reduce((a, b) => a + b) / recent.length;
     final peak = download ? t.peakDown : t.peakUp;
     final session = download ? t.sessionDown : t.sessionUp;
-    final parts = speedParts(live ? speed : 0, unit);
-    final tone = download ? c.accent : c.violet;
-    // Scaled to the session's peak and never under 2 Mbps / 500 Kbps, like the macOS app.
+    final parts = speedParts(speed, unit);
+    final tone = download ? c.success : c.warning;
+    // The meter is scaled to the session's peak and never under 2 Mbps / 500 Kbps.
     final floor = download ? 250000.0 : 62500.0;
-    final scale = math.max(peak, floor);
-    final idle = !live;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.card), border: Border.all(color: c.hairline)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
-          IconTile(icon: download ? LucideIcons.arrowDown : LucideIcons.arrowUp, tone: idle ? c.inkSecondary : tone, size: 28),
+          IconTile(icon: download ? LucideIcons.arrowDown : LucideIcons.arrowUp, tone: live ? tone : c.inkSecondary, size: 28),
           const SizedBox(width: 10),
-          Text(download ? l.download : l.upload, style: Type.bodyStrong.copyWith(color: c.inkSecondary)),
+          Expanded(child: Text(download ? l.download : l.upload, style: Type.bodyStrong.copyWith(color: c.ink))),
+          Text(live ? l.speedLive : l.speedIdle, style: inter(12, 600, live ? tone : c.inkSecondary, 0.7)),
         ]),
-        const SizedBox(height: 14),
-        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          AnimatedSwitcher(
-            duration: kMed,
-            child: Text(parts.value, key: ValueKey(parts.value), style: inter(28, 700, c.ink, -0.8).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-          ),
-          const SizedBox(width: 6),
-          Text(parts.unit, style: Type.body.copyWith(color: c.inkSecondary)),
-        ]),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         SizedBox(
-          height: 34,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            for (var i = 0; i < 28; i++)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 1),
-                  child: Builder(builder: (_) {
-                    final idx = i - (28 - history.length);
-                    final v = idx >= 0 && live ? (history[idx] / scale).clamp(0.0, 1.0) : 0.0;
-                    return AnimatedContainer(
-                      duration: const Duration(milliseconds: 600),
-                      curve: Curves.easeOut,
-                      height: 3 + 31 * v,
-                      decoration: BoxDecoration(color: v > 0 ? tone.withValues(alpha: 0.35 + 0.65 * v) : c.control, borderRadius: BorderRadius.circular(2)),
-                    );
-                  }),
-                ),
-              ),
-          ]),
+          height: 42,
+          child: live
+              ? Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(parts.value, maxLines: 1, style: inter(34, 700, c.ink, -1).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(parts.unit, style: inter(14, 600, tone)),
+                ])
+              // Not connected: a blank bar, not "0 bps" (that would be a measurement).
+              : Align(alignment: AlignmentDirectional.centerStart, child: _Skeleton(width: 76, height: 26, radius: 8, color: c.control)),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
+        _LevelMeter(fraction: live ? speed / math.max(peak, floor) : 0, tone: tone, off: c.control),
+        const SizedBox(height: 10),
+        Divider(height: 1, thickness: 1, color: c.hairline),
+        const SizedBox(height: 10),
         Row(children: [
-          Expanded(child: _Stat(l.session, live || session > 0 ? bytesText(session) : '—')),
-          Expanded(child: _Stat(l.peak, peak > 0 ? speedText(peak, unit) : '—')),
+          Expanded(child: _Stat(l.session, live ? bytesText(session) : null)),
+          Expanded(child: _Stat(l.peak, live && peak > 0 ? speedText(peak, unit) : null)),
         ]),
       ]),
     );
   }
 }
 
+class _Skeleton extends StatelessWidget {
+  const _Skeleton({required this.width, required this.height, required this.radius, required this.color});
+  final double width, height, radius;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Container(width: width, height: height, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(radius)));
+}
+
+/// 24 rising bars, lit up to the speed's share of the session's peak (not a chart: no history).
+class _LevelMeter extends StatelessWidget {
+  const _LevelMeter({required this.fraction, required this.tone, required this.off});
+  final double fraction;
+  final Color tone, off;
+  static const _count = 24;
+
+  @override
+  Widget build(BuildContext context) {
+    final lit = (fraction.clamp(0.0, 1.0) * _count).round();
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: 22,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          for (var i = 0; i < _count; i++) ...[
+            if (i > 0) const SizedBox(width: 2),
+            Expanded(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOut,
+                height: 8 + i * 0.5,
+                decoration: BoxDecoration(color: i < lit ? tone : off, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
 class _Stat extends StatelessWidget {
   const _Stat(this.label, this.value);
-  final String label, value;
+  final String label;
+
+  /// Null: nothing to show yet, a blank bar.
+  final String? value;
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: Type.secondary.copyWith(color: c.inkSecondary)),
-      const SizedBox(height: 2),
-      Text(value, style: Type.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+      Text(label, style: inter(12, 400, c.inkSecondary)),
+      const SizedBox(height: 4),
+      SizedBox(
+        height: 18,
+        child: value == null
+            ? Align(alignment: AlignmentDirectional.centerStart, child: _Skeleton(width: 44, height: 12, radius: 4, color: c.control))
+            : Text(value!, style: inter(14, 600, c.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()]), maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
     ]);
   }
 }

@@ -23,7 +23,6 @@ class SmartState {
 /// schedule, after a manual full test, and when the active server stops answering: one request through it every 30 s, three
 /// misses in a row.
 class SmartSelectNotifier extends Notifier<SmartState> {
-  static const healthEvery = Duration(seconds: 30);
   Timer? _timer;
   var _lastPass = DateTime.fromMillisecondsSinceEpoch(0);
   var _lastProbe = DateTime.fromMillisecondsSinceEpoch(0);
@@ -77,7 +76,9 @@ class SmartSelectNotifier extends Notifier<SmartState> {
     if (_pauseUntil != null && t.isBefore(_pauseUntil!)) return;
     final every = Duration(minutes: p.get(K.smartInterval));
     if (every > Duration.zero && t.difference(_lastPass) >= every) return pass(SmartReason.scheduled);
-    if (t.difference(_lastProbe) < (_failures > 0 ? const Duration(seconds: 5) : healthEvery)) return;
+    final healthSeconds = p.get(K.smartHealth);
+    if (healthSeconds == 0) return; // the active server is not watched
+    if (t.difference(_lastProbe) < (_failures > 0 ? const Duration(seconds: 5) : Duration(seconds: healthSeconds))) return;
     _lastProbe = t;
     _set(checking: true);
     try {
@@ -174,7 +175,7 @@ class SmartSelectNotifier extends Notifier<SmartState> {
   /// After a manual full test: the same choice from the numbers it measured, with no new requests.
   Future<void> applyAfterTest() async {
     final p = ref.read(prefsProvider);
-    if (!p.get(K.smartSelect) || ref.read(connectionProvider).phase != Phase.on || p.get(K.testMethod) != 'connect') return;
+    if (!p.get(K.smartSelect) || !p.get(K.smartAfterTest) || ref.read(connectionProvider).phase != Phase.on || p.get(K.testMethod) != 'connect') return;
     final active = await _active();
     if (active == null || hasSession(active)) return;
     final all = await ref.read(repoProvider).servers();

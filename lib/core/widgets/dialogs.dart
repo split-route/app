@@ -130,24 +130,40 @@ class AppCheck extends StatelessWidget {
   }
 }
 
-/// A single text value, saved or cancelled (DNS server, MTU, test address).
-Future<String?> showValueDialog(BuildContext context, {required String title, required String hint, String? note, String current = '', bool mono = true}) {
+/// A single text value, saved or cancelled (DNS server, MTU, test address). [check] returns what is wrong with a value, or null:
+/// the dialog stays open and says so until it is right.
+Future<String?> showValueDialog(BuildContext context,
+    {required String title, required String hint, String? note, String current = '', bool mono = true, String? Function(String)? check}) {
   final ctl = TextEditingController(text: current);
   final l = AppL10n.of(context);
+  String? error;
   return showAppDialog<String>(
     context,
-    (ctx) => AppDialog(
-      title: title,
-      width: 440,
-      scrollable: false,
-      actions: [
-        AppButton(l.cancel, onPressed: () => Navigator.pop(ctx)),
-        AppButton(l.save, kind: ButtonKind.solid, onPressed: () => Navigator.pop(ctx, ctl.text.trim())),
-      ],
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        AppField(controller: ctl, hint: hint, mono: mono, autofocus: true, onSubmitted: (v) => Navigator.pop(ctx, v.trim())),
-        if (note != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(note, style: Type.secondary.copyWith(color: ctx.c.inkSecondary))),
-      ]),
-    ),
+    (ctx) => StatefulBuilder(builder: (ctx, setState) {
+      void commit() {
+        final v = ctl.text.trim();
+        final problem = check?.call(v);
+        if (problem != null) {
+          setState(() => error = problem);
+          return;
+        }
+        Navigator.pop(ctx, v);
+      }
+
+      return AppDialog(
+        title: title,
+        width: 440,
+        scrollable: false,
+        actions: [
+          AppButton(l.cancel, onPressed: () => Navigator.pop(ctx)),
+          AppButton(l.save, kind: ButtonKind.solid, onPressed: commit),
+        ],
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          AppField(controller: ctl, hint: hint, mono: mono, autofocus: true, onSubmitted: (_) => commit()),
+          if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, style: Type.secondary.copyWith(color: ctx.c.danger)))
+          else if (note != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(note, style: Type.secondary.copyWith(color: ctx.c.inkSecondary))),
+        ]),
+      );
+    }),
   );
 }

@@ -1,5 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/colors.dart';
+import '../../core/theme/type.dart';
+import '../../link/daemon_link.dart' show LinkState;
+import '../../state/services.dart';
 
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
@@ -17,14 +24,31 @@ class GeneralPage extends ConsumerWidget {
     final p = ref.watch(prefsProvider);
     final set = ref.read(prefsProvider.notifier).set;
 
-    String hours(int h) => l.hoursN(h);
+    String hours(int h) => h == 1 ? l.hour1 : (h < 48 ? l.hoursChoice(h) : l.daysChoice(h ~/ 24));
+    String every(int minutes) => minutes == 0 ? l.never : (minutes < 60 ? l.minutesN(minutes) : l.hoursN(minutes ~/ 60));
+    String health(int s) => s == 0 ? l.off : (s < 60 ? l.secondsN(s) : l.minutesN(s ~/ 60));
+    String when(int ms) => ms <= 0 ? l.never : DateFormat.yMMMd(Localizations.localeOf(context).toString()).add_Hm().format(DateTime.fromMillisecondsSinceEpoch(ms));
+    // The last attempt plus the interval, or "Soon" when there was none or that time has passed.
+    String next(int lastMs, int hrs) {
+      final t = lastMs + hrs * 3600 * 1000;
+      return lastMs > 0 && t > DateTime.now().millisecondsSinceEpoch ? when(t) : l.soon;
+    }
+
+    final sync = ref.watch(syncProvider);
+    final warnings = sync.status?.warnings ?? const <String>[];
+    final up = sync.link == LinkState.up;
+    final c = context.c;
     return PageScaffold(
       title: l.general,
       children: [
         const SettingsTabs(),
+        if (!up) SettingsSection(children: [FormRow(title: l.serviceUnavailableNote, icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning))]),
+        if (warnings.isNotEmpty)
+          SettingsSection(title: l.warnings, children: [for (final w in warnings) FormRow(title: w, icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning))]),
         SettingsSection(title: l.appearance, children: [
           FormRow(
             title: l.theme,
+            subtitle: l.themeDesc,
             trailing: SelectMenu<String>(
               options: const ['system', 'light', 'dark'],
               selected: p.get(K.theme),
@@ -34,6 +58,7 @@ class GeneralPage extends ConsumerWidget {
           ),
           FormRow(
             title: l.speedUnit,
+            subtitle: l.speedUnitDesc,
             trailing: SelectMenu<String>(
               options: const ['bits', 'bytes'],
               selected: p.get(K.speedUnit),
@@ -51,94 +76,102 @@ class GeneralPage extends ConsumerWidget {
             ),
           ),
         ]),
-        SettingsSection(title: l.killSwitch, children: [
-          ToggleRow(
-            title: l.killSwitch,
-            subtitle: l.killSwitchDesc,
-            value: p.get(K.killSwitch),
-            onChanged: (v) async {
-              if (!v && p.get(K.confirmKillSwitch)) {
-                final r = await showConfirm(context, title: l.confirmKillSwitchTitle, message: l.confirmKillSwitchMsg, confirmLabel: l.turnOff, destructive: true, offerDontAsk: true);
-                if (!r.ok) return;
-                if (r.dontAskAgain) set(K.confirmKillSwitch, false);
-              }
-              set(K.killSwitch, v);
-            },
-          ),
-          ToggleRow(title: l.killSwitchLan, value: p.get(K.killSwitchLan), enabled: p.get(K.killSwitch), onChanged: (v) => set(K.killSwitchLan, v)),
-        ]),
-        SettingsSection(title: l.connection, children: [
-          ToggleRow(title: l.alwaysOn, subtitle: l.alwaysOnDesc, value: p.get(K.alwaysOn), onChanged: (v) => set(K.alwaysOn, v)),
-          ToggleRow(
-            title: l.disconnectOnSleep,
-            subtitle: p.get(K.killSwitch) ? l.disconnectOnSleepDesc : null,
-            value: p.get(K.disconnectOnSleep) && !p.get(K.killSwitch),
-            enabled: !p.get(K.killSwitch),
-            onChanged: (v) => set(K.disconnectOnSleep, v),
-          ),
-        ]),
+        if (up) ...[
+          SettingsSection(title: l.killSwitch, footer: l.killSwitchNote, children: [
+            ToggleRow(
+              title: l.killSwitchRowTitle,
+              subtitle: l.killSwitchRowDesc,
+              value: p.get(K.killSwitch),
+              onChanged: (v) async {
+                if (!v && p.get(K.confirmKillSwitch)) {
+                  final r = await showConfirm(context, title: l.confirmKillSwitchTitle, message: l.confirmKillSwitchMsg, confirmLabel: l.turnOff, destructive: true, offerDontAsk: true);
+                  if (!r.ok) return;
+                  if (r.dontAskAgain) set(K.confirmKillSwitch, false);
+                }
+                set(K.killSwitch, v);
+              },
+            ),
+            ToggleRow(title: l.killSwitchLan, subtitle: l.killSwitchLanDesc, value: p.get(K.killSwitchLan), enabled: p.get(K.killSwitch), onChanged: (v) => set(K.killSwitchLan, v)),
+          ]),
+          SettingsSection(title: l.connection, children: [
+            ToggleRow(title: l.alwaysOn, subtitle: l.alwaysOnDesc, value: p.get(K.alwaysOn), onChanged: (v) => set(K.alwaysOn, v)),
+            ToggleRow(
+              title: l.disconnectOnSleep,
+              subtitle: p.get(K.killSwitch) ? l.disconnectOnSleepDesc : null,
+              value: p.get(K.disconnectOnSleep) && !p.get(K.killSwitch),
+              enabled: !p.get(K.killSwitch),
+              onChanged: (v) => set(K.disconnectOnSleep, v),
+            ),
+          ]),
+        ],
         SettingsSection(title: l.startup, children: [
           ToggleRow(title: l.launchAtLogin, value: p.get(K.launchAtLogin), onChanged: (v) => set(K.launchAtLogin, v)),
         ]),
-        SettingsSection(title: l.autoSelectSection, footer: l.autoSelectNote, children: [
-          FormRow(
-            title: l.tolerance,
-            trailing: SelectMenu<int>(
-              options: const [50, 100, 200, 300, 500],
-              selected: p.get(K.smartTolerance),
-              label: (v) => l.msN(v),
-              onChanged: (v) => set(K.smartTolerance, v),
+        if (up) ...[
+          SettingsSection(title: l.autoSelectSection, footer: l.autoSelectNote, children: [
+            FormRow(
+              title: l.checkEvery,
+              subtitle: l.checkEveryDesc,
+              trailing: SelectMenu<int>(options: const [0, 15, 30, 60, 180, 480], selected: p.get(K.smartInterval), label: every, onChanged: (v) => set(K.smartInterval, v)),
             ),
-          ),
-          FormRow(
-            title: l.checkEvery,
-            trailing: SelectMenu<int>(
-              options: const [0, 5, 15, 30, 60, 180],
-              selected: p.get(K.smartInterval),
-              label: (v) => v == 0 ? l.never : l.minutesN(v),
-              onChanged: (v) => set(K.smartInterval, v),
+            FormRow(
+              title: l.healthTitle,
+              subtitle: l.healthDesc,
+              trailing: SelectMenu<int>(options: const [0, 15, 30, 60, 300], selected: p.get(K.smartHealth), label: health, onChanged: (v) => set(K.smartHealth, v)),
             ),
-          ),
-        ]),
-        SettingsSection(title: l.servers, children: [
-          ToggleRow(title: l.sortByPing, subtitle: l.sortByPingDesc, value: p.get(K.sortByPing), onChanged: (v) => set(K.sortByPing, v)),
-        ]),
+            FormRow(
+              title: l.tolerance,
+              subtitle: l.toleranceDesc,
+              trailing: SelectMenu<int>(options: const [0, 25, 50, 100, 200], selected: p.get(K.smartTolerance), label: (v) => l.msN(v), onChanged: (v) => set(K.smartTolerance, v)),
+            ),
+            ToggleRow(title: l.afterTestTitle, subtitle: l.afterTestDesc, value: p.get(K.smartAfterTest), onChanged: (v) => set(K.smartAfterTest, v)),
+          ]),
+          SettingsSection(title: l.servers, children: [
+            ToggleRow(title: l.sortByPing, subtitle: l.sortByPingDesc, value: p.get(K.sortByPing), onChanged: (v) => set(K.sortByPing, v)),
+          ]),
+        ],
         SettingsSection(title: l.subUpdates, children: [
-          ToggleRow(title: l.updateAuto, value: p.get(K.subAutoUpdate), onChanged: (v) => set(K.subAutoUpdate, v)),
+          ToggleRow(title: l.updateAuto, subtitle: l.subAutoDesc, value: p.get(K.subAutoUpdate), onChanged: (v) => set(K.subAutoUpdate, v)),
           FormRow(
             title: l.updateEvery,
             trailing: SelectMenu<int>(
-              options: const [1, 6, 12, 24, 72],
+              options: const [1, 3, 6, 12, 24, 48, 168],
               selected: p.get(K.subInterval),
               enabled: p.get(K.subAutoUpdate),
               label: hours,
               onChanged: (v) => set(K.subInterval, v),
             ),
           ),
-          ToggleRow(title: l.updateOnOpen, value: p.get(K.subOnOpen), onChanged: (v) => set(K.subOnOpen, v)),
+          ToggleRow(title: l.updateOnOpen, subtitle: l.subOnOpenDesc, value: p.get(K.subOnOpen), onChanged: (v) => set(K.subOnOpen, v)),
+          FormRow(title: l.lastAttempt, trailing: Text(when(p.get(K.subLast)), style: Type.body.copyWith(color: c.inkSecondary))),
+          FormRow(title: l.nextAttempt, trailing: Text(p.get(K.subAutoUpdate) ? next(p.get(K.subLast), p.get(K.subInterval)) : l.off, style: Type.body.copyWith(color: c.inkSecondary))),
         ]),
         SettingsSection(title: l.ruleUpdates, children: [
-          ToggleRow(title: l.updateAuto, value: p.get(K.ruleAutoUpdate), onChanged: (v) => set(K.ruleAutoUpdate, v)),
+          ToggleRow(title: l.updateAuto, subtitle: l.ruleAutoDesc, value: p.get(K.ruleAutoUpdate), onChanged: (v) => set(K.ruleAutoUpdate, v)),
           FormRow(
             title: l.updateEvery,
             trailing: SelectMenu<int>(
-              options: const [6, 12, 24, 72, 168],
+              options: const [6, 12, 24, 48, 168],
               selected: p.get(K.ruleInterval),
               enabled: p.get(K.ruleAutoUpdate),
               label: hours,
               onChanged: (v) => set(K.ruleInterval, v),
             ),
           ),
+          ToggleRow(title: l.updateOnOpen, subtitle: l.ruleOnOpenDesc, value: p.get(K.ruleOnOpen), onChanged: (v) => set(K.ruleOnOpen, v)),
+          FormRow(title: l.lastAttempt, trailing: Text(when(p.get(K.ruleLast)), style: Type.body.copyWith(color: c.inkSecondary))),
+          FormRow(title: l.nextAttempt, trailing: Text(p.get(K.ruleAutoUpdate) ? next(p.get(K.ruleLast), p.get(K.ruleInterval)) : l.off, style: Type.body.copyWith(color: c.inkSecondary))),
         ]),
         SettingsSection(title: l.confirmations, children: [
-          ToggleRow(title: l.confirmDisconnectRow, value: p.get(K.confirmDisconnect), onChanged: (v) => set(K.confirmDisconnect, v)),
-          ToggleRow(title: l.confirmKillSwitchRow, value: p.get(K.confirmKillSwitch), onChanged: (v) => set(K.confirmKillSwitch, v)),
-          ToggleRow(title: l.confirmRoutingRow, value: p.get(K.confirmRoutingOff), onChanged: (v) => set(K.confirmRoutingOff, v)),
-          ToggleRow(title: l.confirmProfileRow, value: p.get(K.confirmProfile), onChanged: (v) => set(K.confirmProfile, v)),
+          ToggleRow(title: l.confirmDisconnectRow, subtitle: l.confirmDisconnectDesc, value: p.get(K.confirmDisconnect), onChanged: (v) => set(K.confirmDisconnect, v)),
+          ToggleRow(title: l.confirmProfileRow, subtitle: l.confirmProfileDesc, value: p.get(K.confirmProfile), onChanged: (v) => set(K.confirmProfile, v)),
+          ToggleRow(title: l.confirmRoutingRow, subtitle: l.confirmRoutingDesc, value: p.get(K.confirmRoutingOff), onChanged: (v) => set(K.confirmRoutingOff, v)),
+          ToggleRow(title: l.confirmKillSwitchRow, subtitle: l.confirmKillSwitchDesc, value: p.get(K.confirmKillSwitch), onChanged: (v) => set(K.confirmKillSwitch, v)),
           FormRow(
             title: l.quitAction,
+            subtitle: l.quitActionDesc,
             trailing: SelectMenu<String>(
-              options: const ['ask', 'keep', 'disconnect'],
+              options: const ['ask', 'disconnect', 'keep'],
               selected: p.get(K.quitAction),
               label: (v) => switch (v) { 'keep' => l.quitKeep, 'disconnect' => l.quitDisconnect, _ => l.quitAsk },
               onChanged: (v) => set(K.quitAction, v),

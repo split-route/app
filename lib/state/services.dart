@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/resolver_address.dart';
 import '../domain/snapshot_builder.dart';
 import '../domain/sync.dart';
 import '../link/daemon_link.dart';
@@ -119,9 +120,10 @@ class SyncNotifier extends Notifier<SyncState> {
       blockStun: p.get(K.blockStun),
       blockIpv6: p.get(K.blockIpv6),
       tlsFingerprint: p.get(K.tlsFingerprint),
-      bootstrap: p.get(K.bootstrap),
+      bootstrap: const {'auto', 'system'}.contains(p.get(K.bootstrap)) ? p.get(K.bootstrap) : (canonicalResolver(p.get(K.bootstrap)) ?? 'auto'),
       dnsType: p.get(K.dnsType),
-      dnsServer: p.get(K.dnsServer),
+      // A stored address the service would refuse is sent as the default: one bad setting must not stop the VPN.
+      dnsServer: canonicalResolver(p.get(K.dnsServer)) ?? '',
       tunStack: p.get(K.tunStack),
       tunMtu: p.get(K.tunMtu),
       killSwitch: p.get(K.killSwitch),

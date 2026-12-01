@@ -1878,6 +1878,426 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Connect to test'**
   String get latencyConnectToTest;
+
+  /// No description provided for @speedLive.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE'**
+  String get speedLive;
+
+  /// No description provided for @speedIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'IDLE'**
+  String get speedIdle;
+
+  /// No description provided for @warnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Warnings'**
+  String get warnings;
+
+  /// No description provided for @themeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Light, dark or system.'**
+  String get themeDesc;
+
+  /// No description provided for @speedUnitDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Megabits a second (Mbps) or megabytes a second (MB/s). Sizes are always bytes.'**
+  String get speedUnitDesc;
+
+  /// No description provided for @killSwitchRowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Block traffic if the connection drops'**
+  String get killSwitchRowTitle;
+
+  /// No description provided for @killSwitchRowDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks the network if the server drops, instead of using your normal connection.'**
+  String get killSwitchRowDesc;
+
+  /// No description provided for @killSwitchLanDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep printers and your router reachable.'**
+  String get killSwitchLanDesc;
+
+  /// No description provided for @killSwitchNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays on after a restart until you connect. Programs running as root can bypass it.'**
+  String get killSwitchNote;
+
+  /// No description provided for @checkEveryDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare the servers and use the best. Also runs when you turn it on.'**
+  String get checkEveryDesc;
+
+  /// No description provided for @healthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the active server'**
+  String get healthTitle;
+
+  /// No description provided for @healthDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'One request through it. Three misses in a row switch to the best server.'**
+  String get healthDesc;
+
+  /// No description provided for @toleranceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps similar servers from taking turns.'**
+  String get toleranceDesc;
+
+  /// No description provided for @afterTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch after a manual test'**
+  String get afterTestTitle;
+
+  /// No description provided for @afterTestDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'After Test, move to the fastest server.'**
+  String get afterTestDesc;
+
+  /// No description provided for @subAutoDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Update while the app runs. Nothing updates after you quit.'**
+  String get subAutoDesc;
+
+  /// No description provided for @subOnOpenDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Update all when the app opens.'**
+  String get subOnOpenDesc;
+
+  /// No description provided for @ruleAutoDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh ready-made rules on a schedule. Imported rules use their own.'**
+  String get ruleAutoDesc;
+
+  /// No description provided for @ruleOnOpenDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Download again when the app opens.'**
+  String get ruleOnOpenDesc;
+
+  /// No description provided for @lastAttempt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last update attempt'**
+  String get lastAttempt;
+
+  /// No description provided for @nextAttempt.
+  ///
+  /// In en, this message translates to:
+  /// **'Next update attempt'**
+  String get nextAttempt;
+
+  /// No description provided for @off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get off;
+
+  /// No description provided for @soon.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon'**
+  String get soon;
+
+  /// No description provided for @confirmDisconnectDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before the connection is turned off.'**
+  String get confirmDisconnectDesc;
+
+  /// No description provided for @confirmProfileDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before another routing profile is used.'**
+  String get confirmProfileDesc;
+
+  /// No description provided for @confirmRoutingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before the rules stop applying.'**
+  String get confirmRoutingDesc;
+
+  /// No description provided for @confirmKillSwitchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before it stops blocking traffic.'**
+  String get confirmKillSwitchDesc;
+
+  /// No description provided for @quitActionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it on leaves the service running.'**
+  String get quitActionDesc;
+
+  /// No description provided for @bootstrapDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'How server names are looked up. Change it if servers fail with \"connection reset\".'**
+  String get bootstrapDesc;
+
+  /// No description provided for @fingerprintDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Make TLS servers look like a browser.'**
+  String get fingerprintDesc;
+
+  /// No description provided for @resolverCloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare (1.1.1.1)'**
+  String get resolverCloudflare;
+
+  /// No description provided for @resolverGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google (8.8.8.8)'**
+  String get resolverGoogle;
+
+  /// No description provided for @resolverQuad9.
+  ///
+  /// In en, this message translates to:
+  /// **'Quad9 (9.9.9.9)'**
+  String get resolverQuad9;
+
+  /// No description provided for @resolverCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom…'**
+  String get resolverCustom;
+
+  /// No description provided for @resolverCustomValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom ({value})'**
+  String resolverCustomValue(String value);
+
+  /// No description provided for @fpAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get fpAutomatic;
+
+  /// No description provided for @dnsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'What the tunnel asks to look up names. TLS, HTTPS and QUIC need a resolver whose certificate names its address; Cloudflare, Google and Quad9 have one.'**
+  String get dnsDesc;
+
+  /// No description provided for @dnsTypeUdp.
+  ///
+  /// In en, this message translates to:
+  /// **'UDP'**
+  String get dnsTypeUdp;
+
+  /// No description provided for @dnsTypeTcp.
+  ///
+  /// In en, this message translates to:
+  /// **'TCP'**
+  String get dnsTypeTcp;
+
+  /// No description provided for @dnsTypeTls.
+  ///
+  /// In en, this message translates to:
+  /// **'TLS (DoT)'**
+  String get dnsTypeTls;
+
+  /// No description provided for @dnsTypeHttps.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTPS (DoH)'**
+  String get dnsTypeHttps;
+
+  /// No description provided for @dnsTypeQuic.
+  ///
+  /// In en, this message translates to:
+  /// **'QUIC (DoQ)'**
+  String get dnsTypeQuic;
+
+  /// No description provided for @dnsValueNote.
+  ///
+  /// In en, this message translates to:
+  /// **'An IP address, like 1.1.1.1 or 2606:4700:4700::1111. Not a name.'**
+  String get dnsValueNote;
+
+  /// No description provided for @dnsValueError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an IP address, like 1.1.1.1.'**
+  String get dnsValueError;
+
+  /// No description provided for @stackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Network stack'**
+  String get stackTitle;
+
+  /// No description provided for @stackDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'How packets are carried. gVisor and Mixed use more CPU than System. The MTU is the largest packet; leave it on Default unless a network needs it.'**
+  String get stackDesc;
+
+  /// No description provided for @stackGvisor.
+  ///
+  /// In en, this message translates to:
+  /// **'gVisor'**
+  String get stackGvisor;
+
+  /// No description provided for @stackMixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed'**
+  String get stackMixed;
+
+  /// No description provided for @mtuChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'MTU: {value}'**
+  String mtuChoice(String value);
+
+  /// No description provided for @mtuCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom…'**
+  String get mtuCustom;
+
+  /// No description provided for @mtuValueNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A number from 1280 to 9000.'**
+  String get mtuValueNote;
+
+  /// No description provided for @mtuValueError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from 1280 to 9000.'**
+  String get mtuValueError;
+
+  /// No description provided for @methodTcpDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Time to connect to the server\'s port. Not for UDP servers (WireGuard, Hysteria2, TUIC).'**
+  String get methodTcpDesc;
+
+  /// No description provided for @methodIcmpDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Server ping time. Not available while the kill switch is on.'**
+  String get methodIcmpDesc;
+
+  /// No description provided for @methodConnectDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A request through the server.'**
+  String get methodConnectDesc;
+
+  /// No description provided for @timeoutDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Give up after this long.'**
+  String get timeoutDesc;
+
+  /// No description provided for @testUrlPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Test address'**
+  String get testUrlPreset;
+
+  /// No description provided for @testUrlCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get testUrlCustom;
+
+  /// No description provided for @testUrlEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the test URL'**
+  String get testUrlEdit;
+
+  /// No description provided for @testUrlError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an https address, like https://example.com/generate_204.'**
+  String get testUrlError;
+
+  /// No description provided for @serviceUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update service'**
+  String get serviceUpdateTitle;
+
+  /// No description provided for @serviceUpdateDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Service {service}, app {app}.'**
+  String serviceUpdateDesc(String app, String service);
+
+  /// No description provided for @serviceRestartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart service'**
+  String get serviceRestartTitle;
+
+  /// No description provided for @serviceRestartDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection comes back by itself. To turn the service off, use Uninstall.'**
+  String get serviceRestartDesc;
+
+  /// No description provided for @serviceUninstallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstall service'**
+  String get serviceUninstallTitle;
+
+  /// No description provided for @serviceUninstallDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops the service. Settings are kept.'**
+  String get serviceUninstallDesc;
+
+  /// No description provided for @serviceUnavailableNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The Splitroute service is not running, so connecting and routing are off. Install it below.'**
+  String get serviceUnavailableNote;
+
+  /// No description provided for @hoursChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} hours'**
+  String hoursChoice(int n);
+
+  /// No description provided for @hour1.
+  ///
+  /// In en, this message translates to:
+  /// **'1 hour'**
+  String get hour1;
+
+  /// No description provided for @daysChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} days'**
+  String daysChoice(int n);
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

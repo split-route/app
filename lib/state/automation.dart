@@ -14,6 +14,7 @@ class AutomationNotifier extends Notifier<void> {
   Timer? _timer;
   final _attempt = <String, DateTime>{};
   var _opened = false;
+  var _rulesOpened = false;
   var _connectedOnOpen = false;
 
   @override
@@ -46,6 +47,7 @@ class AutomationNotifier extends Notifier<void> {
         onOpen: p.get(K.subOnOpen) && !_opened,
         lastAttempt: (id) => _attempt[id],
       );
+      if (due.isNotEmpty) await ref.read(prefsProvider.notifier).set(K.subLast, now.millisecondsSinceEpoch);
       for (final id in due) {
         _attempt[id] = now;
         await ref.read(serversProvider.notifier).updateSubscription(id);
@@ -54,9 +56,13 @@ class AutomationNotifier extends Notifier<void> {
     _opened = true;
 
     if (p.get(K.ruleAutoUpdate)) {
-      for (final id in dueRules(await repo.rules(p.get(D.profile)), now, defaultHours: p.get(K.ruleInterval))) {
+      final rules = await repo.rules(p.get(D.profile));
+      final due = dueRules(rules, now, defaultHours: p.get(K.ruleInterval), onOpen: p.get(K.ruleOnOpen) && !_rulesOpened);
+      if (due.isNotEmpty) await ref.read(prefsProvider.notifier).set(K.ruleLast, now.millisecondsSinceEpoch);
+      for (final id in due) {
         await ref.read(rulesProvider.notifier).download(id);
       }
+      _rulesOpened = true;
     }
   }
 }

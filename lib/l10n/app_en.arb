@@ -393,10 +393,22 @@
   "serviceInstall": "Install",
   "serviceOld": "Needs an update",
   "serviceInstallFailed": "The service could not be installed: {reason}",
-  "@serviceInstallFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "@serviceInstallFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "serviceMissing": "The service program is not part of this build.",
   "serviceRunningVersion": "Version {version}",
-  "@serviceRunningVersion": {"placeholders": {"version": {"type": "String"}}},
+  "@serviceRunningVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "serverOptions": "Options (JSON)",
   "serverOptionsNote": "The server's settings as the engine reads them. The service refuses anything that reads a file.",
   "serverOverride": "Server address",
@@ -410,10 +422,130 @@
   "connectThrough": "Connect through",
   "connectDirect": "Directly",
   "updateAvailable": "Version {version} is available",
-  "@updateAvailable": {"placeholders": {"version": {"type": "String"}}},
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
   "updateCheckFailed": "Could not check: {reason}",
-  "@updateCheckFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "@updateCheckFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
   "openReleasePage": "Open the release page",
   "pickFileHint": "Choose a file: share links, a WireGuard or sing-box file, or an OpenVPN profile",
-  "latencyConnectToTest": "Connect to test"
+  "latencyConnectToTest": "Connect to test",
+  "speedLive": "LIVE",
+  "speedIdle": "IDLE",
+  "warnings": "Warnings",
+  "themeDesc": "Light, dark or system.",
+  "speedUnitDesc": "Megabits a second (Mbps) or megabytes a second (MB/s). Sizes are always bytes.",
+  "killSwitchRowTitle": "Block traffic if the connection drops",
+  "killSwitchRowDesc": "Blocks the network if the server drops, instead of using your normal connection.",
+  "killSwitchLanDesc": "Keep printers and your router reachable.",
+  "killSwitchNote": "Stays on after a restart until you connect. Programs running as root can bypass it.",
+  "checkEveryDesc": "Compare the servers and use the best. Also runs when you turn it on.",
+  "healthTitle": "Check the active server",
+  "healthDesc": "One request through it. Three misses in a row switch to the best server.",
+  "toleranceDesc": "Keeps similar servers from taking turns.",
+  "afterTestTitle": "Switch after a manual test",
+  "afterTestDesc": "After Test, move to the fastest server.",
+  "subAutoDesc": "Update while the app runs. Nothing updates after you quit.",
+  "subOnOpenDesc": "Update all when the app opens.",
+  "ruleAutoDesc": "Refresh ready-made rules on a schedule. Imported rules use their own.",
+  "ruleOnOpenDesc": "Download again when the app opens.",
+  "lastAttempt": "Last update attempt",
+  "nextAttempt": "Next update attempt",
+  "off": "Off",
+  "soon": "Soon",
+  "confirmDisconnectDesc": "Ask before the connection is turned off.",
+  "confirmProfileDesc": "Ask before another routing profile is used.",
+  "confirmRoutingDesc": "Ask before the rules stop applying.",
+  "confirmKillSwitchDesc": "Ask before it stops blocking traffic.",
+  "quitActionDesc": "Keep it on leaves the service running.",
+  "bootstrapDesc": "How server names are looked up. Change it if servers fail with \"connection reset\".",
+  "fingerprintDesc": "Make TLS servers look like a browser.",
+  "resolverCloudflare": "Cloudflare (1.1.1.1)",
+  "resolverGoogle": "Google (8.8.8.8)",
+  "resolverQuad9": "Quad9 (9.9.9.9)",
+  "resolverCustom": "Custom…",
+  "resolverCustomValue": "Custom ({value})",
+  "@resolverCustomValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fpAutomatic": "Automatic",
+  "dnsDesc": "What the tunnel asks to look up names. TLS, HTTPS and QUIC need a resolver whose certificate names its address; Cloudflare, Google and Quad9 have one.",
+  "dnsTypeUdp": "UDP",
+  "dnsTypeTcp": "TCP",
+  "dnsTypeTls": "TLS (DoT)",
+  "dnsTypeHttps": "HTTPS (DoH)",
+  "dnsTypeQuic": "QUIC (DoQ)",
+  "dnsValueNote": "An IP address, like 1.1.1.1 or 2606:4700:4700::1111. Not a name.",
+  "dnsValueError": "Enter an IP address, like 1.1.1.1.",
+  "stackTitle": "Network stack",
+  "stackDesc": "How packets are carried. gVisor and Mixed use more CPU than System. The MTU is the largest packet; leave it on Default unless a network needs it.",
+  "stackGvisor": "gVisor",
+  "stackMixed": "Mixed",
+  "mtuChoice": "MTU: {value}",
+  "@mtuChoice": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mtuCustom": "Custom…",
+  "mtuValueNote": "A number from 1280 to 9000.",
+  "mtuValueError": "Enter a number from 1280 to 9000.",
+  "methodTcpDesc": "Time to connect to the server's port. Not for UDP servers (WireGuard, Hysteria2, TUIC).",
+  "methodIcmpDesc": "Server ping time. Not available while the kill switch is on.",
+  "methodConnectDesc": "A request through the server.",
+  "timeoutDesc": "Give up after this long.",
+  "testUrlPreset": "Test address",
+  "testUrlCustom": "Custom",
+  "testUrlEdit": "Edit the test URL",
+  "testUrlError": "Enter an https address, like https://example.com/generate_204.",
+  "serviceUpdateTitle": "Update service",
+  "serviceUpdateDesc": "Service {service}, app {app}.",
+  "@serviceUpdateDesc": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceRestartTitle": "Restart service",
+  "serviceRestartDesc": "The connection comes back by itself. To turn the service off, use Uninstall.",
+  "serviceUninstallTitle": "Uninstall service",
+  "serviceUninstallDesc": "Stops the service. Settings are kept.",
+  "serviceUnavailableNote": "The Splitroute service is not running, so connecting and routing are off. Install it below.",
+  "hoursChoice": "{n} hours",
+  "@hoursChoice": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hour1": "1 hour",
+  "daysChoice": "{n} days",
+  "@daysChoice": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

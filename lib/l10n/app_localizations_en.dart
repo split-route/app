@@ -971,4 +971,242 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get latencyConnectToTest => 'Connect to test';
+
+  @override
+  String get speedLive => 'LIVE';
+
+  @override
+  String get speedIdle => 'IDLE';
+
+  @override
+  String get warnings => 'Warnings';
+
+  @override
+  String get themeDesc => 'Light, dark or system.';
+
+  @override
+  String get speedUnitDesc =>
+      'Megabits a second (Mbps) or megabytes a second (MB/s). Sizes are always bytes.';
+
+  @override
+  String get killSwitchRowTitle => 'Block traffic if the connection drops';
+
+  @override
+  String get killSwitchRowDesc =>
+      'Blocks the network if the server drops, instead of using your normal connection.';
+
+  @override
+  String get killSwitchLanDesc => 'Keep printers and your router reachable.';
+
+  @override
+  String get killSwitchNote =>
+      'Stays on after a restart until you connect. Programs running as root can bypass it.';
+
+  @override
+  String get checkEveryDesc =>
+      'Compare the servers and use the best. Also runs when you turn it on.';
+
+  @override
+  String get healthTitle => 'Check the active server';
+
+  @override
+  String get healthDesc =>
+      'One request through it. Three misses in a row switch to the best server.';
+
+  @override
+  String get toleranceDesc => 'Keeps similar servers from taking turns.';
+
+  @override
+  String get afterTestTitle => 'Switch after a manual test';
+
+  @override
+  String get afterTestDesc => 'After Test, move to the fastest server.';
+
+  @override
+  String get subAutoDesc =>
+      'Update while the app runs. Nothing updates after you quit.';
+
+  @override
+  String get subOnOpenDesc => 'Update all when the app opens.';
+
+  @override
+  String get ruleAutoDesc =>
+      'Refresh ready-made rules on a schedule. Imported rules use their own.';
+
+  @override
+  String get ruleOnOpenDesc => 'Download again when the app opens.';
+
+  @override
+  String get lastAttempt => 'Last update attempt';
+
+  @override
+  String get nextAttempt => 'Next update attempt';
+
+  @override
+  String get off => 'Off';
+
+  @override
+  String get soon => 'Soon';
+
+  @override
+  String get confirmDisconnectDesc =>
+      'Ask before the connection is turned off.';
+
+  @override
+  String get confirmProfileDesc =>
+      'Ask before another routing profile is used.';
+
+  @override
+  String get confirmRoutingDesc => 'Ask before the rules stop applying.';
+
+  @override
+  String get confirmKillSwitchDesc => 'Ask before it stops blocking traffic.';
+
+  @override
+  String get quitActionDesc => 'Keep it on leaves the service running.';
+
+  @override
+  String get bootstrapDesc =>
+      'How server names are looked up. Change it if servers fail with \"connection reset\".';
+
+  @override
+  String get fingerprintDesc => 'Make TLS servers look like a browser.';
+
+  @override
+  String get resolverCloudflare => 'Cloudflare (1.1.1.1)';
+
+  @override
+  String get resolverGoogle => 'Google (8.8.8.8)';
+
+  @override
+  String get resolverQuad9 => 'Quad9 (9.9.9.9)';
+
+  @override
+  String get resolverCustom => 'Custom…';
+
+  @override
+  String resolverCustomValue(String value) {
+    return 'Custom ($value)';
+  }
+
+  @override
+  String get fpAutomatic => 'Automatic';
+
+  @override
+  String get dnsDesc =>
+      'What the tunnel asks to look up names. TLS, HTTPS and QUIC need a resolver whose certificate names its address; Cloudflare, Google and Quad9 have one.';
+
+  @override
+  String get dnsTypeUdp => 'UDP';
+
+  @override
+  String get dnsTypeTcp => 'TCP';
+
+  @override
+  String get dnsTypeTls => 'TLS (DoT)';
+
+  @override
+  String get dnsTypeHttps => 'HTTPS (DoH)';
+
+  @override
+  String get dnsTypeQuic => 'QUIC (DoQ)';
+
+  @override
+  String get dnsValueNote =>
+      'An IP address, like 1.1.1.1 or 2606:4700:4700::1111. Not a name.';
+
+  @override
+  String get dnsValueError => 'Enter an IP address, like 1.1.1.1.';
+
+  @override
+  String get stackTitle => 'Network stack';
+
+  @override
+  String get stackDesc =>
+      'How packets are carried. gVisor and Mixed use more CPU than System. The MTU is the largest packet; leave it on Default unless a network needs it.';
+
+  @override
+  String get stackGvisor => 'gVisor';
+
+  @override
+  String get stackMixed => 'Mixed';
+
+  @override
+  String mtuChoice(String value) {
+    return 'MTU: $value';
+  }
+
+  @override
+  String get mtuCustom => 'Custom…';
+
+  @override
+  String get mtuValueNote => 'A number from 1280 to 9000.';
+
+  @override
+  String get mtuValueError => 'Enter a number from 1280 to 9000.';
+
+  @override
+  String get methodTcpDesc =>
+      'Time to connect to the server\'s port. Not for UDP servers (WireGuard, Hysteria2, TUIC).';
+
+  @override
+  String get methodIcmpDesc =>
+      'Server ping time. Not available while the kill switch is on.';
+
+  @override
+  String get methodConnectDesc => 'A request through the server.';
+
+  @override
+  String get timeoutDesc => 'Give up after this long.';
+
+  @override
+  String get testUrlPreset => 'Test address';
+
+  @override
+  String get testUrlCustom => 'Custom';
+
+  @override
+  String get testUrlEdit => 'Edit the test URL';
+
+  @override
+  String get testUrlError =>
+      'Enter an https address, like https://example.com/generate_204.';
+
+  @override
+  String get serviceUpdateTitle => 'Update service';
+
+  @override
+  String serviceUpdateDesc(String app, String service) {
+    return 'Service $service, app $app.';
+  }
+
+  @override
+  String get serviceRestartTitle => 'Restart service';
+
+  @override
+  String get serviceRestartDesc =>
+      'The connection comes back by itself. To turn the service off, use Uninstall.';
+
+  @override
+  String get serviceUninstallTitle => 'Uninstall service';
+
+  @override
+  String get serviceUninstallDesc => 'Stops the service. Settings are kept.';
+
+  @override
+  String get serviceUnavailableNote =>
+      'The Splitroute service is not running, so connecting and routing are off. Install it below.';
+
+  @override
+  String hoursChoice(int n) {
+    return '$n hours';
+  }
+
+  @override
+  String get hour1 => '1 hour';
+
+  @override
+  String daysChoice(int n) {
+    return '$n days';
+  }
 }

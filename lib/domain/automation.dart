@@ -26,11 +26,11 @@ bool _subDue(Subscription s, DateTime now, Duration interval, bool onOpen, DateT
 
 /// The rules whose download is due. A release or imported list is checked at its own interval (0: the default); one that was never
 /// tried is due at once; a failed one waits [retryAfterFailure].
-List<String> dueRules(List<Rule> rules, DateTime now, {required int defaultHours}) {
+/// [onOpen] makes every downloadable one due once at launch.
+List<String> dueRules(List<Rule> rules, DateTime now, {required int defaultHours, bool onOpen = false}) {
   return [
     for (final r in rules)
-      if (r.url != null && (r.source == 'release' || r.source == 'import') && _ruleDue(r, now, Duration(hours: r.refreshHours == 0 ? defaultHours : r.refreshHours)))
-        r.id
+      if (r.url != null && (r.source == 'release' || r.source == 'import') && (onOpen || _ruleDue(r, now, Duration(hours: r.refreshHours == 0 ? defaultHours : r.refreshHours)))) r.id
   ];
 }
 

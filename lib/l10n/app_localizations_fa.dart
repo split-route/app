@@ -966,4 +966,241 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get latencyConnectToTest => 'برای آزمون متصل شوید';
+
+  @override
+  String get speedLive => 'زنده';
+
+  @override
+  String get speedIdle => 'آماده';
+
+  @override
+  String get warnings => 'هشدارها';
+
+  @override
+  String get themeDesc => 'روشن، تاریک یا مطابق سیستم.';
+
+  @override
+  String get speedUnitDesc =>
+      'مگابیت بر ثانیه (Mbps) یا مگابایت بر ثانیه (MB/s). حجم‌ها همیشه بر حسب بایت‌اند.';
+
+  @override
+  String get killSwitchRowTitle => 'مسدود کردن ترافیک در صورت قطع اتصال';
+
+  @override
+  String get killSwitchRowDesc =>
+      'اگر سرور قطع شود، به جای استفاده از اتصال عادی شما شبکه را مسدود می‌کند.';
+
+  @override
+  String get killSwitchLanDesc => 'چاپگرها و مسیریاب شما در دسترس می‌مانند.';
+
+  @override
+  String get killSwitchNote =>
+      'پس از راه‌اندازی مجدد تا زمان اتصال فعال می‌ماند. برنامه‌هایی که با دسترسی root اجرا می‌شوند می‌توانند آن را دور بزنند.';
+
+  @override
+  String get checkEveryDesc =>
+      'سرورها را مقایسه می‌کند و بهترین را به کار می‌برد. هنگام روشن کردن هم اجرا می‌شود.';
+
+  @override
+  String get healthTitle => 'بررسی سرور فعال';
+
+  @override
+  String get healthDesc =>
+      'یک درخواست از طریق آن. سه بار پاسخ ندادن پشت سر هم به بهترین سرور تغییر می‌دهد.';
+
+  @override
+  String get toleranceDesc => 'جلوی نوبتی عوض شدن سرورهای مشابه را می‌گیرد.';
+
+  @override
+  String get afterTestTitle => 'تغییر سرور پس از آزمون دستی';
+
+  @override
+  String get afterTestDesc => 'پس از آزمون، به سریع‌ترین سرور می‌رود.';
+
+  @override
+  String get subAutoDesc =>
+      'تا وقتی برنامه باز است به‌روز می‌کند. پس از بستن برنامه چیزی به‌روز نمی‌شود.';
+
+  @override
+  String get subOnOpenDesc => 'با باز شدن برنامه همه را به‌روز می‌کند.';
+
+  @override
+  String get ruleAutoDesc =>
+      'قواعد آماده را زمان‌بندی‌شده تازه می‌کند. قواعد واردشده زمان‌بندی خودشان را دارند.';
+
+  @override
+  String get ruleOnOpenDesc => 'با باز شدن برنامه دوباره بارگیری می‌کند.';
+
+  @override
+  String get lastAttempt => 'آخرین تلاش برای به‌روزرسانی';
+
+  @override
+  String get nextAttempt => 'تلاش بعدی برای به‌روزرسانی';
+
+  @override
+  String get off => 'خاموش';
+
+  @override
+  String get soon => 'به‌زودی';
+
+  @override
+  String get confirmDisconnectDesc => 'پیش از قطع اتصال می‌پرسد.';
+
+  @override
+  String get confirmProfileDesc =>
+      'پیش از استفاده از نمایه مسیریابی دیگر می‌پرسد.';
+
+  @override
+  String get confirmRoutingDesc => 'پیش از غیرفعال شدن قواعد می‌پرسد.';
+
+  @override
+  String get confirmKillSwitchDesc => 'پیش از توقف مسدودسازی ترافیک می‌پرسد.';
+
+  @override
+  String get quitActionDesc => '«روشن بماند» سرویس را در حال اجرا نگه می‌دارد.';
+
+  @override
+  String get bootstrapDesc =>
+      'نام سرورها چگونه پیدا شوند. اگر سرورها با «connection reset» شکست می‌خورند آن را تغییر دهید.';
+
+  @override
+  String get fingerprintDesc => 'سرورهای TLS را شبیه یک مرورگر نشان می‌دهد.';
+
+  @override
+  String get resolverCloudflare => 'Cloudflare (‎1.1.1.1)';
+
+  @override
+  String get resolverGoogle => 'Google (‎8.8.8.8)';
+
+  @override
+  String get resolverQuad9 => 'Quad9 (‎9.9.9.9)';
+
+  @override
+  String get resolverCustom => 'سفارشی…';
+
+  @override
+  String resolverCustomValue(String value) {
+    return 'سفارشی ($value)';
+  }
+
+  @override
+  String get fpAutomatic => 'خودکار';
+
+  @override
+  String get dnsDesc =>
+      'تونل برای یافتن نام‌ها از این سرور می‌پرسد. TLS، HTTPS و QUIC به سرور DNS‌ای نیاز دارند که گواهی آن نشانی‌اش را نام ببرد؛ Cloudflare، Google و Quad9 چنین گواهی دارند.';
+
+  @override
+  String get dnsTypeUdp => 'UDP';
+
+  @override
+  String get dnsTypeTcp => 'TCP';
+
+  @override
+  String get dnsTypeTls => 'TLS (DoT)';
+
+  @override
+  String get dnsTypeHttps => 'HTTPS (DoH)';
+
+  @override
+  String get dnsTypeQuic => 'QUIC (DoQ)';
+
+  @override
+  String get dnsValueNote =>
+      'یک نشانی IP، مانند 1.1.1.1 یا 2606:4700:4700::1111. نه یک نام.';
+
+  @override
+  String get dnsValueError => 'یک نشانی IP وارد کنید، مانند 1.1.1.1.';
+
+  @override
+  String get stackTitle => 'پشته شبکه';
+
+  @override
+  String get stackDesc =>
+      'بسته‌ها چگونه حمل شوند. gVisor و Mixed بیش از System پردازنده مصرف می‌کنند. MTU بزرگ‌ترین بسته است؛ مگر اینکه شبکه‌ای لازم داشته باشد روی پیش‌فرض بماند.';
+
+  @override
+  String get stackGvisor => 'gVisor';
+
+  @override
+  String get stackMixed => 'Mixed';
+
+  @override
+  String mtuChoice(String value) {
+    return 'MTU: $value';
+  }
+
+  @override
+  String get mtuCustom => 'سفارشی…';
+
+  @override
+  String get mtuValueNote => 'عددی از ۱۲۸۰ تا ۹۰۰۰.';
+
+  @override
+  String get mtuValueError => 'عددی از ۱۲۸۰ تا ۹۰۰۰ وارد کنید.';
+
+  @override
+  String get methodTcpDesc =>
+      'زمان اتصال به درگاه سرور. برای سرورهای UDP (WireGuard، Hysteria2، TUIC) نیست.';
+
+  @override
+  String get methodIcmpDesc =>
+      'زمان پینگ سرور. هنگام روشن بودن قطع‌کننده اضطراری در دسترس نیست.';
+
+  @override
+  String get methodConnectDesc => 'یک درخواست از طریق سرور.';
+
+  @override
+  String get timeoutDesc => 'پس از این مدت منصرف می‌شود.';
+
+  @override
+  String get testUrlPreset => 'نشانی آزمون';
+
+  @override
+  String get testUrlCustom => 'سفارشی';
+
+  @override
+  String get testUrlEdit => 'ویرایش نشانی آزمون';
+
+  @override
+  String get testUrlError =>
+      'یک نشانی https وارد کنید، مانند https://example.com/generate_204.';
+
+  @override
+  String get serviceUpdateTitle => 'به‌روزرسانی سرویس';
+
+  @override
+  String serviceUpdateDesc(String app, String service) {
+    return 'سرویس $service، برنامه $app.';
+  }
+
+  @override
+  String get serviceRestartTitle => 'راه‌اندازی مجدد سرویس';
+
+  @override
+  String get serviceRestartDesc =>
+      'اتصال خودش برمی‌گردد. برای خاموش کردن سرویس، حذف نصب را به کار ببرید.';
+
+  @override
+  String get serviceUninstallTitle => 'حذف نصب سرویس';
+
+  @override
+  String get serviceUninstallDesc => 'سرویس را متوقف می‌کند. تنظیمات می‌مانند.';
+
+  @override
+  String get serviceUnavailableNote =>
+      'سرویس Splitroute اجرا نمی‌شود، پس اتصال و مسیریابی غیرفعال است. آن را در پایین نصب کنید.';
+
+  @override
+  String hoursChoice(int n) {
+    return '$n ساعت';
+  }
+
+  @override
+  String get hour1 => '۱ ساعت';
+
+  @override
+  String daysChoice(int n) {
+    return '$n روز';
+  }
 }
