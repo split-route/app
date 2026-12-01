@@ -273,5 +273,11 @@
   "autoCheck": "بررسی خودکار به‌روزرسانی",
   "autoDownload": "دانلود خودکار به‌روزرسانی",
   "geoCredit": "داده کشورها از DB-IP.com (CC BY 4.0)",
-  "aboutTagline": "هرچه می‌خواهید را از سروری که می‌خواهید عبور دهید."
+  "aboutTagline": "هرچه می‌خواهید را از سروری که می‌خواهید عبور دهید.",
+  "serviceStopped": "در حال اجرا نیست",
+  "serviceInstall": "نصب",
+  "serviceOld": "نیاز به به‌روزرسانی",
+  "serviceInstallFailed": "سرویس نصب نشد: {reason}",
+  "serviceMissing": "برنامه سرویس در این نسخه نیست.",
+  "serviceRunningVersion": "نسخه {version}"
 }

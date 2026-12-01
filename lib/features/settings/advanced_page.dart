@@ -9,7 +9,9 @@ import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
 import 'settings_tabs.dart';
+import '../../link/daemon_link.dart' show LinkState;
 import '../../state/prefs.dart';
+import '../../state/services.dart';
 
 class AdvancedPage extends ConsumerStatefulWidget {
   const AdvancedPage({super.key});
@@ -19,11 +21,39 @@ class AdvancedPage extends ConsumerStatefulWidget {
 
 class _AdvancedPageState extends ConsumerState<AdvancedPage> {
   bool _restarting = false;
+  bool _installing = false;
+  String? _error;
 
+  /// The service exits and its manager starts the (possibly updated) binary; the status poll sees it come back.
   Future<void> _restart() async {
     setState(() => _restarting = true);
-    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    try {
+      await ref.read(apiProvider).restart();
+    } catch (_) {}
+    await Future<void>.delayed(const Duration(seconds: 2));
     if (mounted) setState(() => _restarting = false);
+  }
+
+  Future<void> _install() async {
+    final l = AppL10n.of(context);
+    setState(() {
+      _installing = true;
+      _error = null;
+    });
+    final why = await ref.read(installerProvider).install();
+    if (!mounted) return;
+    setState(() {
+      _installing = false;
+      _error = why == null || why == 'canceled' ? null : (why == 'missing' ? l.serviceMissing : l.serviceInstallFailed(why));
+    });
+  }
+
+  Future<void> _uninstall() async {
+    final l = AppL10n.of(context);
+    final r = await showConfirm(context, title: l.uninstallTitle, message: l.uninstallMsg, confirmLabel: l.uninstall.replaceAll('…', ''), destructive: true);
+    if (!r.ok || !mounted) return;
+    final why = await ref.read(installerProvider).uninstall();
+    if (mounted && why != null && why != 'canceled') setState(() => _error = l.serviceInstallFailed(why));
   }
 
   /// A value that is typed: shows it as text on the row, opens a small dialog on tap.
@@ -146,18 +176,24 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
           ),
         ]),
         SettingsSection(title: l.systemService, children: [
-          FormRow(
-            title: l.serviceRunning,
-            subtitle: 'splitroute 0.1.0',
-            icon: Container(width: 9, height: 9, decoration: BoxDecoration(color: c.success, shape: BoxShape.circle)),
-            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-              AppButton(l.restart, busy: _restarting, compact: true, onPressed: _restart),
-              const SizedBox(width: 8),
-              AppButton(l.uninstall, kind: ButtonKind.danger, compact: true, onPressed: () async {
-                await showConfirm(context, title: l.uninstallTitle, message: l.uninstallMsg, confirmLabel: l.uninstall.replaceAll('…', ''), destructive: true);
-              }),
-            ]),
-          ),
+          Builder(builder: (context) {
+            final sync = ref.watch(syncProvider);
+            final up = sync.link == LinkState.up;
+            final old = sync.link == LinkState.tooOld;
+            return FormRow(
+              title: up ? l.serviceRunning : (old ? l.serviceOld : l.serviceStopped),
+              subtitle: _error ?? (sync.status == null ? null : l.serviceRunningVersion(sync.status!.version)),
+              icon: Container(width: 9, height: 9, decoration: BoxDecoration(color: up ? c.success : (old ? c.warning : c.danger), shape: BoxShape.circle)),
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                if (up || old) ...[
+                  AppButton(l.restart, busy: _restarting, compact: true, onPressed: _restart),
+                  const SizedBox(width: 8),
+                  AppButton(l.uninstall, kind: ButtonKind.danger, compact: true, onPressed: _uninstall),
+                ] else
+                  AppButton(l.serviceInstall, kind: ButtonKind.solid, busy: _installing, compact: true, onPressed: _install),
+              ]),
+            );
+          }),
         ]),
       ],
     );

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/snapshot_builder.dart';
 import '../domain/sync.dart';
 import '../link/daemon_link.dart';
+import '../link/service_installer.dart';
 import '../net/http.dart';
 import '../store/database.dart';
 import '../store/files.dart';
@@ -17,6 +18,7 @@ final listFilesProvider = Provider<ListFiles>((ref) => throw UnimplementedError(
 final secretsProvider = Provider<Secrets>((ref) => throw UnimplementedError('override in main'));
 final repoProvider = Provider<Repository>((ref) => Repository(ref.watch(databaseProvider)));
 final fetcherProvider = Provider<Fetcher>((ref) => HttpFetcher());
+final installerProvider = Provider<ServiceInstaller>((ref) => ServiceInstaller());
 
 /// The privileged service over its local socket.
 final apiProvider = Provider<ServiceApi>((ref) {

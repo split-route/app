@@ -890,4 +890,26 @@ class AppL10nEn extends AppL10n {
   @override
   String get aboutTagline =>
       'Route what you choose through the server you choose.';
+
+  @override
+  String get serviceStopped => 'Not running';
+
+  @override
+  String get serviceInstall => 'Install';
+
+  @override
+  String get serviceOld => 'Needs an update';
+
+  @override
+  String serviceInstallFailed(String reason) {
+    return 'The service could not be installed: $reason';
+  }
+
+  @override
+  String get serviceMissing => 'The service program is not part of this build.';
+
+  @override
+  String serviceRunningVersion(String version) {
+    return 'Version $version';
+  }
 }

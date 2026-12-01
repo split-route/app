@@ -388,5 +388,13 @@
   "autoCheck": "Check for updates automatically",
   "autoDownload": "Download updates automatically",
   "geoCredit": "Country data by DB-IP.com (CC BY 4.0)",
-  "aboutTagline": "Route what you choose through the server you choose."
+  "aboutTagline": "Route what you choose through the server you choose.",
+  "serviceStopped": "Not running",
+  "serviceInstall": "Install",
+  "serviceOld": "Needs an update",
+  "serviceInstallFailed": "The service could not be installed: {reason}",
+  "@serviceInstallFailed": {"placeholders": {"reason": {"type": "String"}}},
+  "serviceMissing": "The service program is not part of this build.",
+  "serviceRunningVersion": "Version {version}",
+  "@serviceRunningVersion": {"placeholders": {"version": {"type": "String"}}}
 }

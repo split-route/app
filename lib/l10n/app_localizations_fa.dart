@@ -885,4 +885,26 @@ class AppL10nFa extends AppL10n {
   @override
   String get aboutTagline =>
       'هرچه می‌خواهید را از سروری که می‌خواهید عبور دهید.';
+
+  @override
+  String get serviceStopped => 'در حال اجرا نیست';
+
+  @override
+  String get serviceInstall => 'نصب';
+
+  @override
+  String get serviceOld => 'نیاز به به‌روزرسانی';
+
+  @override
+  String serviceInstallFailed(String reason) {
+    return 'سرویس نصب نشد: $reason';
+  }
+
+  @override
+  String get serviceMissing => 'برنامه سرویس در این نسخه نیست.';
+
+  @override
+  String serviceRunningVersion(String version) {
+    return 'نسخه $version';
+  }
 }

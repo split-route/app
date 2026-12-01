@@ -1740,6 +1740,42 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Route what you choose through the server you choose.'**
   String get aboutTagline;
+
+  /// No description provided for @serviceStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Not running'**
+  String get serviceStopped;
+
+  /// No description provided for @serviceInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get serviceInstall;
+
+  /// No description provided for @serviceOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs an update'**
+  String get serviceOld;
+
+  /// No description provided for @serviceInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The service could not be installed: {reason}'**
+  String serviceInstallFailed(String reason);
+
+  /// No description provided for @serviceMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The service program is not part of this build.'**
+  String get serviceMissing;
+
+  /// No description provided for @serviceRunningVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String serviceRunningVersion(String version);
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {
