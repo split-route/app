@@ -269,12 +269,14 @@ class _TrafficChart extends StatelessWidget {
             tooltipBorderRadius: BorderRadius.circular(10),
             tooltipPadding: const EdgeInsets.all(10),
             fitInsideHorizontally: true,
+            fitInsideVertically: true,
             getTooltipItem: (group, gi, rod, ri) {
               final b = data[group.x];
               final s = TextStyle(fontFamily: 'Inter', fontSize: 12, color: c.ground, height: 1.5);
               return BarTooltipItem(
                 '${_tipRange(b, range, locale)}\n',
                 s.copyWith(fontWeight: FontWeight.w700),
+                textAlign: TextAlign.start,
                 children: [
                   TextSpan(text: '${l.download}: ${bytesText(b.down)}\n${l.upload}: ${bytesText(b.up)}\n', style: s),
                   TextSpan(text: '${l.viaDirect}: ↓${bytesText(b.directDown)} / ↑${bytesText(b.directUp)}\n${l.viaServer}: ↓${bytesText(b.proxyDown)} / ↑${bytesText(b.proxyUp)}', style: s.copyWith(color: c.ground.withValues(alpha: 0.7))),
@@ -362,6 +364,7 @@ class _SpeedChart extends StatelessWidget {
             tooltipBorderRadius: BorderRadius.circular(10),
             tooltipPadding: const EdgeInsets.all(10),
             fitInsideHorizontally: true,
+            fitInsideVertically: true,
             getTooltipItems: (spots) {
               if (spots.isEmpty) return [];
               final b = data[spots.first.x.toInt().clamp(0, data.length - 1)];
@@ -370,7 +373,7 @@ class _SpeedChart extends StatelessWidget {
               return [
                 for (var i = 0; i < spots.length; i++)
                   i == 0
-                      ? LineTooltipItem('${_tipRange(b, range, locale)}\n', s.copyWith(fontWeight: FontWeight.w700), children: [
+                      ? LineTooltipItem('${_tipRange(b, range, locale)}\n', s.copyWith(fontWeight: FontWeight.w700), textAlign: TextAlign.start, children: [
                           TextSpan(text: '${l.download}: ${l.tipAvg(speedText(b.avgDown, unit))}\n${l.tipPeak(speedText(b.peakDown.toDouble(), unit))}\n', style: s),
                           TextSpan(text: '${l.upload}: ${l.tipAvg(speedText(b.avgUp, unit))}\n${l.tipPeak(speedText(b.peakUp.toDouble(), unit))}', style: s),
                         ])

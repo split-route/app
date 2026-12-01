@@ -21,6 +21,7 @@ import '../../state/native_events.dart';
 import '../../state/prefs.dart';
 import 'bottom_nav.dart';
 import 'legacy_offer.dart';
+import '../settings/settings_tabs.dart';
 import 'sidebar.dart';
 
 const _digits = [
@@ -45,7 +46,7 @@ class Shell extends ConsumerWidget {
     if (c.remember && c.choice != QuitChoice.cancel) await ref.read(prefsProvider.notifier).set(K.quitAction, c.choice == QuitChoice.turnOff ? 'disconnect' : 'keep');
   }
 
-  Widget _page(Destination d) => switch (d) {
+  Widget _page(Destination d, {bool phone = false}) => phone && settingsPages.contains(d) ? SettingsHost(page: _page) : switch (d) {
         Destination.home => const HomePage(),
         Destination.servers => const ServersPage(),
         Destination.routing => const RoutingPage(),
@@ -58,12 +59,15 @@ class Shell extends ConsumerWidget {
   /// A page change follows the navigation that was used. With the sidebar the pages are in a column, so the new page slides in from
   /// below when it is further down the sidebar (from above going back) and the old one leaves the other way, both fading. With the
   /// bottom bar (a small window) the pages are in a row: they slide left or right, without fading. Reduce Motion turns it off.
-  Widget _pages(Nav nav, bool reduce, {required bool bottomBar}) => AnimatedSwitcher(
+  Widget _pages(Nav nav, bool reduce, {required bool bottomBar}) {
+    // On a phone the three settings pages are one page (tabs inside it slide their own content), so the key is the same for them.
+    final key = bottomBar && settingsPages.contains(nav.page) ? Destination.general : nav.page;
+    return AnimatedSwitcher(
         duration: reduce ? Duration.zero : Duration(milliseconds: bottomBar ? 260 : 280),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
         transitionBuilder: (child, anim) {
-          final incoming = child.key == ValueKey(nav.page);
+          final incoming = child.key == ValueKey(key);
           final dir = nav.forward ? 1.0 : -1.0;
           // The incoming page starts a step to the side it comes from; the outgoing one (its animation runs backwards) ends a step on
           // the other. A column's step is the height, a row's the width.
@@ -71,8 +75,9 @@ class Shell extends ConsumerWidget {
           final slide = SlideTransition(position: Tween(begin: bottomBar ? Offset(step, 0) : Offset(0, step), end: Offset.zero).animate(anim), child: child);
           return bottomBar ? slide : FadeTransition(opacity: anim, child: slide);
         },
-        child: KeyedSubtree(key: ValueKey(nav.page), child: _page(nav.page)),
+        child: KeyedSubtree(key: ValueKey(key), child: _page(nav.page, phone: bottomBar)),
       );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

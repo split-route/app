@@ -7,7 +7,6 @@ import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
-import 'settings_tabs.dart';
 import '../../link/daemon_link.dart' show LinkState;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -123,10 +122,10 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
 
     final method = p.get(K.testMethod);
     final outdated = sync.link == LinkState.tooOld;
-    return PageScaffold(
+    return settingsPage(
+      context,
       title: l.advanced,
       children: [
-        const SettingsTabs(),
         if (!up && !outdated) SettingsSection(children: [FormRow(title: l.serviceUnavailableNote, icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning))]),
         if (up) ...[
           SettingsSection(title: l.traffic, children: [

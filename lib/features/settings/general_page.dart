@@ -14,7 +14,6 @@ import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
-import 'settings_tabs.dart';
 import '../../state/prefs.dart';
 
 /// The row's text: what it does, and what the service says about it (armed, or why it could not change): the one safety signal.
@@ -48,10 +47,10 @@ class GeneralPage extends ConsumerWidget {
     final warnings = sync.status?.warnings ?? const <String>[];
     final up = sync.link == LinkState.up;
     final c = context.c;
-    return PageScaffold(
+    return settingsPage(
+      context,
       title: l.general,
       children: [
-        const SettingsTabs(),
         if (!up) SettingsSection(children: [FormRow(title: l.serviceUnavailableNote, icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning))]),
         if (warnings.isNotEmpty)
           SettingsSection(title: l.warnings, children: [for (final w in warnings) FormRow(title: w, icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning))]),

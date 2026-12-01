@@ -187,3 +187,16 @@ class ToggleRow extends StatelessWidget {
         ),
       );
 }
+
+/// Set on a phone, where General, Advanced and About are one "Settings" page with tabs: the tab pages then give only their content
+/// (the host has the title and the tabs, and slides the content when the tab changes).
+class SettingsEmbed extends InheritedWidget {
+  const SettingsEmbed({super.key, required super.child});
+  static bool of(BuildContext context) => context.getInheritedWidgetOfExactType<SettingsEmbed>() != null;
+  @override
+  bool updateShouldNotify(SettingsEmbed old) => false;
+}
+
+/// A settings tab page: the whole page on a wide window, only its content inside the phone's Settings page.
+Widget settingsPage(BuildContext context, {required String title, required List<Widget> children}) =>
+    SettingsEmbed.of(context) ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children) : PageScaffold(title: title, children: children);

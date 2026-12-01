@@ -7,7 +7,6 @@ import '../../core/theme/type.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
-import 'settings_tabs.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/updates.dart';
@@ -60,10 +59,10 @@ class _AboutPageState extends ConsumerState<AboutPage> {
     final c = context.c;
     final p = ref.watch(prefsProvider);
     final set = ref.read(prefsProvider.notifier).set;
-    return PageScaffold(
+    return settingsPage(
+      context,
       title: l.about,
       children: [
-        const SettingsTabs(),
         Padding(
           padding: const EdgeInsets.only(bottom: 24),
           child: Panel(
