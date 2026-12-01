@@ -39,11 +39,10 @@ class MainFlutterWindow: NSWindow {
   }
 
   /// Dragging the window by the top 28 pt and by the sidebar's head (the traffic lights and the logo row) is done here, on the mouse press,
-  /// not by Flutter: Flutter's drag area starts the drag only after the pointer has moved, and that often missed. A double click does
-  /// what one on a title bar does.
+  /// not by Flutter: Flutter's drag area starts the drag only after the pointer has moved, and that often missed.
   override func sendEvent(_ event: NSEvent) {
     if event.type == .leftMouseDown, !styleMask.contains(.fullScreen), isDragZone(event.locationInWindow) {
-      if event.clickCount == 2 { performZoom(nil) } else { performDrag(with: event) }
+      performDrag(with: event)
       return
     }
     super.sendEvent(event)
