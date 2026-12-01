@@ -12,7 +12,53 @@ class MainFlutterWindow: NSWindow {
     NativeBridge.shared.attach(flutterViewController.engine.binaryMessenger)
 
     super.awakeFromNib()
+    roundCorners(of: flutterViewController)
     placeTrafficLights()
+  }
+
+  /// The window's corners are the sidebar panel's radius (22) plus its distance from the window's edge (10), so the panel and the
+  /// window are concentric. The system's own radius is smaller, so the window is transparent and the content is clipped to this one.
+  /// No rounding in full screen.
+  static let cornerRadius: CGFloat = 32
+
+  private func roundCorners(of controller: FlutterViewController) {
+    isOpaque = false
+    backgroundColor = .clear
+    hasShadow = true
+    controller.backgroundColor = .clear
+    func apply(_ radius: CGFloat) {
+      controller.view.wantsLayer = true
+      controller.view.layer?.cornerRadius = radius
+      controller.view.layer?.masksToBounds = radius > 0
+      invalidateShadow()
+    }
+    apply(Self.cornerRadius)
+    let nc = NotificationCenter.default
+    nc.addObserver(forName: NSWindow.willEnterFullScreenNotification, object: self, queue: .main) { _ in apply(0) }
+    nc.addObserver(forName: NSWindow.didExitFullScreenNotification, object: self, queue: .main) { _ in apply(Self.cornerRadius) }
+  }
+
+  /// Dragging the window by the top edge and by the sidebar's head (where the traffic lights are) is done here, on the mouse press,
+  /// not by Flutter: Flutter's drag area starts the drag only after the pointer has moved, and that often missed. A double click does
+  /// what one on a title bar does.
+  override func sendEvent(_ event: NSEvent) {
+    if event.type == .leftMouseDown, !styleMask.contains(.fullScreen), isDragZone(event.locationInWindow) {
+      if event.clickCount == 2 { performZoom(nil) } else { performDrag(with: event) }
+      return
+    }
+    super.sendEvent(event)
+  }
+
+  private func isDragZone(_ p: NSPoint) -> Bool {
+    let top = frame.height - p.y
+    if top < 10 { return true }
+    guard frame.width >= 640 else { return false } // a phone-sized window has the bottom bar and no sidebar head
+    let side: CGFloat = frame.width < 880 ? 86 : 266 // the icon rail or the full sidebar, with the gutter
+    guard p.x < side, top < 56 else { return false }
+    for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+      if let b = standardWindowButton(kind), b.convert(b.bounds, to: nil).insetBy(dx: -4, dy: -4).contains(p) { return false }
+    }
+    return true
   }
 
   /// The traffic lights sit inside the floating sidebar panel (inset 10 pt from the window's edges), not on its rim: the title bar's
@@ -30,14 +76,15 @@ class MainFlutterWindow: NSWindow {
       f.origin.y = frame.height - height
       titlebar.frame = f
     }
-    let gap: CGFloat = 20
+    let gap: CGFloat = 26
     for (i, b) in [close, mini, zoom].enumerated() {
-      b.setFrameOrigin(NSPoint(x: 26 + CGFloat(i) * gap, y: (height - b.frame.height) / 2))
+      b.setFrameOrigin(NSPoint(x: 24 + CGFloat(i) * gap, y: (height - b.frame.height) / 2))
     }
   }
 
   override func layoutIfNeeded() {
     super.layoutIfNeeded()
     placeTrafficLights()
+    invalidateShadow()
   }
 }
