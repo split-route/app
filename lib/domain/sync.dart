@@ -1,0 +1,137 @@
+import 'dart:async';
+
+import '../link/daemon_link.dart';
+import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
+import 'snapshot_builder.dart';
+
+/// What the sync needs of the service; [DaemonLink] is the real one and tests give a fake.
+abstract interface class SupervisorApi {
+  Future<pb.StatusResponse?> status();
+  Future<void> apply(pb.Snapshot snapshot);
+}
+
+class LinkedService implements SupervisorApi {
+  LinkedService(this.link);
+  final DaemonLink link;
+  @override
+  Future<pb.StatusResponse?> status() => link.status();
+  @override
+  Future<void> apply(pb.Snapshot snapshot) => link.supervisor.apply(pb.ApplyRequest(snapshot: snapshot)).then((_) {});
+}
+
+/// What the UI shows of the service.
+class SyncState {
+  const SyncState({this.link = LinkState.down, this.status, this.problems = const {}, this.error, this.heard = false});
+  final LinkState link;
+  final pb.StatusResponse? status;
+
+  /// Servers that were left out of the last snapshot, and why.
+  final Map<String, String> problems;
+
+  /// Why the last push failed (null when it went through).
+  final String? error;
+
+  /// Whether the service has answered at least once.
+  final bool heard;
+}
+
+/// Keeps the service on the desired state: the port of the Swift `ServiceLink`. The service keeps nothing, so it needs the
+/// snapshot after every change and again whenever it restarts (its boot ID changes) or is updated (its revision changes).
+///
+/// Rules, each with a test:
+///  * Nothing is pushed before the service has answered once: its revision is unknown, and a chain would be left out as if the
+///    service were old, and with it the selected server.
+///  * A server that failed stays failed until a snapshot names it in `retry`, which only a user action adds (retrying bad
+///    credentials locks accounts). The set is cleared only after a push that went through; a failed push keeps it.
+///  * One push at a time, so an older snapshot never lands after a newer one: a change made in flight is sent when it ends.
+///  * A burst of changes is one push (a short settle time).
+class SupervisorSync {
+  SupervisorSync(this._api, this._input, {this.settle = const Duration(milliseconds: 150), void Function(SyncState)? onState})
+      : _onState = onState;
+
+  final SupervisorApi _api;
+
+  /// Builds the snapshot from what the app holds now. [retry] and [loadAll] are this class's, handed over to be sent.
+  final Future<BuiltSnapshot> Function(Set<String> retry, bool loadAll, int? serviceRev) _input;
+  final Duration settle;
+  final void Function(SyncState)? _onState;
+
+  SyncState state = const SyncState();
+  String? _bootId;
+  int? _rev;
+  bool _dirty = true;
+  bool _pushing = false;
+  bool loadAll = false;
+  final _retry = <String>{};
+  Timer? _timer;
+
+  /// Something changed: send the snapshot soon.
+  void markDirty() {
+    _dirty = true;
+    _timer?.cancel();
+    _timer = Timer(settle, () => unawaited(_push()));
+  }
+
+  /// The user asked: a server (or `*` for all) that failed may be tried again.
+  void retry(Iterable<String> ids) {
+    _retry.addAll(ids);
+    markDirty();
+  }
+
+  /// One round: ask the service how it is and push what is due. Call it every few seconds.
+  Future<void> poll() async {
+    final s = await _api.status();
+    final link = DaemonLink.stateOf(s);
+    if (s == null || link == LinkState.tooOld) {
+      _emit(SyncState(link: link, status: s, problems: state.problems, error: state.error, heard: state.heard || s != null));
+      if (s == null) return;
+      // A service older than the app needs is heard but never driven.
+      _note(s);
+      return;
+    }
+    _note(s);
+    _emit(SyncState(link: link, status: s, problems: state.problems, error: state.error, heard: true));
+    if (_dirty) await _push();
+  }
+
+  void _note(pb.StatusResponse s) {
+    if (_bootId != s.bootId) {
+      _bootId = s.bootId;
+      _dirty = true;
+    }
+    if (_rev != s.apiRev) {
+      _rev = s.apiRev;
+      _dirty = true;
+    }
+  }
+
+  Future<void> _push() async {
+    if (_pushing || _rev == null || state.link != LinkState.up) return; // stays dirty until the service has answered
+    _pushing = true;
+    try {
+      do {
+        final sentRetry = {..._retry};
+        final built = await _input(sentRetry, loadAll, _rev);
+        _dirty = false;
+        try {
+          await _api.apply(built.snapshot);
+        } catch (e) {
+          _dirty = true; // sent again at the next poll
+          _emit(SyncState(link: state.link, status: state.status, problems: built.problems, error: '$e', heard: true));
+          return;
+        }
+        _retry.removeAll(sentRetry);
+        _emit(SyncState(link: state.link, status: state.status, problems: built.problems, heard: true));
+      } while (_dirty);
+    } finally {
+      _pushing = false;
+    }
+  }
+
+  void _emit(SyncState s) {
+    state = s;
+    _onState?.call(s);
+  }
+
+  void dispose() => _timer?.cancel();
+}
