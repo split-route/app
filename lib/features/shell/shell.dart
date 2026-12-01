@@ -103,9 +103,13 @@ class Shell extends ConsumerWidget {
                   const BottomNav(),
                 ]),
               ),
-            _ => Row(children: [
-                Sidebar(rail: context.sizeClass == SizeClass.medium),
-                Expanded(child: _pages(nav, reduce, bottomBar: false)),
+            // The whole top edge drags the window: the 10 px of window background above the sidebar panel and the page.
+            _ => Stack(children: [
+                Row(children: [
+                  Sidebar(rail: context.sizeClass == SizeClass.medium),
+                  Expanded(child: _pages(nav, reduce, bottomBar: false)),
+                ]),
+                const PositionedDirectional(top: 0, start: 0, end: 0, height: 10, child: DragArea(child: SizedBox.expand())),
               ]),
           },
         ),

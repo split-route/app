@@ -12,7 +12,7 @@ import '../../models/models.dart';
 import '../../state/app_state.dart';
 import 'destination_meta.dart';
 
-const double kSidebarWidth = 244;
+const double kSidebarWidth = 256;
 const double kRailWidth = 76;
 const double _itemHeight = 48;
 
