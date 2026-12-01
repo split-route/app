@@ -39,13 +39,28 @@ class MainFlutterWindow: NSWindow {
   }
 
   /// Dragging the window by the top 28 pt and by the sidebar's head (the traffic lights and the logo row) is done here, on the mouse press,
-  /// not by Flutter: Flutter's drag area starts the drag only after the pointer has moved, and that often missed.
+  /// not by Flutter: Flutter's drag area starts the drag only after the pointer has moved, and that often missed. A double click does what
+  /// one on a title bar does.
   override func sendEvent(_ event: NSEvent) {
+    if event.type == .leftMouseDown, UserDefaults.standard.bool(forKey: "dragLog") {
+      // For finding a missed zone: defaults write io.github.aliraghebi.splitroute.app dragLog -bool true, then `log stream --predicate 'eventMessage contains "dragzone"'`.
+      NSLog("dragzone press at %@ (from top: %.0f) hit=%d regions=%@", NSStringFromPoint(event.locationInWindow), frame.height - event.locationInWindow.y, isDragZone(event.locationInWindow) ? 1 : 0, "\(Self.dragRegions.values.map { NSStringFromRect($0) })")
+    }
     if event.type == .leftMouseDown, !styleMask.contains(.fullScreen), isDragZone(event.locationInWindow) {
-      performDrag(with: event)
+      // A second press is a double click: what the person chose for a title bar's double click (System Settings > Desktop & Dock),
+      // which is zoom unless it says otherwise. A single press starts the drag.
+      if event.clickCount >= 2 { titleBarDoubleClick() } else { performDrag(with: event) }
       return
     }
     super.sendEvent(event)
+  }
+
+  private func titleBarDoubleClick() {
+    switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") ?? "Maximize" {
+    case "Minimize": miniaturize(nil)
+    case "None": break
+    default: zoom(nil)
+    }
   }
 
   /// Rectangles (from the window's top left, in points) the app says are drag areas: a page's title side, keyed by the area's id.
