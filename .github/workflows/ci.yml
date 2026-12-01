@@ -37,7 +37,8 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter analyze
+      # Warnings and errors fail the build; infos (deprecations of packages we are on, style hints) are listed but do not.
+      - run: flutter analyze --no-fatal-infos
       # Includes the contract tests: they build the core's devservice (the real API) and talk to it (CORE_DIR).
       - run: flutter test
         env:
