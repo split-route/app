@@ -12,7 +12,9 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/prefs.dart';
+import '../../core/widgets/app_menu.dart';
 import '../shared/actions.dart';
+import '../shared/server_groups.dart';
 import 'rule_dialogs.dart';
 
 String actionLabel(AppL10n l, RuleAction a) => switch (a) { RuleAction.direct => l.actionDirect, RuleAction.block => l.actionBlock, RuleAction.tunnel => l.actionTunnel, RuleAction.none => l.actionNone };
@@ -117,12 +119,8 @@ class _SwitchCard extends ConsumerWidget {
                 ref.read(rulesProvider.notifier).setProfile(id);
               },
               footer: [
-                const PopupMenuDivider(),
-                PopupMenuItem<String>(
-                  height: 36,
-                  onTap: () => showNewProfile(context, ref),
-                  child: Row(children: [Icon(LucideIcons.plus, size: 14, color: c.accent), const SizedBox(width: 10), Text(l.newProfile, style: Type.body.copyWith(color: c.accent))]),
-                ),
+                const MenuDivider<String>(),
+                MenuOption<String>(null, l.newProfile, icon: LucideIcons.plus, tone: c.accent, onTap: () => showNewProfile(context, ref)),
               ],
             ),
             const SizedBox(width: 12),
@@ -144,11 +142,17 @@ class _DefaultRouteCard extends ConsumerWidget {
     final st = ref.watch(rulesProvider);
     final servers = ref.watch(serversProvider).servers;
     final n = ref.read(rulesProvider.notifier);
+    final groups = serverGroups(ref.watch(serversProvider), l);
+    final byId = {for (final s in servers) s.id: s};
+    final groupName = {for (final g in groups) for (final s in g.servers) s.id: g.title};
     final serverMenu = st.defaultAction == RuleAction.tunnel
         ? SelectMenu<String?>(
-            options: [null, ...servers.map((s) => s.id)],
-            selected: st.defaultServerId,
-            label: (id) => id == null ? l.activeServer : servers.firstWhere((s) => s.id == id).name,
+            options: [null, for (final g in groups) ...g.servers.map((s) => s.id)],
+            selected: byId.containsKey(st.defaultServerId) ? st.defaultServerId : null,
+            label: (id) => id == null ? l.activeServer : byId[id]!.name,
+            groupOf: (id) => id == null ? null : groupName[id],
+            decorate: (id) => id == null ? (icon: LucideIcons.shield, tone: c.accent) : null,
+            leadingOf: (id) => id == null ? null : Text(byId[id]!.flag),
             onChanged: (id) => n.setDefault(RuleAction.tunnel, serverId: id),
           )
         : null;
@@ -163,7 +167,7 @@ class _DefaultRouteCard extends ConsumerWidget {
       ),
     ]);
     SegmentTabs<RuleAction> tabs(bool expand) =>
-        SegmentTabs<RuleAction>(options: const [RuleAction.direct, RuleAction.block, RuleAction.tunnel], selected: st.defaultAction, label: (a) => actionLabel(l, a), expand: expand, onChanged: (a) => n.setDefault(a, serverId: st.defaultServerId));
+        SegmentTabs<RuleAction>(options: const [RuleAction.direct, RuleAction.block, RuleAction.tunnel], selected: st.defaultAction, label: (a) => actionLabel(l, a), iconOf: actionIcon, toneOf: (a) => actionTone(c, a), expand: expand, onChanged: (a) => n.setDefault(a, serverId: st.defaultServerId));
     return Panel(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -217,10 +221,8 @@ class _RuleRow extends ConsumerWidget {
           LayoutBuilder(builder: (context, box) {
             final phone = box.maxWidth < 520;
             final menu = _ActionMenu(rule: rule, servers: servers, serverName: serverName);
-            final more = PopupMenuButton<String>(
-              tooltip: '',
-              offset: const Offset(0, 36),
-              icon: Icon(LucideIcons.ellipsis, size: 17, color: c.inkSecondary),
+            final more = AppMenuButton<String>(
+              minWidth: 170,
               onSelected: (v) {
                 switch (v) {
                   case 'edit':
@@ -233,11 +235,17 @@ class _RuleRow extends ConsumerWidget {
                     });
                 }
               },
-              itemBuilder: (_) => [
-                PopupMenuItem(value: 'edit', height: 36, child: Text(l.editRule, style: Type.body.copyWith(color: c.ink))),
-                if (rule.kind == RuleKind.url || rule.kind == RuleKind.ready) PopupMenuItem(value: 'update', height: 36, child: Text(l.updateNow, style: Type.body.copyWith(color: c.ink))),
-                PopupMenuItem(value: 'delete', height: 36, child: Text(l.deleteRule, style: Type.body.copyWith(color: c.danger))),
+              entries: [
+                MenuOption<String>('edit', l.editRule, icon: LucideIcons.pencil),
+                if (rule.kind == RuleKind.url || rule.kind == RuleKind.ready) MenuOption<String>('update', l.updateNow, icon: LucideIcons.refreshCw),
+                MenuOption<String>('delete', l.deleteRule, icon: LucideIcons.trash2, tone: c.danger, tintLabel: true),
               ],
+              builder: (context, open, hover) => Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(shape: BoxShape.circle, color: open || hover ? c.hover : Colors.transparent),
+                child: Icon(LucideIcons.ellipsis, size: 17, color: c.inkSecondary),
+              ),
             );
             final title = Row(children: [
               IconTile(icon: bad ? LucideIcons.triangleAlert : _icon, tone: bad ? c.danger : c.inkSecondary, size: 30),
@@ -286,10 +294,9 @@ class _ActionMenu extends ConsumerWidget {
     final l = AppL10n.of(context);
     final tone = actionTone(c, rule.action);
     final text = rule.action == RuleAction.tunnel ? (serverName ?? l.activeServer) : actionLabel(l, rule.action);
-    var hover = false;
-    return PopupMenuButton<String>(
-      tooltip: '',
-      offset: const Offset(0, 38),
+    final st = ref.watch(serversProvider);
+    return AppMenuButton<String>(
+      minWidth: 220,
       onSelected: (v) {
         final n = ref.read(rulesProvider.notifier);
         if (v == 'none') n.setAction(rule.id, RuleAction.none);
@@ -298,40 +305,30 @@ class _ActionMenu extends ConsumerWidget {
         if (v == 'active') n.setAction(rule.id, RuleAction.tunnel);
         if (v.startsWith('s:')) n.setAction(rule.id, RuleAction.tunnel, serverId: v.substring(2));
       },
-      itemBuilder: (_) => [
-        PopupMenuItem(value: 'none', height: 36, child: _item(c, l.actionNone, LucideIcons.circleSlash, c.inkSecondary)),
-        PopupMenuItem(value: 'direct', height: 36, child: _item(c, l.actionDirect, LucideIcons.arrowRight, c.success)),
-        PopupMenuItem(value: 'block', height: 36, child: _item(c, l.actionBlock, LucideIcons.ban, c.danger)),
-        const PopupMenuDivider(),
-        PopupMenuItem(value: 'active', height: 36, child: _item(c, l.activeServer, LucideIcons.shield, c.accent)),
-        for (final s in servers) PopupMenuItem(value: 's:${s.id}', height: 34, child: Row(children: [Text(s.flag), const SizedBox(width: 10), Text(s.name, style: Type.body.copyWith(color: c.ink))])),
+      entries: [
+        MenuOption('none', l.actionNone, icon: LucideIcons.circleSlash, tone: c.inkSecondary, selected: rule.action == RuleAction.none),
+        MenuOption('direct', l.actionDirect, icon: LucideIcons.arrowRight, tone: c.success, selected: rule.action == RuleAction.direct),
+        MenuOption('block', l.actionBlock, icon: LucideIcons.ban, tone: c.danger, selected: rule.action == RuleAction.block),
+        const MenuDivider(),
+        MenuOption('active', l.activeServer, icon: LucideIcons.shield, tone: c.accent, selected: rule.action == RuleAction.tunnel && rule.serverId == null),
+        for (final g in serverGroups(st, l)) ...[
+          MenuHeader(g.title),
+          for (final s in g.servers) MenuOption('s:${s.id}', s.name, leading: Text(s.flag), selected: rule.action == RuleAction.tunnel && rule.serverId == s.id),
+        ],
       ],
-      child: StatefulBuilder(builder: (context, setHover) {
-        return MouseRegion(
-          cursor: SystemMouseCursors.click,
-          onEnter: (_) => setHover(() => hover = true),
-          onExit: (_) => setHover(() => hover = false),
-          child: Container(
+      builder: (context, open, hover) => Container(
         height: 30,
         constraints: const BoxConstraints(maxWidth: 180),
         padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(color: tone.withValues(alpha: hover ? 0.22 : 0.13), borderRadius: BorderRadius.circular(15)),
+        decoration: BoxDecoration(color: tone.withValues(alpha: open || hover ? 0.22 : 0.13), borderRadius: BorderRadius.circular(15)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(actionIcon(rule.action), size: 13, color: tone),
           const SizedBox(width: 6),
           Flexible(child: Text(text, style: inter(12.5, 600, tone), maxLines: 1, overflow: TextOverflow.ellipsis)),
           const SizedBox(width: 2),
-          Icon(LucideIcons.chevronDown, size: 14, color: tone),
+          AnimatedRotation(turns: open ? 0.5 : 0, duration: kFast, child: Icon(LucideIcons.chevronDown, size: 14, color: tone)),
         ]),
       ),
-        );
-      }),
     );
   }
-
-  Widget _item(AppColors c, String text, IconData icon, Color tone) => Row(children: [
-        Icon(icon, size: 14, color: tone),
-        const SizedBox(width: 10),
-        Text(text, style: Type.body.copyWith(color: c.ink)),
-      ]);
 }

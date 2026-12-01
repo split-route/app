@@ -8,6 +8,7 @@ import '../link/daemon_link.dart';
 import '../models/models.dart';
 import '../native/native_api.dart';
 import 'app_state.dart';
+import '../features/shared/server_groups.dart';
 import 'prefs.dart';
 import 'services.dart';
 
@@ -124,7 +125,8 @@ class NativeEventsNotifier extends Notifier<void> {
         TrayItem('toggle', conn.phase == Phase.off || conn.phase == Phase.failed ? l.connect : l.disconnect, enabled: servers.servers.isNotEmpty),
         const TrayItem.separator(),
         TrayItem('servers', l.trayServer, enabled: servers.servers.isNotEmpty, submenu: [
-          for (final s in servers.servers.take(60)) TrayItem('server:${s.id}', s.name, checked: s.id == servers.selectedId),
+          // A title over each group, like the Servers page; the menu holds at most 60 servers.
+          ..._trayServers(servers, l),
         ]),
         TrayItem('routing', l.routing, checked: p.get(D.routingOn)),
         TrayItem('smart', l.autoSelect, checked: p.get(K.smartSelect)),
@@ -225,3 +227,18 @@ class NativeEventsNotifier extends Notifier<void> {
 }
 
 final nativeEventsProvider = NotifierProvider<NativeEventsNotifier, void>(NativeEventsNotifier.new);
+
+/// The servers of the tray's submenu: a header per group and the servers under it, 60 in all.
+List<TrayItem> _trayServers(ServersState st, AppL10n l) {
+  var left = 60;
+  final out = <TrayItem>[];
+  for (final g in serverGroups(st, l)) {
+    if (left <= 0) break;
+    out.add(TrayItem.header(g.title));
+    for (final s in g.servers.take(left)) {
+      out.add(TrayItem('server:${s.id}', s.name, checked: s.id == st.selectedId));
+    }
+    left -= g.servers.length;
+  }
+  return out;
+}

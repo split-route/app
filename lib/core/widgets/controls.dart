@@ -3,11 +3,26 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/colors.dart';
 import '../theme/type.dart';
+import 'app_menu.dart';
 import 'basics.dart';
 
-/// A popup menu in a capsule whose arrow turns up while it is open (every popup in the app).
-class SelectMenu<T> extends StatefulWidget {
-  const SelectMenu({super.key, required this.options, required this.selected, required this.label, required this.onChanged, this.width, this.leading, this.enabled = true, this.footer});
+/// A menu in a capsule whose arrow turns up while it is open (every dropdown in the app). [groupOf] puts a header over each run of
+/// options of one group; [decorate] gives an option an icon and a color, [leadingOf] a widget (a flag) in front of its name.
+class SelectMenu<T> extends StatelessWidget {
+  const SelectMenu({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.label,
+    required this.onChanged,
+    this.width,
+    this.leading,
+    this.enabled = true,
+    this.footer,
+    this.groupOf,
+    this.decorate,
+    this.leadingOf,
+  });
   final List<T> options;
   final T selected;
   final String Function(T) label;
@@ -16,74 +31,53 @@ class SelectMenu<T> extends StatefulWidget {
   final Widget? leading;
   final bool enabled;
 
-  /// Extra menu entries after the options (for "New profile…").
-  final List<PopupMenuEntry<T>>? footer;
-
-  @override
-  State<SelectMenu<T>> createState() => _SelectMenuState<T>();
-}
-
-class _SelectMenuState<T> extends State<SelectMenu<T>> {
-  bool _open = false;
-  bool _hover = false;
+  /// Extra entries after the options (for "New profile…").
+  final List<MenuEntry<T>>? footer;
+  final String? Function(T)? groupOf;
+  final ({IconData icon, Color tone})? Function(T)? decorate;
+  final Widget? Function(T)? leadingOf;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final entries = <MenuEntry<T>>[];
+    String? group;
+    for (final o in options) {
+      final g = groupOf?.call(o);
+      if (g != null && g != group) entries.add(MenuHeader<T>(g));
+      group = g ?? group;
+      final d = decorate?.call(o);
+      entries.add(MenuOption<T>(o, label(o), icon: d?.icon, tone: d?.tone, leading: leadingOf?.call(o), selected: o == selected));
+    }
+    if (footer != null) entries.addAll(footer!);
     return Opacity(
-      opacity: widget.enabled ? 1 : 0.45,
-      child: PopupMenuButton<T>(
-        enabled: widget.enabled,
-        tooltip: '',
-        padding: EdgeInsets.zero,
-        position: PopupMenuPosition.under,
-        offset: const Offset(0, 6),
-        constraints: const BoxConstraints(minWidth: 160),
-        onOpened: () => setState(() => _open = true),
-        onCanceled: () => setState(() => _open = false),
-        onSelected: (v) {
-          setState(() => _open = false);
-          widget.onChanged(v);
-        },
-        itemBuilder: (_) => [
-          for (final o in widget.options)
-            PopupMenuItem<T>(
-              value: o,
-              height: 36,
-              child: Row(children: [
-                SizedBox(width: 20, child: o == widget.selected ? Icon(LucideIcons.check, size: 14, color: c.accent) : null),
-                const SizedBox(width: 6),
-                Flexible(child: Text(widget.label(o), style: Type.body.copyWith(color: c.ink), overflow: TextOverflow.ellipsis)),
-              ]),
-            ),
-          ...?widget.footer,
-        ],
-        child: MouseRegion(
-          cursor: widget.enabled ? SystemMouseCursors.click : MouseCursor.defer,
-          onEnter: (_) => setState(() => _hover = true),
-          onExit: (_) => setState(() => _hover = false),
-          child: AnimatedContainer(
+      opacity: enabled ? 1 : 0.45,
+      child: AppMenuButton<T>(
+        enabled: enabled,
+        minWidth: 230,
+        entries: entries,
+        onSelected: onChanged,
+        builder: (context, open, hover) => AnimatedContainer(
           duration: kFast,
-          width: widget.width,
+          width: width,
           height: 32,
           padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
           // The hover is the control's own fill with the hover tint over it.
           decoration: BoxDecoration(
-            color: Color.alphaBlend(widget.enabled && (_hover || _open) ? c.hover : Colors.transparent, c.control),
+            color: Color.alphaBlend(hover || open ? c.hover : Colors.transparent, c.control),
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: _open ? c.accent : Colors.transparent),
+            border: Border.all(color: open ? c.accent : Colors.transparent),
           ),
-          child: Row(mainAxisSize: widget.width == null ? MainAxisSize.min : MainAxisSize.max, children: [
-            if (widget.leading != null) ...[widget.leading!, const SizedBox(width: 6)],
+          child: Row(mainAxisSize: width == null ? MainAxisSize.min : MainAxisSize.max, children: [
+            if (leading != null) ...[leading!, const SizedBox(width: 6)],
             // A menu with a given width spreads: the label takes the room and the chevron sits at the end.
-            if (widget.width == null)
-              Flexible(child: Text(widget.label(widget.selected), style: Type.body.copyWith(color: c.ink), overflow: TextOverflow.ellipsis))
+            if (width == null)
+              Flexible(child: Text(label(selected), style: Type.body.copyWith(color: c.ink), overflow: TextOverflow.ellipsis))
             else
-              Expanded(child: Text(widget.label(widget.selected), style: Type.body.copyWith(color: c.ink), overflow: TextOverflow.ellipsis)),
+              Expanded(child: Text(label(selected), style: Type.body.copyWith(color: c.ink), overflow: TextOverflow.ellipsis)),
             const SizedBox(width: 4),
-            AnimatedRotation(turns: _open ? 0.5 : 0, duration: kFast, child: Icon(LucideIcons.chevronDown, size: 15, color: c.inkSecondary)),
+            AnimatedRotation(turns: open ? 0.5 : 0, duration: kFast, child: Icon(LucideIcons.chevronDown, size: 15, color: c.inkSecondary)),
           ]),
-        ),
         ),
       ),
     );
@@ -92,12 +86,16 @@ class _SelectMenuState<T> extends State<SelectMenu<T>> {
 
 /// Text tabs with a pill that slides to the chosen one (range control, dialog tabs).
 class SegmentTabs<T> extends StatelessWidget {
-  const SegmentTabs({super.key, required this.options, required this.selected, required this.label, required this.onChanged, this.expand = false});
+  const SegmentTabs({super.key, required this.options, required this.selected, required this.label, required this.onChanged, this.expand = false, this.iconOf, this.toneOf});
   final List<T> options;
   final T selected;
   final String Function(T) label;
   final ValueChanged<T> onChanged;
   final bool expand;
+
+  /// An icon in front of a tab's name, in the color [toneOf] gives (dimmer while the tab is not chosen).
+  final IconData? Function(T)? iconOf;
+  final Color Function(T)? toneOf;
 
   @override
   Widget build(BuildContext context) {
@@ -137,11 +135,19 @@ class SegmentTabs<T> extends StatelessWidget {
                 height: 28,
                 alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: AnimatedDefaultTextStyle(
-                  duration: kFast,
-                  style: (o == selected ? Type.bodyStrong : Type.body).copyWith(color: o == selected ? c.ink : c.inkSecondary),
-                  child: Text(label(o), maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
+                child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+                  if (iconOf?.call(o) case final icon?) ...[
+                    Icon(icon, size: 14, color: (toneOf?.call(o) ?? c.inkSecondary).withValues(alpha: o == selected ? 1 : 0.7)),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: AnimatedDefaultTextStyle(
+                      duration: kFast,
+                      style: (o == selected ? Type.bodyStrong : Type.body).copyWith(color: o == selected ? c.ink : c.inkSecondary),
+                      child: Text(label(o), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                  ),
+                ]),
               ),
             ),
           ),

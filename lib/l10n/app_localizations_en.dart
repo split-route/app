@@ -37,6 +37,9 @@ class AppL10nEn extends AppL10n {
   String get settingsGroup => 'Settings';
 
   @override
+  String get nothingFound => 'Nothing found';
+
+  @override
   String get search => 'Search';
 
   @override

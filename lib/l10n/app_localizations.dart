@@ -151,6 +151,12 @@ abstract class AppL10n {
   /// **'Settings'**
   String get settingsGroup;
 
+  /// No description provided for @nothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get nothingFound;
+
   /// No description provided for @search.
   ///
   /// In en, this message translates to:

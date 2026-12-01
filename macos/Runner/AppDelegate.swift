@@ -122,6 +122,7 @@ final class NativeBridge: NSObject {
     m.autoenablesItems = false
     for d in items {
       if d["separator"] as? Bool == true { m.addItem(.separator()); continue }
+      if d["header"] as? Bool == true { m.addItem(NSMenuItem.sectionHeader(title: d["title"] as? String ?? "")); continue }
       let mi = NSMenuItem(title: d["title"] as? String ?? "", action: #selector(menuClicked(_:)), keyEquivalent: d["key"] as? String ?? "")
       mi.target = self
       mi.representedObject = d["id"] as? String

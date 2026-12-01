@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:splitroute/native/native_api.dart' show TrayItem;
 import 'package:splitroute/models/models.dart';
 import 'package:splitroute/state/app_state.dart';
 import 'package:splitroute/state/native_events.dart';
@@ -95,7 +96,12 @@ void main() {
 
   test('the menu follows the connection and its items act', () async {
     final (_, native, c) = await setup({});
-    await until(() => native.items.isNotEmpty && native.items.any((i) => i.id == 'servers' && (i.submenu?.length ?? 0) == 15));
+    int servers(TrayItem i) => i.submenu!.where((e) => e.id.startsWith('server:')).length;
+    await until(() => native.items.isNotEmpty && native.items.any((i) => i.id == 'servers' && servers(i) == 15));
+    // Each group has its title over its servers, the hand-added ones first.
+    final sub = native.items.firstWhere((i) => i.id == 'servers').submenu!;
+    expect(sub.first.header, isTrue);
+    expect(sub.where((e) => e.header).length, greaterThanOrEqualTo(2));
     expect(native.icon, 'off');
     native.tray.add('toggle');
     await until(() => native.icon == 'on', ms: 6000);

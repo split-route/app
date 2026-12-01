@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 
 /// One item of the menu bar item's menu, or a separator. [id] comes back when it is chosen.
 class TrayItem {
-  const TrayItem(this.id, this.title, {this.enabled = true, this.checked = false, this.submenu, this.key = ''}) : separator = false;
+  const TrayItem(this.id, this.title, {this.enabled = true, this.checked = false, this.submenu, this.key = ''})
+      : separator = false,
+        header = false;
   const TrayItem.separator()
       : id = '',
         title = '',
@@ -13,9 +15,20 @@ class TrayItem {
         checked = false,
         submenu = null,
         key = '',
-        separator = true;
+        separator = true,
+        header = false;
+
+  /// A title over the items that follow (a group's name); it cannot be chosen.
+  const TrayItem.header(this.title)
+      : id = '',
+        enabled = false,
+        checked = false,
+        submenu = null,
+        key = '',
+        separator = false,
+        header = true;
   final String id, title, key;
-  final bool enabled, checked, separator;
+  final bool enabled, checked, separator, header;
   final List<TrayItem>? submenu;
 
   Map<String, Object?> toJson() => {
@@ -24,6 +37,7 @@ class TrayItem {
         'enabled': enabled,
         'checked': checked,
         'separator': separator,
+        'header': header,
         'key': key,
         if (submenu != null) 'submenu': [for (final s in submenu!) s.toJson()],
       };

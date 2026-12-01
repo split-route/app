@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/type.dart';
+import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/page_scaffold.dart';
@@ -92,24 +93,15 @@ class _LatencyFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
-    final c = context.c;
     return Consumer(
-      builder: (context, ref, _) => PopupMenuButton<int>(
-        tooltip: '',
-        offset: const Offset(0, 40),
+      builder: (context, ref, _) => AppMenuButton<int>(
+        minWidth: 190,
         onSelected: (v) => ref.read(serversProvider.notifier).setPingFilter(v < 0 ? null : v),
-        itemBuilder: (_) => [
+        entries: [
           for (final o in const [-1, 0, 100, 300, 500])
-            PopupMenuItem<int>(
-              value: o,
-              height: 36,
-              child: Row(children: [
-                SizedBox(width: 20, child: (o < 0 ? value == null : value == o) ? Icon(LucideIcons.check, size: 14, color: c.accent) : null),
-                Text(o < 0 ? l.filterAll : (o == 0 ? l.filterAnswered : l.filterUnder(o)), style: Type.body.copyWith(color: c.ink)),
-              ]),
-            ),
+            MenuOption<int>(o, o < 0 ? l.filterAll : (o == 0 ? l.filterAnswered : l.filterUnder(o)), selected: o < 0 ? value == null : value == o),
         ],
-        child: IgnorePointer(child: RoundButton(icon: LucideIcons.listFilter, tooltip: l.filterAnswered, active: value != null, onPressed: () {})),
+        builder: (context, open, hover) => IgnorePointer(child: RoundButton(icon: LucideIcons.listFilter, tooltip: l.filterAnswered, active: value != null || open || hover, onPressed: () {})),
       ),
     );
   }

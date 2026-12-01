@@ -37,6 +37,9 @@ class AppL10nFa extends AppL10n {
   String get settingsGroup => 'تنظیمات';
 
   @override
+  String get nothingFound => 'چیزی پیدا نشد';
+
+  @override
   String get search => 'جستجو';
 
   @override
