@@ -65,26 +65,28 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color hover;
   final Color sidebar;
 
+  /// A light theme in Telegram's: a cool gray window, a floating sidebar panel one step lighter, white cards. The accent is Telegram's
+  /// blue, a shade deeper so white text on it keeps its contrast (4.7:1), and the secondary text is a cool gray at 4.9:1 on white.
   static const light = AppColors(
-    ground: Color(0xFFEDF0F3),
+    ground: Color(0xFFE9EBF0),
     surface: Color(0xFFFFFFFF),
-    ink: Color(0xFF16202E),
-    inkSecondary: Color(0xFF566173),
-    hairline: Color(0xFFD5DAE1),
+    ink: Color(0xFF14181F),
+    inkSecondary: Color(0xFF67717F),
+    hairline: Color(0xFFDCE1E7),
     danger: Color(0xFFC62F2F),
     success: Color(0xFF1B7A3D),
     warning: Color(0xFF8F5600),
     violet: Color(0xFF6D3FD1),
     coral: Color(0xFFB8432F),
     onSuccess: Color(0xFFFFFFFF),
-    accent: Color(0xFF2F6BF0),
-    accentLight: Color(0xFF4C8DF6),
-    accentDeep: Color(0xFF1B4FD0),
-    control: Color(0x13000000),
-    header: Color(0x0A000000),
+    accent: Color(0xFF1F78C2),
+    accentLight: Color(0xFF3A92DC),
+    accentDeep: Color(0xFF1A66A8),
+    control: Color(0x0F000000),
+    header: Color(0x08000000),
     inset: Color(0x0A000000),
     hover: Color(0x0A000000),
-    sidebar: Color(0xFFE4E8EC),
+    sidebar: Color(0xFFF4F5F8),
   );
 
   /// A dark navy, like Telegram's: the window is the deepest layer, the floating sidebar and the cards one step above it, and a

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/text_styles.dart';
+import '../../core/theme/colors.dart';
 import '../../core/widgets/basics.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
@@ -19,10 +20,16 @@ class BottomNav extends ConsumerWidget {
     final l = AppL10n.of(context);
     final page = ref.watch(navProvider).page;
     final current = settingsPages.contains(page) ? Destination.general : page;
-    // A floating dark capsule: the chosen page is a white pill with its icon and name, the others are icons. The pill grows and
-    // shrinks with the content (AnimatedSize), so the change glides instead of jumping.
-    const bar = Color(0xFF1B2735);
-    const quiet = Color(0xFF8798AB);
+    // A floating capsule: the chosen page is a pill with its icon and name, the others are icons. The pill grows and shrinks with
+    // the content (AnimatedSize), so the change glides instead of jumping. Dark theme: a navy capsule with a white pill. Light theme:
+    // a white capsule (Telegram's) with a gray pill, the name and icon in the text color.
+    final light = Theme.of(context).brightness == Brightness.light;
+    final bar = light ? Colors.white : const Color(0xFF1B2735);
+    final quiet = light ? const Color(0xFF67717F) : const Color(0xFF8798AB);
+    final pill = light ? context.c.ground : Colors.white;
+    final onPill = light ? context.c.ink : const Color(0xFF1B2735);
+    final rim = light ? Colors.black.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.08);
+    final hoverFill = light ? Colors.black.withValues(alpha: 0.06) : Colors.white.withValues(alpha: 0.08);
     return SafeArea(
       top: false,
       child: Padding(
@@ -33,7 +40,7 @@ class BottomNav extends ConsumerWidget {
           decoration: BoxDecoration(
             color: bar,
             borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+            border: Border.all(color: rim),
             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.25), blurRadius: 16, offset: const Offset(0, 6))],
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -60,7 +67,7 @@ class BottomNav extends ConsumerWidget {
                       // Unselected: 20 + 2 * 12 = 44, as wide as it is tall, so its hover is a circle.
                       padding: EdgeInsets.symmetric(horizontal: selected ? 14 : 12),
                       decoration: BoxDecoration(
-                        color: selected ? Colors.white : Colors.white.withValues(alpha: hover || pressed ? 0.08 : 0),
+                        color: selected ? pill : (hover || pressed ? hoverFill : hoverFill.withValues(alpha: 0)),
                         borderRadius: BorderRadius.circular(22),
                       ),
                       child: AnimatedSize(
@@ -68,10 +75,10 @@ class BottomNav extends ConsumerWidget {
                         curve: Curves.easeOutCubic,
                         alignment: AlignmentDirectional.centerStart,
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(d.icon, size: 20, color: selected ? bar : quiet),
+                          Icon(d.icon, size: 20, color: selected ? onPill : quiet),
                           if (selected) ...[
                             const SizedBox(width: 8),
-                            Text(label, maxLines: 1, style: fontStyle(13.5, 600, bar)),
+                            Text(label, maxLines: 1, style: fontStyle(13.5, 600, onPill)),
                           ],
                         ]),
                       ),
