@@ -57,7 +57,8 @@ class BottomNav extends ConsumerWidget {
                       duration: const Duration(milliseconds: 260),
                       curve: Curves.easeOutCubic,
                       height: 44,
-                      padding: EdgeInsets.symmetric(horizontal: selected ? 14 : 10),
+                      // Unselected: 20 + 2 * 12 = 44, as wide as it is tall, so its hover is a circle.
+                      padding: EdgeInsets.symmetric(horizontal: selected ? 14 : 12),
                       decoration: BoxDecoration(
                         color: selected ? Colors.white : Colors.white.withValues(alpha: hover || pressed ? 0.08 : 0),
                         borderRadius: BorderRadius.circular(22),
