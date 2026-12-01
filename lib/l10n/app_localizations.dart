@@ -1872,6 +1872,12 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Choose a file: share links, a WireGuard or sing-box file, or an OpenVPN profile'**
   String get pickFileHint;
+
+  /// No description provided for @latencyConnectToTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to test'**
+  String get latencyConnectToTest;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

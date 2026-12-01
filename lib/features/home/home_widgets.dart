@@ -376,20 +376,22 @@ class LatencyCard extends ConsumerWidget {
     final band = r == null ? null : _band(l, c, r.pingMs);
     // The gauge is the square root of a share of 1 s.
     final share = r == null ? 0.0 : math.sqrt((r.pingMs / 1000).clamp(0.0, 1.0));
+    // The old app's card: the gauge carries the ping, "Connect to test" while off; jitter and loss sit in two tiles; the card is
+    // no taller than the cards beside it, so nothing here may grow.
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.card), border: Border.all(color: c.hairline)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
           IconTile(icon: LucideIcons.activity, tone: connected ? c.accent : c.inkSecondary, size: 28),
           const SizedBox(width: 10),
-          Text(l.latency, style: Type.bodyStrong.copyWith(color: c.inkSecondary)),
+          Text(l.latency, style: Type.bodyStrong.copyWith(color: c.ink)),
         ]),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         Center(
           child: SizedBox(
             width: 150,
-            height: 96,
+            height: 88,
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: share),
               duration: const Duration(milliseconds: 700),
@@ -399,41 +401,38 @@ class LatencyCard extends ConsumerWidget {
                 child: Center(
                   child: Padding(
                     padding: const EdgeInsets.only(top: 22),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(r == null ? '—' : '${r.pingMs}', style: inter(26, 700, c.ink, -0.6).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-                      Text(r == null ? (st.running ? l.latencyRunning : '') : 'ms', style: Type.secondary.copyWith(color: c.inkSecondary)),
-                    ]),
+                    child: r == null
+                        ? Text(st.running ? l.latencyRunning : (connected ? '' : l.latencyConnectToTest), textAlign: TextAlign.center, style: Type.bodyStrong.copyWith(color: c.inkSecondary))
+                        : Column(mainAxisSize: MainAxisSize.min, children: [
+                            Text('${r.pingMs}', style: inter(26, 700, c.ink, -0.6).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                            Text('ms · ${band!.text}', style: Type.secondary.copyWith(color: band.tone)),
+                          ]),
                   ),
                 ),
               ),
             ),
           ),
         ),
-        const SizedBox(height: 4),
-        SizedBox(
-          height: 20,
-          child: Center(
-            child: band == null
-                ? (connected ? null : Text(l.latencyIdle, style: Type.secondary.copyWith(color: c.inkSecondary), textAlign: TextAlign.center, maxLines: 2))
-                : Chip2(band.text, tone: band.tone),
-          ),
-        ),
-        const SizedBox(height: 12),
-        _row(context, l.latencyPing, r == null ? '—' : '${r.pingMs} ms'),
-        _row(context, l.latencyJitter, r == null ? '—' : '${r.jitterMs} ms'),
-        _row(context, l.latencyLoss, r == null ? '—' : '${(r.loss * 100).round()}%'),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
+        Row(children: [
+          Expanded(child: _tile(context, l.latencyJitter, r == null ? '—' : '${r.jitterMs} ms')),
+          const SizedBox(width: 8),
+          Expanded(child: _tile(context, l.latencyLoss, r == null ? '—' : '${(r.loss * 100).round()}%')),
+        ]),
+        const SizedBox(height: 10),
         AppButton(st.running ? '${st.progress}/10' : l.runLatencyTest, busy: st.running, onPressed: connected ? () => ref.read(latencyProvider.notifier).run() : null),
       ]),
     );
   }
 
-  Widget _row(BuildContext context, String label, String value) {
+  Widget _tile(BuildContext context, String label, String value) {
     final c = context.c;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(children: [
-        Expanded(child: Text(label, style: Type.secondary.copyWith(color: c.inkSecondary))),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(color: c.inset, borderRadius: BorderRadius.circular(10)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: Type.caption.copyWith(color: c.inkSecondary)),
+        const SizedBox(height: 2),
         Text(value, style: Type.mono(12.5, 600).copyWith(color: c.ink)),
       ]),
     );

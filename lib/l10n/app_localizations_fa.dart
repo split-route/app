@@ -963,4 +963,7 @@ class AppL10nFa extends AppL10n {
   @override
   String get pickFileHint =>
       'یک فایل انتخاب کنید: لینک اشتراک، فایل WireGuard یا sing-box یا پروفایل OpenVPN';
+
+  @override
+  String get latencyConnectToTest => 'برای آزمون متصل شوید';
 }

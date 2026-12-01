@@ -811,6 +811,7 @@ class TrafficNotifier extends Notifier<TrafficState> {
   Future<void> _poll() async {
     try {
       final r = await ref.read(apiProvider).traffic(sinceSpeedMs: _since == 0 ? DateTime.now().millisecondsSinceEpoch - 60000 : _since);
+      if (!r.recording) debugPrint('traffic: the service is not recording (stats off)');
       if (!r.recording || r.speeds.isEmpty) return;
       _since = r.speeds.last.tMs.toInt() + 1;
       List<double> push(List<double> h, Iterable<double> v) => [...h, ...v].takeLast(28);
@@ -827,8 +828,9 @@ class TrafficNotifier extends Notifier<TrafficState> {
         peakDown: session?.peakDown.toDouble() ?? state.peakDown,
         peakUp: session?.peakUp.toDouble() ?? state.peakUp,
       );
-    } catch (_) {
-      // A missed second is a gap in the meter, not an error.
+    } catch (e) {
+      // A missed second is a gap in the meter, not an error; it is logged for a developer.
+      debugPrint('traffic: $e');
     }
   }
 }

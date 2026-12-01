@@ -414,5 +414,6 @@
   "updateCheckFailed": "Could not check: {reason}",
   "@updateCheckFailed": {"placeholders": {"reason": {"type": "String"}}},
   "openReleasePage": "Open the release page",
-  "pickFileHint": "Choose a file: share links, a WireGuard or sing-box file, or an OpenVPN profile"
+  "pickFileHint": "Choose a file: share links, a WireGuard or sing-box file, or an OpenVPN profile",
+  "latencyConnectToTest": "Connect to test"
 }
