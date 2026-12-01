@@ -53,6 +53,7 @@ void main() {
             await _shot(t, '${theme}_${locale}_${size.width.toInt()}x${size.height.toInt()}_${d.name}');
           }
           await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(milliseconds: 10)); // drift closes its streams on a zero-length timer
         });
       }
     }
@@ -74,6 +75,7 @@ void main() {
     }
     await _shot(t, 'dark_en_connected_servers');
     await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(milliseconds: 10)); // drift closes its streams on a zero-length timer
   });
 }
 
