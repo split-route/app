@@ -3,7 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
@@ -49,7 +49,7 @@ class RoutingPage extends ConsumerWidget {
         if (st.rules.isEmpty)
           Panel(child: EmptyState(icon: LucideIcons.gitBranch, title: l.routingEmptyTitle, message: l.routingEmptyMsg, action: l.addRule, onAction: () => showAddRule(context)))
         else if (rules.isEmpty)
-          Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.noRulesMatch, style: Type.body.copyWith(color: c.inkSecondary))))
+          Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.noRulesMatch, style: AppText.body.copyWith(color: c.inkSecondary))))
         else
           AnimatedOpacity(
             duration: kMed,
@@ -100,8 +100,8 @@ class _SwitchCard extends ConsumerWidget {
             const SizedBox(width: 16),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(l.routing, style: Type.heading.copyWith(color: c.ink)),
-                Text(l.routingSwitchSub, style: Type.secondary.copyWith(color: c.inkSecondary)),
+                Text(l.routing, style: AppText.heading.copyWith(color: c.ink)),
+                Text(l.routingSwitchSub, style: AppText.secondary.copyWith(color: c.inkSecondary)),
               ]),
             ),
             SelectMenu<String>(
@@ -147,8 +147,8 @@ class _DefaultRouteCard extends ConsumerWidget {
       const SizedBox(width: 16),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l.defaultRoute, style: Type.heading.copyWith(color: c.ink)),
-          Text(l.defaultRouteSub, style: Type.secondary.copyWith(color: c.inkSecondary)),
+          Text(l.defaultRoute, style: AppText.heading.copyWith(color: c.ink)),
+          Text(l.defaultRouteSub, style: AppText.secondary.copyWith(color: c.inkSecondary)),
         ]),
       ),
     ]);
@@ -229,9 +229,9 @@ class _RuleRow extends ConsumerWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(rule.name, style: Type.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(rule.name, style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 1),
-                  Text(rule.note, style: Type.secondary.copyWith(color: bad ? c.danger : c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(rule.note, style: AppText.secondary.copyWith(color: bad ? c.danger : c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ]),
               ),
             ]);
@@ -248,7 +248,7 @@ class _RuleRow extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.only(top: 8, left: 44),
               child: Row(children: [
-                Expanded(child: Text(rule.problem!, style: Type.secondary.copyWith(color: c.danger))),
+                Expanded(child: Text(rule.problem!, style: AppText.secondary.copyWith(color: c.danger))),
                 AppButton(l.retry, compact: true, onPressed: () => n.retryDownload(rule.id)),
               ]),
             ),
@@ -302,7 +302,7 @@ class _ActionMenu extends ConsumerWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Icon(actionIcon(action), size: 13, color: tone),
           const SizedBox(width: 6),
-          Flexible(child: Text(text, style: inter(12.5, 600, tone), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Flexible(child: Text(text, style: fontStyle(12.5, 600, tone), maxLines: 1, overflow: TextOverflow.ellipsis)),
           const SizedBox(width: 2),
           AnimatedRotation(turns: open ? 0.5 : 0, duration: kFast, child: Icon(LucideIcons.chevronDown, size: 14, color: tone)),
         ]),

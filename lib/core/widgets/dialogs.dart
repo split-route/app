@@ -4,7 +4,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/native_events.dart' show QuitChoice;
 import '../responsive.dart';
 import '../theme/colors.dart';
-import '../theme/type.dart';
+import '../theme/text_styles.dart';
 import 'basics.dart';
 
 /// A sheet in the look of the app: a title, a body and buttons at the end.
@@ -40,8 +40,8 @@ class AppDialog extends StatelessWidget {
               if (leading != null) ...[leading!, const SizedBox(width: 12)],
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: Type.heading.copyWith(fontSize: 17, color: c.ink)),
-                  if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(subtitle!, style: Type.secondary.copyWith(color: c.inkSecondary))),
+                  Text(title, style: AppText.heading.copyWith(fontSize: 17, color: c.ink)),
+                  if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary))),
                 ]),
               ),
             ]),
@@ -96,7 +96,7 @@ Future<ConfirmResult> showConfirm(
               AppButton(confirmLabel, kind: destructive ? ButtonKind.danger : ButtonKind.solid, onPressed: () => Navigator.pop(ctx, true)),
             ],
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(message, style: Type.body.copyWith(color: ctx.c.inkSecondary)),
+              Text(message, style: AppText.body.copyWith(color: ctx.c.inkSecondary)),
               if (offerDontAsk) ...[
                 const SizedBox(height: 14),
                 Pressable(
@@ -104,7 +104,7 @@ Future<ConfirmResult> showConfirm(
                   builder: (_, _, _, _) => Row(mainAxisSize: MainAxisSize.min, children: [
                     AppCheck(value: dontAsk),
                     const SizedBox(width: 8),
-                    Text(dontAskLabel ?? l.dontAskAgain, style: Type.body.copyWith(color: ctx.c.ink)),
+                    Text(dontAskLabel ?? l.dontAskAgain, style: AppText.body.copyWith(color: ctx.c.ink)),
                   ]),
                 ),
               ],
@@ -167,8 +167,8 @@ Future<String?> showValueDialog(BuildContext context,
         ],
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           AppField(controller: ctl, hint: hint, mono: mono, autofocus: true, onSubmitted: (_) => commit()),
-          if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, style: Type.secondary.copyWith(color: ctx.c.danger)))
-          else if (note != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(note, style: Type.secondary.copyWith(color: ctx.c.inkSecondary))),
+          if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, style: AppText.secondary.copyWith(color: ctx.c.danger)))
+          else if (note != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(note, style: AppText.secondary.copyWith(color: ctx.c.inkSecondary))),
         ]),
       );
     }),
@@ -192,11 +192,11 @@ Future<({QuitChoice choice, bool remember})> showQuitDialog(BuildContext context
           AppButton(l.quitTurnOff, kind: ButtonKind.solid, onPressed: () => Navigator.pop(ctx, QuitChoice.turnOff)),
         ],
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text(l.quitMsg, style: Type.body.copyWith(color: ctx.c.inkSecondary)),
+          Text(l.quitMsg, style: AppText.body.copyWith(color: ctx.c.inkSecondary)),
           const SizedBox(height: 14),
           Pressable(
             onTap: () => setState(() => remember = !remember),
-            builder: (_, _, _, _) => Row(mainAxisSize: MainAxisSize.min, children: [AppCheck(value: remember), const SizedBox(width: 8), Text(l.dontAskAgain, style: Type.body.copyWith(color: ctx.c.ink))]),
+            builder: (_, _, _, _) => Row(mainAxisSize: MainAxisSize.min, children: [AppCheck(value: remember), const SizedBox(width: 8), Text(l.dontAskAgain, style: AppText.body.copyWith(color: ctx.c.ink))]),
           ),
         ]),
       ),

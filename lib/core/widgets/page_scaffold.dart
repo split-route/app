@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../state/app_state.dart';
 import '../responsive.dart';
 import '../theme/colors.dart';
-import '../theme/type.dart';
+import '../theme/text_styles.dart';
 import 'basics.dart';
 import 'drag_area.dart';
 
@@ -61,7 +61,7 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
             padding: EdgeInsetsDirectional.only(start: compact ? 16 : 28, end: compact ? 12 : 20, top: compact ? 0 : 14),
             decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _scrolled ? c.hairline : Colors.transparent))),
             child: Row(children: [
-              if (widget.title != null) Expanded(child: Text(widget.title!, style: Type.title.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)) else const Spacer(),
+              if (widget.title != null) Expanded(child: Text(widget.title!, style: AppText.title.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)) else const Spacer(),
               if (widget.actions != null) widget.actions!,
             ]),
           ),
@@ -113,13 +113,13 @@ class SettingsSection extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (title != null) Padding(padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8), child: Text(title!, style: Type.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
+        if (title != null) Padding(padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8), child: Text(title!, style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
         Panel(
           child: Column(children: [
             for (var i = 0; i < children.length; i++) ...[if (i > 0) const Hairline(indent: 16), children[i]],
           ]),
         ),
-        if (footer != null) Padding(padding: const EdgeInsetsDirectional.only(start: 4, top: 8), child: Text(footer!, style: Type.secondary.copyWith(color: c.inkSecondary))),
+        if (footer != null) Padding(padding: const EdgeInsetsDirectional.only(start: 4, top: 8), child: Text(footer!, style: AppText.secondary.copyWith(color: c.inkSecondary))),
       ]),
     );
   }
@@ -140,8 +140,8 @@ class FormRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final texts = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Text(title, style: Type.body.copyWith(color: c.ink)),
-      if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(subtitle!, style: Type.secondary.copyWith(color: c.inkSecondary))),
+      Text(title, style: AppText.body.copyWith(color: c.ink)),
+      if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary))),
     ]);
     final row = LayoutBuilder(builder: (context, box) {
       final stacked = stack && trailing != null && box.maxWidth < 480;

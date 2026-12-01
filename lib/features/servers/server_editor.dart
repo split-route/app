@@ -8,7 +8,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
@@ -210,7 +210,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
           const SizedBox(width: 12),
           if (_result != null) Chip2(_result!, mono: true, tone: c.success),
         ]),
-        if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: Type.secondary.copyWith(color: c.danger))),
+        if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: AppText.secondary.copyWith(color: c.danger))),
       ]),
     );
   }

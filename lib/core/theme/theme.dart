@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'colors.dart';
-import 'type.dart';
+import 'text_styles.dart';
 
 ThemeData buildTheme(Brightness brightness) {
   final c = brightness == Brightness.dark ? AppColors.dark : AppColors.light;
@@ -27,16 +27,16 @@ ThemeData buildTheme(Brightness brightness) {
     visualDensity: VisualDensity.compact,
     dividerColor: c.hairline,
     textTheme: TextTheme(
-      bodyLarge: Type.body.copyWith(color: c.ink),
-      bodyMedium: Type.body.copyWith(color: c.ink),
-      bodySmall: Type.secondary.copyWith(color: c.inkSecondary),
-      titleMedium: Type.heading.copyWith(color: c.ink),
-      titleLarge: Type.title.copyWith(color: c.ink),
-      labelLarge: Type.bodyStrong.copyWith(color: c.ink),
+      bodyLarge: AppText.body.copyWith(color: c.ink),
+      bodyMedium: AppText.body.copyWith(color: c.ink),
+      bodySmall: AppText.secondary.copyWith(color: c.inkSecondary),
+      titleMedium: AppText.heading.copyWith(color: c.ink),
+      titleLarge: AppText.title.copyWith(color: c.ink),
+      labelLarge: AppText.bodyStrong.copyWith(color: c.ink),
     ),
     tooltipTheme: TooltipThemeData(
       waitDuration: const Duration(milliseconds: 600),
-      textStyle: Type.secondary.copyWith(color: c.ground),
+      textStyle: AppText.secondary.copyWith(color: c.ground),
       decoration: BoxDecoration(color: c.ink.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(6)),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
     ),
@@ -49,7 +49,7 @@ ThemeData buildTheme(Brightness brightness) {
         borderRadius: BorderRadius.circular(Radii.panel),
         side: BorderSide(color: c.hairline),
       ),
-      textStyle: Type.body.copyWith(color: c.ink),
+      textStyle: AppText.body.copyWith(color: c.ink),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: c.surface,

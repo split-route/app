@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/drag_area.dart';
 import '../../l10n/app_localizations.dart';
@@ -73,7 +73,7 @@ class Sidebar extends ConsumerWidget {
                       child: AnimatedDefaultTextStyle(
                         duration: const Duration(milliseconds: 160),
                         curve: Curves.easeOutCubic,
-                        style: (selected ? Type.sidebarStrong : Type.sidebar).copyWith(color: selected ? Colors.white : c.inkSecondary),
+                        style: (selected ? AppText.sidebarStrong : AppText.sidebar).copyWith(color: selected ? Colors.white : c.inkSecondary),
                         child: Text(d.title(l), maxLines: 1, overflow: TextOverflow.ellipsis),
                       ),
                     ),
@@ -102,7 +102,7 @@ class Sidebar extends ConsumerWidget {
               const _Logo(),
               if (!rail) ...[
                 const SizedBox(width: 12),
-                Flexible(child: Text(l.appName, style: Type.heading.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                Flexible(child: Text(l.appName, style: AppText.heading.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
               ],
             ]),
           ),
@@ -137,7 +137,7 @@ class Sidebar extends ConsumerWidget {
                       ? Center(child: Container(width: 24, height: 1, color: c.hairline))
                       : Align(
                           alignment: AlignmentDirectional.bottomStart,
-                          child: Padding(padding: const EdgeInsetsDirectional.only(start: 12, bottom: 6), child: Text(l.settingsGroup, style: Type.secondary.copyWith(color: c.inkSecondary))),
+                          child: Padding(padding: const EdgeInsetsDirectional.only(start: 12, bottom: 6), child: Text(l.settingsGroup, style: AppText.secondary.copyWith(color: c.inkSecondary))),
                         ),
                 ),
                 for (final d in settingsPages) item(d),
@@ -165,7 +165,7 @@ class Sidebar extends ConsumerWidget {
                     child: Align(
                       key: ValueKey(on),
                       alignment: AlignmentDirectional.centerStart,
-                      child: Text(statusText, style: Type.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      child: Text(statusText, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                     ),
                   ),
                 ),

@@ -3,7 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
@@ -82,11 +82,11 @@ class _AboutPageState extends ConsumerState<AboutPage> {
               const SizedBox(width: 20),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(l.appName, style: Type.title.copyWith(color: c.ink)),
+                  Text(l.appName, style: AppText.title.copyWith(color: c.ink)),
                   const SizedBox(height: 2),
-                  Text(l.version(kAppVersion), style: Type.body.copyWith(color: c.inkSecondary)),
+                  Text(l.version(kAppVersion), style: AppText.body.copyWith(color: c.inkSecondary)),
                   const SizedBox(height: 8),
-                  Text(l.aboutTagline, style: Type.body.copyWith(color: c.inkSecondary)),
+                  Text(l.aboutTagline, style: AppText.body.copyWith(color: c.inkSecondary)),
                 ]),
               ),
             ]),
@@ -111,7 +111,7 @@ class _AboutPageState extends ConsumerState<AboutPage> {
           SettingsSection(children: [
             FormRow(title: l.legacyRow, subtitle: l.legacyRowDesc, trailing: AppButton(l.legacyImport, compact: true, onPressed: () => offerLegacyImport(context, ref, ask: false))),
           ]),
-        Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: Text(l.geoCredit, style: Type.secondary.copyWith(color: c.inkSecondary))),
+        Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: Text(l.geoCredit, style: AppText.secondary.copyWith(color: c.inkSecondary))),
       ],
     );
   }

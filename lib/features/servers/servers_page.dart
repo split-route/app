@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
@@ -78,7 +78,7 @@ class ServersPage extends ConsumerWidget {
           const _ConnectionCard(),
           const SizedBox(height: 16),
           if (searching && visibleCount == 0)
-            Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.noServersMatch, style: Type.body.copyWith(color: c.inkSecondary)))),
+            Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.noServersMatch, style: AppText.body.copyWith(color: c.inkSecondary)))),
           for (final g in groups) ...[_GroupPanel(sub: g.sub, servers: g.servers, searching: searching), const SizedBox(height: 16)],
         ],
       ],
@@ -139,15 +139,15 @@ class _ConnectionCard extends ConsumerWidget {
               const SizedBox(width: 16),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  AnimatedSwitcher(duration: kFast, child: Text(title, key: ValueKey(title), style: Type.heading.copyWith(color: c.ink))),
+                  AnimatedSwitcher(duration: kFast, child: Text(title, key: ValueKey(title), style: AppText.heading.copyWith(color: c.ink))),
                   const SizedBox(height: 2),
                   if (conn.phase != Phase.connecting)
                     on
                         ? Row(mainAxisSize: MainAxisSize.min, children: [
-                            DefaultTextStyle.merge(style: Type.secondary.copyWith(color: c.inkSecondary), child: SessionClockPlain(since: conn.since)),
-                            Flexible(child: Text(' - ${name ?? ''}', style: Type.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                            DefaultTextStyle.merge(style: AppText.secondary.copyWith(color: c.inkSecondary), child: SessionClockPlain(since: conn.since)),
+                            Flexible(child: Text(' - ${name ?? ''}', style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis)),
                           ])
-                        : Text(name ?? l.selectServerThenConnect, style: Type.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        : Text(name ?? l.selectServerThenConnect, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ]),
               ),
               AppSwitch(value: wantsOn, label: l.connection, pending: conn.phase == Phase.connecting, onChanged: st.servers.isEmpty ? null : (_) => toggleConnection(context, ref)),
@@ -164,8 +164,8 @@ class _ConnectionCard extends ConsumerWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(l.autoSelect, style: Type.body.copyWith(color: c.ink)),
-                  Text(l.autoSelectDesc, style: Type.secondary.copyWith(color: c.inkSecondary)),
+                  Text(l.autoSelect, style: AppText.body.copyWith(color: c.ink)),
+                  Text(l.autoSelectDesc, style: AppText.secondary.copyWith(color: c.inkSecondary)),
                 ]),
               ),
               ..._scopeControls(context, ref, l, scope),
@@ -298,7 +298,7 @@ class _GroupPanel extends ConsumerWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(title, style: Type.heading.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(title, style: AppText.heading.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
                       if (sub != null) _Usage(sub: sub!),
                     ]),
                   ),
@@ -311,7 +311,7 @@ class _GroupPanel extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 9),
               alignment: Alignment.center,
               decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(15)),
-              child: Text('${servers.length}', style: Type.secondary.copyWith(color: c.inkSecondary, fontFeatures: const [FontFeature.tabularFigures()])),
+              child: Text('${servers.length}', style: AppText.secondary.copyWith(color: c.inkSecondary, fontFeatures: const [FontFeature.tabularFigures()])),
             ),
             const SizedBox(width: 8),
             RoundButton(icon: LucideIcons.activity, size: 30, tooltip: l.testGroup, busy: testing, onPressed: servers.isEmpty ? null : () => ref.read(serversProvider.notifier).test(groupId: sub?.id)),
@@ -330,7 +330,7 @@ class _GroupPanel extends ConsumerWidget {
           child: collapsed
               ? const SizedBox(width: double.infinity)
               : Column(children: [
-                  if (servers.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(l.groupEmpty, style: Type.body.copyWith(color: c.inkSecondary)))),
+                  if (servers.isEmpty) Padding(padding: const EdgeInsets.all(16), child: Align(alignment: AlignmentDirectional.centerStart, child: Text(l.groupEmpty, style: AppText.body.copyWith(color: c.inkSecondary)))),
                   for (final s in servers) ...[const Hairline(), _ServerRow(server: s)],
                 ]),
         ),
@@ -359,9 +359,9 @@ class _Usage extends StatelessWidget {
       // One line that gives way with an ellipsis on a narrow window (a Row of two texts overflowed).
       child: Text.rich(
         TextSpan(children: [
-          if (text.isNotEmpty) TextSpan(text: text, style: Type.secondary.copyWith(color: tone)),
-          if (text.isNotEmpty && expiry.isNotEmpty) TextSpan(text: '  ·  ', style: Type.secondary.copyWith(color: c.inkSecondary)),
-          if (expiry.isNotEmpty) TextSpan(text: expiry, style: Type.secondary.copyWith(color: c.inkSecondary)),
+          if (text.isNotEmpty) TextSpan(text: text, style: AppText.secondary.copyWith(color: tone)),
+          if (text.isNotEmpty && expiry.isNotEmpty) TextSpan(text: '  ·  ', style: AppText.secondary.copyWith(color: c.inkSecondary)),
+          if (expiry.isNotEmpty) TextSpan(text: expiry, style: AppText.secondary.copyWith(color: c.inkSecondary)),
         ]),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
@@ -402,10 +402,10 @@ class _ServerRow extends ConsumerWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(server.name, style: Type.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(server.name, style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
               const SizedBox(height: 1),
               Text(server.needsAuth ? l.needsSignInLabel : (server.cdn ? '${server.protocol} · ${l.behindCloudflare}' : server.protocol),
-                  style: Type.secondary.copyWith(color: server.needsAuth ? c.warning : c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  style: AppText.secondary.copyWith(color: server.needsAuth ? c.warning : c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
             ]),
           ),
           if (hasPing)

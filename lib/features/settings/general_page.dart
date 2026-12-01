@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../link/daemon_link.dart' show LinkState;
 import '../../state/native_events.dart' show launchAtLoginProvider;
 import '../../domain/sync.dart' show SyncState;
@@ -159,8 +159,8 @@ class GeneralPage extends ConsumerWidget {
             ),
           ),
           ToggleRow(title: l.updateOnOpen, subtitle: l.subOnOpenDesc, value: p.get(K.subOnOpen), onChanged: (v) => set(K.subOnOpen, v)),
-          FormRow(title: l.lastAttempt, trailing: Text(when(p.get(K.subLast)), style: Type.body.copyWith(color: c.inkSecondary))),
-          FormRow(title: l.nextAttempt, trailing: Text(p.get(K.subAutoUpdate) ? next(p.get(K.subLast), p.get(K.subInterval)) : l.off, style: Type.body.copyWith(color: c.inkSecondary))),
+          FormRow(title: l.lastAttempt, trailing: Text(when(p.get(K.subLast)), style: AppText.body.copyWith(color: c.inkSecondary))),
+          FormRow(title: l.nextAttempt, trailing: Text(p.get(K.subAutoUpdate) ? next(p.get(K.subLast), p.get(K.subInterval)) : l.off, style: AppText.body.copyWith(color: c.inkSecondary))),
         ]),
         SettingsSection(title: l.ruleUpdates, children: [
           ToggleRow(title: l.updateAuto, subtitle: l.ruleAutoDesc, value: p.get(K.ruleAutoUpdate), onChanged: (v) => set(K.ruleAutoUpdate, v)),
@@ -175,8 +175,8 @@ class GeneralPage extends ConsumerWidget {
             ),
           ),
           ToggleRow(title: l.updateOnOpen, subtitle: l.ruleOnOpenDesc, value: p.get(K.ruleOnOpen), onChanged: (v) => set(K.ruleOnOpen, v)),
-          FormRow(title: l.lastAttempt, trailing: Text(when(p.get(K.ruleLast)), style: Type.body.copyWith(color: c.inkSecondary))),
-          FormRow(title: l.nextAttempt, trailing: Text(p.get(K.ruleAutoUpdate) ? next(p.get(K.ruleLast), p.get(K.ruleInterval)) : l.off, style: Type.body.copyWith(color: c.inkSecondary))),
+          FormRow(title: l.lastAttempt, trailing: Text(when(p.get(K.ruleLast)), style: AppText.body.copyWith(color: c.inkSecondary))),
+          FormRow(title: l.nextAttempt, trailing: Text(p.get(K.ruleAutoUpdate) ? next(p.get(K.ruleLast), p.get(K.ruleInterval)) : l.off, style: AppText.body.copyWith(color: c.inkSecondary))),
         ]),
         SettingsSection(title: l.confirmations, children: [
           ToggleRow(title: l.confirmDisconnectRow, subtitle: l.confirmDisconnectDesc, value: p.get(K.confirmDisconnect), onChanged: (v) => set(K.confirmDisconnect, v)),

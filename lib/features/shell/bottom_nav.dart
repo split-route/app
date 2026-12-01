@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
@@ -71,7 +71,7 @@ class BottomNav extends ConsumerWidget {
                           Icon(d.icon, size: 20, color: selected ? bar : quiet),
                           if (selected) ...[
                             const SizedBox(width: 8),
-                            Text(label, maxLines: 1, style: inter(13.5, 600, bar)),
+                            Text(label, maxLines: 1, style: fontStyle(13.5, 600, bar)),
                           ],
                         ]),
                       ),

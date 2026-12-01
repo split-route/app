@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../domain/smart_lists.dart';
@@ -92,22 +92,22 @@ class _SmartListDialogState extends ConsumerState<_SmartListDialog> {
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Labeled(l.smartListName, AppField(controller: _name, hint: l.smartListNameHint, onChanged: (_) => setState(() {}))),
-        Text(l.smartListChosen(_chosen.length), style: Type.secondary.copyWith(color: c.inkSecondary)),
+        Text(l.smartListChosen(_chosen.length), style: AppText.secondary.copyWith(color: c.inkSecondary)),
         const SizedBox(height: 10),
         AppField(controller: _query, hint: l.searchServers, onChanged: (_) => setState(() {})),
         const SizedBox(height: 8),
         if (groups.isEmpty)
-          Padding(padding: const EdgeInsets.all(20), child: Center(child: Text(_servers.isEmpty ? l.noProxyServers : l.noServersMatch, style: Type.body.copyWith(color: c.inkSecondary))))
+          Padding(padding: const EdgeInsets.all(20), child: Center(child: Text(_servers.isEmpty ? l.noProxyServers : l.noServersMatch, style: AppText.body.copyWith(color: c.inkSecondary))))
         else
           for (final e in groups.entries) ...[
-            Padding(padding: const EdgeInsets.only(top: 10, bottom: 2), child: Text(e.key, style: Type.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
+            Padding(padding: const EdgeInsets.only(top: 10, bottom: 2), child: Text(e.key, style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
             for (final s in e.value)
               Pressable(
                 onTap: () => setState(() => _chosen.contains(s.id) ? _chosen.remove(s.id) : _chosen.add(s.id)),
                 builder: (_, hover, _, _) => Container(
                   color: hover ? c.hover : Colors.transparent,
                   padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                  child: Row(children: [AppCheck(value: _chosen.contains(s.id)), const SizedBox(width: 12), Expanded(child: Text(s.name, style: Type.body.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis))]),
+                  child: Row(children: [AppCheck(value: _chosen.contains(s.id)), const SizedBox(width: 12), Expanded(child: Text(s.name, style: AppText.body.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis))]),
                 ),
               ),
           ],

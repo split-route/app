@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
 import '../theme/colors.dart';
-import '../theme/type.dart';
+import '../theme/text_styles.dart';
 import 'basics.dart';
 
 /// One line of an [AppMenuButton]'s menu.
@@ -236,13 +236,13 @@ class _PanelState<T> extends State<_Panel<T>> {
                 ),
               Flexible(
                 child: shown.isEmpty
-                    ? Padding(padding: const EdgeInsets.all(16), child: Text(l.nothingFound, style: Type.secondary.copyWith(color: c.inkSecondary)))
+                    ? Padding(padding: const EdgeInsets.all(16), child: Text(l.nothingFound, style: AppText.secondary.copyWith(color: c.inkSecondary)))
                     : ListView(shrinkWrap: true, padding: const EdgeInsets.all(6), children: [
                         for (final e in shown)
                           switch (e) {
                             MenuHeader<T>() => Padding(
                                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
-                                child: Text(e.text, style: Type.caption.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                child: Text(e.text, style: AppText.caption.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                               ),
                             MenuDivider<T>() => Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Container(height: 1, color: c.hairline)),
                             MenuOption<T>() => _Row<T>(option: e, onTap: () => widget.onPick(e)),
@@ -292,7 +292,7 @@ class _Row<T> extends StatelessWidget {
         child: Row(children: [
           SizedBox(width: 20, child: o.selected ? Icon(LucideIcons.check, size: 14, color: c.accent) : null),
           if (o.leading != null) ...[o.leading!, const SizedBox(width: 8)] else if (o.icon != null) ...[Icon(o.icon, size: 15, color: o.tone ?? c.inkSecondary), const SizedBox(width: 8)],
-          Expanded(child: Text(o.label, style: Type.body.copyWith(color: o.tintLabel ? tone : c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Expanded(child: Text(o.label, style: AppText.body.copyWith(color: o.tintLabel ? tone : c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
         ]),
       ),
     );

@@ -6,7 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../domain/describe.dart';
@@ -111,8 +111,8 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
 
   Widget _fieldRow(AppL10n l, form.Field f, String id) {
     final c = context.c;
-    final label = Text(f.title, style: Type.body.copyWith(color: c.ink));
-    final hint = f.hint == null ? null : Padding(padding: const EdgeInsets.only(top: 2), child: Text(f.hint!, style: Type.caption.copyWith(color: c.inkSecondary)));
+    final label = Text(f.title, style: AppText.body.copyWith(color: c.ink));
+    final hint = f.hint == null ? null : Padding(padding: const EdgeInsets.only(top: 2), child: Text(f.hint!, style: AppText.caption.copyWith(color: c.inkSecondary)));
     Widget control;
     switch (f.kind) {
       case form.Kind.toggle:
@@ -159,7 +159,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
                       duration: kFast,
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                       decoration: BoxDecoration(color: on ? c.accent.withValues(alpha: 0.16) : (hover ? c.hover : c.control), borderRadius: BorderRadius.circular(14)),
-                      child: Text(v, style: Type.mono(12, 600).copyWith(color: on ? c.accent : c.inkSecondary)),
+                      child: Text(v, style: AppText.mono(12, 600).copyWith(color: on ? c.accent : c.inkSecondary)),
                     );
                   },
                 ),
@@ -170,7 +170,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
         final v = form.value(_c.opts, f.path);
         control = Row(mainAxisSize: MainAxisSize.min, children: [
           RoundButton(icon: LucideIcons.minus, size: 28, tooltip: '−', onPressed: () => _edit(() => form.stepBy(_c.opts, f, -1))),
-          SizedBox(width: 64, child: Center(child: Text(v is int ? '$v' : '—', style: Type.mono(13, 600).copyWith(color: c.ink)))),
+          SizedBox(width: 64, child: Center(child: Text(v is int ? '$v' : '—', style: AppText.mono(13, 600).copyWith(color: c.ink)))),
           RoundButton(icon: LucideIcons.plus, size: 28, tooltip: '+', onPressed: () => _edit(() => form.stepBy(_c.opts, f, 1))),
         ]);
       case form.Kind.pem:
@@ -246,7 +246,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(padding: const EdgeInsets.only(top: 4, bottom: 2), child: Text(s.title, style: Type.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
+            Padding(padding: const EdgeInsets.only(top: 4, bottom: 2), child: Text(s.title, style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
             for (final f in main) _fieldRow(l, f, '$key/${f.path.join('.')}/${f.title}'),
             if (adv.isNotEmpty) ...[
               Pressable(
@@ -256,7 +256,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
                   child: Row(children: [
                     AnimatedRotation(turns: _open.contains(key) ? 0.25 : 0, duration: kFast, child: Icon(LucideIcons.chevronRight, size: 14, color: c.inkSecondary)),
                     const SizedBox(width: 6),
-                    Text(l.advancedOptions, style: Type.bodyStrong.copyWith(color: c.inkSecondary)),
+                    Text(l.advancedOptions, style: AppText.bodyStrong.copyWith(color: c.inkSecondary)),
                   ]),
                 ),
               ),
@@ -297,7 +297,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
       if (_tab == form.Tab.json)
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           AppField(controller: _json, mono: true, minLines: 12, maxLines: 20),
-          Padding(padding: const EdgeInsets.only(top: 6), child: Text(_jsonError ?? l.serverOptionsNote, style: Type.secondary.copyWith(color: _jsonError == null ? c.inkSecondary : c.danger))),
+          Padding(padding: const EdgeInsets.only(top: 6), child: Text(_jsonError ?? l.serverOptionsNote, style: AppText.secondary.copyWith(color: _jsonError == null ? c.inkSecondary : c.danger))),
         ])
       else
         for (var i = 0; i < secs.length; i++)

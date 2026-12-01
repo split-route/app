@@ -4,7 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
@@ -197,7 +197,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               key: ValueKey(title),
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
-              child: Text(title, maxLines: 1, style: inter(wide ? 30 : 28, 700, c.ink, -1)),
+              child: Text(title, maxLines: 1, style: fontStyle(wide ? 30 : 28, 700, c.ink, -1)),
             ),
           ),
           const SizedBox(height: 10),
@@ -217,21 +217,21 @@ class _HomePageState extends ConsumerState<HomePage> {
                         SessionClock(since: since),
                         if (subtitle != null) ...[
                           const SizedBox(width: 8),
-                          Text('·', style: Type.body.copyWith(color: c.inkSecondary)),
+                          Text('·', style: AppText.body.copyWith(color: c.inkSecondary)),
                           const SizedBox(width: 8),
-                          Flexible(child: Text(subtitle, style: inter(14, 400, c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          Flexible(child: Text(subtitle, style: fontStyle(14, 400, c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis)),
                         ],
                       ])
                     : subtitle == null
                         ? const SizedBox.shrink()
                         : Row(mainAxisSize: MainAxisSize.min, children: [
-                            Flexible(child: Text(subtitle, style: inter(14, 400, c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                            Flexible(child: Text(subtitle, style: fontStyle(14, 400, c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis)),
                             if (phase == Phase.failed) ...[
                               const SizedBox(width: 10),
                               Pressable(
                                 onTap: () => _retry(context),
                                 semanticLabel: ref.read(connectionProvider).error == 'service_down' ? l.serviceInstall : l.retry,
-                                builder: (_, hover, _, _) => Text(ref.read(connectionProvider).error == 'service_down' ? l.serviceInstall : l.retry, style: inter(14, 600, c.accent).copyWith(decoration: hover ? TextDecoration.underline : null)),
+                                builder: (_, hover, _, _) => Text(ref.read(connectionProvider).error == 'service_down' ? l.serviceInstall : l.retry, style: fontStyle(14, 600, c.accent).copyWith(decoration: hover ? TextDecoration.underline : null)),
                               ),
                             ],
                           ]),

@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 const appFont = 'Inter';
 const fontFallback = ['Vazirmatn'];
 
-/// A text style in [appFont] with the weight on its axis too. (The name is from when it was the only face.)
-TextStyle inter(double size, [int weight = 400, Color? color, double? letterSpacing, double? height]) => TextStyle(
+/// A text style in [appFont] (with the Persian face behind it) with the weight on its axis.
+TextStyle fontStyle(double size, [int weight = 400, Color? color, double? letterSpacing, double? height]) => TextStyle(
       fontFamily: appFont,
       fontFamilyFallback: fontFallback,
       fontSize: size,
@@ -18,15 +18,15 @@ TextStyle inter(double size, [int weight = 400, Color? color, double? letterSpac
     );
 
 /// The type scale of the macOS app: five sizes with set weights.
-abstract final class Type {
-  static TextStyle title = inter(22, 600);
-  static TextStyle heading = inter(15, 600);
-  static TextStyle body = inter(13.5);
-  static TextStyle bodyStrong = inter(13.5, 500);
-  static TextStyle sidebar = inter(14.5);
-  static TextStyle sidebarStrong = inter(14.5, 500);
-  static TextStyle secondary = inter(12);
-  static TextStyle caption = inter(11, 500);
+abstract final class AppText {
+  static TextStyle title = fontStyle(22, 600);
+  static TextStyle heading = fontStyle(15, 600);
+  static TextStyle body = fontStyle(13.5);
+  static TextStyle bodyStrong = fontStyle(13.5, 500);
+  static TextStyle sidebar = fontStyle(14.5);
+  static TextStyle sidebarStrong = fontStyle(14.5, 500);
+  static TextStyle secondary = fontStyle(12);
+  static TextStyle caption = fontStyle(11, 500);
   static TextStyle mono(double size, [int weight = 600]) => TextStyle(
         fontFamily: 'Menlo',
         fontFamilyFallback: const ['SF Mono', 'Consolas', 'DejaVu Sans Mono', 'monospace'],

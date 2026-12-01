@@ -2,7 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/colors.dart';
-import '../theme/type.dart';
+import '../theme/text_styles.dart';
 import 'app_menu.dart';
 import 'basics.dart';
 
@@ -72,9 +72,9 @@ class SelectMenu<T> extends StatelessWidget {
             if (leading != null) ...[leading!, const SizedBox(width: 6)],
             // A menu with a given width spreads: the label takes the room and the chevron sits at the end.
             if (width == null)
-              Flexible(child: Text(label(selected), style: Type.body.copyWith(color: c.ink), overflow: TextOverflow.ellipsis))
+              Flexible(child: Text(label(selected), style: AppText.body.copyWith(color: c.ink), overflow: TextOverflow.ellipsis))
             else
-              Expanded(child: Text(label(selected), style: Type.body.copyWith(color: c.ink), overflow: TextOverflow.ellipsis)),
+              Expanded(child: Text(label(selected), style: AppText.body.copyWith(color: c.ink), overflow: TextOverflow.ellipsis)),
             const SizedBox(width: 4),
             AnimatedRotation(turns: open ? 0.5 : 0, duration: kFast, child: Icon(LucideIcons.chevronDown, size: 15, color: c.inkSecondary)),
           ]),
@@ -143,7 +143,7 @@ class SegmentTabs<T> extends StatelessWidget {
                   Flexible(
                     child: AnimatedDefaultTextStyle(
                       duration: kFast,
-                      style: (o == selected ? Type.bodyStrong : Type.body).copyWith(color: o == selected ? c.ink : c.inkSecondary),
+                      style: (o == selected ? AppText.bodyStrong : AppText.body).copyWith(color: o == selected ? c.ink : c.inkSecondary),
                       child: Text(label(o), maxLines: 1, overflow: TextOverflow.ellipsis),
                     ),
                   ),
@@ -218,9 +218,9 @@ class _SearchToolbarState extends State<SearchToolbar> {
                   controller: _ctl,
                   focusNode: _focus,
                   onChanged: widget.onChanged,
-                  style: Type.body.copyWith(color: c.ink),
+                  style: AppText.body.copyWith(color: c.ink),
                   cursorColor: c.accent,
-                  decoration: InputDecoration(isDense: true, border: InputBorder.none, hintText: widget.hint, hintStyle: Type.body.copyWith(color: c.inkSecondary)),
+                  decoration: InputDecoration(isDense: true, border: InputBorder.none, hintText: widget.hint, hintStyle: AppText.body.copyWith(color: c.inkSecondary)),
                 ),
               ),
               Pressable(

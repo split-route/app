@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
@@ -146,7 +146,7 @@ class _SessionClockState extends State<SessionClock> {
   @override
   Widget build(BuildContext context) {
     final d = widget.since == null ? Duration.zero : DateTime.now().difference(widget.since!);
-    return Text(uptime(d), style: Type.mono(16, 600).copyWith(color: context.c.ink));
+    return Text(uptime(d), style: AppText.mono(16, 600).copyWith(color: context.c.ink));
   }
 }
 
@@ -188,7 +188,7 @@ class DetailRow extends StatelessWidget {
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            AnimatedSwitcher(duration: kFast, child: Text(label, key: ValueKey(label), style: Type.secondary.copyWith(color: c.inkSecondary), maxLines: 1)),
+            AnimatedSwitcher(duration: kFast, child: Text(label, key: ValueKey(label), style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1)),
             const SizedBox(height: 2),
             SizedBox(
               height: 20,
@@ -199,7 +199,7 @@ class DetailRow extends StatelessWidget {
                       child: Text(value,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: (mono ? Type.mono(14, 600) : inter(14, 600)).copyWith(color: c.ink)),
+                          style: (mono ? AppText.mono(14, 600) : fontStyle(14, 600)).copyWith(color: c.ink)),
                     ),
             ),
           ]),
@@ -251,7 +251,7 @@ class StatusTile extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(title, style: Type.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(title, style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 5),
                   pending
                       ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: c.inkSecondary))
@@ -297,8 +297,8 @@ class SpeedCard extends ConsumerWidget {
         Row(children: [
           IconTile(icon: download ? LucideIcons.arrowDown : LucideIcons.arrowUp, tone: live ? tone : c.inkSecondary, size: 28),
           const SizedBox(width: 10),
-          Expanded(child: Text(download ? l.download : l.upload, style: Type.bodyStrong.copyWith(color: c.ink))),
-          Text(live ? l.speedLive : l.speedIdle, style: inter(12, 600, live ? tone : c.inkSecondary, 0.7)),
+          Expanded(child: Text(download ? l.download : l.upload, style: AppText.bodyStrong.copyWith(color: c.ink))),
+          Text(live ? l.speedLive : l.speedIdle, style: fontStyle(12, 600, live ? tone : c.inkSecondary, 0.7)),
         ]),
         const SizedBox(height: 10),
         SizedBox(
@@ -309,11 +309,11 @@ class SpeedCard extends ConsumerWidget {
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: AlignmentDirectional.centerStart,
-                      child: Text(parts.value, maxLines: 1, style: inter(34, 700, c.ink, -1).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                      child: Text(parts.value, maxLines: 1, style: fontStyle(34, 700, c.ink, -1).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(parts.unit, style: inter(14, 600, tone)),
+                  Text(parts.unit, style: fontStyle(14, 600, tone)),
                 ])
               // Not connected: a blank bar, not "0 bps" (that would be a measurement).
               : Align(alignment: AlignmentDirectional.centerStart, child: _Skeleton(width: 76, height: 26, radius: 8, color: c.control)),
@@ -381,13 +381,13 @@ class _Stat extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: inter(12, 400, c.inkSecondary)),
+      Text(label, style: fontStyle(12, 400, c.inkSecondary)),
       const SizedBox(height: 4),
       SizedBox(
         height: 18,
         child: value == null
             ? Align(alignment: AlignmentDirectional.centerStart, child: _Skeleton(width: 44, height: 12, radius: 4, color: c.control))
-            : Text(value!, style: inter(14, 600, c.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()]), maxLines: 1, overflow: TextOverflow.ellipsis),
+            : Text(value!, style: fontStyle(14, 600, c.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()]), maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
     ]);
   }
@@ -438,14 +438,14 @@ class LatencyCard extends ConsumerWidget {
               child: Padding(
                 padding: EdgeInsets.only(bottom: r == null ? 26 : 2),
                 child: r == null
-                    ? Text(st.running ? l.latencyRunning : (connected ? l.latencyNotTested : l.latencyConnectToTest), textAlign: TextAlign.center, maxLines: 1, style: inter(13, 600, c.inkSecondary))
+                    ? Text(st.running ? l.latencyRunning : (connected ? l.latencyNotTested : l.latencyConnectToTest), textAlign: TextAlign.center, maxLines: 1, style: fontStyle(13, 600, c.inkSecondary))
                     : Column(mainAxisSize: MainAxisSize.min, children: [
                         Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-                          Text('${r.pingMs}', style: inter(34, 700, c.ink, -1).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                          Text('${r.pingMs}', style: fontStyle(34, 700, c.ink, -1).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
                           const SizedBox(width: 4),
-                          Text('ms', style: inter(14, 600, c.inkSecondary)),
+                          Text('ms', style: fontStyle(14, 600, c.inkSecondary)),
                         ]),
-                        Text(band!.text, style: inter(11, 600, band.tone)),
+                        Text(band!.text, style: fontStyle(11, 600, band.tone)),
                       ]),
               ),
             ),
@@ -458,7 +458,7 @@ class LatencyCard extends ConsumerWidget {
       Row(children: [
         IconTile(icon: LucideIcons.activity, tone: connected ? c.accent : c.inkSecondary, size: 28),
         const SizedBox(width: 10),
-        Text(l.latency, style: Type.bodyStrong.copyWith(color: c.ink)),
+        Text(l.latency, style: AppText.bodyStrong.copyWith(color: c.ink)),
       ]),
       const SizedBox(height: 8),
       gauge,
@@ -489,9 +489,9 @@ class LatencyCard extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(color: c.inset, borderRadius: BorderRadius.circular(10)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: Type.caption.copyWith(color: c.inkSecondary)),
+        Text(label, style: AppText.caption.copyWith(color: c.inkSecondary)),
         const SizedBox(height: 2),
-        Text(value, style: Type.mono(12.5, 600).copyWith(color: c.ink)),
+        Text(value, style: AppText.mono(12.5, 600).copyWith(color: c.ink)),
       ]),
     );
   }

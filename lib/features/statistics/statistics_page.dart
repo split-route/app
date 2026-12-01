@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
@@ -91,7 +91,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
         }),
         const SizedBox(height: 4),
         if (!hasData)
-          Panel(child: Padding(padding: const EdgeInsets.symmetric(vertical: 56), child: Center(child: Text(l.nothingRecorded, style: Type.body.copyWith(color: c.inkSecondary)))))
+          Panel(child: Padding(padding: const EdgeInsets.symmetric(vertical: 56), child: Center(child: Text(l.nothingRecorded, style: AppText.body.copyWith(color: c.inkSecondary)))))
         else ...[
           const SizedBox(height: 12),
           _ChartCard(title: l.trafficChart, legend: [(l.viaServer, c.success), (l.viaDirect, c.accent)], child: _TrafficChart(data: data, range: range)),
@@ -119,17 +119,17 @@ class _TotalCard extends StatelessWidget {
       radius: Radii.card,
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [IconTile(icon: icon, tone: tone), const SizedBox(width: 10), Text(title, style: Type.bodyStrong.copyWith(color: c.inkSecondary))]),
+        Row(children: [IconTile(icon: icon, tone: tone), const SizedBox(width: 10), Text(title, style: AppText.bodyStrong.copyWith(color: c.inkSecondary))]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          AnimatedSwitcher(duration: kMed, child: Text(p[0], key: ValueKey(p[0]), style: inter(28, 700, c.ink, -0.8))),
+          AnimatedSwitcher(duration: kMed, child: Text(p[0], key: ValueKey(p[0]), style: fontStyle(28, 700, c.ink, -0.8))),
           const SizedBox(width: 6),
-          Text(p[1], style: Type.body.copyWith(color: c.inkSecondary)),
+          Text(p[1], style: AppText.body.copyWith(color: c.inkSecondary)),
         ]),
         const SizedBox(height: 10),
-        Text('${l.viaServer}: ${bytesText(proxy)}', style: Type.secondary.copyWith(color: c.inkSecondary)),
+        Text('${l.viaServer}: ${bytesText(proxy)}', style: AppText.secondary.copyWith(color: c.inkSecondary)),
         const SizedBox(height: 2),
-        Text('${l.viaDirect}: ${bytesText(direct)}', style: Type.secondary.copyWith(color: c.inkSecondary)),
+        Text('${l.viaDirect}: ${bytesText(direct)}', style: AppText.secondary.copyWith(color: c.inkSecondary)),
       ]),
     );
   }
@@ -149,17 +149,17 @@ class _PeakCard extends StatelessWidget {
       radius: Radii.card,
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [IconTile(icon: LucideIcons.gauge, tone: c.accent), const SizedBox(width: 10), Text(l.peakSpeed, style: Type.bodyStrong.copyWith(color: c.inkSecondary))]),
+        Row(children: [IconTile(icon: LucideIcons.gauge, tone: c.accent), const SizedBox(width: 10), Text(l.peakSpeed, style: AppText.bodyStrong.copyWith(color: c.inkSecondary))]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          Text(d.value, style: inter(28, 700, c.ink, -0.8)),
+          Text(d.value, style: fontStyle(28, 700, c.ink, -0.8)),
           const SizedBox(width: 6),
-          Text(d.unit, style: Type.body.copyWith(color: c.inkSecondary)),
+          Text(d.unit, style: AppText.body.copyWith(color: c.inkSecondary)),
         ]),
         const SizedBox(height: 12),
-        Text('${l.download}: ${speedText(down, unit)}', style: Type.secondary.copyWith(color: c.inkSecondary)),
+        Text('${l.download}: ${speedText(down, unit)}', style: AppText.secondary.copyWith(color: c.inkSecondary)),
         const SizedBox(height: 2),
-        Text('${l.upload}: ${speedText(up, unit)}', style: Type.secondary.copyWith(color: c.inkSecondary)),
+        Text('${l.upload}: ${speedText(up, unit)}', style: AppText.secondary.copyWith(color: c.inkSecondary)),
       ]),
     );
   }
@@ -182,8 +182,8 @@ class _ChartCard extends StatelessWidget {
         Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           Expanded(
             child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 4, children: [
-              Text(title, style: Type.bodyStrong.copyWith(color: c.ink)),
-              if (hint != null) Text(hint!, style: Type.secondary.copyWith(color: c.inkSecondary)),
+              Text(title, style: AppText.bodyStrong.copyWith(color: c.ink)),
+              if (hint != null) Text(hint!, style: AppText.secondary.copyWith(color: c.inkSecondary)),
             ]),
           ),
           const SizedBox(width: 12),
@@ -192,7 +192,7 @@ class _ChartCard extends StatelessWidget {
               Row(mainAxisSize: MainAxisSize.min, children: [
                 Container(width: 8, height: 8, decoration: BoxDecoration(color: e.$2, shape: BoxShape.circle)),
                 const SizedBox(width: 5),
-                Text(e.$1, style: Type.secondary.copyWith(color: c.inkSecondary)),
+                Text(e.$1, style: AppText.secondary.copyWith(color: c.inkSecondary)),
               ]),
           ]),
         ]),
@@ -225,7 +225,7 @@ FlTitlesData _titles(BuildContext context, List<StatBucket> data, StatsRange ran
       sideTitles: SideTitles(
         showTitles: true,
         reservedSize: 56,
-        getTitlesWidget: (v, meta) => v == meta.max ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(left: 6), child: Text(yLabel(v), style: Type.caption.copyWith(color: c.inkSecondary))),
+        getTitlesWidget: (v, meta) => v == meta.max ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(left: 6), child: Text(yLabel(v), style: AppText.caption.copyWith(color: c.inkSecondary))),
       ),
     ),
     bottomTitles: AxisTitles(
@@ -236,7 +236,7 @@ FlTitlesData _titles(BuildContext context, List<StatBucket> data, StatsRange ran
         getTitlesWidget: (v, meta) {
           final i = v.toInt();
           if (i < 0 || i >= data.length || i % every != 0) return const SizedBox.shrink();
-          return Padding(padding: const EdgeInsets.only(top: 8), child: Text(_slotLabel(data[i], range, locale), style: Type.caption.copyWith(color: c.inkSecondary)));
+          return Padding(padding: const EdgeInsets.only(top: 8), child: Text(_slotLabel(data[i], range, locale), style: AppText.caption.copyWith(color: c.inkSecondary)));
         },
       ),
     ),
@@ -272,8 +272,8 @@ class _TrafficChart extends StatelessWidget {
             fitInsideVertically: true,
             getTooltipItem: (group, gi, rod, ri) {
               final b = data[group.x];
-              final s = inter(12, 400, c.ground, null, 1.5);
-              final bold = inter(12, 700, c.ground, null, 1.5);
+              final s = fontStyle(12, 400, c.ground, null, 1.5);
+              final bold = fontStyle(12, 700, c.ground, null, 1.5);
               return BarTooltipItem(
                 '${_tipRange(b, range, locale)}\n',
                 bold,
@@ -371,8 +371,8 @@ class _SpeedChart extends StatelessWidget {
             getTooltipItems: (spots) {
               if (spots.isEmpty) return [];
               final b = data[spots.first.x.toInt().clamp(0, data.length - 1)];
-              final s = inter(12, 400, c.ground, null, 1.5);
-              final bold = inter(12, 700, c.ground, null, 1.5);
+              final s = fontStyle(12, 400, c.ground, null, 1.5);
+              final bold = fontStyle(12, 700, c.ground, null, 1.5);
               // One tooltip for the column: the first touched line carries the text, the others stay empty.
               return [
                 for (var i = 0; i < spots.length; i++)

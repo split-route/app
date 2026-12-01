@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../domain/snapshot_builder.dart' show Secret;
@@ -77,7 +77,7 @@ class _SignInState extends ConsumerState<_SignIn> {
         Row(children: [
           AppSwitch(value: _remember, onChanged: (v) => setState(() => _remember = v)),
           const SizedBox(width: 10),
-          Expanded(child: Text(l.signInRemember, style: Type.body.copyWith(color: c.ink))),
+          Expanded(child: Text(l.signInRemember, style: AppText.body.copyWith(color: c.ink))),
         ]),
       ]),
     );

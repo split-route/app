@@ -5,7 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
@@ -39,7 +39,7 @@ class Labeled extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(label, style: Type.secondary.copyWith(color: context.c.inkSecondary, fontWeight: FontWeight.w600))),
+          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(label, style: AppText.secondary.copyWith(color: context.c.inkSecondary, fontWeight: FontWeight.w600))),
           child,
         ]),
       );
@@ -214,7 +214,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                         child: Row(children: [
                           AnimatedRotation(turns: _advanced ? 0.25 : 0, duration: kFast, child: Icon(LucideIcons.chevronRight, size: 14, color: c.inkSecondary)),
                           const SizedBox(width: 6),
-                          Text(l.advancedOptions, style: Type.bodyStrong.copyWith(color: c.inkSecondary)),
+                          Text(l.advancedOptions, style: AppText.bodyStrong.copyWith(color: c.inkSecondary)),
                         ]),
                       ),
                     ),
@@ -226,7 +226,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                       _forcedRow(l.subUdpRelay, _udp, (v) => setState(() => _udp = v), l),
                       _forcedRow(l.subAllowInsecure, _insecure, (v) => setState(() => _insecure = v), l),
                       _forcedRow(l.subTcpFastOpen, _tfo, (v) => setState(() => _tfo = v), l),
-                      Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(l.subForcedNote, style: Type.secondary.copyWith(color: c.inkSecondary))),
+                      Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(l.subForcedNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
                     ],
                   ]),
                 _Tab.file => _DropZone(label: _fileName ?? l.pickFileHint, button: l.chooseFile, onChoose: _choose, picked: _fileName != null),
@@ -240,7 +240,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
         ),
         if (_error != null) ...[
           const SizedBox(height: 12),
-          Text(_error!, style: Type.secondary.copyWith(color: c.danger)),
+          Text(_error!, style: AppText.secondary.copyWith(color: c.danger)),
         ],
       ]),
     );
@@ -266,7 +266,7 @@ class _DropZone extends StatelessWidget {
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(picked ? LucideIcons.fileCheck : LucideIcons.fileUp, size: 28, color: picked ? c.success : c.inkSecondary),
           const SizedBox(height: 10),
-          Text(label, textAlign: TextAlign.center, style: Type.body.copyWith(color: picked ? c.ink : c.inkSecondary)),
+          Text(label, textAlign: TextAlign.center, style: AppText.body.copyWith(color: picked ? c.ink : c.inkSecondary)),
           const SizedBox(height: 12),
           AppButton(button, compact: true, onPressed: onChoose),
         ]),
@@ -409,8 +409,8 @@ class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
         _forcedRow(l.subUdpRelay, _udp, (v) => setState(() => _udp = v), l),
         _forcedRow(l.subAllowInsecure, _insecure, (v) => setState(() => _insecure = v), l),
         _forcedRow(l.subTcpFastOpen, _tfo, (v) => setState(() => _tfo = v), l),
-        Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(l.subForcedNote, style: Type.secondary.copyWith(color: c.inkSecondary))),
-        if (_error != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(_error!, style: Type.secondary.copyWith(color: c.danger))),
+        Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(l.subForcedNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+        if (_error != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(_error!, style: AppText.secondary.copyWith(color: c.danger))),
       ]),
     );
   }
