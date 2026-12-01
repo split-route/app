@@ -12,6 +12,7 @@ import 'app.dart';
 import 'state/prefs.dart';
 import 'state/services.dart';
 import 'store/database.dart';
+import 'core/saved_window.dart';
 import 'store/files.dart';
 import 'store/secrets.dart';
 
@@ -19,23 +20,27 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await windowManager.ensureInitialized();
 
-  // The window is sized for a 13-inch screen (1440 x 900), like the macOS app: do not make the default bigger.
+  final prefs = await SharedPreferences.getInstance();
+  final saved = SavedWindow.read(prefs);
+  // The window is sized for a 13-inch screen (1440 x 900), like the macOS app: do not make the default bigger. The size and place
+  // of the last run win over it.
   final options = WindowOptions(
-    size: const Size(950, 640),
+    size: saved?.size ?? const Size(950, 640),
     // Down to an iPhone 16's width (393 pt) so the phone layout can be tried on the desktop; not its height (852), which
     // would not fit a laptop screen.
     minimumSize: const Size(393, 520),
-    center: true,
+    center: saved?.position == null,
     title: 'Split Route',
     // On macOS the title bar is hidden and the traffic lights sit over the sidebar. Windows and Linux keep their own for now.
     titleBarStyle: Platform.isMacOS ? TitleBarStyle.hidden : TitleBarStyle.normal,
   );
   await windowManager.waitUntilReadyToShow(options, () async {
+    if (saved?.position case final at?) await windowManager.setPosition(at);
     await windowManager.show();
     await windowManager.focus();
   });
 
-  final prefs = await SharedPreferences.getInstance();
+  windowManager.addListener(SavedWindow(prefs));
   final support = await getApplicationSupportDirectory();
   final database = await AppDatabase.open();
   runApp(ProviderScope(
