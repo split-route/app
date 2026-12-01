@@ -115,6 +115,9 @@ abstract final class D {
   static const finalServer = PrefKey<String>('finalServer', ''); // '' is the selected server
   static const profile = PrefKey<String>('profile', 'p1');
 
+  /// The Swift app's data was brought over, or the person said no: the app does not ask again.
+  static const legacyHandled = PrefKey<bool>('legacyHandled', false);
+
   /// The first bucket Statistics may pull from the service: after a reset, the service's older log is not pulled back.
   static const statsFrom = PrefKey<int>('statsFrom', 0);
 }

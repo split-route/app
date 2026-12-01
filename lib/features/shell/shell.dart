@@ -16,6 +16,7 @@ import '../settings/advanced_page.dart';
 import '../settings/general_page.dart';
 import '../statistics/statistics_page.dart';
 import 'bottom_nav.dart';
+import 'legacy_offer.dart';
 import 'sidebar.dart';
 
 const _digits = [
@@ -63,7 +64,7 @@ class Shell extends ConsumerWidget {
     final nav = ref.watch(navProvider);
     final reduce = MediaQuery.of(context).disableAnimations;
     final mod = defaultTargetPlatformIsApple(context) ? LogicalKeyboardKey.meta : LogicalKeyboardKey.control;
-    return CallbackShortcuts(
+    return LegacyOffer(child: CallbackShortcuts(
       bindings: {
         for (var i = 0; i < _digits.length; i++)
           SingleActivator(_digits[i], meta: mod == LogicalKeyboardKey.meta, control: mod == LogicalKeyboardKey.control): () => ref.read(navProvider.notifier).go(Destination.values[i]),
@@ -88,7 +89,7 @@ class Shell extends ConsumerWidget {
           },
         ),
       ),
-    );
+    ));
   }
 }
 

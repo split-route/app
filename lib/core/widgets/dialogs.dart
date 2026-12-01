@@ -74,6 +74,12 @@ Future<ConfirmResult> showConfirm(
   required String confirmLabel,
   bool destructive = false,
   bool offerDontAsk = false,
+  String? dontAskLabel,
+  String? cancelLabel,
+  bool hideCancel = false,
+
+  /// The "don't ask again" box counts even when the answer is no (an offer, not a safety question).
+  bool rememberOnCancel = false,
 }) async {
   var dontAsk = false;
   final l = AppL10n.of(context);
@@ -85,7 +91,7 @@ Future<ConfirmResult> showConfirm(
             width: 420,
             scrollable: false,
             actions: [
-              AppButton(l.cancel, onPressed: () => Navigator.pop(ctx, false)),
+              if (!hideCancel) AppButton(cancelLabel ?? l.cancel, onPressed: () => Navigator.pop(ctx, false)),
               AppButton(confirmLabel, kind: destructive ? ButtonKind.danger : ButtonKind.solid, onPressed: () => Navigator.pop(ctx, true)),
             ],
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -97,7 +103,7 @@ Future<ConfirmResult> showConfirm(
                   builder: (_, _, _, _) => Row(mainAxisSize: MainAxisSize.min, children: [
                     AppCheck(value: dontAsk),
                     const SizedBox(width: 8),
-                    Text(l.dontAskAgain, style: Type.body.copyWith(color: ctx.c.ink)),
+                    Text(dontAskLabel ?? l.dontAskAgain, style: Type.body.copyWith(color: ctx.c.ink)),
                   ]),
                 ),
               ],
@@ -106,7 +112,7 @@ Future<ConfirmResult> showConfirm(
         ),
       ) ??
       false;
-  return (ok: ok, dontAskAgain: ok && dontAsk);
+  return (ok: ok, dontAskAgain: dontAsk && (ok || rememberOnCancel));
 }
 
 class AppCheck extends StatelessWidget {

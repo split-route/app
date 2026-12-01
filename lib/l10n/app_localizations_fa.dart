@@ -1398,4 +1398,38 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get actionNone => 'بدون اقدام';
+
+  @override
+  String get legacyTitle => 'داده‌های نسخه قبلی آورده شود؟';
+
+  @override
+  String legacyMsg(int rules, int servers, int subscriptions) {
+    return '$servers سرور، $subscriptions اشتراک و $rules قاعده از Splitroute قبلی پیدا شد. اینجا کپی می‌شوند؛ فایل‌های برنامه قبلی دست‌نخورده می‌مانند.';
+  }
+
+  @override
+  String get legacyImport => 'وارد کردن';
+
+  @override
+  String get legacyLater => 'اکنون نه';
+
+  @override
+  String get legacyNever => 'دیگر نپرس';
+
+  @override
+  String legacyDone(int rules, int servers, int subscriptions) {
+    return '$servers سرور، $subscriptions اشتراک و $rules قاعده وارد شد.';
+  }
+
+  @override
+  String legacySkipped(String list) {
+    return 'کنار گذاشته شد: $list';
+  }
+
+  @override
+  String get legacyRow => 'وارد کردن از نسخه قبلی';
+
+  @override
+  String get legacyRowDesc =>
+      'سرورها، اشتراک‌ها، قواعد، ورودها و تنظیمات Splitroute قبلی. هیچ چیز در آن تغییر نمی‌کند.';
 }

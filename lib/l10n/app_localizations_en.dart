@@ -1405,4 +1405,38 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get actionNone => 'No Action';
+
+  @override
+  String get legacyTitle => 'Bring your data from the earlier version?';
+
+  @override
+  String legacyMsg(int rules, int servers, int subscriptions) {
+    return 'Found $servers servers, $subscriptions subscriptions and $rules rules from the earlier Splitroute. They are copied here; the earlier app\'s files stay as they are.';
+  }
+
+  @override
+  String get legacyImport => 'Import';
+
+  @override
+  String get legacyLater => 'Not now';
+
+  @override
+  String get legacyNever => 'Don\'t ask again';
+
+  @override
+  String legacyDone(int rules, int servers, int subscriptions) {
+    return 'Imported $servers servers, $subscriptions subscriptions and $rules rules.';
+  }
+
+  @override
+  String legacySkipped(String list) {
+    return 'Left out: $list';
+  }
+
+  @override
+  String get legacyRow => 'Import from the earlier version';
+
+  @override
+  String get legacyRowDesc =>
+      'Servers, subscriptions, rules, sign-ins and settings of the earlier Splitroute. Nothing in it is changed.';
 }

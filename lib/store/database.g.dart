@@ -133,6 +133,42 @@ class $SubscriptionsTable extends Subscriptions
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _udpRelayMeta = const VerificationMeta(
+    'udpRelay',
+  );
+  @override
+  late final GeneratedColumn<String> udpRelay = GeneratedColumn<String>(
+    'udp_relay',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _allowInsecureMeta = const VerificationMeta(
+    'allowInsecure',
+  );
+  @override
+  late final GeneratedColumn<String> allowInsecure = GeneratedColumn<String>(
+    'allow_insecure',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _tcpFastOpenMeta = const VerificationMeta(
+    'tcpFastOpen',
+  );
+  @override
+  late final GeneratedColumn<String> tcpFastOpen = GeneratedColumn<String>(
+    'tcp_fast_open',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -146,6 +182,9 @@ class $SubscriptionsTable extends Subscriptions
     maxServers,
     includeFilter,
     excludeFilter,
+    udpRelay,
+    allowInsecure,
+    tcpFastOpen,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -232,6 +271,30 @@ class $SubscriptionsTable extends Subscriptions
         ),
       );
     }
+    if (data.containsKey('udp_relay')) {
+      context.handle(
+        _udpRelayMeta,
+        udpRelay.isAcceptableOrUnknown(data['udp_relay']!, _udpRelayMeta),
+      );
+    }
+    if (data.containsKey('allow_insecure')) {
+      context.handle(
+        _allowInsecureMeta,
+        allowInsecure.isAcceptableOrUnknown(
+          data['allow_insecure']!,
+          _allowInsecureMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tcp_fast_open')) {
+      context.handle(
+        _tcpFastOpenMeta,
+        tcpFastOpen.isAcceptableOrUnknown(
+          data['tcp_fast_open']!,
+          _tcpFastOpenMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -285,6 +348,18 @@ class $SubscriptionsTable extends Subscriptions
         DriftSqlType.string,
         data['${effectivePrefix}exclude_filter'],
       )!,
+      udpRelay: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}udp_relay'],
+      )!,
+      allowInsecure: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}allow_insecure'],
+      )!,
+      tcpFastOpen: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tcp_fast_open'],
+      )!,
     );
   }
 
@@ -308,6 +383,11 @@ class Subscription extends DataClass implements Insertable<Subscription> {
   final int maxServers;
   final String includeFilter;
   final String excludeFilter;
+
+  /// Forced on every server at each update, where its protocol has the setting: '' leaves the provider's, 'on' or 'off' sets it.
+  final String udpRelay;
+  final String allowInsecure;
+  final String tcpFastOpen;
   const Subscription({
     required this.id,
     required this.name,
@@ -320,6 +400,9 @@ class Subscription extends DataClass implements Insertable<Subscription> {
     required this.maxServers,
     required this.includeFilter,
     required this.excludeFilter,
+    required this.udpRelay,
+    required this.allowInsecure,
+    required this.tcpFastOpen,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -343,6 +426,9 @@ class Subscription extends DataClass implements Insertable<Subscription> {
     map['max_servers'] = Variable<int>(maxServers);
     map['include_filter'] = Variable<String>(includeFilter);
     map['exclude_filter'] = Variable<String>(excludeFilter);
+    map['udp_relay'] = Variable<String>(udpRelay);
+    map['allow_insecure'] = Variable<String>(allowInsecure);
+    map['tcp_fast_open'] = Variable<String>(tcpFastOpen);
     return map;
   }
 
@@ -367,6 +453,9 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       maxServers: Value(maxServers),
       includeFilter: Value(includeFilter),
       excludeFilter: Value(excludeFilter),
+      udpRelay: Value(udpRelay),
+      allowInsecure: Value(allowInsecure),
+      tcpFastOpen: Value(tcpFastOpen),
     );
   }
 
@@ -387,6 +476,9 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       maxServers: serializer.fromJson<int>(json['maxServers']),
       includeFilter: serializer.fromJson<String>(json['includeFilter']),
       excludeFilter: serializer.fromJson<String>(json['excludeFilter']),
+      udpRelay: serializer.fromJson<String>(json['udpRelay']),
+      allowInsecure: serializer.fromJson<String>(json['allowInsecure']),
+      tcpFastOpen: serializer.fromJson<String>(json['tcpFastOpen']),
     );
   }
   @override
@@ -404,6 +496,9 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       'maxServers': serializer.toJson<int>(maxServers),
       'includeFilter': serializer.toJson<String>(includeFilter),
       'excludeFilter': serializer.toJson<String>(excludeFilter),
+      'udpRelay': serializer.toJson<String>(udpRelay),
+      'allowInsecure': serializer.toJson<String>(allowInsecure),
+      'tcpFastOpen': serializer.toJson<String>(tcpFastOpen),
     };
   }
 
@@ -419,6 +514,9 @@ class Subscription extends DataClass implements Insertable<Subscription> {
     int? maxServers,
     String? includeFilter,
     String? excludeFilter,
+    String? udpRelay,
+    String? allowInsecure,
+    String? tcpFastOpen,
   }) => Subscription(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -431,6 +529,9 @@ class Subscription extends DataClass implements Insertable<Subscription> {
     maxServers: maxServers ?? this.maxServers,
     includeFilter: includeFilter ?? this.includeFilter,
     excludeFilter: excludeFilter ?? this.excludeFilter,
+    udpRelay: udpRelay ?? this.udpRelay,
+    allowInsecure: allowInsecure ?? this.allowInsecure,
+    tcpFastOpen: tcpFastOpen ?? this.tcpFastOpen,
   );
   Subscription copyWithCompanion(SubscriptionsCompanion data) {
     return Subscription(
@@ -453,6 +554,13 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       excludeFilter: data.excludeFilter.present
           ? data.excludeFilter.value
           : this.excludeFilter,
+      udpRelay: data.udpRelay.present ? data.udpRelay.value : this.udpRelay,
+      allowInsecure: data.allowInsecure.present
+          ? data.allowInsecure.value
+          : this.allowInsecure,
+      tcpFastOpen: data.tcpFastOpen.present
+          ? data.tcpFastOpen.value
+          : this.tcpFastOpen,
     );
   }
 
@@ -469,7 +577,10 @@ class Subscription extends DataClass implements Insertable<Subscription> {
           ..write('userAgent: $userAgent, ')
           ..write('maxServers: $maxServers, ')
           ..write('includeFilter: $includeFilter, ')
-          ..write('excludeFilter: $excludeFilter')
+          ..write('excludeFilter: $excludeFilter, ')
+          ..write('udpRelay: $udpRelay, ')
+          ..write('allowInsecure: $allowInsecure, ')
+          ..write('tcpFastOpen: $tcpFastOpen')
           ..write(')'))
         .toString();
   }
@@ -487,6 +598,9 @@ class Subscription extends DataClass implements Insertable<Subscription> {
     maxServers,
     includeFilter,
     excludeFilter,
+    udpRelay,
+    allowInsecure,
+    tcpFastOpen,
   );
   @override
   bool operator ==(Object other) =>
@@ -502,7 +616,10 @@ class Subscription extends DataClass implements Insertable<Subscription> {
           other.userAgent == this.userAgent &&
           other.maxServers == this.maxServers &&
           other.includeFilter == this.includeFilter &&
-          other.excludeFilter == this.excludeFilter);
+          other.excludeFilter == this.excludeFilter &&
+          other.udpRelay == this.udpRelay &&
+          other.allowInsecure == this.allowInsecure &&
+          other.tcpFastOpen == this.tcpFastOpen);
 }
 
 class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
@@ -517,6 +634,9 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
   final Value<int> maxServers;
   final Value<String> includeFilter;
   final Value<String> excludeFilter;
+  final Value<String> udpRelay;
+  final Value<String> allowInsecure;
+  final Value<String> tcpFastOpen;
   final Value<int> rowid;
   const SubscriptionsCompanion({
     this.id = const Value.absent(),
@@ -530,6 +650,9 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     this.maxServers = const Value.absent(),
     this.includeFilter = const Value.absent(),
     this.excludeFilter = const Value.absent(),
+    this.udpRelay = const Value.absent(),
+    this.allowInsecure = const Value.absent(),
+    this.tcpFastOpen = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SubscriptionsCompanion.insert({
@@ -544,6 +667,9 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     this.maxServers = const Value.absent(),
     this.includeFilter = const Value.absent(),
     this.excludeFilter = const Value.absent(),
+    this.udpRelay = const Value.absent(),
+    this.allowInsecure = const Value.absent(),
+    this.tcpFastOpen = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name);
@@ -559,6 +685,9 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     Expression<int>? maxServers,
     Expression<String>? includeFilter,
     Expression<String>? excludeFilter,
+    Expression<String>? udpRelay,
+    Expression<String>? allowInsecure,
+    Expression<String>? tcpFastOpen,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -573,6 +702,9 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
       if (maxServers != null) 'max_servers': maxServers,
       if (includeFilter != null) 'include_filter': includeFilter,
       if (excludeFilter != null) 'exclude_filter': excludeFilter,
+      if (udpRelay != null) 'udp_relay': udpRelay,
+      if (allowInsecure != null) 'allow_insecure': allowInsecure,
+      if (tcpFastOpen != null) 'tcp_fast_open': tcpFastOpen,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -589,6 +721,9 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     Value<int>? maxServers,
     Value<String>? includeFilter,
     Value<String>? excludeFilter,
+    Value<String>? udpRelay,
+    Value<String>? allowInsecure,
+    Value<String>? tcpFastOpen,
     Value<int>? rowid,
   }) {
     return SubscriptionsCompanion(
@@ -603,6 +738,9 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
       maxServers: maxServers ?? this.maxServers,
       includeFilter: includeFilter ?? this.includeFilter,
       excludeFilter: excludeFilter ?? this.excludeFilter,
+      udpRelay: udpRelay ?? this.udpRelay,
+      allowInsecure: allowInsecure ?? this.allowInsecure,
+      tcpFastOpen: tcpFastOpen ?? this.tcpFastOpen,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -643,6 +781,15 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     if (excludeFilter.present) {
       map['exclude_filter'] = Variable<String>(excludeFilter.value);
     }
+    if (udpRelay.present) {
+      map['udp_relay'] = Variable<String>(udpRelay.value);
+    }
+    if (allowInsecure.present) {
+      map['allow_insecure'] = Variable<String>(allowInsecure.value);
+    }
+    if (tcpFastOpen.present) {
+      map['tcp_fast_open'] = Variable<String>(tcpFastOpen.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -663,6 +810,9 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
           ..write('maxServers: $maxServers, ')
           ..write('includeFilter: $includeFilter, ')
           ..write('excludeFilter: $excludeFilter, ')
+          ..write('udpRelay: $udpRelay, ')
+          ..write('allowInsecure: $allowInsecure, ')
+          ..write('tcpFastOpen: $tcpFastOpen, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3461,6 +3611,9 @@ typedef $$SubscriptionsTableCreateCompanionBuilder =
       Value<int> maxServers,
       Value<String> includeFilter,
       Value<String> excludeFilter,
+      Value<String> udpRelay,
+      Value<String> allowInsecure,
+      Value<String> tcpFastOpen,
       Value<int> rowid,
     });
 typedef $$SubscriptionsTableUpdateCompanionBuilder =
@@ -3476,6 +3629,9 @@ typedef $$SubscriptionsTableUpdateCompanionBuilder =
       Value<int> maxServers,
       Value<String> includeFilter,
       Value<String> excludeFilter,
+      Value<String> udpRelay,
+      Value<String> allowInsecure,
+      Value<String> tcpFastOpen,
       Value<int> rowid,
     });
 
@@ -3571,6 +3727,21 @@ class $$SubscriptionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get udpRelay => $composableBuilder(
+    column: $table.udpRelay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get allowInsecure => $composableBuilder(
+    column: $table.allowInsecure,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tcpFastOpen => $composableBuilder(
+    column: $table.tcpFastOpen,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> serversRefs(
     Expression<bool> Function($$ServersTableFilterComposer f) f,
   ) {
@@ -3660,6 +3831,21 @@ class $$SubscriptionsTableOrderingComposer
     column: $table.excludeFilter,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get udpRelay => $composableBuilder(
+    column: $table.udpRelay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get allowInsecure => $composableBuilder(
+    column: $table.allowInsecure,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tcpFastOpen => $composableBuilder(
+    column: $table.tcpFastOpen,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SubscriptionsTableAnnotationComposer
@@ -3709,6 +3895,19 @@ class $$SubscriptionsTableAnnotationComposer
 
   GeneratedColumn<String> get excludeFilter => $composableBuilder(
     column: $table.excludeFilter,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get udpRelay =>
+      $composableBuilder(column: $table.udpRelay, builder: (column) => column);
+
+  GeneratedColumn<String> get allowInsecure => $composableBuilder(
+    column: $table.allowInsecure,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tcpFastOpen => $composableBuilder(
+    column: $table.tcpFastOpen,
     builder: (column) => column,
   );
 
@@ -3777,6 +3976,9 @@ class $$SubscriptionsTableTableManager
                 Value<int> maxServers = const Value.absent(),
                 Value<String> includeFilter = const Value.absent(),
                 Value<String> excludeFilter = const Value.absent(),
+                Value<String> udpRelay = const Value.absent(),
+                Value<String> allowInsecure = const Value.absent(),
+                Value<String> tcpFastOpen = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SubscriptionsCompanion(
                 id: id,
@@ -3790,6 +3992,9 @@ class $$SubscriptionsTableTableManager
                 maxServers: maxServers,
                 includeFilter: includeFilter,
                 excludeFilter: excludeFilter,
+                udpRelay: udpRelay,
+                allowInsecure: allowInsecure,
+                tcpFastOpen: tcpFastOpen,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3805,6 +4010,9 @@ class $$SubscriptionsTableTableManager
                 Value<int> maxServers = const Value.absent(),
                 Value<String> includeFilter = const Value.absent(),
                 Value<String> excludeFilter = const Value.absent(),
+                Value<String> udpRelay = const Value.absent(),
+                Value<String> allowInsecure = const Value.absent(),
+                Value<String> tcpFastOpen = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SubscriptionsCompanion.insert(
                 id: id,
@@ -3818,6 +4026,9 @@ class $$SubscriptionsTableTableManager
                 maxServers: maxServers,
                 includeFilter: includeFilter,
                 excludeFilter: excludeFilter,
+                udpRelay: udpRelay,
+                allowInsecure: allowInsecure,
+                tcpFastOpen: tcpFastOpen,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

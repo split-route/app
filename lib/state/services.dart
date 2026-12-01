@@ -9,6 +9,7 @@ import '../link/service_installer.dart';
 import '../net/http.dart';
 import '../store/database.dart';
 import '../store/files.dart';
+import '../store/legacy_import.dart';
 import '../store/repository.dart';
 import '../store/secrets.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
@@ -21,6 +22,15 @@ final secretsProvider = Provider<Secrets>((ref) => throw UnimplementedError('ove
 /// Bumps when a sign-in changes (what the servers' "needs sign-in" depends on).
 final secretsChangesProvider = StreamProvider<void>((ref) => ref.watch(secretsProvider).changes);
 final repoProvider = Provider<Repository>((ref) => Repository(ref.watch(databaseProvider)));
+/// Where the Swift app kept its data; tests point it elsewhere.
+final legacyRootProvider = Provider<LegacyRoot>((ref) => LegacyRoot.standard());
+final legacyImporterProvider = Provider<LegacyImporter>((ref) => LegacyImporter(
+      root: ref.watch(legacyRootProvider),
+      repo: ref.watch(repoProvider),
+      files: ref.watch(listFilesProvider),
+      secrets: ref.watch(secretsProvider),
+      setPref: <T>(k, v) => ref.read(prefsProvider.notifier).set(k, v),
+    ));
 final fetcherProvider = Provider<Fetcher>((ref) => HttpFetcher());
 final installerProvider = Provider<ServiceInstaller>((ref) => ServiceInstaller());
 

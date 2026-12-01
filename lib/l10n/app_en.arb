@@ -607,5 +607,47 @@
   "any": "Any",
   "ruleEditTitle": "Edit rule",
   "ruleRuleSetNote": "This rule is a sing-box rule-set, kept exactly as it was imported: sing-box runs every entry in it. To change its entries, import a new file or address. The name, description and action can be changed above.",
-  "actionNone": "No Action"
+  "actionNone": "No Action",
+  "legacyTitle": "Bring your data from the earlier version?",
+  "legacyMsg": "Found {servers} servers, {subscriptions} subscriptions and {rules} rules from the earlier Splitroute. They are copied here; the earlier app's files stay as they are.",
+  "@legacyMsg": {
+    "placeholders": {
+      "rules": {
+        "type": "int"
+      },
+      "servers": {
+        "type": "int"
+      },
+      "subscriptions": {
+        "type": "int"
+      }
+    }
+  },
+  "legacyImport": "Import",
+  "legacyLater": "Not now",
+  "legacyNever": "Don't ask again",
+  "legacyDone": "Imported {servers} servers, {subscriptions} subscriptions and {rules} rules.",
+  "@legacyDone": {
+    "placeholders": {
+      "rules": {
+        "type": "int"
+      },
+      "servers": {
+        "type": "int"
+      },
+      "subscriptions": {
+        "type": "int"
+      }
+    }
+  },
+  "legacySkipped": "Left out: {list}",
+  "@legacySkipped": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "legacyRow": "Import from the earlier version",
+  "legacyRowDesc": "Servers, subscriptions, rules, sign-ins and settings of the earlier Splitroute. Nothing in it is changed."
 }

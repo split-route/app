@@ -2658,6 +2658,60 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'No Action'**
   String get actionNone;
+
+  /// No description provided for @legacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring your data from the earlier version?'**
+  String get legacyTitle;
+
+  /// No description provided for @legacyMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Found {servers} servers, {subscriptions} subscriptions and {rules} rules from the earlier Splitroute. They are copied here; the earlier app\'s files stay as they are.'**
+  String legacyMsg(int rules, int servers, int subscriptions);
+
+  /// No description provided for @legacyImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get legacyImport;
+
+  /// No description provided for @legacyLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get legacyLater;
+
+  /// No description provided for @legacyNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t ask again'**
+  String get legacyNever;
+
+  /// No description provided for @legacyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {servers} servers, {subscriptions} subscriptions and {rules} rules.'**
+  String legacyDone(int rules, int servers, int subscriptions);
+
+  /// No description provided for @legacySkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out: {list}'**
+  String legacySkipped(String list);
+
+  /// No description provided for @legacyRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from the earlier version'**
+  String get legacyRow;
+
+  /// No description provided for @legacyRowDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers, subscriptions, rules, sign-ins and settings of the earlier Splitroute. Nothing in it is changed.'**
+  String get legacyRowDesc;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

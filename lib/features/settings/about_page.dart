@@ -12,8 +12,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../domain/updates.dart';
 import '../../net/http.dart' show FetchError;
+import '../shell/legacy_offer.dart';
 import '../../state/prefs.dart';
-import '../../state/services.dart' show fetcherProvider;
+import '../../state/services.dart' show fetcherProvider, legacyRootProvider;
 
 const kAppVersion = '0.1.0';
 
@@ -107,6 +108,10 @@ class _AboutPageState extends ConsumerState<AboutPage> {
           ToggleRow(title: l.autoCheck, value: p.get(K.autoUpdateCheck), onChanged: (v) => set(K.autoUpdateCheck, v)),
           ToggleRow(title: l.autoDownload, value: p.get(K.autoUpdateDownload), enabled: p.get(K.autoUpdateCheck), onChanged: (v) => set(K.autoUpdateDownload, v)),
         ]),
+        if (ref.watch(legacyRootProvider).exists)
+          SettingsSection(children: [
+            FormRow(title: l.legacyRow, subtitle: l.legacyRowDesc, trailing: AppButton(l.legacyImport, compact: true, onPressed: () => offerLegacyImport(context, ref, ask: false))),
+          ]),
         Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: Text(l.geoCredit, style: Type.secondary.copyWith(color: c.inkSecondary))),
       ],
     );

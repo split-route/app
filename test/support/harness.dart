@@ -12,6 +12,7 @@ import 'package:splitroute/state/prefs.dart';
 import 'package:splitroute/state/services.dart';
 import 'package:splitroute/store/database.dart';
 import 'package:splitroute/store/files.dart';
+import 'package:splitroute/store/legacy_import.dart';
 import 'package:splitroute/store/repository.dart';
 import 'package:splitroute/store/secrets.dart';
 import 'package:splitroute/wire/splitroute/v1/supervisor.pb.dart' as pb;
@@ -172,5 +173,7 @@ Future<Harness> harness({Map<String, Object> prefsValues = const {}, bool seeded
     listFilesProvider.overrideWithValue(ListFiles(Directory('${tmp.path}/lists'))),
     secretsProvider.overrideWithValue(Secrets(File('${tmp.path}/secrets.json'))),
     apiProvider.overrideWithValue(service),
+    // Never the real Swift app's data of whoever runs the tests.
+    legacyRootProvider.overrideWithValue(LegacyRoot(Directory('${tmp.path}/no-legacy'))),
   ]);
 }

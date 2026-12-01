@@ -24,6 +24,10 @@ class Subscriptions extends Table {
   IntColumn get maxServers => integer().withDefault(const Constant(0))();
   TextColumn get includeFilter => text().withDefault(const Constant(''))();
   TextColumn get excludeFilter => text().withDefault(const Constant(''))();
+  /// Forced on every server at each update, where its protocol has the setting: '' leaves the provider's, 'on' or 'off' sets it.
+  TextColumn get udpRelay => text().withDefault(const Constant(''))();
+  TextColumn get allowInsecure => text().withDefault(const Constant(''))();
+  TextColumn get tcpFastOpen => text().withDefault(const Constant(''))();
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -134,7 +138,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -145,6 +149,11 @@ class AppDatabase extends _$AppDatabase {
         // A newer schema than the app knows is refused by drift itself; a migration is a new `from` branch here, never an edit.
         onUpgrade: (m, from, to) async {
           if (from < 2) await m.addColumn(rules, rules.description);
+          if (from < 4) {
+            await m.addColumn(subscriptions, subscriptions.udpRelay);
+            await m.addColumn(subscriptions, subscriptions.allowInsecure);
+            await m.addColumn(subscriptions, subscriptions.tcpFastOpen);
+          }
           if (from < 3) {
             // Names are counted in bytes by the service: one too long for it makes it refuse the whole snapshot. Cut the rows already stored.
             for (final r in await select(servers).get()) {

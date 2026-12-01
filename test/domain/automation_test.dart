@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:splitroute/domain/automation.dart';
 import 'package:splitroute/store/database.dart';
 
-Subscription sub(String id, {DateTime? updated, String error = ''}) => Subscription(id: id, name: id, lastError: error, updatedAt: updated, userAgent: '', maxServers: 0, includeFilter: '', excludeFilter: '');
+Subscription sub(String id, {DateTime? updated, String error = ''}) => Subscription(id: id, name: id, lastError: error, updatedAt: updated, userAgent: '', maxServers: 0, includeFilter: '', excludeFilter: '', udpRelay: '', allowInsecure: '', tcpFastOpen: '');
 
 Rule rule(String id, {String source = 'release', String? url = 'x', DateTime? checked, String error = '', int hours = 0}) => Rule(
     id: id, profileId: 'p1', name: id, description: '', source: source, action: 'direct', url: url, refreshHours: hours, etag: '', sha256: '', checkedAt: checked, lastError: error, entries: 0, position: 0);
