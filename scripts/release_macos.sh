@@ -65,7 +65,7 @@ if [ "$ID" != - ] && [ "$GOT" != "$EXPECTED" ]; then
   exit 1
 fi
 echo "    $GOT"
-lipo -archs "$APP/Contents/MacOS/Splitroute" "$APP/Contents/Resources/splitrouted"
+echo "    app: $(lipo -archs "$APP/Contents/MacOS/Splitroute"), service: $(lipo -archs "$APP/Contents/Resources/splitrouted")"
 
 echo "==> packaging"
 NAME="Splitroute_${VERSION}_macos"

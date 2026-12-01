@@ -1,0 +1,64 @@
+name: ci
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "LICENSE"]
+  pull_request:
+    paths-ignore: ["**.md", "LICENSE"]
+
+# A newer push to the same branch or pull request makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The Flutter the app is built with, and the core (the service program and the proto the app talks) it is tested against.
+  FLUTTER_VERSION: "3.50.1"
+  CORE_REF: main
+
+jobs:
+  test:
+    # Analysis and tests need no macOS: Linux is cheaper (a private repository bills macOS minutes ten times over).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: split-route/core
+          ref: ${{ env.CORE_REF }}
+          path: core
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      # Includes the contract tests: they build the core's devservice (the real API) and talk to it (CORE_DIR).
+      - run: flutter test
+        env:
+          CORE_DIR: ${{ github.workspace }}/core
+
+  macos:
+    # The app's Swift side (the menu bar, the quit question, the power events) only compiles on macOS.
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # The sqlite3 package downloads its prebuilt library at build time; that fails now and then, so try again.
+      - name: Build (debug)
+        run: |
+          n=0
+          until flutter build macos --debug; do
+            n=$((n + 1)); [ "$n" -ge 3 ] && exit 1
+            sleep 20
+          done
