@@ -9,6 +9,7 @@ import 'state/app_state.dart';
 import 'state/automation.dart';
 import 'state/prefs.dart';
 import 'state/services.dart';
+import 'state/smart_select.dart';
 
 class SplitrouteApp extends ConsumerWidget {
   const SplitrouteApp({super.key});
@@ -20,6 +21,7 @@ class SplitrouteApp extends ConsumerWidget {
     ref.watch(trafficLogProvider);
     ref.watch(latencyProvider);
     ref.watch(automationProvider);
+    ref.watch(smartSelectProvider);
     final theme = ref.pref(K.theme);
     final locale = ref.pref(K.locale);
     return MaterialApp(

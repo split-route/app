@@ -31,6 +31,9 @@ class FakeService implements ServiceApi {
   double _down = 3e6, _up = 3e5;
   bool down = false;
 
+  /// A server's time in ms for `test`; null in the map is a miss, an absent key is the random default.
+  final latency = <String, int?>{};
+
   @override
   Future<pb.StatusResponse?> status() async {
     if (down) return null;
@@ -55,7 +58,7 @@ class FakeService implements ServiceApi {
 
   @override
   Future<pb.TestResponse> test(List<String> ids, {String method = '', String url = '', int timeoutMs = 0}) async => pb.TestResponse(results: [
-        for (final id in ids) MapEntry(id, _rnd.nextInt(10) == 0 ? pb.TestResult(error: 'Timeout') : pb.TestResult(ms: 40 + _rnd.nextInt(500))),
+        for (final id in ids) MapEntry(id, latency.containsKey(id) ? (latency[id] == null ? pb.TestResult(error: 'Timeout') : pb.TestResult(ms: latency[id]!)) : _rnd.nextInt(10) == 0 ? pb.TestResult(error: 'Timeout') : pb.TestResult(ms: 40 + _rnd.nextInt(500))),
       ]);
 
   @override

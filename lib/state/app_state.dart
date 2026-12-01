@@ -21,6 +21,7 @@ import '../store/repository.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'prefs.dart';
 import 'services.dart';
+import 'smart_select.dart';
 
 // ───────────────────────── Navigation
 
@@ -267,6 +268,9 @@ class ServersNotifier extends Notifier<ServersState> {
 
   void clearMessage() => _set(clearMessage: true);
 
+  /// Shows numbers measured elsewhere (Auto Select's check) on the rows, as a manual test's.
+  void recordPings(Map<String, int?> results) => _set(pings: {..._pings, ...results});
+
   /// Removes a server. Returns why it can't be, or null.
   Future<String?> remove(String id) async {
     try {
@@ -309,6 +313,7 @@ class ServersNotifier extends Notifier<ServersState> {
 
     await Future.wait([for (var i = 0; i < 8; i++) worker()]);
     _set(testing: {..._testing}..remove(key));
+    if (all) unawaited(ref.read(smartSelectProvider.notifier).applyAfterTest());
   }
 
   // ───── adding
