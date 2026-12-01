@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/type.dart';
 import '../../link/daemon_link.dart' show LinkState;
+import '../../state/native_events.dart' show launchAtLoginProvider;
 import '../../state/services.dart';
 
 import '../../core/widgets/controls.dart';
@@ -102,10 +103,16 @@ class GeneralPage extends ConsumerWidget {
               enabled: !p.get(K.killSwitch),
               onChanged: (v) => set(K.disconnectOnSleep, v),
             ),
+            ToggleRow(title: l.showDisconnectMessage, subtitle: l.showDisconnectMessageDesc, value: p.get(K.showDisconnectMessage), enabled: p.get(K.disconnectOnSleep) && !p.get(K.killSwitch), onChanged: (v) => set(K.showDisconnectMessage, v)),
           ]),
         ],
         SettingsSection(title: l.startup, children: [
-          ToggleRow(title: l.launchAtLogin, value: p.get(K.launchAtLogin), onChanged: (v) => set(K.launchAtLogin, v)),
+          ToggleRow(
+            title: l.launchAtLogin,
+            subtitle: l.launchAtLoginDesc,
+            value: ref.watch(launchAtLoginProvider).value ?? false,
+            onChanged: (v) => ref.read(launchAtLoginProvider.notifier).set(v),
+          ),
         ]),
         if (up) ...[
           SettingsSection(title: l.autoSelectSection, footer: l.autoSelectNote, children: [
@@ -124,6 +131,7 @@ class GeneralPage extends ConsumerWidget {
               subtitle: l.toleranceDesc,
               trailing: SelectMenu<int>(options: const [0, 25, 50, 100, 200], selected: p.get(K.smartTolerance), label: (v) => l.msN(v), onChanged: (v) => set(K.smartTolerance, v)),
             ),
+            ToggleRow(title: l.networkCheckTitle, subtitle: l.networkCheckDesc, value: p.get(K.smartOnNetwork), onChanged: (v) => set(K.smartOnNetwork, v)),
             ToggleRow(title: l.afterTestTitle, subtitle: l.afterTestDesc, value: p.get(K.smartAfterTest), onChanged: (v) => set(K.smartAfterTest, v)),
           ]),
           SettingsSection(title: l.servers, children: [

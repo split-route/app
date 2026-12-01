@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../state/native_events.dart' show QuitChoice;
 import '../responsive.dart';
 import '../theme/colors.dart';
 import '../theme/type.dart';
@@ -172,4 +173,34 @@ Future<String?> showValueDialog(BuildContext context,
       );
     }),
   );
+}
+
+/// The question when the app is quit while the connection is on: turn it off, leave it on, or stay. [remember] saves the answer.
+Future<({QuitChoice choice, bool remember})> showQuitDialog(BuildContext context, AppL10n l) async {
+  var remember = false;
+  final r = await showAppDialog<QuitChoice>(
+    context,
+    (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AppDialog(
+        title: l.quitTitle,
+        width: 460,
+        scrollable: false,
+        actions: [
+          AppButton(l.cancel, onPressed: () => Navigator.pop(ctx, QuitChoice.cancel)),
+          const Spacer(),
+          AppButton(l.quitKeepOn, onPressed: () => Navigator.pop(ctx, QuitChoice.keepOn)),
+          AppButton(l.quitTurnOff, kind: ButtonKind.solid, onPressed: () => Navigator.pop(ctx, QuitChoice.turnOff)),
+        ],
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text(l.quitMsg, style: Type.body.copyWith(color: ctx.c.inkSecondary)),
+          const SizedBox(height: 14),
+          Pressable(
+            onTap: () => setState(() => remember = !remember),
+            builder: (_, _, _, _) => Row(mainAxisSize: MainAxisSize.min, children: [AppCheck(value: remember), const SizedBox(width: 8), Text(l.dontAskAgain, style: Type.body.copyWith(color: ctx.c.ink))]),
+          ),
+        ]),
+      ),
+    ),
+  );
+  return (choice: r ?? QuitChoice.cancel, remember: remember);
 }

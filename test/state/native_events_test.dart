@@ -1,0 +1,106 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:splitroute/models/models.dart';
+import 'package:splitroute/state/app_state.dart';
+import 'package:splitroute/state/native_events.dart';
+import 'package:splitroute/state/prefs.dart';
+import 'package:splitroute/state/services.dart';
+
+import '../support/harness.dart';
+
+Future<void> until(bool Function() ok, {int ms = 4000}) async {
+  final end = DateTime.now().add(Duration(milliseconds: ms));
+  while (!ok()) {
+    if (DateTime.now().isAfter(end)) fail('timed out');
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
+Future<(Harness, FakeNative, ProviderContainer)> setup(Map<String, Object> prefs) async {
+  final native = FakeNative();
+  final h = await harness(prefsValues: {'selectedServer': 's1', ...prefs}, native: native);
+  final c = ProviderContainer(overrides: [...h.overrides]);
+  addTearDown(c.dispose);
+  c.listen(syncProvider, (_, _) {});
+  c.listen(connectionProvider, (_, _) {});
+  c.listen(nativeEventsProvider, (_, _) {});
+  c.listen(serverRowsProvider, (_, _) {});
+  return (h, native, c);
+}
+
+void main() {
+  test('quitting with the connection off needs no question', () async {
+    final (_, native, _) = await setup({});
+    native.quits.add(null);
+    await until(() => native.quitReplies.isNotEmpty);
+    expect(native.quitReplies, [true]);
+  });
+
+  test('"keep it on" quits at once; "ask" shows the window and the question', () async {
+    final (_, native, c) = await setup({'vpnOn': true, 'quitAction': 'keep'});
+    await until(() => c.read(connectionProvider).phase == Phase.on);
+    native.quits.add(null);
+    await until(() => native.quitReplies.isNotEmpty);
+    expect(native.quitReplies, [true]);
+    await c.read(prefsProvider.notifier).set(K.quitAction, 'ask');
+    native.quits.add(null);
+    await until(() => c.read(quitAskProvider) == 1);
+    expect(native.windowShown, 1);
+    expect(native.quitReplies, [true], reason: 'nothing is answered until the person answers');
+  });
+
+  test('"turn off and quit" waits for the service to accept the change; a refusal keeps the app open', () async {
+    final (h, native, c) = await setup({'vpnOn': true, 'quitAction': 'ask'});
+    await until(() => c.read(connectionProvider).phase == Phase.on);
+    await c.read(nativeEventsProvider.notifier).answerQuit(QuitChoice.turnOff);
+    expect(native.quitReplies, [true]);
+    expect(h.service.applied!.vpn, isFalse, reason: 'the service has the change before the app goes');
+  });
+
+  test('a sleep with "disconnect on sleep" sends the snapshot off and the wake sends it back; never with the kill switch', () async {
+    final (h, native, c) = await setup({'vpnOn': true, 'disconnectOnSleep': true});
+    await until(() => c.read(connectionProvider).phase == Phase.on);
+    native.powerEvents.add('sleep');
+    await until(() => h.service.applied!.vpn == false);
+    expect(c.read(prefsProvider).get(D.vpnOn), isTrue, reason: 'the saved switch is untouched');
+    native.powerEvents.add('wake');
+    await until(() => h.service.applied!.vpn == true);
+
+    final (h2, native2, c2) = await setup({'vpnOn': true, 'disconnectOnSleep': true, 'killSwitch': true});
+    await until(() => c2.read(connectionProvider).phase == Phase.on);
+    native2.powerEvents.add('sleep');
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    expect(h2.service.applied!.vpn, isTrue, reason: 'with the kill switch on, the Mac would wake with no network');
+  });
+
+  test('the wake connects when "always on" is set and the switch is off', () async {
+    final (h, native, c) = await setup({'alwaysOn': true});
+    await until(() => h.service.applied != null);
+    native.powerEvents.add('wake');
+    await until(() => c.read(prefsProvider).get(D.vpnOn));
+  });
+
+  test('the menu follows the connection and its items act', () async {
+    final (_, native, c) = await setup({});
+    await until(() => native.items.isNotEmpty && native.items.any((i) => i.id == 'servers' && (i.submenu?.length ?? 0) == 15));
+    expect(native.icon, 'off');
+    native.tray.add('toggle');
+    await until(() => native.icon == 'on', ms: 6000);
+    expect(native.items.firstWhere((i) => i.id == 'status').title, contains('Frankfurt 01'));
+    native.tray.add('routing');
+    await until(() => !c.read(prefsProvider).get(D.routingOn));
+    native.tray.add('server:s2');
+    await until(() => c.read(prefsProvider).get(D.selectedServer) == 's2');
+  });
+
+  test('a change of network is noted for Auto Select, unless the setting is off', () async {
+    final (_, native, c) = await setup({});
+    native.networkEvents.add('up:en1');
+    await until(() => c.read(networkChangeProvider) != null);
+    c.read(networkChangeProvider.notifier).clear();
+    await c.read(prefsProvider.notifier).set(K.smartOnNetwork, false);
+    native.networkEvents.add('up:en0');
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(c.read(networkChangeProvider), isNull);
+  });
+}

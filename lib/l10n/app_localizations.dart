@@ -2712,6 +2712,186 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Servers, subscriptions, rules, sign-ins and settings of the earlier Splitroute. Nothing in it is changed.'**
   String get legacyRowDesc;
+
+  /// No description provided for @trayOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Splitroute'**
+  String get trayOpen;
+
+  /// No description provided for @trayQuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit Splitroute'**
+  String get trayQuit;
+
+  /// No description provided for @trayServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get trayServer;
+
+  /// No description provided for @trayConnectedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected · {server}'**
+  String trayConnectedTo(String server);
+
+  /// No description provided for @trayNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get trayNotConnected;
+
+  /// No description provided for @trayConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get trayConnecting;
+
+  /// No description provided for @quitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit Splitroute?'**
+  String get quitTitle;
+
+  /// No description provided for @quitMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays on after you quit. Open Splitroute again to turn it off.'**
+  String get quitMsg;
+
+  /// No description provided for @quitTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn Off and Quit'**
+  String get quitTurnOff;
+
+  /// No description provided for @quitKeepOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit'**
+  String get quitKeepOn;
+
+  /// No description provided for @quitFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be turned off, so Splitroute stays open: {reason}'**
+  String quitFailed(String reason);
+
+  /// No description provided for @networkCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check when the network changes'**
+  String get networkCheckTitle;
+
+  /// No description provided for @networkCheckDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Another Wi-Fi or cable can change which server is best.'**
+  String get networkCheckDesc;
+
+  /// No description provided for @showDisconnectMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Show disconnect message'**
+  String get showDisconnectMessage;
+
+  /// No description provided for @showDisconnectMessageDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify when it disconnects for sleep.'**
+  String get showDisconnectMessageDesc;
+
+  /// No description provided for @switchedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server switched'**
+  String get switchedTitle;
+
+  /// No description provided for @switchedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{why}, so Splitroute is now using {server}.'**
+  String switchedBody(String server, String why);
+
+  /// No description provided for @launchAtLoginDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the menu bar icon after you log in.'**
+  String get launchAtLoginDesc;
+
+  /// No description provided for @killSwitchArmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Armed: traffic outside the connection is blocked.'**
+  String get killSwitchArmed;
+
+  /// No description provided for @killSwitchNotArmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not armed.'**
+  String get killSwitchNotArmed;
+
+  /// No description provided for @killSwitchError.
+  ///
+  /// In en, this message translates to:
+  /// **'The kill switch could not change: {reason}'**
+  String killSwitchError(String reason);
+
+  /// No description provided for @scopeNewList.
+  ///
+  /// In en, this message translates to:
+  /// **'New list…'**
+  String get scopeNewList;
+
+  /// No description provided for @smartListNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New list'**
+  String get smartListNew;
+
+  /// No description provided for @smartListEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit list'**
+  String get smartListEdit;
+
+  /// No description provided for @smartListName.
+  ///
+  /// In en, this message translates to:
+  /// **'List name'**
+  String get smartListName;
+
+  /// No description provided for @smartListNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast ones'**
+  String get smartListNameHint;
+
+  /// No description provided for @smartListChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} chosen. OpenVPN servers aren\'t listed.'**
+  String smartListChosen(int n);
+
+  /// No description provided for @smartListEditTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit this list'**
+  String get smartListEditTip;
+
+  /// No description provided for @smartListDeleteTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this list'**
+  String get smartListDeleteTip;
+
+  /// No description provided for @noProxyServers.
+  ///
+  /// In en, this message translates to:
+  /// **'No proxy servers.'**
+  String get noProxyServers;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

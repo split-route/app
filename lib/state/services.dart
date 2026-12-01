@@ -6,6 +6,7 @@ import '../domain/snapshot_builder.dart';
 import '../domain/sync.dart';
 import '../link/daemon_link.dart';
 import '../link/service_installer.dart';
+import '../native/native_api.dart';
 import '../net/http.dart';
 import '../store/database.dart';
 import '../store/files.dart';
@@ -13,6 +14,7 @@ import '../store/legacy_import.dart';
 import '../store/repository.dart';
 import '../store/secrets.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
+import 'native_events.dart' show suspendedProvider;
 import 'prefs.dart';
 
 // What the app is built on. `main` (and the tests) override the first four with real or in-memory ones.
@@ -31,6 +33,7 @@ final legacyImporterProvider = Provider<LegacyImporter>((ref) => LegacyImporter(
       secrets: ref.watch(secretsProvider),
       setPref: <T>(k, v) => ref.read(prefsProvider.notifier).set(k, v),
     ));
+final nativeProvider = Provider<NativeApi>((ref) => defaultNative());
 final fetcherProvider = Provider<Fetcher>((ref) => HttpFetcher());
 final installerProvider = Provider<ServiceInstaller>((ref) => ServiceInstaller());
 
@@ -81,6 +84,7 @@ class SyncNotifier extends Notifier<SyncState> {
     void dirty<T>(T? previous, T next) => sync.markDirty();
     ref.listen(serverRowsProvider, dirty);
     ref.listen(ruleRowsProvider, dirty);
+    ref.listen(suspendedProvider, (a, b) => sync.markDirty());
     // Prefs reads the live store, so the old and the new object can't be compared: keep the values last seen.
     List<Object?> seen(Prefs p) => [for (final k in _snapshotPrefs) p.get(k)];
     var last = seen(ref.read(prefsProvider));
@@ -141,6 +145,7 @@ class SyncNotifier extends Notifier<SyncState> {
       secrets: ref.read(secretsProvider).forSnapshot,
       retry: retry,
       loadAll: loadAll,
+      suspended: ref.read(suspendedProvider),
       serviceRev: rev,
       listText: (r) => files.text(r.id),
       listData: (r) => files.data(r.id),

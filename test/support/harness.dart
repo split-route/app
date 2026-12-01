@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -7,6 +8,7 @@ import 'package:drift/native.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:splitroute/domain/sync.dart';
 import 'package:splitroute/link/daemon_link.dart';
+import 'package:splitroute/native/native_api.dart';
 import 'package:splitroute/models/models.dart' as ui;
 import 'package:splitroute/state/prefs.dart';
 import 'package:splitroute/state/services.dart';
@@ -158,7 +160,7 @@ class Harness {
 }
 
 /// Everything the app needs, in memory. [prefsValues] seeds the preferences.
-Future<Harness> harness({Map<String, Object> prefsValues = const {}, bool seeded = true}) async {
+Future<Harness> harness({Map<String, Object> prefsValues = const {}, bool seeded = true, NativeApi? native}) async {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true; // every test has its own in-memory database
   SharedPreferences.setMockInitialValues(prefsValues);
   final prefs = await SharedPreferences.getInstance();
@@ -173,7 +175,50 @@ Future<Harness> harness({Map<String, Object> prefsValues = const {}, bool seeded
     listFilesProvider.overrideWithValue(ListFiles(Directory('${tmp.path}/lists'))),
     secretsProvider.overrideWithValue(Secrets(File('${tmp.path}/secrets.json'))),
     apiProvider.overrideWithValue(service),
+    nativeProvider.overrideWithValue(native ?? NoNative()),
     // Never the real Swift app's data of whoever runs the tests.
     legacyRootProvider.overrideWithValue(LegacyRoot(Directory('${tmp.path}/no-legacy'))),
   ]);
+}
+
+/// A native side that records what it was asked and lets a test send events.
+class FakeNative implements NativeApi {
+  final tray = StreamController<String>.broadcast();
+  final powerEvents = StreamController<String>.broadcast();
+  final networkEvents = StreamController<String>.broadcast();
+  final quits = StreamController<void>.broadcast();
+  final quitReplies = <bool>[];
+  final notices = <(String, String)>[];
+  var windowShown = 0;
+  List<TrayItem> items = const [];
+  String icon = '';
+  String tooltip = '';
+
+  @override
+  Stream<String> get trayActions => tray.stream;
+  @override
+  Stream<String> get power => powerEvents.stream;
+  @override
+  Stream<String> get network => networkEvents.stream;
+  @override
+  Stream<void> get quitRequests => quits.stream;
+  @override
+  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items}) async {
+    this.icon = icon;
+    this.tooltip = tooltip;
+    this.items = items;
+  }
+
+  @override
+  Future<void> showWindow() async => windowShown++;
+  @override
+  Future<void> replyQuit(bool allow) async => quitReplies.add(allow);
+  @override
+  Future<bool> launchAtLogin() async => false;
+  @override
+  Future<String?> setLaunchAtLogin(bool on) async => null;
+  @override
+  Future<void> notify(String title, String body) async => notices.add((title, body));
+  @override
+  Future<void> requestNotifications() async {}
 }

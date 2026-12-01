@@ -1439,4 +1439,108 @@ class AppL10nEn extends AppL10n {
   @override
   String get legacyRowDesc =>
       'Servers, subscriptions, rules, sign-ins and settings of the earlier Splitroute. Nothing in it is changed.';
+
+  @override
+  String get trayOpen => 'Open Splitroute';
+
+  @override
+  String get trayQuit => 'Quit Splitroute';
+
+  @override
+  String get trayServer => 'Server';
+
+  @override
+  String trayConnectedTo(String server) {
+    return 'Connected · $server';
+  }
+
+  @override
+  String get trayNotConnected => 'Not connected';
+
+  @override
+  String get trayConnecting => 'Connecting…';
+
+  @override
+  String get quitTitle => 'Quit Splitroute?';
+
+  @override
+  String get quitMsg =>
+      'It stays on after you quit. Open Splitroute again to turn it off.';
+
+  @override
+  String get quitTurnOff => 'Turn Off and Quit';
+
+  @override
+  String get quitKeepOn => 'Quit';
+
+  @override
+  String quitFailed(String reason) {
+    return 'It could not be turned off, so Splitroute stays open: $reason';
+  }
+
+  @override
+  String get networkCheckTitle => 'Check when the network changes';
+
+  @override
+  String get networkCheckDesc =>
+      'Another Wi-Fi or cable can change which server is best.';
+
+  @override
+  String get showDisconnectMessage => 'Show disconnect message';
+
+  @override
+  String get showDisconnectMessageDesc =>
+      'Notify when it disconnects for sleep.';
+
+  @override
+  String get switchedTitle => 'Server switched';
+
+  @override
+  String switchedBody(String server, String why) {
+    return '$why, so Splitroute is now using $server.';
+  }
+
+  @override
+  String get launchAtLoginDesc => 'Show the menu bar icon after you log in.';
+
+  @override
+  String get killSwitchArmed =>
+      'Armed: traffic outside the connection is blocked.';
+
+  @override
+  String get killSwitchNotArmed => 'Not armed.';
+
+  @override
+  String killSwitchError(String reason) {
+    return 'The kill switch could not change: $reason';
+  }
+
+  @override
+  String get scopeNewList => 'New list…';
+
+  @override
+  String get smartListNew => 'New list';
+
+  @override
+  String get smartListEdit => 'Edit list';
+
+  @override
+  String get smartListName => 'List name';
+
+  @override
+  String get smartListNameHint => 'Fast ones';
+
+  @override
+  String smartListChosen(int n) {
+    return '$n chosen. OpenVPN servers aren\'t listed.';
+  }
+
+  @override
+  String get smartListEditTip => 'Edit this list';
+
+  @override
+  String get smartListDeleteTip => 'Delete this list';
+
+  @override
+  String get noProxyServers => 'No proxy servers.';
 }

@@ -27,16 +27,20 @@ String? smartPick({required String? active, required Map<String, int> results, r
   return current - best.value > tolerance ? best.key : null;
 }
 
-enum SmartScope { all, group }
+enum SmartScope { all, group, custom }
 
 /// The servers to compare: the active one first (its time is the one to beat), then proxy servers only, from the scope, none left in
 /// the last ten minutes. Its own group comes first when the scope is every server.
-List<Server> smartPool(List<Server> all, {required Server active, required SmartScope scope, required Map<String, DateTime> leftAt, required DateTime now}) {
+List<Server> smartPool(List<Server> all, {required Server active, required SmartScope scope, Set<String> custom = const {}, required Map<String, DateTime> leftAt, required DateTime now}) {
   var others = [
     for (final s in all)
       if (!hasSession(s) && s.id != active.id && now.difference(leftAt[s.id] ?? DateTime.fromMillisecondsSinceEpoch(0)) > leftServerCooldown) s
   ];
   final same = others.where((s) => s.subscriptionId == active.subscriptionId).toList();
-  others = scope == SmartScope.group ? same : [...same, ...others.where((s) => s.subscriptionId != active.subscriptionId)];
+  others = switch (scope) {
+    SmartScope.group => same,
+    SmartScope.custom => others.where((s) => custom.contains(s.id)).toList(),
+    SmartScope.all => [...same, ...others.where((s) => s.subscriptionId != active.subscriptionId)],
+  };
   return [active, ...others];
 }

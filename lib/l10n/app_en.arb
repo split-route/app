@@ -649,5 +649,73 @@
     }
   },
   "legacyRow": "Import from the earlier version",
-  "legacyRowDesc": "Servers, subscriptions, rules, sign-ins and settings of the earlier Splitroute. Nothing in it is changed."
+  "legacyRowDesc": "Servers, subscriptions, rules, sign-ins and settings of the earlier Splitroute. Nothing in it is changed.",
+  "trayOpen": "Open Splitroute",
+  "trayQuit": "Quit Splitroute",
+  "trayServer": "Server",
+  "trayConnectedTo": "Connected · {server}",
+  "@trayConnectedTo": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "trayNotConnected": "Not connected",
+  "trayConnecting": "Connecting…",
+  "quitTitle": "Quit Splitroute?",
+  "quitMsg": "It stays on after you quit. Open Splitroute again to turn it off.",
+  "quitTurnOff": "Turn Off and Quit",
+  "quitKeepOn": "Quit",
+  "quitFailed": "It could not be turned off, so Splitroute stays open: {reason}",
+  "@quitFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "networkCheckTitle": "Check when the network changes",
+  "networkCheckDesc": "Another Wi-Fi or cable can change which server is best.",
+  "showDisconnectMessage": "Show disconnect message",
+  "showDisconnectMessageDesc": "Notify when it disconnects for sleep.",
+  "switchedTitle": "Server switched",
+  "switchedBody": "{why}, so Splitroute is now using {server}.",
+  "@switchedBody": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "launchAtLoginDesc": "Show the menu bar icon after you log in.",
+  "killSwitchArmed": "Armed: traffic outside the connection is blocked.",
+  "killSwitchNotArmed": "Not armed.",
+  "killSwitchError": "The kill switch could not change: {reason}",
+  "@killSwitchError": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeNewList": "New list…",
+  "smartListNew": "New list",
+  "smartListEdit": "Edit list",
+  "smartListName": "List name",
+  "smartListNameHint": "Fast ones",
+  "smartListChosen": "{n} chosen. OpenVPN servers aren't listed.",
+  "@smartListChosen": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "smartListEditTip": "Edit this list",
+  "smartListDeleteTip": "Delete this list",
+  "noProxyServers": "No proxy servers."
 }

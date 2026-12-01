@@ -2,14 +2,16 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/smart_lists.dart';
 import '../domain/smart_select.dart';
 import '../models/models.dart';
 import '../store/database.dart' as db;
 import 'app_state.dart';
+import 'native_events.dart' show networkChangeProvider;
 import 'prefs.dart';
 import 'services.dart';
 
-enum SmartReason { enabled, scheduled, failed, manual }
+enum SmartReason { enabled, scheduled, failed, manual, network }
 
 class SmartState {
   const SmartState({this.checking = false, this.note});
@@ -47,6 +49,9 @@ class SmartSelectNotifier extends Notifier<SmartState> {
         unawaited(poll());
       }
     });
+    ref.listen(prefsProvider.select((p) => p.get(K.smartSelect)), (was, on) {
+      if (on == true && was != true) unawaited(ref.read(nativeProvider).requestNotifications());
+    });
     ref.listen(connectionProvider.select((c) => c.phase), (was, phase) {
       if (phase != Phase.on) _lastPass = DateTime.fromMillisecondsSinceEpoch(0);
     });
@@ -74,6 +79,12 @@ class SmartSelectNotifier extends Notifier<SmartState> {
     if (active == null || hasSession(active)) return;
     final t = now();
     if (_pauseUntil != null && t.isBefore(_pauseUntil!)) return;
+    // The network changed: once it has settled for a few seconds, look again.
+    final changed = ref.read(networkChangeProvider);
+    if (changed != null && t.difference(changed) >= const Duration(seconds: 3)) {
+      ref.read(networkChangeProvider.notifier).clear();
+      if (p.get(K.smartOnNetwork)) return pass(SmartReason.network);
+    }
     final every = Duration(minutes: p.get(K.smartInterval));
     if (every > Duration.zero && t.difference(_lastPass) >= every) return pass(SmartReason.scheduled);
     final healthSeconds = p.get(K.smartHealth);
@@ -121,8 +132,11 @@ class SmartSelectNotifier extends Notifier<SmartState> {
       _lastPass = t;
       if (reason == SmartReason.failed) _leftAt[active.id] = t;
       final all = await ref.read(repoProvider).servers();
-      final scope = ref.read(prefsProvider).get(K.smartScope) == 'group' ? SmartScope.group : SmartScope.all;
-      final pool = smartPool(all, active: active, scope: scope, leftAt: _leftAt, now: t);
+      final scopePref = validScope(ref.read(prefsProvider).get(K.smartScope), decodeSmartLists(ref.read(prefsProvider).get(K.smartLists)));
+      final listId = listIdOf(scopePref);
+      final list = listId == null ? null : decodeSmartLists(ref.read(prefsProvider).get(K.smartLists)).where((x) => x.id == listId).firstOrNull;
+      final scope = list != null ? SmartScope.custom : (scopePref == 'group' ? SmartScope.group : SmartScope.all);
+      final pool = smartPool(all, active: active, scope: scope, custom: list?.servers ?? const {}, leftAt: _leftAt, now: t);
       final results = <String, int>{};
       final shown = <String, int?>{};
       var next = 0;
@@ -170,6 +184,7 @@ class SmartSelectNotifier extends Notifier<SmartState> {
     _pauseUntil = t.add(const Duration(seconds: 120)); // let the new server settle before it is judged
     final why = results.containsKey(active.id) ? '${target.name} is faster' : '${active.name} stopped answering';
     _set(note: 'Switched from ${active.name} to ${target.name} at $at: $why.');
+    if (automatic) unawaited(ref.read(nativeProvider).notify('Server switched', '$why, so Splitroute is now using ${target.name}.'));
   }
 
   /// After a manual full test: the same choice from the numbers it measured, with no new requests.

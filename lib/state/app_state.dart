@@ -10,6 +10,7 @@ import 'package:grpc/grpc.dart' show GrpcError;
 
 import '../domain/describe.dart';
 import '../domain/names.dart';
+import '../domain/smart_lists.dart';
 import '../domain/releases.dart';
 import '../domain/snapshot_builder.dart';
 import '../domain/stats.dart';
@@ -296,8 +297,19 @@ class ServersNotifier extends Notifier<ServersState> {
       return e.message;
     }
     await ref.read(secretsProvider).removeServer(id);
+    await _pruneSmartLists();
     if (ref.read(prefsProvider).get(D.selectedServer) == id) ref.read(prefsProvider.notifier).set(D.selectedServer, '');
     return null;
+  }
+
+  /// A removed server leaves every custom list; a list left empty that was in use sends Auto Select back to every server.
+  Future<void> _pruneSmartLists() async {
+    final prefs = ref.read(prefsProvider.notifier);
+    final p = ref.read(prefsProvider);
+    final existing = {for (final s in await _repo.servers()) s.id};
+    final lists = withoutServers(decodeSmartLists(p.get(K.smartLists)), existing);
+    await prefs.set(K.smartLists, encodeSmartLists(lists));
+    await prefs.set(K.smartScope, validScope(p.get(K.smartScope), lists));
   }
 
   /// Tests servers one per call, eight at a time. A "connect" test goes through the engine, so it needs the connection on; the

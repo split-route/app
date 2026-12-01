@@ -13,11 +13,14 @@ abstract final class K {
   static const locale = PrefKey<String>('locale', 'system'); // system | en | fa
   static const speedUnit = PrefKey<String>('speedUnit', 'bits'); // bits | bytes
   static const smartSelect = PrefKey<bool>('smartSelect', false);
-  static const smartScope = PrefKey<String>('smartScope', 'all');
+  static const smartScope = PrefKey<String>('smartScope', 'all'); // all | group | list:<id>
+  static const smartLists = PrefKey<String>('smartLists', ''); // the custom lists (domain/smart_lists.dart), JSON
   static const smartTolerance = PrefKey<int>('smartTolerance', 100);
   static const smartInterval = PrefKey<int>('smartInterval', 30); // minutes between full checks; 0 never
   static const smartHealth = PrefKey<int>('smartHealth', 30); // seconds between requests through the active server; 0 never
   static const smartAfterTest = PrefKey<bool>('smartAfterTest', true);
+  static const smartOnNetwork = PrefKey<bool>('smartOnNetwork', true);
+  static const showDisconnectMessage = PrefKey<bool>('showDisconnectMessage', false);
   static const killSwitch = PrefKey<bool>('killSwitch', false);
   static const killSwitchLan = PrefKey<bool>('killSwitchLan', true);
   static const alwaysOn = PrefKey<bool>('alwaysOn', false);

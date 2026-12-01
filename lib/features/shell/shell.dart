@@ -15,6 +15,10 @@ import '../settings/about_page.dart';
 import '../settings/advanced_page.dart';
 import '../settings/general_page.dart';
 import '../statistics/statistics_page.dart';
+import '../../core/widgets/dialogs.dart';
+import '../../l10n/app_localizations.dart';
+import '../../state/native_events.dart';
+import '../../state/prefs.dart';
 import 'bottom_nav.dart';
 import 'legacy_offer.dart';
 import 'sidebar.dart';
@@ -33,6 +37,13 @@ const _digits = [
 /// (the direction is the sidebar's order).
 class Shell extends ConsumerWidget {
   const Shell({super.key});
+
+  Future<void> _askQuit(BuildContext context, WidgetRef ref) async {
+    final l = AppL10n.of(context);
+    final c = await showQuitDialog(context, l);
+    await ref.read(nativeEventsProvider.notifier).answerQuit(c.choice);
+    if (c.remember && c.choice != QuitChoice.cancel) await ref.read(prefsProvider.notifier).set(K.quitAction, c.choice == QuitChoice.turnOff ? 'disconnect' : 'keep');
+  }
 
   Widget _page(Destination d) => switch (d) {
         Destination.home => const HomePage(),
@@ -62,6 +73,7 @@ class Shell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final nav = ref.watch(navProvider);
+    ref.listen(quitAskProvider, (_, _) => _askQuit(context, ref));
     final reduce = MediaQuery.of(context).disableAnimations;
     final mod = defaultTargetPlatformIsApple(context) ? LogicalKeyboardKey.meta : LogicalKeyboardKey.control;
     return LegacyOffer(child: CallbackShortcuts(

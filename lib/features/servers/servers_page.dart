@@ -13,7 +13,9 @@ import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/prefs.dart';
 import '../shared/actions.dart';
+import '../../domain/smart_lists.dart';
 import 'server_dialogs.dart';
+import 'smart_list_dialog.dart';
 import 'sign_in.dart';
 
 class ServersPage extends ConsumerWidget {
@@ -173,12 +175,7 @@ class _ConnectionCard extends ConsumerWidget {
                   Text(l.autoSelectDesc, style: Type.secondary.copyWith(color: c.inkSecondary)),
                 ]),
               ),
-              SelectMenu<String>(
-                options: const ['all', 'group'],
-                selected: scope,
-                label: (v) => v == 'group' ? l.scopeGroup : l.scopeAll,
-                onChanged: (v) => ref.setPref(K.smartScope, v),
-              ),
+              ..._scopeControls(context, ref, l, scope),
               const SizedBox(width: 12),
               AppSwitch(value: smart && on, label: l.autoSelect, onChanged: st.servers.isEmpty ? null : (v) => setAutoSelect(ref, v)),
             ]),
@@ -187,6 +184,43 @@ class _ConnectionCard extends ConsumerWidget {
       ]),
     );
   }
+}
+
+/// Where Auto Select looks: every server, the active group, or one of the person's own lists (with edit and delete beside it).
+List<Widget> _scopeControls(BuildContext context, WidgetRef ref, AppL10n l, String scope) {
+  const newList = '\u0000new';
+  final lists = decodeSmartLists(ref.watch(prefsProvider.select((p) => p.get(K.smartLists))));
+  final shown = validScope(scope, lists);
+  final id = listIdOf(shown);
+  final active = id == null ? null : lists.where((x) => x.id == id).firstOrNull;
+  return [
+    SelectMenu<String>(
+      options: ['all', 'group', for (final x in lists) scopeOfList(x.id), newList],
+      selected: shown,
+      label: (v) {
+        if (v == 'group') return l.scopeGroup;
+        if (v == newList) return l.scopeNewList;
+        final lid = listIdOf(v);
+        return lid == null ? l.scopeAll : (lists.where((x) => x.id == lid).firstOrNull?.name ?? l.scopeAll);
+      },
+      onChanged: (v) => v == newList ? showSmartList(context) : ref.setPref(K.smartScope, v),
+    ),
+    if (active != null) ...[
+      const SizedBox(width: 6),
+      RoundButton(icon: LucideIcons.pencil, size: 28, tooltip: l.smartListEditTip, onPressed: () => showSmartList(context, editing: active.id)),
+      const SizedBox(width: 4),
+      RoundButton(
+        icon: LucideIcons.trash2,
+        size: 28,
+        tooltip: l.smartListDeleteTip,
+        onPressed: () async {
+          final rest = [for (final x in lists) if (x.id != active.id) x];
+          await ref.read(prefsProvider.notifier).set(K.smartLists, encodeSmartLists(rest));
+          await ref.read(prefsProvider.notifier).set(K.smartScope, 'all');
+        },
+      ),
+    ],
+  ];
 }
 
 /// The HH:MM:SS of the clock, in the surrounding text style.

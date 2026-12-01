@@ -1432,4 +1432,107 @@ class AppL10nFa extends AppL10n {
   @override
   String get legacyRowDesc =>
       'سرورها، اشتراک‌ها، قواعد، ورودها و تنظیمات Splitroute قبلی. هیچ چیز در آن تغییر نمی‌کند.';
+
+  @override
+  String get trayOpen => 'باز کردن Splitroute';
+
+  @override
+  String get trayQuit => 'خروج از Splitroute';
+
+  @override
+  String get trayServer => 'سرور';
+
+  @override
+  String trayConnectedTo(String server) {
+    return 'متصل · $server';
+  }
+
+  @override
+  String get trayNotConnected => 'متصل نیست';
+
+  @override
+  String get trayConnecting => 'در حال اتصال…';
+
+  @override
+  String get quitTitle => 'از Splitroute خارج می‌شوید؟';
+
+  @override
+  String get quitMsg =>
+      'پس از خروج روشن می‌ماند. برای خاموش کردن دوباره Splitroute را باز کنید.';
+
+  @override
+  String get quitTurnOff => 'خاموش کن و خارج شو';
+
+  @override
+  String get quitKeepOn => 'خروج';
+
+  @override
+  String quitFailed(String reason) {
+    return 'خاموش نشد، پس Splitroute باز می‌ماند: $reason';
+  }
+
+  @override
+  String get networkCheckTitle => 'بررسی هنگام تغییر شبکه';
+
+  @override
+  String get networkCheckDesc =>
+      'وای‌فای یا کابل دیگر می‌تواند بهترین سرور را عوض کند.';
+
+  @override
+  String get showDisconnectMessage => 'نمایش پیام قطع اتصال';
+
+  @override
+  String get showDisconnectMessageDesc =>
+      'هنگام قطع اتصال برای خواب اطلاع می‌دهد.';
+
+  @override
+  String get switchedTitle => 'سرور عوض شد';
+
+  @override
+  String switchedBody(String server, String why) {
+    return '$why، پس Splitroute اکنون از $server استفاده می‌کند.';
+  }
+
+  @override
+  String get launchAtLoginDesc => 'پس از ورود، نماد نوار منو را نشان می‌دهد.';
+
+  @override
+  String get killSwitchArmed => 'فعال: ترافیک بیرون از اتصال مسدود است.';
+
+  @override
+  String get killSwitchNotArmed => 'فعال نیست.';
+
+  @override
+  String killSwitchError(String reason) {
+    return 'قطع‌کننده اضطراری تغییر نکرد: $reason';
+  }
+
+  @override
+  String get scopeNewList => 'فهرست جدید…';
+
+  @override
+  String get smartListNew => 'فهرست جدید';
+
+  @override
+  String get smartListEdit => 'ویرایش فهرست';
+
+  @override
+  String get smartListName => 'نام فهرست';
+
+  @override
+  String get smartListNameHint => 'سریع‌ها';
+
+  @override
+  String smartListChosen(int n) {
+    return '$n انتخاب شد. سرورهای OpenVPN در فهرست نیستند.';
+  }
+
+  @override
+  String get smartListEditTip => 'ویرایش این فهرست';
+
+  @override
+  String get smartListDeleteTip => 'حذف این فهرست';
+
+  @override
+  String get noProxyServers => 'سرور پروکسی‌ای نیست.';
 }

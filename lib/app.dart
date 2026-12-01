@@ -7,6 +7,7 @@ import 'features/shell/shell.dart';
 import 'l10n/app_localizations.dart';
 import 'state/app_state.dart';
 import 'state/automation.dart';
+import 'state/native_events.dart';
 import 'state/prefs.dart';
 import 'state/services.dart';
 import 'state/smart_select.dart';
@@ -22,6 +23,7 @@ class SplitrouteApp extends ConsumerWidget {
     ref.watch(latencyProvider);
     ref.watch(automationProvider);
     ref.watch(smartSelectProvider);
+    ref.watch(nativeEventsProvider);
     final theme = ref.pref(K.theme);
     final locale = ref.pref(K.locale);
     return MaterialApp(
