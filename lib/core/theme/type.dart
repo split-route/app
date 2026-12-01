@@ -13,14 +13,18 @@ final String appFont = Platform.environment.containsKey('FLUTTER_TEST')
         ? 'CupertinoSystemText'
         : 'Inter';
 
-/// The face behind [appFont] for Persian and Arabic text, chosen at start (`K.faFont`; a test of which looks best).
-List<String> persianFonts = const ['Vazirmatn'];
+/// The face before [appFont] for Persian and Arabic text, chosen at start in main (`K.faFont`; a test of which looks best). None in tests.
+List<String> persianFonts = const [];
+
+/// The faces in the order text is looked up in them. The Persian face goes first: the system font can draw Arabic script by itself
+/// (through its own cascade), so as a fallback it would never be asked. A Persian face with no Latin letters passes those on.
+List<String> get _families => [...persianFonts, appFont];
 
 /// A text style in [appFont], with Vazirmatn behind it for Persian and Arabic. Inter and Vazirmatn are variable fonts, so the
 /// weight is their `wght` axis too; the system font takes `fontWeight` only. (The name is from when Inter was the only face.)
 TextStyle inter(double size, [int weight = 400, Color? color, double? letterSpacing, double? height]) => TextStyle(
-      fontFamily: appFont,
-      fontFamilyFallback: persianFonts,
+      fontFamily: _families.first,
+      fontFamilyFallback: _families.sublist(1),
       fontSize: size,
       fontWeight: FontWeight.values[((weight ~/ 100) - 1).clamp(0, 8)],
       // The weight axis serves Inter and Vazirmatn; the system font ignores it and takes `fontWeight`.
