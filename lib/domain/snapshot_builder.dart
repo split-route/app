@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../store/database.dart';
+import 'names.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 
 /// Credentials the app holds for a server, by server id: this session's or the saved ones. Never stored by the service.
@@ -108,7 +109,7 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
       problems[s.id] = 'This server needs a newer service. Update it from Settings > Advanced.';
       continue;
     }
-    final spec = pb.TunnelSpec(id: s.id, name: s.name, protocol: s.protocol, needsAuth: s.needsAuth);
+    final spec = pb.TunnelSpec(id: s.id, name: capName(s.name), protocol: s.protocol, needsAuth: s.needsAuth);
     if (s.via != null) spec.via = s.via!;
     final secret = i.secrets[s.id];
     if (s.protocol == 'openvpn') {
@@ -161,14 +162,14 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
 
   // A rule or the default route names a server by its stored name even when that server was left out: the service then
   // finds no such tunnel and blocks it. An empty name would mean "the selected server", sending its traffic somewhere else.
-  final names = {for (final s in i.servers) s.id: s.name};
+  final names = {for (final s in i.servers) s.id: capName(s.name)};
   final sent = {for (final s in kept) s.id};
   final selected = i.selectedId != null && sent.contains(i.selectedId) ? i.selectedId! : '';
 
   final lists = <pb.ListSpec>[];
   for (final r in i.rules) {
     if (r.action == 'none') continue; // a rule with no action isn't sent: the service never sees it
-    final l = pb.ListSpec(name: r.name, action: r.action);
+    final l = pb.ListSpec(name: capName(r.name), action: r.action);
     if (r.action == 'tunnel' && r.serverId != null) l.tunnel = names[r.serverId] ?? '';
     switch (r.source) {
       case 'ruleset':

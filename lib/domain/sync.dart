@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:fixnum/fixnum.dart';
+import 'package:grpc/grpc.dart' show GrpcError;
 
 import '../link/daemon_link.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
@@ -188,7 +189,7 @@ class SupervisorSync {
           await _api.apply(built.snapshot);
         } catch (e) {
           _dirty = true; // sent again at the next poll
-          _emit(SyncState(pushes: _pushes, link: state.link, status: state.status, problems: built.problems, error: '$e', heard: true));
+          _emit(SyncState(pushes: _pushes, link: state.link, status: state.status, problems: built.problems, error: _why(e), heard: true));
           return;
         }
         _retry.removeAll(sentRetry);
@@ -199,6 +200,9 @@ class SupervisorSync {
       _pushing = false;
     }
   }
+
+  /// What the service said, without the transport's wrapping: the person reads it.
+  static String _why(Object e) => e is GrpcError ? (e.message ?? e.codeName) : '$e';
 
   void _emit(SyncState s) {
     state = s;

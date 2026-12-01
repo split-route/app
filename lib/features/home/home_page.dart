@@ -88,7 +88,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final subtitle = switch (phase) {
       Phase.on => server?.protocol ?? l.secured,
       Phase.off => servers.servers.isEmpty ? l.addServerFirst : null,
-      Phase.failed => switch (conn.error) { 'needs_auth' => l.pillNeedsSignIn, 'service_down' => l.serviceStopped, 'service_old' => l.serviceOld, _ => l.pillFailed },
+      Phase.failed => switch (conn.error) { 'needs_auth' => l.pillNeedsSignIn, 'service_down' => l.serviceStopped, 'service_old' => l.serviceOld, 'no_server' => l.addServerFirst, final String other => other, _ => l.pillFailed },
       Phase.connecting => null,
     };
     final defaultText = switch (rules.defaultAction) {

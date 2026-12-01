@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grpc/grpc.dart' show GrpcError;
 
 import '../domain/describe.dart';
+import '../domain/names.dart';
 import '../domain/releases.dart';
 import '../domain/snapshot_builder.dart';
 import '../domain/stats.dart';
@@ -83,6 +84,8 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     if (sel.isEmpty) return failed('no_server');
     final problem = sync.problems[sel];
     if (problem != null) return failed(problem);
+    // The service refused the last snapshot: it keeps running the one before, and the app must not say "connected" for this one.
+    if (sync.error != null) return failed(sync.error!);
     final t = status.tunnels[sel];
     if (t == null) return status.error.isNotEmpty && !status.running ? failed(status.error) : const ConnectionState(phase: Phase.connecting);
     return switch (t.state) {
@@ -610,7 +613,7 @@ class RulesNotifier extends Notifier<RulesState> {
   }
 
   /// Adds a ready-made list of the release and downloads it.
-  Future<void> addRelease(String name, {required RuleAction action, String? serverId}) async {
+  Future<String?> addRelease(String name, {required RuleAction action, String? serverId}) async {
     try {
       final c = describeRelease(name);
       final r = await _repo.addRule(
@@ -623,13 +626,14 @@ class RulesNotifier extends Notifier<RulesState> {
         url: name, // the release file's name
       );
       unawaited(download(r.id));
+      return null;
     } on StoreError catch (e) {
-      _fail(e.message);
+      return e.message;
     }
   }
 
   /// Adds a list kept at an https address and downloads it.
-  Future<void> addUrl(String name, String url, {required RuleAction action, String? serverId, String description = ''}) async {
+  Future<String?> addUrl(String name, String url, {required RuleAction action, String? serverId, String description = ''}) async {
     try {
       final r = await _repo.addRule(
         profileId: ref.read(prefsProvider).get(D.profile),
@@ -641,8 +645,9 @@ class RulesNotifier extends Notifier<RulesState> {
         url: url.trim(),
       );
       unawaited(download(r.id));
+      return null;
     } on StoreError catch (e) {
-      _fail(e.message);
+      return e.message;
     }
   }
 
@@ -674,7 +679,7 @@ class RulesNotifier extends Notifier<RulesState> {
       await ref.read(apiProvider).checkRules(ruleSpecFromJson(spec));
       final clash = (await _repo.rules(ref.read(prefsProvider).get(D.profile))).where((r) => r.id != id && r.name.toLowerCase() == name.trim().toLowerCase());
       if (clash.isNotEmpty) return 'Another rule already has this name.';
-      await _repo.updateRule(id, RulesCompanion(name: Value(name.trim()), description: Value(description), builder: Value(jsonEncode(spec)), entries: Value(spec.values.whereType<List>().fold(0, (n, l) => n + l.length))));
+      await _repo.updateRule(id, RulesCompanion(name: Value(capName(name.trim())), description: Value(description), builder: Value(jsonEncode(spec)), entries: Value(spec.values.whereType<List>().fold(0, (n, l) => n + l.length))));
       return null;
     } on GrpcError catch (e) {
       return e.message ?? 'The service refused the rule.';
@@ -685,7 +690,7 @@ class RulesNotifier extends Notifier<RulesState> {
   Future<String?> rename(String id, String name, String description) async {
     final clash = (await _repo.rules(ref.read(prefsProvider).get(D.profile))).where((r) => r.id != id && r.name.toLowerCase() == name.trim().toLowerCase());
     if (clash.isNotEmpty) return 'Another rule already has this name.';
-    await _repo.updateRule(id, RulesCompanion(name: Value(name.trim()), description: Value(description)));
+    await _repo.updateRule(id, RulesCompanion(name: Value(capName(name.trim())), description: Value(description)));
     return null;
   }
 

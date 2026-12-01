@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
+import 'package:splitroute/domain/names.dart';
 import 'package:splitroute/domain/snapshot_builder.dart';
 import 'package:splitroute/domain/sync.dart';
 import 'package:splitroute/link/daemon_link.dart';
@@ -104,6 +105,17 @@ void main() {
     await api.apply(path);
     final failed = await until((s) => s.tunnels['a']?.state == 'failed');
     expect(failed.tunnels['a']!.error, isNotEmpty);
+  }, skip: skip);
+
+  test('a name longer than the service allows in bytes is refused, and the app never sends one', () async {
+    // 40 Persian letters and a flag: 40 characters (so under the database's and Dart's limit of 64) but over 64 bytes in UTF-8.
+    final long = '${'س' * 40}🇩🇪';
+    expect(nameBytes(long), greaterThan(64));
+    final raw = pb.Snapshot(tunnels: [pb.TunnelSpec(id: 'a', name: long, protocol: 'vless', options: utf8.encode(vless))]);
+    await expectLater(api.apply(raw), throwsA(isA<GrpcError>().having((e) => e.code, 'code', StatusCode.invalidArgument)));
+    final built = buildSnapshot(SnapshotInput(vpn: false, servers: [server('t1', long, vless)], rules: const [], serviceRev: requiredApiRev));
+    expect(nameBytes(built.snapshot.tunnels.single.name), lessThanOrEqualTo(64));
+    await api.apply(built.snapshot); // accepted
   }, skip: skip);
 
   test('the parsers: a share link becomes a server, a list becomes entries, a bad rule is refused by name', () async {

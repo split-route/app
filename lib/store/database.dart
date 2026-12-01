@@ -5,6 +5,8 @@ import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../domain/names.dart';
+
 part 'database.g.dart';
 
 /// A subscription: a group of servers that one address provides. The address carries the user's token, so it is not here
@@ -132,7 +134,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -143,6 +145,15 @@ class AppDatabase extends _$AppDatabase {
         // A newer schema than the app knows is refused by drift itself; a migration is a new `from` branch here, never an edit.
         onUpgrade: (m, from, to) async {
           if (from < 2) await m.addColumn(rules, rules.description);
+          if (from < 3) {
+            // Names are counted in bytes by the service: one too long for it makes it refuse the whole snapshot. Cut the rows already stored.
+            for (final r in await select(servers).get()) {
+              if (nameBytes(r.name) > maxNameBytes) await (update(servers)..where((t) => t.id.equals(r.id))).write(ServersCompanion(name: Value('${capName(r.name, 56)} ${r.id}')));
+            }
+            for (final r in await select(rules).get()) {
+              if (nameBytes(r.name) > maxNameBytes) await (update(rules)..where((t) => t.id.equals(r.id))).write(RulesCompanion(name: Value('${capName(r.name, 56)} ${r.id}')));
+            }
+          }
         },
         beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
       );

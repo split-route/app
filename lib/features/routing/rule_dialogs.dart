@@ -15,6 +15,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import 'package:grpc/grpc.dart' show GrpcError;
 
+import '../../domain/names.dart';
 import '../../domain/releases.dart' show catalog, describeRelease, releaseNames;
 import '../../state/app_state.dart';
 import '../../state/prefs.dart';
@@ -174,7 +175,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   String? _nameProblem(AppL10n l) {
     final n = _name.text.trim();
     if (n.isEmpty) return l.ruleNameEmpty;
-    if (n.length > 64) return l.ruleNameLong;
+    if (nameBytes(n) > maxNameBytes) return l.ruleNameLong;
     final taken = ref.read(rulesProvider).rules.where((r) => r.id != widget.editing?.id).any((r) => r.name.toLowerCase() == n.toLowerCase());
     return taken ? l.ruleNameTaken : null;
   }
@@ -231,8 +232,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
         case _Kind.ready:
           return;
         case _Kind.url:
-          await n.addUrl(name, _url.text, action: _action, serverId: _serverId, description: desc);
-          why = ref.read(rulesProvider).message;
+          why = await n.addUrl(name, _url.text, action: _action, serverId: _serverId, description: desc);
         case _Kind.file:
           final bytes = _fileBytes!;
           // A rule-set is binary (or sing-box's JSON source); a text list is read for its entries.
@@ -372,8 +372,8 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
               ),
               const SizedBox(width: 8),
               AppButton(l.add, compact: true, onPressed: () async {
-                await ref.read(rulesProvider.notifier).addRelease(e.name, action: _readyActions[e.name] ?? _actionOfCatalog(e.action));
-                if (mounted) setState(() {});
+                final why = await ref.read(rulesProvider.notifier).addRelease(e.name, action: _readyActions[e.name] ?? _actionOfCatalog(e.action));
+                if (mounted) setState(() => _error = why);
               }),
             ]),
           ),

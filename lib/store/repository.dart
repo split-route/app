@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../domain/names.dart';
 import 'database.dart';
 
 /// Why a write was refused, in words the UI can show.
@@ -34,13 +35,12 @@ class Repository {
       for (final s in await db.select(db.servers).get())
         if (s.id != except) s.name.toLowerCase()
     };
-    var base = name.trim();
-    if (base.length > 64) base = base.substring(0, 64);
+    final base = capName(name.trim());
     var n = 1, candidate = base;
     while (taken.contains(candidate.toLowerCase())) {
       n++;
       final suffix = ' $n';
-      candidate = '${base.length + suffix.length > 64 ? base.substring(0, 64 - suffix.length) : base}$suffix';
+      candidate = '${capName(base, maxNameBytes - suffix.length)}$suffix';
     }
     return candidate;
   }
@@ -100,9 +100,10 @@ class Repository {
   Future<Subscription> addSubscription(String name) async {
     final id = 's${await _bump('subscription_id')}';
     final taken = {for (final s in await subscriptions()) s.name.toLowerCase()};
-    var n = 1, unique = name.trim();
+    var n = 1, unique = capName(name.trim());
     while (taken.contains(unique.toLowerCase())) {
-      unique = '${name.trim()} ${++n}';
+      final suffix = ' ${++n}';
+      unique = '${capName(name.trim(), maxNameBytes - suffix.length)}$suffix';
     }
     await db.into(db.subscriptions).insert(SubscriptionsCompanion.insert(id: id, name: unique));
     return (db.select(db.subscriptions)..where((s) => s.id.equals(id))).getSingle();
@@ -159,12 +160,13 @@ class Repository {
   }) =>
       db.transaction(() async {
         final taken = {for (final r in await rules(profileId)) r.name.toLowerCase()};
-        if (taken.contains(name.trim().toLowerCase())) throw StoreError('A rule named "${name.trim()}" exists.');
+        name = capName(name.trim());
+        if (taken.contains(name.toLowerCase())) throw StoreError('A rule named "$name" exists.');
         final id = 'r${await _bump('rule_id')}';
         await db.into(db.rules).insert(RulesCompanion.insert(
               id: id,
               profileId: profileId,
-              name: name.trim(),
+              name: name,
               source: source,
               action: action,
               serverId: Value(serverId),
