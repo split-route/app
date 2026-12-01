@@ -18,6 +18,7 @@ import '../net/http.dart';
 import '../store/database.dart' as db;
 import '../store/database.dart' show RulesCompanion, ServersCompanion, SubscriptionsCompanion, TrafficBucketsCompanion;
 import '../store/repository.dart';
+import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'prefs.dart';
 import 'services.dart';
 
@@ -205,6 +206,8 @@ class ServersNotifier extends Notifier<ServersState> {
     final rows = ref.watch(serverRowsProvider).value ?? const <db.Server>[];
     final subs = ref.watch(subscriptionRowsProvider).value ?? const <db.Subscription>[];
     final selected = ref.watch(prefsProvider.select((p) => p.get(D.selectedServer)));
+    // Rebuilt when a server's sign-in is refused (the service reports it failed); the sync itself changes every poll.
+    ref.watch(syncProvider.select((s) => ([for (final e in s.status?.tunnels.entries ?? const <MapEntry<String, pb.TunnelStatus>>[]) if (e.value.state == 'failed' || e.value.state == 'needs_auth') e.key]..sort()).join(',')));
     final secrets = ref.read(secretsProvider);
     return ServersState(
       servers: [

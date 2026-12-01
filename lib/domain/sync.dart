@@ -118,6 +118,7 @@ class SupervisorSync {
   bool loadAll = false;
   final _retry = <String>{};
   Timer? _timer;
+  bool _disposed = false;
 
   /// Something changed: send the snapshot soon.
   void markDirty() {
@@ -134,7 +135,9 @@ class SupervisorSync {
 
   /// One round: ask the service how it is and push what is due. Call it every few seconds.
   Future<void> poll() async {
+    if (_disposed) return;
     final s = await _api.status();
+    if (_disposed) return;
     final link = DaemonLink.stateOf(s);
     if (s == null || link == LinkState.tooOld) {
       _emit(SyncState(link: link, status: s, problems: state.problems, error: state.error, heard: state.heard || s != null));
@@ -164,8 +167,18 @@ class SupervisorSync {
     _pushing = true;
     try {
       do {
+        if (_disposed) return;
         final sentRetry = {..._retry};
-        final built = await _input(sentRetry, loadAll, _rev);
+        final BuiltSnapshot built;
+        try {
+          built = await _input(sentRetry, loadAll, _rev);
+        } catch (e) {
+          // What the snapshot is built from couldn't be read: nothing is sent, and the next poll tries again.
+          _dirty = true;
+          if (!_disposed) _emit(SyncState(link: state.link, status: state.status, problems: state.problems, error: '$e', heard: true));
+          return;
+        }
+        if (_disposed) return;
         _dirty = false;
         try {
           await _api.apply(built.snapshot);
@@ -187,5 +200,8 @@ class SupervisorSync {
     _onState?.call(s);
   }
 
-  void dispose() => _timer?.cancel();
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+  }
 }

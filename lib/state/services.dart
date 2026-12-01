@@ -10,6 +10,7 @@ import '../store/database.dart';
 import '../store/files.dart';
 import '../store/repository.dart';
 import '../store/secrets.dart';
+import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'prefs.dart';
 
 // What the app is built on. `main` (and the tests) override the first four with real or in-memory ones.
@@ -55,7 +56,10 @@ class SyncNotifier extends Notifier<SyncState> {
 
   @override
   SyncState build() {
-    sync = SupervisorSync(ref.watch(apiProvider), _build, onState: (s) => state = s);
+    sync = SupervisorSync(ref.watch(apiProvider), _build, onState: (s) {
+      state = s;
+      _markRefused(s);
+    });
     ref.onDispose(() {
       _poll?.cancel();
       sync.dispose();
@@ -81,6 +85,17 @@ class SyncNotifier extends Notifier<SyncState> {
     _poll = Timer.periodic(const Duration(seconds: 2), (_) => unawaited(sync.poll()));
     unawaited(sync.poll());
     return const SyncState();
+  }
+
+  /// The service turns a refused sign-in into a failed tunnel (so it is never sent again). The app marks the server too: it asks for
+  /// a new sign-in and sends nothing until it has one, whatever else triggers a snapshot (retrying bad credentials locks accounts).
+  void _markRefused(SyncState s) {
+    final secrets = ref.read(secretsProvider);
+    for (final e in s.status?.tunnels.entries ?? const <MapEntry<String, pb.TunnelStatus>>[]) {
+      if (e.value.state == 'failed' && e.value.error.contains('refused by the server') && !secrets.isRefused(e.key)) {
+        unawaited(secrets.markRefused(e.key));
+      }
+    }
   }
 
   Future<BuiltSnapshot> _build(Set<String> retry, bool loadAll, int? rev) async {
