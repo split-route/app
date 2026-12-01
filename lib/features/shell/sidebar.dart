@@ -13,7 +13,7 @@ import '../../state/app_state.dart';
 import 'destination_meta.dart';
 
 const double kSidebarWidth = 256;
-const double kRailWidth = 76;
+const double kRailWidth = 96;
 const double _itemHeight = 48;
 
 /// The window's navigation on a wide window: the full sidebar, or (`rail`) a column of icons on a narrow one.
@@ -65,7 +65,7 @@ class Sidebar extends ConsumerWidget {
                 decoration: BoxDecoration(color: !selected && hover ? c.hover : Colors.transparent, borderRadius: BorderRadius.circular(12)),
                 padding: EdgeInsets.symmetric(horizontal: rail ? 0 : 10),
                 child: Row(mainAxisAlignment: rail ? MainAxisAlignment.center : MainAxisAlignment.start, children: [
-                  _Tile(d, selected: selected),
+                  _Tile(d, selected: selected, big: rail),
                   if (!rail) ...[
                     const SizedBox(width: 12),
                     Expanded(
@@ -188,9 +188,12 @@ class Sidebar extends ConsumerWidget {
 /// The icon tile. Both states are gradients and the icon's color is animated with the tile, with the same time and curve as the pill
 /// that slides to the chosen item: a solid color and a gradient don't blend, which showed as a flicker at the halfway point.
 class _Tile extends StatelessWidget {
-  const _Tile(this.d, {required this.selected});
+  const _Tile(this.d, {required this.selected, this.big = false});
   final Destination d;
   final bool selected;
+
+  /// The icon rail's bigger tile.
+  final bool big;
 
   @override
   Widget build(BuildContext context) {
@@ -200,17 +203,17 @@ class _Tile extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       curve: Curves.easeOutCubic,
-      width: 28,
-      height: 28,
+      width: big ? 38 : 28,
+      height: big ? 38 : 28,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(big ? 10 : 7),
         gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [from, to]),
       ),
       child: TweenAnimationBuilder<Color?>(
         tween: ColorTween(end: selected ? c.accent : Colors.white),
         duration: const Duration(milliseconds: 160),
         curve: Curves.easeOutCubic,
-        builder: (_, color, _) => Icon(d.icon, size: 15, color: color),
+        builder: (_, color, _) => Icon(d.icon, size: big ? 20 : 15, color: color),
       ),
     );
   }
