@@ -11,7 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/prefs.dart';
-import '../../state/services.dart' show apiProvider;
+import '../../state/services.dart' show apiProvider, installerProvider;
 import '../shared/actions.dart';
 import 'home_widgets.dart';
 
@@ -73,7 +73,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final subtitle = switch (phase) {
       Phase.on => server?.protocol ?? l.secured,
       Phase.off => servers.servers.isEmpty ? l.addServerFirst : null,
-      Phase.failed => needsAuth ? l.pillNeedsSignIn : l.pillFailed,
+      Phase.failed => switch (conn.error) { 'needs_auth' => l.pillNeedsSignIn, 'service_down' => l.serviceStopped, 'service_old' => l.serviceOld, _ => l.pillFailed },
       Phase.connecting => null,
     };
     final defaultText = switch (rules.defaultAction) {
@@ -213,9 +213,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                             if (phase == Phase.failed) ...[
                               const SizedBox(width: 10),
                               Pressable(
-                                onTap: () => ref.read(connectionProvider.notifier).retry(),
-                                semanticLabel: l.retry,
-                                builder: (_, hover, _, _) => Text(l.retry, style: inter(14, 600, c.accent).copyWith(decoration: hover ? TextDecoration.underline : null)),
+                                onTap: () => conn.error == 'service_down' ? ref.read(installerProvider).install() : ref.read(connectionProvider.notifier).retry(),
+                                semanticLabel: conn.error == 'service_down' ? l.serviceInstall : l.retry,
+                                builder: (_, hover, _, _) => Text(conn.error == 'service_down' ? l.serviceInstall : l.retry, style: inter(14, 600, c.accent).copyWith(decoration: hover ? TextDecoration.underline : null)),
                               ),
                             ],
                           ]),
