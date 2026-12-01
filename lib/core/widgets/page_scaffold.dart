@@ -89,7 +89,9 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
                     constraints: BoxConstraints(minHeight: box.maxHeight),
                     child: Align(
                       child: Padding(
-                        padding: EdgeInsets.symmetric(horizontal: side, vertical: compact ? 16 : 32),
+                        // On a wide window the content starts level with the sidebar panel's top (the 10 px strip above is the panel's margin) and ends level
+                        // with its bottom (10 px), so when it scrolls its first card lines up with the panel.
+                        padding: EdgeInsets.fromLTRB(side, compact ? 16 : 0, side, compact ? 16 : 10),
                         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.children),
                       ),
                     ),

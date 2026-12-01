@@ -151,7 +151,8 @@ class Sidebar extends ConsumerWidget {
             ]),
           ),
         ),
-        const Spacer(),
+        // The empty part of the panel drags the window too, like the head.
+        const Expanded(child: DragArea(child: SizedBox.expand())),
         Padding(
           padding: EdgeInsetsDirectional.fromSTEB(rail ? 0 : 20, 0, rail ? 0 : 16, 20),
           child: Tooltip(
