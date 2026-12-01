@@ -45,11 +45,11 @@ class SettingsHost extends ConsumerWidget {
       // layout (a Stack of both is as tall as the taller one, and its height jumped when the old tab was removed).
       ClipRect(
         child: AnimatedSize(
-          duration: reduce ? Duration.zero : const Duration(milliseconds: 260),
+          duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
           alignment: Alignment.topCenter,
           child: AnimatedSwitcher(
-            duration: reduce ? Duration.zero : const Duration(milliseconds: 260),
+            duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
             switchInCurve: Curves.easeOutCubic,
             switchOutCurve: Curves.easeInCubic,
             layoutBuilder: (current, previous) => Stack(

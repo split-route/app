@@ -71,7 +71,7 @@ class Sidebar extends ConsumerWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: AnimatedDefaultTextStyle(
-                        duration: const Duration(milliseconds: 220),
+                        duration: const Duration(milliseconds: 160),
                         curve: Curves.easeOutCubic,
                         style: (selected ? Type.sidebarStrong : Type.sidebar).copyWith(color: selected ? Colors.white : c.inkSecondary),
                         child: Text(d.title(l), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -89,7 +89,7 @@ class Sidebar extends ConsumerWidget {
 
     final listHeight = mainPages.length * _itemHeight + _sectionHeight + settingsPages.length * _itemHeight;
     return AnimatedContainer(
-      duration: kMed,
+      duration: const Duration(milliseconds: 180),
       curve: Curves.easeOutCubic,
       width: rail ? kRailWidth : kSidebarWidth,
       clipBehavior: Clip.hardEdge,
@@ -115,7 +115,7 @@ class Sidebar extends ConsumerWidget {
             child: Stack(children: [
               // One highlight that moves, not one that disappears and another that appears.
               AnimatedPositionedDirectional(
-                duration: const Duration(milliseconds: 220),
+                duration: const Duration(milliseconds: 160),
                 curve: Curves.easeOutCubic,
                 start: 0,
                 end: 0,
@@ -152,7 +152,7 @@ class Sidebar extends ConsumerWidget {
             message: statusText,
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               AnimatedContainer(
-                duration: kMed,
+                duration: const Duration(milliseconds: 180),
                 width: 9,
                 height: 9,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: on ? c.success : Colors.transparent, border: Border.all(color: on ? c.success : c.inkSecondary, width: 1.5)),
@@ -191,7 +191,7 @@ class _Tile extends StatelessWidget {
     final from = selected ? Colors.white : d.tile.withValues(alpha: 0.85);
     final to = selected ? Colors.white.withValues(alpha: 0.9) : d.tile;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 160),
       curve: Curves.easeOutCubic,
       width: 28,
       height: 28,
@@ -201,7 +201,7 @@ class _Tile extends StatelessWidget {
       ),
       child: TweenAnimationBuilder<Color?>(
         tween: ColorTween(end: selected ? c.accent : Colors.white),
-        duration: const Duration(milliseconds: 220),
+        duration: const Duration(milliseconds: 160),
         curve: Curves.easeOutCubic,
         builder: (_, color, _) => Icon(d.icon, size: 15, color: color),
       ),

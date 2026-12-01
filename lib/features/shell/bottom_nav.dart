@@ -54,7 +54,7 @@ class BottomNav extends ConsumerWidget {
                     context,
                     focused,
                     AnimatedContainer(
-                      duration: const Duration(milliseconds: 260),
+                      duration: const Duration(milliseconds: 200),
                       curve: Curves.easeOutCubic,
                       height: 44,
                       // Unselected: 20 + 2 * 12 = 44, as wide as it is tall, so its hover is a circle.
@@ -64,7 +64,7 @@ class BottomNav extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(22),
                       ),
                       child: AnimatedSize(
-                        duration: const Duration(milliseconds: 260),
+                        duration: const Duration(milliseconds: 200),
                         curve: Curves.easeOutCubic,
                         alignment: AlignmentDirectional.centerStart,
                         child: Row(mainAxisSize: MainAxisSize.min, children: [

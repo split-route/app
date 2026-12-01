@@ -63,7 +63,7 @@ class Shell extends ConsumerWidget {
     // On a phone the three settings pages are one page (tabs inside it slide their own content), so the key is the same for them.
     final key = bottomBar && settingsPages.contains(nav.page) ? Destination.general : nav.page;
     return AnimatedSwitcher(
-        duration: reduce ? Duration.zero : Duration(milliseconds: bottomBar ? 260 : 280),
+        duration: reduce ? Duration.zero : Duration(milliseconds: bottomBar ? 200 : 210),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
         transitionBuilder: (child, anim) {

@@ -19,7 +19,7 @@ ThemeData buildTheme(Brightness brightness) {
     colorScheme: scheme,
     scaffoldBackgroundColor: c.ground,
     canvasColor: c.surface,
-    fontFamily: 'Inter',
+    fontFamily: appFont,
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
     hoverColor: Colors.transparent,

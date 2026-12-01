@@ -1,11 +1,25 @@
+import 'dart:io' show Platform;
+
 import 'package:material_ui/material_ui.dart';
 
-/// Inter is a variable font: weight is the `wght` axis, so each style sets both the axis and `fontWeight`.
+/// The app's font: the system's own (SF Pro) on Apple platforms, like the macOS app and other native apps, and the bundled Inter
+/// elsewhere. Persian and Arabic text falls back to the system's face on every platform.
+// Tests run on the host but only have the bundled Inter (the system font would be measured as a placeholder).
+final String appFont = Platform.environment.containsKey('FLUTTER_TEST')
+    ? 'Inter'
+    : Platform.isMacOS
+    ? '.AppleSystemUIFont'
+    : Platform.isIOS
+        ? 'CupertinoSystemText'
+        : 'Inter';
+
+/// A text style in [appFont]. Inter is a variable font, so there the weight is the `wght` axis too; the system font takes
+/// `fontWeight` only. (The name is from when Inter was the only face.)
 TextStyle inter(double size, [int weight = 400, Color? color, double? letterSpacing, double? height]) => TextStyle(
-      fontFamily: 'Inter',
+      fontFamily: appFont,
       fontSize: size,
       fontWeight: FontWeight.values[((weight ~/ 100) - 1).clamp(0, 8)],
-      fontVariations: [FontVariation('wght', weight.toDouble())],
+      fontVariations: appFont == 'Inter' ? [FontVariation('wght', weight.toDouble())] : null,
       color: color,
       letterSpacing: letterSpacing,
       height: height,
