@@ -2298,6 +2298,366 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'{n} days'**
   String daysChoice(int n);
+
+  /// No description provided for @ruleDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get ruleDescription;
+
+  /// No description provided for @ruleOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get ruleOptional;
+
+  /// No description provided for @readyUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the server to see which ready-made rules it has.'**
+  String get readyUnreachable;
+
+  /// No description provided for @readyAllAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Every ready-made rule is added.'**
+  String get readyAllAdded;
+
+  /// No description provided for @ruleActionsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No Action keeps a rule without applying it. Direct skips every server. Block drops the traffic. Active Server sends it through the server you\'re connected with. Changes apply right away.'**
+  String get ruleActionsNote;
+
+  /// No description provided for @noFileChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'No file chosen'**
+  String get noFileChosen;
+
+  /// No description provided for @importBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get importBtn;
+
+  /// No description provided for @ruleFileNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A text file of names and addresses, or a sing-box rule-set (.srs or its JSON). Up to 16 MB.'**
+  String get ruleFileNote;
+
+  /// No description provided for @ruleFileTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is larger than 16 MB. Put it online and use From URL instead.'**
+  String get ruleFileTooBig;
+
+  /// No description provided for @ruleFileNotText.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn\'t a text file (UTF-8) or a sing-box rule-set (.srs).'**
+  String get ruleFileNotText;
+
+  /// No description provided for @ruleNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another rule already has this name.'**
+  String get ruleNameTaken;
+
+  /// No description provided for @ruleNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name.'**
+  String get ruleNameEmpty;
+
+  /// No description provided for @ruleNameLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 64 characters.'**
+  String get ruleNameLong;
+
+  /// No description provided for @ruleLogic.
+  ///
+  /// In en, this message translates to:
+  /// **'Logic'**
+  String get ruleLogic;
+
+  /// No description provided for @ruleLogicOr.
+  ///
+  /// In en, this message translates to:
+  /// **'A connection matches when it matches any field below.'**
+  String get ruleLogicOr;
+
+  /// No description provided for @ruleLogicAnd.
+  ///
+  /// In en, this message translates to:
+  /// **'A connection matches only when it matches every field below.'**
+  String get ruleLogicAnd;
+
+  /// No description provided for @ruleInvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Invert'**
+  String get ruleInvert;
+
+  /// No description provided for @ruleInvertDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Match everything except what this rule describes.'**
+  String get ruleInvertDesc;
+
+  /// No description provided for @ruleGroupDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain'**
+  String get ruleGroupDomain;
+
+  /// No description provided for @ruleGroupAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get ruleGroupAddress;
+
+  /// No description provided for @ruleGroupPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get ruleGroupPort;
+
+  /// No description provided for @ruleGroupProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get ruleGroupProgram;
+
+  /// No description provided for @ruleGroupTraffic.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic'**
+  String get ruleGroupTraffic;
+
+  /// No description provided for @ruleProgramNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The engine looks up which program each connection comes from, which costs a little per connection. It only does so while a rule names programs.'**
+  String get ruleProgramNote;
+
+  /// No description provided for @ruleOneValuePerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'One value per line. The service checks every value when you save.'**
+  String get ruleOneValuePerLine;
+
+  /// No description provided for @ruleTrafficNote.
+  ///
+  /// In en, this message translates to:
+  /// **'These look at the traffic, not where it goes, so the engine reads the start of each connection to decide. A rule with only these has no list file.'**
+  String get ruleTrafficNote;
+
+  /// No description provided for @fDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain'**
+  String get fDomain;
+
+  /// No description provided for @fDomainHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Exactly this name.'**
+  String get fDomainHint;
+
+  /// No description provided for @fDomainSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain Suffix'**
+  String get fDomainSuffix;
+
+  /// No description provided for @fDomainSuffixHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This name and everything under it.'**
+  String get fDomainSuffixHint;
+
+  /// No description provided for @fDomainKeyword.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain Keyword'**
+  String get fDomainKeyword;
+
+  /// No description provided for @fDomainKeywordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Names that contain the word.'**
+  String get fDomainKeywordHint;
+
+  /// No description provided for @fDomainRegex.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain Regex'**
+  String get fDomainRegex;
+
+  /// No description provided for @fDomainRegexHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Names that match the pattern.'**
+  String get fDomainRegexHint;
+
+  /// No description provided for @fIpCidr.
+  ///
+  /// In en, this message translates to:
+  /// **'IP CIDR'**
+  String get fIpCidr;
+
+  /// No description provided for @fIpCidrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An address or a range.'**
+  String get fIpCidrHint;
+
+  /// No description provided for @fPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get fPort;
+
+  /// No description provided for @fPortHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A destination port.'**
+  String get fPortHint;
+
+  /// No description provided for @fPortRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Port Range'**
+  String get fPortRange;
+
+  /// No description provided for @fPortRangeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A range of destination ports. Either end may be left out.'**
+  String get fPortRangeHint;
+
+  /// No description provided for @fProcessName.
+  ///
+  /// In en, this message translates to:
+  /// **'Process Name'**
+  String get fProcessName;
+
+  /// No description provided for @fProcessNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The program\'s name.'**
+  String get fProcessNameHint;
+
+  /// No description provided for @fProcessPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Process Path'**
+  String get fProcessPath;
+
+  /// No description provided for @fProcessPathHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The program\'s full path.'**
+  String get fProcessPathHint;
+
+  /// No description provided for @fProcessPathRegex.
+  ///
+  /// In en, this message translates to:
+  /// **'Process Path Regex'**
+  String get fProcessPathRegex;
+
+  /// No description provided for @fProcessPathRegexHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A pattern for the path.'**
+  String get fProcessPathRegexHint;
+
+  /// No description provided for @fApplications.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications'**
+  String get fApplications;
+
+  /// No description provided for @fApplicationsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything these programs send, whatever the address. Full paths, one per line.'**
+  String get fApplicationsHint;
+
+  /// No description provided for @fNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get fNetwork;
+
+  /// No description provided for @fNetworkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The transport: tcp, udp or icmp'**
+  String get fNetworkHint;
+
+  /// No description provided for @fProtocol.
+  ///
+  /// In en, this message translates to:
+  /// **'Protocol'**
+  String get fProtocol;
+
+  /// No description provided for @fProtocolHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What the connection speaks, read from its first bytes.'**
+  String get fProtocolHint;
+
+  /// No description provided for @fClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Client'**
+  String get fClient;
+
+  /// No description provided for @fClientHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The program behind it, as far as the engine can tell.'**
+  String get fClientHint;
+
+  /// No description provided for @fIpVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'IP version'**
+  String get fIpVersion;
+
+  /// No description provided for @fIpVersionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The version of the address it connects to.'**
+  String get fIpVersionHint;
+
+  /// No description provided for @any.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get any;
+
+  /// No description provided for @ruleEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit rule'**
+  String get ruleEditTitle;
+
+  /// No description provided for @ruleRuleSetNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This rule is a sing-box rule-set, kept exactly as it was imported: sing-box runs every entry in it. To change its entries, import a new file or address. The name, description and action can be changed above.'**
+  String get ruleRuleSetNote;
+
+  /// No description provided for @actionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No Action'**
+  String get actionNone;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

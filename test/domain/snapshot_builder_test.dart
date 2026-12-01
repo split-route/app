@@ -25,8 +25,7 @@ Server server(String id, String name, {String protocol = 'vless', String options
 Rule rule(String name, {String action = 'direct', String source = 'release', String? serverId, String? builder}) => Rule(
       id: 'r-$name',
       profileId: 'p1',
-      name: name,
-      source: source,
+      name: name, description: '', source: source,
       action: action,
       serverId: serverId,
       builder: builder,

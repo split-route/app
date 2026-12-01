@@ -1209,4 +1209,200 @@ class AppL10nEn extends AppL10n {
   String daysChoice(int n) {
     return '$n days';
   }
+
+  @override
+  String get ruleDescription => 'Description';
+
+  @override
+  String get ruleOptional => 'Optional';
+
+  @override
+  String get readyUnreachable =>
+      'Can\'t reach the server to see which ready-made rules it has.';
+
+  @override
+  String get readyAllAdded => 'Every ready-made rule is added.';
+
+  @override
+  String get ruleActionsNote =>
+      'No Action keeps a rule without applying it. Direct skips every server. Block drops the traffic. Active Server sends it through the server you\'re connected with. Changes apply right away.';
+
+  @override
+  String get noFileChosen => 'No file chosen';
+
+  @override
+  String get importBtn => 'Import';
+
+  @override
+  String get ruleFileNote =>
+      'A text file of names and addresses, or a sing-box rule-set (.srs or its JSON). Up to 16 MB.';
+
+  @override
+  String get ruleFileTooBig =>
+      'This file is larger than 16 MB. Put it online and use From URL instead.';
+
+  @override
+  String get ruleFileNotText =>
+      'This isn\'t a text file (UTF-8) or a sing-box rule-set (.srs).';
+
+  @override
+  String get ruleNameTaken => 'Another rule already has this name.';
+
+  @override
+  String get ruleNameEmpty => 'Enter a name.';
+
+  @override
+  String get ruleNameLong => 'Use at most 64 characters.';
+
+  @override
+  String get ruleLogic => 'Logic';
+
+  @override
+  String get ruleLogicOr =>
+      'A connection matches when it matches any field below.';
+
+  @override
+  String get ruleLogicAnd =>
+      'A connection matches only when it matches every field below.';
+
+  @override
+  String get ruleInvert => 'Invert';
+
+  @override
+  String get ruleInvertDesc =>
+      'Match everything except what this rule describes.';
+
+  @override
+  String get ruleGroupDomain => 'Domain';
+
+  @override
+  String get ruleGroupAddress => 'Address';
+
+  @override
+  String get ruleGroupPort => 'Port';
+
+  @override
+  String get ruleGroupProgram => 'Program';
+
+  @override
+  String get ruleGroupTraffic => 'Traffic';
+
+  @override
+  String get ruleProgramNote =>
+      'The engine looks up which program each connection comes from, which costs a little per connection. It only does so while a rule names programs.';
+
+  @override
+  String get ruleOneValuePerLine =>
+      'One value per line. The service checks every value when you save.';
+
+  @override
+  String get ruleTrafficNote =>
+      'These look at the traffic, not where it goes, so the engine reads the start of each connection to decide. A rule with only these has no list file.';
+
+  @override
+  String get fDomain => 'Domain';
+
+  @override
+  String get fDomainHint => 'Exactly this name.';
+
+  @override
+  String get fDomainSuffix => 'Domain Suffix';
+
+  @override
+  String get fDomainSuffixHint => 'This name and everything under it.';
+
+  @override
+  String get fDomainKeyword => 'Domain Keyword';
+
+  @override
+  String get fDomainKeywordHint => 'Names that contain the word.';
+
+  @override
+  String get fDomainRegex => 'Domain Regex';
+
+  @override
+  String get fDomainRegexHint => 'Names that match the pattern.';
+
+  @override
+  String get fIpCidr => 'IP CIDR';
+
+  @override
+  String get fIpCidrHint => 'An address or a range.';
+
+  @override
+  String get fPort => 'Port';
+
+  @override
+  String get fPortHint => 'A destination port.';
+
+  @override
+  String get fPortRange => 'Port Range';
+
+  @override
+  String get fPortRangeHint =>
+      'A range of destination ports. Either end may be left out.';
+
+  @override
+  String get fProcessName => 'Process Name';
+
+  @override
+  String get fProcessNameHint => 'The program\'s name.';
+
+  @override
+  String get fProcessPath => 'Process Path';
+
+  @override
+  String get fProcessPathHint => 'The program\'s full path.';
+
+  @override
+  String get fProcessPathRegex => 'Process Path Regex';
+
+  @override
+  String get fProcessPathRegexHint => 'A pattern for the path.';
+
+  @override
+  String get fApplications => 'Applications';
+
+  @override
+  String get fApplicationsHint =>
+      'Everything these programs send, whatever the address. Full paths, one per line.';
+
+  @override
+  String get fNetwork => 'Network';
+
+  @override
+  String get fNetworkHint => 'The transport: tcp, udp or icmp';
+
+  @override
+  String get fProtocol => 'Protocol';
+
+  @override
+  String get fProtocolHint =>
+      'What the connection speaks, read from its first bytes.';
+
+  @override
+  String get fClient => 'Client';
+
+  @override
+  String get fClientHint =>
+      'The program behind it, as far as the engine can tell.';
+
+  @override
+  String get fIpVersion => 'IP version';
+
+  @override
+  String get fIpVersionHint => 'The version of the address it connects to.';
+
+  @override
+  String get any => 'Any';
+
+  @override
+  String get ruleEditTitle => 'Edit rule';
+
+  @override
+  String get ruleRuleSetNote =>
+      'This rule is a sing-box rule-set, kept exactly as it was imported: sing-box runs every entry in it. To change its entries, import a new file or address. The name, description and action can be changed above.';
+
+  @override
+  String get actionNone => 'No Action';
 }

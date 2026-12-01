@@ -1203,4 +1203,199 @@ class AppL10nFa extends AppL10n {
   String daysChoice(int n) {
     return '$n روز';
   }
+
+  @override
+  String get ruleDescription => 'توضیح';
+
+  @override
+  String get ruleOptional => 'اختیاری';
+
+  @override
+  String get readyUnreachable => 'به سرور دسترسی نیست تا قواعد آماده را ببینم.';
+
+  @override
+  String get readyAllAdded => 'همه قواعد آماده افزوده شده‌اند.';
+
+  @override
+  String get ruleActionsNote =>
+      '«بدون اقدام» قاعده را نگه می‌دارد ولی اعمال نمی‌کند. «مستقیم» از همه سرورها می‌گذرد. «مسدود» ترافیک را رها می‌کند. «سرور فعال» آن را از سروری که به آن وصلید می‌فرستد. تغییرها بلافاصله اعمال می‌شوند.';
+
+  @override
+  String get noFileChosen => 'فایلی انتخاب نشده';
+
+  @override
+  String get importBtn => 'وارد کردن';
+
+  @override
+  String get ruleFileNote =>
+      'یک فایل متنی از نام‌ها و نشانی‌ها، یا یک rule-set مربوط به sing-box (‎.srs یا JSON آن). تا ۱۶ مگابایت.';
+
+  @override
+  String get ruleFileTooBig =>
+      'این فایل بزرگ‌تر از ۱۶ مگابایت است. آن را آنلاین بگذارید و «از نشانی» را به کار ببرید.';
+
+  @override
+  String get ruleFileNotText =>
+      'این نه یک فایل متنی (UTF-8) است نه rule-set مربوط به sing-box (‎.srs).';
+
+  @override
+  String get ruleNameTaken => 'قاعده دیگری همین نام را دارد.';
+
+  @override
+  String get ruleNameEmpty => 'یک نام وارد کنید.';
+
+  @override
+  String get ruleNameLong => 'حداکثر ۶۴ نویسه.';
+
+  @override
+  String get ruleLogic => 'منطق';
+
+  @override
+  String get ruleLogicOr =>
+      'اتصال وقتی با هر یک از فیلدهای زیر جور باشد مطابقت دارد.';
+
+  @override
+  String get ruleLogicAnd =>
+      'اتصال فقط وقتی با همه فیلدهای زیر جور باشد مطابقت دارد.';
+
+  @override
+  String get ruleInvert => 'معکوس';
+
+  @override
+  String get ruleInvertDesc =>
+      'هر چیزی جز آنچه این قاعده توصیف می‌کند را مطابق می‌داند.';
+
+  @override
+  String get ruleGroupDomain => 'دامنه';
+
+  @override
+  String get ruleGroupAddress => 'نشانی';
+
+  @override
+  String get ruleGroupPort => 'درگاه';
+
+  @override
+  String get ruleGroupProgram => 'برنامه';
+
+  @override
+  String get ruleGroupTraffic => 'ترافیک';
+
+  @override
+  String get ruleProgramNote =>
+      'موتور می‌یابد هر اتصال از کدام برنامه می‌آید، که برای هر اتصال کمی هزینه دارد. فقط وقتی قاعده‌ای برنامه‌ها را نام ببرد این کار را می‌کند.';
+
+  @override
+  String get ruleOneValuePerLine =>
+      'هر خط یک مقدار. سرویس هنگام ذخیره همه مقدارها را بررسی می‌کند.';
+
+  @override
+  String get ruleTrafficNote =>
+      'اینها به خود ترافیک نگاه می‌کنند نه مقصد آن، پس موتور برای تصمیم شروع هر اتصال را می‌خواند. قاعده‌ای که فقط اینها را داشته باشد فایل فهرست ندارد.';
+
+  @override
+  String get fDomain => 'Domain';
+
+  @override
+  String get fDomainHint => 'دقیقاً همین نام.';
+
+  @override
+  String get fDomainSuffix => 'Domain Suffix';
+
+  @override
+  String get fDomainSuffixHint => 'این نام و هر چه زیر آن است.';
+
+  @override
+  String get fDomainKeyword => 'Domain Keyword';
+
+  @override
+  String get fDomainKeywordHint => 'نام‌هایی که این کلمه را دارند.';
+
+  @override
+  String get fDomainRegex => 'Domain Regex';
+
+  @override
+  String get fDomainRegexHint => 'نام‌هایی که با الگو جور باشند.';
+
+  @override
+  String get fIpCidr => 'IP CIDR';
+
+  @override
+  String get fIpCidrHint => 'یک نشانی یا یک بازه.';
+
+  @override
+  String get fPort => 'Port';
+
+  @override
+  String get fPortHint => 'یک درگاه مقصد.';
+
+  @override
+  String get fPortRange => 'Port Range';
+
+  @override
+  String get fPortRangeHint =>
+      'بازه‌ای از درگاه‌های مقصد. هر یک از دو سر را می‌شود خالی گذاشت.';
+
+  @override
+  String get fProcessName => 'Process Name';
+
+  @override
+  String get fProcessNameHint => 'نام برنامه.';
+
+  @override
+  String get fProcessPath => 'Process Path';
+
+  @override
+  String get fProcessPathHint => 'مسیر کامل برنامه.';
+
+  @override
+  String get fProcessPathRegex => 'Process Path Regex';
+
+  @override
+  String get fProcessPathRegexHint => 'الگویی برای مسیر.';
+
+  @override
+  String get fApplications => 'Applications';
+
+  @override
+  String get fApplicationsHint =>
+      'هر چه این برنامه‌ها بفرستند، با هر نشانی. مسیر کامل، هر خط یکی.';
+
+  @override
+  String get fNetwork => 'شبکه';
+
+  @override
+  String get fNetworkHint => 'نوع انتقال: tcp، udp یا icmp';
+
+  @override
+  String get fProtocol => 'پروتکل';
+
+  @override
+  String get fProtocolHint =>
+      'اتصال چه زبانی می‌گوید، از بایت‌های اولش خوانده می‌شود.';
+
+  @override
+  String get fClient => 'کلاینت';
+
+  @override
+  String get fClientHint =>
+      'برنامه پشت آن، تا جایی که موتور می‌تواند تشخیص دهد.';
+
+  @override
+  String get fIpVersion => 'نسخه IP';
+
+  @override
+  String get fIpVersionHint => 'نسخه نشانی‌ای که به آن وصل می‌شود.';
+
+  @override
+  String get any => 'هر کدام';
+
+  @override
+  String get ruleEditTitle => 'ویرایش قاعده';
+
+  @override
+  String get ruleRuleSetNote =>
+      'این قاعده یک rule-set مربوط به sing-box است که دقیقاً همان‌طور که وارد شده نگه داشته شده است. برای تغییر ورودی‌های آن فایل یا نشانی تازه‌ای وارد کنید. نام، توضیح و اقدام را می‌شود تغییر داد.';
+
+  @override
+  String get actionNone => 'بدون اقدام';
 }

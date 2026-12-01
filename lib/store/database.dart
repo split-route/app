@@ -78,6 +78,8 @@ class Rules extends Table {
   TextColumn get id => text()();
   TextColumn get profileId => text().references(Profiles, #id, onDelete: KeyAction.cascade)();
   TextColumn get name => text().withLength(min: 1, max: 64)();
+  /// A line under the name; the person's own, or the catalog's.
+  TextColumn get description => text().withDefault(const Constant(''))();
   /// release | custom | import | ruleset | file
   TextColumn get source => text()();
   /// none | direct | block | tunnel
@@ -130,7 +132,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -139,6 +141,9 @@ class AppDatabase extends _$AppDatabase {
           await into(profiles).insert(ProfilesCompanion.insert(id: 'p1', name: 'Default', position: 0));
         },
         // A newer schema than the app knows is refused by drift itself; a migration is a new `from` branch here, never an edit.
+        onUpgrade: (m, from, to) async {
+          if (from < 2) await m.addColumn(rules, rules.description);
+        },
         beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
       );
 }

@@ -520,7 +520,7 @@ class RulesState {
   final String? message;
 }
 
-RuleAction _actionOf(String s) => switch (s) { 'direct' => RuleAction.direct, 'block' => RuleAction.block, _ => RuleAction.tunnel };
+RuleAction _actionOf(String s) => switch (s) { 'direct' => RuleAction.direct, 'block' => RuleAction.block, 'none' => RuleAction.none, _ => RuleAction.tunnel };
 
 RuleKind _kindOf(String source) => switch (source) {
       'release' => RuleKind.ready,
@@ -568,6 +568,7 @@ class RulesNotifier extends Notifier<RulesState> {
   // ignore: todo
   // TODO(l10n): these notes are English; they move to the ARB files with the rule dialogs' rework.
   String _note(db.Rule r) {
+    if (r.description.isNotEmpty && r.lastError.isEmpty) return r.description;
     final kind = switch (r.source) { 'release' => 'Ready-made', 'custom' => 'Custom', 'file' => 'File', _ => 'URL' };
     if (r.lastError.isNotEmpty) return '$kind · download failed';
     final n = r.entries;
@@ -615,6 +616,7 @@ class RulesNotifier extends Notifier<RulesState> {
       final r = await _repo.addRule(
         profileId: ref.read(prefsProvider).get(D.profile),
         name: c.title,
+        description: c.description,
         source: 'release',
         action: action.name,
         serverId: action == RuleAction.tunnel ? serverId : null,
@@ -627,11 +629,12 @@ class RulesNotifier extends Notifier<RulesState> {
   }
 
   /// Adds a list kept at an https address and downloads it.
-  Future<void> addUrl(String name, String url, {required RuleAction action, String? serverId}) async {
+  Future<void> addUrl(String name, String url, {required RuleAction action, String? serverId, String description = ''}) async {
     try {
       final r = await _repo.addRule(
         profileId: ref.read(prefsProvider).get(D.profile),
         name: name,
+        description: description,
         source: 'import',
         action: action.name,
         serverId: action == RuleAction.tunnel ? serverId : null,
@@ -644,12 +647,13 @@ class RulesNotifier extends Notifier<RulesState> {
   }
 
   /// Adds a rule built from fields, after the service has checked every value.
-  Future<String?> addCustom(String name, Map<String, dynamic> spec, {required RuleAction action, String? serverId}) async {
+  Future<String?> addCustom(String name, Map<String, dynamic> spec, {required RuleAction action, String? serverId, String description = ''}) async {
     try {
       await ref.read(apiProvider).checkRules(ruleSpecFromJson(spec));
       await _repo.addRule(
         profileId: ref.read(prefsProvider).get(D.profile),
         name: name,
+        description: description,
         source: 'custom',
         action: action.name,
         serverId: action == RuleAction.tunnel ? serverId : null,
@@ -664,14 +668,65 @@ class RulesNotifier extends Notifier<RulesState> {
     }
   }
 
+  /// Changes a custom rule: its name, description and fields, after the service has checked every value.
+  Future<String?> editCustom(String id, String name, Map<String, dynamic> spec, {String description = ''}) async {
+    try {
+      await ref.read(apiProvider).checkRules(ruleSpecFromJson(spec));
+      final clash = (await _repo.rules(ref.read(prefsProvider).get(D.profile))).where((r) => r.id != id && r.name.toLowerCase() == name.trim().toLowerCase());
+      if (clash.isNotEmpty) return 'Another rule already has this name.';
+      await _repo.updateRule(id, RulesCompanion(name: Value(name.trim()), description: Value(description), builder: Value(jsonEncode(spec)), entries: Value(spec.values.whereType<List>().fold(0, (n, l) => n + l.length))));
+      return null;
+    } on GrpcError catch (e) {
+      return e.message ?? 'The service refused the rule.';
+    }
+  }
+
+  /// Renames a rule or changes its description (every kind).
+  Future<String?> rename(String id, String name, String description) async {
+    final clash = (await _repo.rules(ref.read(prefsProvider).get(D.profile))).where((r) => r.id != id && r.name.toLowerCase() == name.trim().toLowerCase());
+    if (clash.isNotEmpty) return 'Another rule already has this name.';
+    await _repo.updateRule(id, RulesCompanion(name: Value(name.trim()), description: Value(description)));
+    return null;
+  }
+
+  /// A custom rule's fields as they were saved, for the editor.
+  Future<Map<String, dynamic>?> builderOf(String id) async {
+    final r = (await _repo.rules(ref.read(prefsProvider).get(D.profile))).where((x) => x.id == id).firstOrNull;
+    return r?.builder == null ? null : jsonDecode(r!.builder!) as Map<String, dynamic>;
+  }
+
+  /// Adds a rule-set (a sing-box .srs or its JSON source) the person picked, kept exactly as the service read it.
+  Future<String?> addRuleSet(String name, List<int> bytes, {required RuleAction action, String? serverId, String description = ''}) async {
+    try {
+      final info = await ref.read(apiProvider).checkRuleSet(bytes);
+      final r = await _repo.addRule(
+        profileId: ref.read(prefsProvider).get(D.profile),
+        name: name,
+        description: description,
+        source: 'ruleset',
+        action: action.name,
+        serverId: action == RuleAction.tunnel ? serverId : null,
+        entries: info.rules,
+      );
+      await ref.read(listFilesProvider).writeData(r.id, info.data);
+      ref.read(syncProvider.notifier).sync.markDirty();
+      return null;
+    } on StoreError catch (e) {
+      return e.message;
+    } on GrpcError catch (e) {
+      return e.message ?? 'The service refused the rule-set.';
+    }
+  }
+
   /// Adds the text of a file the person picked (a plain list, a hosts file, a domain list) as a list.
-  Future<String?> addText(String name, String text, {required RuleAction action, String? serverId}) async {
+  Future<String?> addText(String name, String text, {required RuleAction action, String? serverId, String description = ''}) async {
     try {
       final info = await ref.read(apiProvider).parseEntries(text);
       if (info.count == 0) return 'No entries found in the file.';
       final r = await _repo.addRule(
         profileId: ref.read(prefsProvider).get(D.profile),
         name: name,
+        description: description,
         source: 'file',
         action: action.name,
         serverId: action == RuleAction.tunnel ? serverId : null,

@@ -154,6 +154,7 @@ class Repository {
     String? serverId,
     String? builder,
     String? url,
+    String description = '',
     int entries = 0,
   }) =>
       db.transaction(() async {
@@ -169,6 +170,7 @@ class Repository {
               serverId: Value(serverId),
               builder: Value(builder),
               url: Value(url),
+              description: Value(description),
               entries: Value(entries),
               position: taken.length,
             ));

@@ -1844,6 +1844,18 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _sourceMeta = const VerificationMeta('source');
   @override
   late final GeneratedColumn<String> source = GeneratedColumn<String>(
@@ -1990,6 +2002,7 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
     id,
     profileId,
     name,
+    description,
     source,
     action,
     serverId,
@@ -2036,6 +2049,15 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
       );
     } else if (isInserting) {
       context.missing(_nameMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
     }
     if (data.containsKey('source')) {
       context.handle(
@@ -2149,6 +2171,10 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
       source: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}source'],
@@ -2215,6 +2241,9 @@ class Rule extends DataClass implements Insertable<Rule> {
   final String profileId;
   final String name;
 
+  /// A line under the name; the person's own, or the catalog's.
+  final String description;
+
   /// release | custom | import | ruleset | file
   final String source;
 
@@ -2237,6 +2266,7 @@ class Rule extends DataClass implements Insertable<Rule> {
     required this.id,
     required this.profileId,
     required this.name,
+    required this.description,
     required this.source,
     required this.action,
     this.serverId,
@@ -2257,6 +2287,7 @@ class Rule extends DataClass implements Insertable<Rule> {
     map['id'] = Variable<String>(id);
     map['profile_id'] = Variable<String>(profileId);
     map['name'] = Variable<String>(name);
+    map['description'] = Variable<String>(description);
     map['source'] = Variable<String>(source);
     map['action'] = Variable<String>(action);
     if (!nullToAbsent || serverId != null) {
@@ -2288,6 +2319,7 @@ class Rule extends DataClass implements Insertable<Rule> {
       id: Value(id),
       profileId: Value(profileId),
       name: Value(name),
+      description: Value(description),
       source: Value(source),
       action: Value(action),
       serverId: serverId == null && nullToAbsent
@@ -2321,6 +2353,7 @@ class Rule extends DataClass implements Insertable<Rule> {
       id: serializer.fromJson<String>(json['id']),
       profileId: serializer.fromJson<String>(json['profileId']),
       name: serializer.fromJson<String>(json['name']),
+      description: serializer.fromJson<String>(json['description']),
       source: serializer.fromJson<String>(json['source']),
       action: serializer.fromJson<String>(json['action']),
       serverId: serializer.fromJson<String?>(json['serverId']),
@@ -2343,6 +2376,7 @@ class Rule extends DataClass implements Insertable<Rule> {
       'id': serializer.toJson<String>(id),
       'profileId': serializer.toJson<String>(profileId),
       'name': serializer.toJson<String>(name),
+      'description': serializer.toJson<String>(description),
       'source': serializer.toJson<String>(source),
       'action': serializer.toJson<String>(action),
       'serverId': serializer.toJson<String?>(serverId),
@@ -2363,6 +2397,7 @@ class Rule extends DataClass implements Insertable<Rule> {
     String? id,
     String? profileId,
     String? name,
+    String? description,
     String? source,
     String? action,
     Value<String?> serverId = const Value.absent(),
@@ -2380,6 +2415,7 @@ class Rule extends DataClass implements Insertable<Rule> {
     id: id ?? this.id,
     profileId: profileId ?? this.profileId,
     name: name ?? this.name,
+    description: description ?? this.description,
     source: source ?? this.source,
     action: action ?? this.action,
     serverId: serverId.present ? serverId.value : this.serverId,
@@ -2399,6 +2435,9 @@ class Rule extends DataClass implements Insertable<Rule> {
       id: data.id.present ? data.id.value : this.id,
       profileId: data.profileId.present ? data.profileId.value : this.profileId,
       name: data.name.present ? data.name.value : this.name,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
       source: data.source.present ? data.source.value : this.source,
       action: data.action.present ? data.action.value : this.action,
       serverId: data.serverId.present ? data.serverId.value : this.serverId,
@@ -2423,6 +2462,7 @@ class Rule extends DataClass implements Insertable<Rule> {
           ..write('id: $id, ')
           ..write('profileId: $profileId, ')
           ..write('name: $name, ')
+          ..write('description: $description, ')
           ..write('source: $source, ')
           ..write('action: $action, ')
           ..write('serverId: $serverId, ')
@@ -2445,6 +2485,7 @@ class Rule extends DataClass implements Insertable<Rule> {
     id,
     profileId,
     name,
+    description,
     source,
     action,
     serverId,
@@ -2466,6 +2507,7 @@ class Rule extends DataClass implements Insertable<Rule> {
           other.id == this.id &&
           other.profileId == this.profileId &&
           other.name == this.name &&
+          other.description == this.description &&
           other.source == this.source &&
           other.action == this.action &&
           other.serverId == this.serverId &&
@@ -2485,6 +2527,7 @@ class RulesCompanion extends UpdateCompanion<Rule> {
   final Value<String> id;
   final Value<String> profileId;
   final Value<String> name;
+  final Value<String> description;
   final Value<String> source;
   final Value<String> action;
   final Value<String?> serverId;
@@ -2503,6 +2546,7 @@ class RulesCompanion extends UpdateCompanion<Rule> {
     this.id = const Value.absent(),
     this.profileId = const Value.absent(),
     this.name = const Value.absent(),
+    this.description = const Value.absent(),
     this.source = const Value.absent(),
     this.action = const Value.absent(),
     this.serverId = const Value.absent(),
@@ -2522,6 +2566,7 @@ class RulesCompanion extends UpdateCompanion<Rule> {
     required String id,
     required String profileId,
     required String name,
+    this.description = const Value.absent(),
     required String source,
     required String action,
     this.serverId = const Value.absent(),
@@ -2546,6 +2591,7 @@ class RulesCompanion extends UpdateCompanion<Rule> {
     Expression<String>? id,
     Expression<String>? profileId,
     Expression<String>? name,
+    Expression<String>? description,
     Expression<String>? source,
     Expression<String>? action,
     Expression<String>? serverId,
@@ -2565,6 +2611,7 @@ class RulesCompanion extends UpdateCompanion<Rule> {
       if (id != null) 'id': id,
       if (profileId != null) 'profile_id': profileId,
       if (name != null) 'name': name,
+      if (description != null) 'description': description,
       if (source != null) 'source': source,
       if (action != null) 'action': action,
       if (serverId != null) 'server_id': serverId,
@@ -2586,6 +2633,7 @@ class RulesCompanion extends UpdateCompanion<Rule> {
     Value<String>? id,
     Value<String>? profileId,
     Value<String>? name,
+    Value<String>? description,
     Value<String>? source,
     Value<String>? action,
     Value<String?>? serverId,
@@ -2605,6 +2653,7 @@ class RulesCompanion extends UpdateCompanion<Rule> {
       id: id ?? this.id,
       profileId: profileId ?? this.profileId,
       name: name ?? this.name,
+      description: description ?? this.description,
       source: source ?? this.source,
       action: action ?? this.action,
       serverId: serverId ?? this.serverId,
@@ -2633,6 +2682,9 @@ class RulesCompanion extends UpdateCompanion<Rule> {
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
     }
     if (source.present) {
       map['source'] = Variable<String>(source.value);
@@ -2685,6 +2737,7 @@ class RulesCompanion extends UpdateCompanion<Rule> {
           ..write('id: $id, ')
           ..write('profileId: $profileId, ')
           ..write('name: $name, ')
+          ..write('description: $description, ')
           ..write('source: $source, ')
           ..write('action: $action, ')
           ..write('serverId: $serverId, ')
@@ -4682,6 +4735,7 @@ typedef $$RulesTableCreateCompanionBuilder = RulesCompanion Function({
   required String id,
   required String profileId,
   required String name,
+  Value<String> description,
   required String source,
   required String action,
   Value<String?> serverId,
@@ -4701,6 +4755,7 @@ typedef $$RulesTableUpdateCompanionBuilder = RulesCompanion Function({
   Value<String> id,
   Value<String> profileId,
   Value<String> name,
+  Value<String> description,
   Value<String> source,
   Value<String> action,
   Value<String?> serverId,
@@ -4771,6 +4826,11 @@ class $$RulesTableFilterComposer extends Composer<_$AppDatabase, $RulesTable> {
 
   ColumnFilters<String> get name => $composableBuilder(
     column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4900,6 +4960,11 @@ class $$RulesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get source => $composableBuilder(
     column: $table.source,
     builder: (column) => ColumnOrderings(column),
@@ -5022,6 +5087,11 @@ class $$RulesTableAnnotationComposer
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
 
@@ -5138,6 +5208,7 @@ class $$RulesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> profileId = const Value.absent(),
                 Value<String> name = const Value.absent(),
+                Value<String> description = const Value.absent(),
                 Value<String> source = const Value.absent(),
                 Value<String> action = const Value.absent(),
                 Value<String?> serverId = const Value.absent(),
@@ -5156,6 +5227,7 @@ class $$RulesTableTableManager
                 id: id,
                 profileId: profileId,
                 name: name,
+                description: description,
                 source: source,
                 action: action,
                 serverId: serverId,
@@ -5176,6 +5248,7 @@ class $$RulesTableTableManager
                 required String id,
                 required String profileId,
                 required String name,
+                Value<String> description = const Value.absent(),
                 required String source,
                 required String action,
                 Value<String?> serverId = const Value.absent(),
@@ -5194,6 +5267,7 @@ class $$RulesTableTableManager
                 id: id,
                 profileId: profileId,
                 name: name,
+                description: description,
                 source: source,
                 action: action,
                 serverId: serverId,

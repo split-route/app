@@ -95,6 +95,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       RuleAction.direct => l.actionDirect,
       RuleAction.block => l.actionBlock,
       RuleAction.tunnel => servers.servers.where((s) => s.id == rules.defaultServerId).map((s) => s.name).firstOrNull ?? l.activeServer,
+      RuleAction.none => l.activeServer, // the default route has no "no action": it goes through the active server
     };
     final ipText = !on ? '—' : ip.when(data: (v) => v ?? l.lookingUp, loading: () => l.lookingUp, error: (_, _) => '—');
     final canCopy = on && ip.hasValue && ip.value != null;

@@ -49,7 +49,8 @@ class PingResult {
   final int? ms;
 }
 
-enum RuleAction { direct, block, tunnel }
+/// What a rule does with what it matches. `none` keeps the rule without applying it (the service never sees it).
+enum RuleAction { direct, block, tunnel, none }
 
 enum RuleKind { ready, url, file, custom }
 

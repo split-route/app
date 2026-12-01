@@ -15,11 +15,11 @@ import '../../state/prefs.dart';
 import '../shared/actions.dart';
 import 'rule_dialogs.dart';
 
-String actionLabel(AppL10n l, RuleAction a) => switch (a) { RuleAction.direct => l.actionDirect, RuleAction.block => l.actionBlock, RuleAction.tunnel => l.actionTunnel };
+String actionLabel(AppL10n l, RuleAction a) => switch (a) { RuleAction.direct => l.actionDirect, RuleAction.block => l.actionBlock, RuleAction.tunnel => l.actionTunnel, RuleAction.none => l.actionNone };
 
-Color actionTone(AppColors c, RuleAction a) => switch (a) { RuleAction.direct => c.success, RuleAction.block => c.danger, RuleAction.tunnel => c.accent };
+Color actionTone(AppColors c, RuleAction a) => switch (a) { RuleAction.direct => c.success, RuleAction.block => c.danger, RuleAction.tunnel => c.accent, RuleAction.none => c.inkSecondary };
 
-IconData actionIcon(RuleAction a) => switch (a) { RuleAction.direct => LucideIcons.arrowRight, RuleAction.block => LucideIcons.ban, RuleAction.tunnel => LucideIcons.shield };
+IconData actionIcon(RuleAction a) => switch (a) { RuleAction.direct => LucideIcons.arrowRight, RuleAction.block => LucideIcons.ban, RuleAction.tunnel => LucideIcons.shield, RuleAction.none => LucideIcons.circleSlash };
 
 class RoutingPage extends ConsumerWidget {
   const RoutingPage({super.key});
@@ -163,7 +163,7 @@ class _DefaultRouteCard extends ConsumerWidget {
       ),
     ]);
     SegmentTabs<RuleAction> tabs(bool expand) =>
-        SegmentTabs<RuleAction>(options: RuleAction.values, selected: st.defaultAction, label: (a) => actionLabel(l, a), expand: expand, onChanged: (a) => n.setDefault(a, serverId: st.defaultServerId));
+        SegmentTabs<RuleAction>(options: const [RuleAction.direct, RuleAction.block, RuleAction.tunnel], selected: st.defaultAction, label: (a) => actionLabel(l, a), expand: expand, onChanged: (a) => n.setDefault(a, serverId: st.defaultServerId));
     return Panel(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -291,12 +291,14 @@ class _ActionMenu extends ConsumerWidget {
       offset: const Offset(0, 38),
       onSelected: (v) {
         final n = ref.read(rulesProvider.notifier);
+        if (v == 'none') n.setAction(rule.id, RuleAction.none);
         if (v == 'direct') n.setAction(rule.id, RuleAction.direct);
         if (v == 'block') n.setAction(rule.id, RuleAction.block);
         if (v == 'active') n.setAction(rule.id, RuleAction.tunnel);
         if (v.startsWith('s:')) n.setAction(rule.id, RuleAction.tunnel, serverId: v.substring(2));
       },
       itemBuilder: (_) => [
+        PopupMenuItem(value: 'none', height: 36, child: _item(c, l.actionNone, LucideIcons.circleSlash, c.inkSecondary)),
         PopupMenuItem(value: 'direct', height: 36, child: _item(c, l.actionDirect, LucideIcons.arrowRight, c.success)),
         PopupMenuItem(value: 'block', height: 36, child: _item(c, l.actionBlock, LucideIcons.ban, c.danger)),
         const PopupMenuDivider(),
