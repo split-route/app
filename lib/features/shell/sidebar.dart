@@ -92,7 +92,14 @@ class Sidebar extends ConsumerWidget {
       curve: Curves.easeOutCubic,
       width: rail ? kRailWidth : kSidebarWidth,
       clipBehavior: Clip.hardEdge,
-      decoration: BoxDecoration(color: c.sidebar, border: BorderDirectional(end: BorderSide(color: c.hairline))),
+      // A floating panel inset from the window's edges, like Telegram's: rounded, a hairline rim and a soft shadow.
+      margin: const EdgeInsetsDirectional.fromSTEB(10, 10, 0, 10),
+      decoration: BoxDecoration(
+        color: c.sidebar,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: c.hairline),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 18, offset: const Offset(0, 6))],
+      ),
       child: Column(crossAxisAlignment: rail ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
         DragArea(
           child: Padding(

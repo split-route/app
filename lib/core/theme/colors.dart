@@ -87,28 +87,28 @@ class AppColors extends ThemeExtension<AppColors> {
     sidebar: Color(0xFFE4E8EC),
   );
 
-  /// A graphite with a trace of blue, close to macOS's own dark windows: the window is the darkest layer, the sidebar one step above
-  /// it, cards another, and a card's wells darker again, so depth reads without borders doing all the work.
+  /// A dark navy, like Telegram's: the window is the deepest layer, the floating sidebar and the cards one step above it, and a
+  /// card's wells darker again, so depth reads without borders doing all the work.
   static const dark = AppColors(
-    ground: Color(0xFF141416),
-    surface: Color(0xFF1E1F23),
-    ink: Color(0xFFF3F4F7),
-    inkSecondary: Color(0xFF9C9FAB),
-    hairline: Color(0xFF2C2E35),
+    ground: Color(0xFF0E1621),
+    surface: Color(0xFF17212B),
+    ink: Color(0xFFF5F7FA),
+    inkSecondary: Color(0xFF7F91A4),
+    hairline: Color(0xFF243242),
     danger: Color(0xFFFF7B72),
     success: Color(0xFF55D68B),
     warning: Color(0xFFF5BA3E),
     violet: Color(0xFFB794FF),
     coral: Color(0xFFFF8C78),
     onSuccess: Color(0xFF07140D),
-    accent: Color(0xFF3D82F7),
-    accentLight: Color(0xFF5496FA),
-    accentDeep: Color(0xFF2257DB),
+    accent: Color(0xFF3390EC),
+    accentLight: Color(0xFF52A5F5),
+    accentDeep: Color(0xFF2271C9),
     control: Color(0x1AFFFFFF),
     header: Color(0x0AFFFFFF),
     inset: Color(0x40000000),
     hover: Color(0x0DFFFFFF),
-    sidebar: Color(0xFF191A1D),
+    sidebar: Color(0xFF17212B),
   );
 
   /// The tile behind a page's icon in the sidebar.
