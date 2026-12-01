@@ -38,7 +38,7 @@ class MainFlutterWindow: NSWindow {
     nc.addObserver(forName: NSWindow.didExitFullScreenNotification, object: self, queue: .main) { _ in apply(Self.cornerRadius) }
   }
 
-  /// Dragging the window by the top edge and by the sidebar's head (where the traffic lights are) is done here, on the mouse press,
+  /// Dragging the window by the top 28 pt and by the sidebar's head (the traffic lights and the logo row) is done here, on the mouse press,
   /// not by Flutter: Flutter's drag area starts the drag only after the pointer has moved, and that often missed. A double click does
   /// what one on a title bar does.
   override func sendEvent(_ event: NSEvent) {
@@ -51,10 +51,11 @@ class MainFlutterWindow: NSWindow {
 
   private func isDragZone(_ p: NSPoint) -> Bool {
     let top = frame.height - p.y
-    if top < 10 { return true }
+    // The top 28 pt of every page is free of controls (the buttons of a page's header start below it).
+    if top < 28 { return true }
     guard frame.width >= 640 else { return false } // a phone-sized window has the bottom bar and no sidebar head
     let side: CGFloat = frame.width < 880 ? 86 : 266 // the icon rail or the full sidebar, with the gutter
-    guard p.x < side, top < 56 else { return false }
+    guard p.x < side, top < 100 else { return false } // down to the logo row's bottom; the first page entry starts below
     for kind in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
       if let b = standardWindowButton(kind), b.convert(b.bounds, to: nil).insetBy(dx: -4, dy: -4).contains(p) { return false }
     }

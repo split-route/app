@@ -67,7 +67,9 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
           ),
         )
       else
-        const DragArea(child: SizedBox(height: 28, width: double.infinity)),
+        // A page without a title row (Home) starts at the top of the sidebar panel (10 px), so its content does not clip under a strip;
+        // on a phone the traffic lights sit over the page, so it keeps its 28 px.
+        DragArea(child: SizedBox(height: compact ? 28 : 10, width: double.infinity)),
       Expanded(
         child: LayoutBuilder(builder: (context, box) {
           final side = ((box.maxWidth - widget.maxWidth) / 2).clamp(gutter, double.infinity);
