@@ -111,7 +111,12 @@ class NativeEventsNotifier extends Notifier<void> {
       _ => l.trayNotConnected,
     };
     _native.setTray(
-      icon: switch (conn.phase) { Phase.on => 'on', Phase.connecting => 'busy', _ => 'off' },
+      icon: switch (conn.phase) {
+        Phase.on => 'on',
+        Phase.connecting => 'busy',
+        Phase.failed => conn.error == 'service_down' ? 'down' : 'problem',
+        Phase.off => ref.read(syncProvider).link == LinkState.up ? 'off' : 'down',
+      },
       tooltip: status,
       items: [
         TrayItem('status', status, enabled: false),
@@ -142,7 +147,9 @@ class NativeEventsNotifier extends Notifier<void> {
       case 'open':
         await _native.showWindow();
       case 'quit':
-        await _quitRequested(fromMenu: true);
+        // Through the system, like ⌘Q: it asks back (quitRequests) and the answer below ends the app. Replying with no request in
+        // flight does nothing, which is why the menu's Quit used to do nothing.
+        await _native.terminateApp();
       default:
         if (id.startsWith('server:')) ref.read(serversProvider.notifier).select(id.substring(7));
     }

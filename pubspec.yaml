@@ -82,6 +82,7 @@ flutter:
 
   assets:
     - assets/fonts/OFL-Inter.txt
+    - assets/app_icon.png
 
   # Inter (OFL) is a variable font; weights come from the `wght` axis (see lib/core/theme/type.dart).
   fonts:

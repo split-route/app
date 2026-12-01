@@ -224,6 +224,12 @@ class FakeNative implements NativeApi {
   Future<void> showWindow() async => windowShown++;
   @override
   Future<void> replyQuit(bool allow) async => quitReplies.add(allow);
+  var terminateCalls = 0;
+  @override
+  Future<void> terminateApp() async {
+    terminateCalls++;
+    quits.add(null); // the system asks back, as it does for the real thing
+  }
   @override
   Future<bool> launchAtLogin() async => false;
   @override

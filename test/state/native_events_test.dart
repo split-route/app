@@ -80,6 +80,19 @@ void main() {
     await until(() => c.read(prefsProvider).get(D.vpnOn));
   });
 
+  test('the menu\'s Quit goes through the system, like ⌘Q, and ends the app only when the answer comes', () async {
+    final (_, native, c) = await setup({});
+    native.tray.add('quit');
+    await until(() => native.terminateCalls == 1);
+    await until(() => native.quitReplies.isNotEmpty);
+    expect(native.quitReplies, [true], reason: 'with the connection off there is nothing to ask');
+    final (_, native2, c2) = await setup({'vpnOn': true, 'quitAction': 'ask'});
+    await until(() => c2.read(connectionProvider).phase == Phase.on);
+    native2.tray.add('quit');
+    await until(() => c2.read(quitAskProvider) == 1);
+    expect(native2.quitReplies, isEmpty, reason: 'the question comes first');
+  });
+
   test('the menu follows the connection and its items act', () async {
     final (_, native, c) = await setup({});
     await until(() => native.items.isNotEmpty && native.items.any((i) => i.id == 'servers' && (i.submenu?.length ?? 0) == 15));

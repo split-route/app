@@ -48,6 +48,9 @@ abstract interface class NativeApi {
   Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items});
   Future<void> showWindow();
   Future<void> replyQuit(bool allow);
+
+  /// Asks the system to quit the app (the menu's Quit): it comes back as a [quitRequests] event, like ⌘Q.
+  Future<void> terminateApp();
   Future<bool> launchAtLogin();
 
   /// Null when it worked, else why not.
@@ -96,6 +99,8 @@ class MethodChannelNative implements NativeApi {
   @override
   Future<void> replyQuit(bool allow) => _ch.invokeMethod('quit.reply', allow);
   @override
+  Future<void> terminateApp() => _ch.invokeMethod('quit.terminate');
+  @override
   Future<bool> launchAtLogin() async => (await _ch.invokeMethod<bool>('login.get')) ?? false;
   @override
   Future<String?> setLaunchAtLogin(bool on) => _ch.invokeMethod<String>('login.set', on);
@@ -121,6 +126,8 @@ class NoNative implements NativeApi {
   Future<void> showWindow() async {}
   @override
   Future<void> replyQuit(bool allow) async {}
+  @override
+  Future<void> terminateApp() async {}
   @override
   Future<bool> launchAtLogin() async => false;
   @override

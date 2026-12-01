@@ -202,8 +202,6 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                         final d = await Clipboard.getData(Clipboard.kTextPlain);
                         if (d?.text != null) setState(() => _paste.text = d!.text!);
                       }),
-                      const SizedBox(width: 8),
-                      AppButton(l.scanQr, icon: LucideIcons.qrCode, compact: true, onPressed: () {}),
                     ]),
                   ]),
                 _Tab.subscription => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

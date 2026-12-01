@@ -43,6 +43,10 @@ final class NativeBridge: NSObject {
     case "window.show":
       showWindow()
       result(nil)
+    case "quit.terminate":
+      // The menu's Quit: the same road as ⌘Q (applicationShouldTerminate asks Dart, which may ask the person).
+      NSApp.terminate(nil)
+      result(nil)
     case "quit.reply":
       let ok = (call.arguments as? Bool) ?? false
       quitAllowed = ok
@@ -77,12 +81,40 @@ final class NativeBridge: NSObject {
     if item == nil {
       item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     }
-    let symbol = switch m["icon"] as? String { case "on": "checkmark.shield.fill"; case "busy": "shield.lefthalf.filled"; default: "shield" }
-    let img = NSImage(systemSymbolName: symbol, accessibilityDescription: m["tooltip"] as? String)
-    img?.isTemplate = true
-    item?.button?.image = img
+    item?.button?.image = Self.menuBarIcon(state: m["icon"] as? String ?? "off", tip: m["tooltip"] as? String)
     item?.button?.toolTip = m["tooltip"] as? String
     item?.menu = buildMenu((m["items"] as? [[String: Any]]) ?? [])
+  }
+
+  /// The menu bar icon of the Swift app: the branch symbol and a small dot, green when connected, orange when something is wrong or
+  /// connecting, gray when idle, red when the service is not running. The dot has a gap cut around it so it reads on any menu bar.
+  static func menuBarIcon(state: String, tip: String?) -> NSImage {
+    let dot: NSColor
+    switch state {
+    case "on": dot = .systemGreen
+    case "busy", "problem": dot = .systemOrange
+    case "down": dot = .systemRed
+    default: dot = .systemGray
+    }
+    let img = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
+      let cfg = NSImage.SymbolConfiguration(pointSize: 13, weight: .medium)
+      if let sym = NSImage(systemSymbolName: "arrow.triangle.branch", accessibilityDescription: tip)?.withSymbolConfiguration(cfg) {
+        let s = sym.size
+        let r = NSRect(x: (16 - s.width) / 2, y: 2 + (16 - s.height) / 2, width: s.width, height: s.height)
+        sym.draw(in: r)
+        NSColor.labelColor.set()
+        r.fill(using: .sourceAtop)
+      }
+      let dotRect = NSRect(x: 11, y: 0.5, width: 7, height: 7)
+      NSGraphicsContext.current?.compositingOperation = .clear
+      NSBezierPath(ovalIn: dotRect.insetBy(dx: -1.5, dy: -1.5)).fill()
+      NSGraphicsContext.current?.compositingOperation = .sourceOver
+      dot.set()
+      NSBezierPath(ovalIn: dotRect).fill()
+      return true
+    }
+    img.isTemplate = false
+    return img
   }
 
   private func buildMenu(_ items: [[String: Any]]) -> NSMenu {

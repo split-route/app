@@ -55,18 +55,21 @@ class Shell extends ConsumerWidget {
         Destination.about => const AboutPage(),
       };
 
-  /// A page change slides sideways: the new page comes in from the right and the old one leaves to the left (the other way when
-  /// going back up the sidebar), both fading, so the motion reads as one move. Reduce Motion turns it off.
-  Widget _pages(Nav nav, bool reduce) => AnimatedSwitcher(
-        duration: reduce ? Duration.zero : const Duration(milliseconds: 280),
+  /// A page change follows the navigation that was used. With the sidebar the pages are in a column, so the new page slides in from
+  /// below when it is further down the sidebar (from above going back) and the old one leaves the other way, both fading. With the
+  /// bottom bar (a small window) the pages are in a row: they slide left or right, without fading. Reduce Motion turns it off.
+  Widget _pages(Nav nav, bool reduce, {required bool bottomBar}) => AnimatedSwitcher(
+        duration: reduce ? Duration.zero : Duration(milliseconds: bottomBar ? 260 : 280),
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
         transitionBuilder: (child, anim) {
           final incoming = child.key == ValueKey(nav.page);
           final dir = nav.forward ? 1.0 : -1.0;
-          // The incoming page starts a step to the side it comes from; the outgoing one (its animation runs backwards) ends a step on the other.
-          final begin = Offset((incoming ? dir : -dir) * 0.06, 0);
-          return FadeTransition(opacity: anim, child: SlideTransition(position: Tween(begin: begin, end: Offset.zero).animate(anim), child: child));
+          // The incoming page starts a step to the side it comes from; the outgoing one (its animation runs backwards) ends a step on
+          // the other. A column's step is the height, a row's the width.
+          final step = (incoming ? dir : -dir) * (bottomBar ? 1.0 : 0.05);
+          final slide = SlideTransition(position: Tween(begin: bottomBar ? Offset(step, 0) : Offset(0, step), end: Offset.zero).animate(anim), child: child);
+          return bottomBar ? slide : FadeTransition(opacity: anim, child: slide);
         },
         child: KeyedSubtree(key: ValueKey(nav.page), child: _page(nav.page)),
       );
@@ -91,13 +94,13 @@ class Shell extends ConsumerWidget {
             SizeClass.compact => SafeArea(
                 child: Column(children: [
                   if (Platform.isMacOS) const DragArea(child: SizedBox(height: 28, width: double.infinity)),
-                  Expanded(child: _pages(nav, reduce)),
+                  Expanded(child: ClipRect(child: _pages(nav, reduce, bottomBar: true))),
                   const BottomNav(),
                 ]),
               ),
             _ => Row(children: [
                 Sidebar(rail: context.sizeClass == SizeClass.medium),
-                Expanded(child: _pages(nav, reduce)),
+                Expanded(child: _pages(nav, reduce, bottomBar: false)),
               ]),
           },
         ),

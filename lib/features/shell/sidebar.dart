@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
@@ -210,21 +209,15 @@ class _Tile extends StatelessWidget {
   }
 }
 
+/// The app's own icon (the one in the Dock), at the sidebar's size. The icon has its margin around the tile, so it is drawn larger
+/// than the box and cropped by it.
 class _Logo extends StatelessWidget {
   const _Logo();
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [c.accentLight, c.accentDeep]),
-        boxShadow: [BoxShadow(color: c.accent.withValues(alpha: 0.35), blurRadius: 8, offset: const Offset(0, 2))],
-      ),
-      child: const Icon(LucideIcons.shieldCheck, size: 20, color: Colors.white),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+        width: 36,
+        height: 36,
+        child: Transform.scale(scale: 1024 / 824, child: Image.asset('assets/app_icon.png', width: 36, height: 36, fit: BoxFit.contain, filterQuality: FilterQuality.medium, semanticLabel: 'Split Route')),
+      );
 }
