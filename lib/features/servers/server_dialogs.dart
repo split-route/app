@@ -1,3 +1,5 @@
+import 'package:desktop_drop/desktop_drop.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -15,6 +17,7 @@ import 'package:grpc/grpc.dart' show GrpcError;
 import '../../domain/manual_server.dart';
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
 
@@ -83,12 +86,40 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
   bool get _canAdd => switch (_tab) {
         _Tab.paste => _paste.text.trim().isNotEmpty,
         _Tab.subscription => _subUrl.text.trim().startsWith('https://'),
-        _Tab.file => false,
+        _Tab.file => _fileText != null,
         _Tab.manual => _address.text.trim().isNotEmpty,
       };
 
   String? _error;
   bool _busy = false;
+  String? _fileName;
+  String? _fileText;
+
+  /// Reads a picked or dropped file: text only, and no more than a subscription's size.
+  Future<void> _load(String path) async {
+    final name = path.split(RegExp(r'[\\/]')).last;
+    try {
+      final f = File(path);
+      if (await f.length() > 8 << 20) throw const StoreError('The file is larger than 8 MB.');
+      final text = utf8.decode(await f.readAsBytes(), allowMalformed: true);
+      if (!mounted) return;
+      setState(() {
+        _fileName = name;
+        _fileText = text;
+        _error = null;
+      });
+    } on StoreError catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } on FileSystemException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  Future<void> _choose() async {
+    final r = await FilePicker.pickFiles(type: FileType.any);
+    final path = r.firstOrNull?.path;
+    if (path != null) await _load(path);
+  }
 
   Future<void> _add() async {
     final n = ref.read(serversProvider.notifier);
@@ -115,7 +146,15 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
           );
           if (sub == null) throw StoreError(ref.read(serversProvider).message ?? 'The subscription could not be added.');
         case _Tab.file:
-          return;
+          final text = _fileText!;
+          final base = _fileName!.replaceFirst(RegExp(r'\.[^.]*$'), '');
+          // An OpenVPN profile has its own steps; everything else (share links, a WireGuard file, sing-box JSON) is read like pasted text.
+          if (_fileName!.toLowerCase().endsWith('.ovpn')) {
+            await n.addOpenVpn(base, text);
+          } else {
+            final r = await n.addFromText(text);
+            if (r.added == 0) throw StoreError(r.skipped.isEmpty ? 'No server found in the file.' : r.skipped.join('\n'));
+          }
       }
       if (mounted) Navigator.pop(context);
     } on StoreError catch (e) {
@@ -184,7 +223,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                       Labeled(l.excludeFilter, AppField(controller: _exclude, mono: true, hint: 'test|expired')),
                     ],
                   ]),
-                _Tab.file => _DropZone(label: l.dropFile, button: l.chooseFile),
+                _Tab.file => _DropZone(label: _fileName ?? l.dropFile, button: l.chooseFile, onChoose: _choose, onDrop: _load, picked: _fileName != null),
                 _Tab.manual => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Labeled(l.name, AppField(controller: _name)),
                     Labeled(
@@ -211,26 +250,44 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
   }
 }
 
-class _DropZone extends StatelessWidget {
-  const _DropZone({required this.label, required this.button});
+class _DropZone extends StatefulWidget {
+  const _DropZone({required this.label, required this.button, required this.onChoose, required this.onDrop, this.picked = false});
   final String label, button;
+  final VoidCallback onChoose;
+  final void Function(String path) onDrop;
+  final bool picked;
+
+  @override
+  State<_DropZone> createState() => _DropZoneState();
+}
+
+class _DropZoneState extends State<_DropZone> {
+  bool _over = false;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return CustomPaint(
-      foregroundPainter: _DashedBorder(c.inkSecondary.withValues(alpha: 0.5)),
-      child: Container(
-        height: 170,
-        width: double.infinity,
-        decoration: BoxDecoration(color: c.inset, borderRadius: BorderRadius.circular(12)),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(LucideIcons.fileUp, size: 28, color: c.inkSecondary),
-          const SizedBox(height: 10),
-          Text(label, style: Type.body.copyWith(color: c.inkSecondary)),
-          const SizedBox(height: 12),
-          AppButton(button, compact: true, onPressed: () {}),
-        ]),
+    return DropTarget(
+      onDragEntered: (_) => setState(() => _over = true),
+      onDragExited: (_) => setState(() => _over = false),
+      onDragDone: (d) {
+        setState(() => _over = false);
+        if (d.files.isNotEmpty) widget.onDrop(d.files.first.path);
+      },
+      child: CustomPaint(
+        foregroundPainter: _DashedBorder((_over ? c.accent : c.inkSecondary).withValues(alpha: _over ? 0.9 : 0.5)),
+        child: Container(
+          height: 170,
+          width: double.infinity,
+          decoration: BoxDecoration(color: _over ? c.accent.withValues(alpha: 0.08) : c.inset, borderRadius: BorderRadius.circular(12)),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(widget.picked ? LucideIcons.fileCheck : LucideIcons.fileUp, size: 28, color: widget.picked ? c.success : c.inkSecondary),
+            const SizedBox(height: 10),
+            Text(widget.label, style: Type.body.copyWith(color: widget.picked ? c.ink : c.inkSecondary)),
+            const SizedBox(height: 12),
+            AppButton(widget.button, compact: true, onPressed: widget.onChoose),
+          ]),
+        ),
       ),
     );
   }
