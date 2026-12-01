@@ -1,21 +1,32 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
-import '../../state/app_state.dart';
+import 'package:grpc/grpc.dart' show GrpcError;
 
-const _protocols = ['VLESS', 'VMess', 'Trojan', 'Shadowsocks', 'Hysteria2', 'TUIC', 'WireGuard', 'SOCKS', 'HTTP', 'SSH'];
+import '../../domain/server_form.dart' as form;
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show Value;
+import '../../store/database.dart' show SubscriptionsCompanion;
+
+import '../../state/app_state.dart';
+import 'server_form_view.dart';
+import '../../state/services.dart' show repoProvider, secretsProvider;
+import '../../store/repository.dart' show StoreError;
 
 Future<void> showAddServers(BuildContext context) => showAppDialog<void>(context, (_) => const _AddServersDialog());
-Future<void> showEditServer(BuildContext context, Server s) => showAppDialog<void>(context, (_) => _EditServerDialog(server: s));
 Future<void> showSubscriptionDialog(BuildContext context, Subscription s) => showAppDialog<void>(context, (_) => _SubscriptionDialog(sub: s));
 
 /// A caption over a field.
@@ -28,7 +39,7 @@ class Labeled extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(label, style: Type.secondary.copyWith(color: context.c.inkSecondary, fontWeight: FontWeight.w600))),
+          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(label, style: AppText.secondary.copyWith(color: context.c.inkSecondary, fontWeight: FontWeight.w600))),
           child,
         ]),
       );
@@ -55,7 +66,6 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
   final _address = TextEditingController();
   final _port = TextEditingController(text: '443');
   final _secret = TextEditingController();
-  String _type = 'VLESS';
   bool _advanced = false;
 
   @override
@@ -69,22 +79,95 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
   bool get _canAdd => switch (_tab) {
         _Tab.paste => _paste.text.trim().isNotEmpty,
         _Tab.subscription => _subUrl.text.trim().startsWith('https://'),
-        _Tab.file => false,
-        _Tab.manual => _address.text.trim().isNotEmpty,
+        _Tab.file => _fileText != null,
+        _Tab.manual => true,
       };
 
-  void _add() {
-    final n = ref.read(serversProvider.notifier);
-    final id = 'n${DateTime.now().microsecondsSinceEpoch}';
-    switch (_tab) {
-      case _Tab.manual:
-        n.add(Server(id: id, name: _name.text.trim().isEmpty ? _address.text.trim() : _name.text.trim(), protocol: _type, flag: '🌐'));
-      case _Tab.paste:
-        n.add(Server(id: id, name: 'Imported server', protocol: 'VLESS', flag: '🌐'));
-      default:
-        break;
+  String _udp = '', _insecure = '', _tfo = '';
+  final _manual = ServerFormController('vless', form.blank('vless'));
+  String? _error;
+  bool _busy = false;
+  String? _fileName;
+  String? _fileText;
+
+  /// Reads a picked or dropped file: text only, and no more than a subscription's size.
+  Future<void> _load(String path) async {
+    final name = path.split(RegExp(r'[\\/]')).last;
+    try {
+      final f = File(path);
+      if (await f.length() > 8 << 20) throw const StoreError('The file is larger than 8 MB.');
+      final text = utf8.decode(await f.readAsBytes(), allowMalformed: true);
+      if (!mounted) return;
+      setState(() {
+        _fileName = name;
+        _fileText = text;
+        _error = null;
+      });
+    } on StoreError catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } on FileSystemException catch (e) {
+      if (mounted) setState(() => _error = e.message);
     }
-    Navigator.pop(context);
+  }
+
+  Future<void> _choose() async {
+    final r = await FilePicker.pickFiles(type: FileType.any);
+    final path = r.firstOrNull?.path;
+    if (path != null) await _load(path);
+  }
+
+  Future<void> _add() async {
+    final n = ref.read(serversProvider.notifier);
+    final l0 = AppL10n.of(context);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      switch (_tab) {
+        case _Tab.manual:
+          // The same form as the editor: checked here, then by the core's importer (every refusal applies), then added.
+          if (!_manual.flush()) throw StoreError(l0.jsonNotValid);
+          final why = form.problem(_manual.kind, _manual.opts);
+          if (why != null) throw StoreError(why);
+          final tag = _name.text.trim().isEmpty ? (form.string(_manual.opts, ['server']).isEmpty ? form.string(_manual.opts, ['peers', '0', 'address']) : form.string(_manual.opts, ['server'])) : _name.text.trim();
+          final r = await n.addFromText(form.wrapped(form.normalized(_manual.opts), tag: tag));
+          if (r.added == 0) throw StoreError(r.skipped.isEmpty ? 'Nothing was added.' : r.skipped.join('\n'));
+        case _Tab.paste:
+          final r = await n.addFromText(_paste.text);
+          if (r.added == 0) throw StoreError(r.skipped.isEmpty ? 'No server found in the text.' : r.skipped.join('\n'));
+        case _Tab.subscription:
+          final sub = await n.addSubscription(
+            _subName.text,
+            _subUrl.text,
+            userAgent: _ua.text.trim(),
+            max: int.tryParse(_max.text) ?? 0,
+            include: _include.text.trim(),
+            exclude: _exclude.text.trim(),
+            udpRelay: _udp,
+            allowInsecure: _insecure,
+            tcpFastOpen: _tfo,
+          );
+          if (sub == null) throw StoreError(ref.read(serversProvider).message ?? 'The subscription could not be added.');
+        case _Tab.file:
+          final text = _fileText!;
+          final base = _fileName!.replaceFirst(RegExp(r'\.[^.]*$'), '');
+          // An OpenVPN profile has its own steps; everything else (share links, a WireGuard file, sing-box JSON) is read like pasted text.
+          if (_fileName!.toLowerCase().endsWith('.ovpn')) {
+            await n.addOpenVpn(base, text);
+          } else {
+            final r = await n.addFromText(text);
+            if (r.added == 0) throw StoreError(r.skipped.isEmpty ? 'No server found in the file.' : r.skipped.join('\n'));
+          }
+      }
+      if (mounted) Navigator.pop(context);
+    } on StoreError catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } on GrpcError catch (e) {
+      if (mounted) setState(() => _error = e.message ?? 'The service refused it.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   @override
@@ -97,7 +180,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
       width: 560,
       actions: [
         AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(l.add, kind: ButtonKind.solid, onPressed: _canAdd ? _add : null),
+        AppButton(l.add, kind: ButtonKind.solid, onPressed: _canAdd && !_busy ? _add : null),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SegmentTabs<_Tab>(options: _Tab.values, selected: _tab, label: tabLabel, onChanged: (t) => setState(() => _tab = t), expand: true),
@@ -119,8 +202,6 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                         final d = await Clipboard.getData(Clipboard.kTextPlain);
                         if (d?.text != null) setState(() => _paste.text = d!.text!);
                       }),
-                      const SizedBox(width: 8),
-                      AppButton(l.scanQr, icon: LucideIcons.qrCode, compact: true, onPressed: () {}),
                     ]),
                   ]),
                 _Tab.subscription => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -133,7 +214,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                         child: Row(children: [
                           AnimatedRotation(turns: _advanced ? 0.25 : 0, duration: kFast, child: Icon(LucideIcons.chevronRight, size: 14, color: c.inkSecondary)),
                           const SizedBox(width: 6),
-                          Text(l.advancedOptions, style: Type.bodyStrong.copyWith(color: c.inkSecondary)),
+                          Text(l.advancedOptions, style: AppText.bodyStrong.copyWith(color: c.inkSecondary)),
                         ]),
                       ),
                     ),
@@ -142,34 +223,35 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                       Labeled(l.maxServers, AppField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
                       Labeled(l.includeFilter, AppField(controller: _include, mono: true, hint: '^(DE|NL)')),
                       Labeled(l.excludeFilter, AppField(controller: _exclude, mono: true, hint: 'test|expired')),
+                      _forcedRow(l.subUdpRelay, _udp, (v) => setState(() => _udp = v), l),
+                      _forcedRow(l.subAllowInsecure, _insecure, (v) => setState(() => _insecure = v), l),
+                      _forcedRow(l.subTcpFastOpen, _tfo, (v) => setState(() => _tfo = v), l),
+                      Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(l.subForcedNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
                     ],
                   ]),
-                _Tab.file => _DropZone(label: l.dropFile, button: l.chooseFile),
+                _Tab.file => _DropZone(label: _fileName ?? l.pickFileHint, button: l.chooseFile, onChoose: _choose, picked: _fileName != null),
                 _Tab.manual => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Labeled(l.name, AppField(controller: _name)),
-                    Labeled(
-                      l.serverType,
-                      SelectMenu<String>(options: _protocols, selected: _type, label: (v) => v, onChanged: (v) => setState(() => _type = v), width: 200),
-                    ),
-                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Expanded(flex: 3, child: Labeled(l.serverAddress, AppField(controller: _address, mono: true, onChanged: (_) => setState(() {})))),
-                      const SizedBox(width: 12),
-                      Expanded(child: Labeled(l.serverPort, AppField(controller: _port, mono: true, inputFormatters: [FilteringTextInputFormatter.digitsOnly]))),
-                    ]),
-                    Labeled(l.serverSecret, AppField(controller: _secret, mono: true, obscure: true)),
+                    ServerFormView(controller: _manual),
                   ]),
               },
             ),
           ),
         ),
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          Text(_error!, style: AppText.secondary.copyWith(color: c.danger)),
+        ],
       ]),
     );
   }
 }
 
 class _DropZone extends StatelessWidget {
-  const _DropZone({required this.label, required this.button});
+  const _DropZone({required this.label, required this.button, required this.onChoose, this.picked = false});
   final String label, button;
+  final VoidCallback onChoose;
+  final bool picked;
 
   @override
   Widget build(BuildContext context) {
@@ -179,13 +261,14 @@ class _DropZone extends StatelessWidget {
       child: Container(
         height: 170,
         width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 24),
         decoration: BoxDecoration(color: c.inset, borderRadius: BorderRadius.circular(12)),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(LucideIcons.fileUp, size: 28, color: c.inkSecondary),
+          Icon(picked ? LucideIcons.fileCheck : LucideIcons.fileUp, size: 28, color: picked ? c.success : c.inkSecondary),
           const SizedBox(height: 10),
-          Text(label, style: Type.body.copyWith(color: c.inkSecondary)),
+          Text(label, textAlign: TextAlign.center, style: AppText.body.copyWith(color: picked ? c.ink : c.inkSecondary)),
           const SizedBox(height: 12),
-          AppButton(button, compact: true, onPressed: () {}),
+          AppButton(button, compact: true, onPressed: onChoose),
         ]),
       ),
     );
@@ -214,106 +297,41 @@ class _DashedBorder extends CustomPainter {
   bool shouldRepaint(_DashedBorder old) => old.color != color;
 }
 
-class _EditServerDialog extends ConsumerStatefulWidget {
-  const _EditServerDialog({required this.server});
-  final Server server;
-  @override
-  ConsumerState<_EditServerDialog> createState() => _EditServerDialogState();
-}
-
-class _EditServerDialogState extends ConsumerState<_EditServerDialog> {
-  late final _name = TextEditingController(text: widget.server.name);
-  final _address = TextEditingController(text: 'edge.example.net');
-  final _port = TextEditingController(text: '443');
-  final _secret = TextEditingController(text: '3f1c9a52-7d0e-4b18-9a63-0c2f77b1e4aa');
-  bool _show = false;
-  bool _testing = false;
-  String? _result;
-
-  @override
-  void dispose() {
-    for (final c in [_name, _address, _port, _secret]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  Future<void> _test() async {
-    setState(() {
-      _testing = true;
-      _result = null;
-    });
-    await Future<void>.delayed(const Duration(milliseconds: 900));
-    if (mounted) {
-      setState(() {
-        _testing = false;
-        _result = '${80 + (widget.server.name.length * 13) % 200} ms';
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppL10n.of(context);
-    final c = context.c;
-    final s = widget.server;
-    return AppDialog(
-      title: s.name,
-      subtitle: s.protocol,
-      leading: Text(s.flag, style: const TextStyle(fontSize: 26)),
-      width: 520,
-      actions: [
-        AppButton(l.remove, kind: ButtonKind.danger, onPressed: () async {
-          final r = await showConfirm(context, title: l.removeServerTitle, message: l.removeServerMsg, confirmLabel: l.remove, destructive: true);
-          if (!r.ok || !context.mounted) return;
-          ref.read(serversProvider.notifier).remove(s.id);
-          Navigator.pop(context);
-        }),
-        const Spacer(),
-        AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(l.save, kind: ButtonKind.solid, onPressed: () => Navigator.pop(context)),
-      ],
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Labeled(l.name, AppField(controller: _name)),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(flex: 3, child: Labeled(l.serverAddress, AppField(controller: _address, mono: true))),
-          const SizedBox(width: 12),
-          Expanded(child: Labeled(l.serverPort, AppField(controller: _port, mono: true))),
-        ]),
-        Labeled(
-          l.serverSecret,
-          AppField(
-            controller: _secret,
-            mono: true,
-            obscure: !_show,
-            suffix: IconButton(onPressed: () => setState(() => _show = !_show), icon: Icon(_show ? LucideIcons.eyeOff : LucideIcons.eye, size: 16, color: c.inkSecondary)),
-          ),
-        ),
-        Row(children: [
-          AppButton(l.test, icon: LucideIcons.activity, busy: _testing, compact: true, onPressed: _test),
-          const SizedBox(width: 12),
-          if (_result != null) Chip2(_result!, mono: true, tone: c.success),
-        ]),
-      ]),
-    );
-  }
-}
-
-class _SubscriptionDialog extends StatefulWidget {
+class _SubscriptionDialog extends ConsumerStatefulWidget {
   const _SubscriptionDialog({required this.sub});
   final Subscription sub;
   @override
-  State<_SubscriptionDialog> createState() => _SubscriptionDialogState();
+  ConsumerState<_SubscriptionDialog> createState() => _SubscriptionDialogState();
 }
 
-class _SubscriptionDialogState extends State<_SubscriptionDialog> {
+class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
   late final _name = TextEditingController(text: widget.sub.name);
-  final _url = TextEditingController(text: 'https://sub.example.net/api/v1/6f3a9c1e22b7');
+  late final _url = TextEditingController(text: ref.read(secretsProvider).subscriptionUrl(widget.sub.id) ?? '');
   final _ua = TextEditingController();
   final _max = TextEditingController();
   final _include = TextEditingController();
   final _exclude = TextEditingController();
+  String _udp = '', _insecure = '', _tfo = '';
   bool _show = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    ref.read(repoProvider).subscriptions().then((rows) {
+      final r = rows.where((s) => s.id == widget.sub.id).firstOrNull;
+      if (r == null || !mounted) return;
+      _ua.text = r.userAgent;
+      _max.text = r.maxServers == 0 ? '' : '${r.maxServers}';
+      _include.text = r.includeFilter;
+      _exclude.text = r.excludeFilter;
+      setState(() {
+        _udp = r.udpRelay;
+        _insecure = r.allowInsecure;
+        _tfo = r.tcpFastOpen;
+      });
+    });
+  }
 
   @override
   void dispose() {
@@ -321,6 +339,33 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
       c.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _save() async {
+    final url = Uri.tryParse(_url.text.trim());
+    if (url == null || url.scheme != 'https' || url.host.isEmpty) {
+      setState(() => _error = 'A subscription address must be an https address.');
+      return;
+    }
+    final repo = ref.read(repoProvider);
+    await repo.updateSubscription(
+      widget.sub.id,
+      SubscriptionsCompanion(
+        name: Value(_name.text.trim().isEmpty ? widget.sub.name : _name.text.trim()),
+        userAgent: Value(_ua.text.trim()),
+        maxServers: Value(int.tryParse(_max.text) ?? 0),
+        includeFilter: Value(_include.text.trim()),
+        excludeFilter: Value(_exclude.text.trim()),
+        udpRelay: Value(_udp),
+        allowInsecure: Value(_insecure),
+        tcpFastOpen: Value(_tfo),
+      ),
+    );
+    await ref.read(secretsProvider).saveSubscriptionUrl(widget.sub.id, _url.text.trim());
+    if (!mounted) return;
+    Navigator.pop(context);
+    // The options change what the update keeps, so saving downloads it again.
+    unawaited(ref.read(serversProvider.notifier).updateSubscription(widget.sub.id));
   }
 
   @override
@@ -331,8 +376,20 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
       title: widget.sub.name,
       subtitle: l.subscriptionInfo,
       actions: [
+        AppButton(l.remove, kind: ButtonKind.danger, onPressed: () async {
+          final r = await showConfirm(context, title: l.removeServerTitle, message: l.removeServerMsg, confirmLabel: l.remove, destructive: true);
+          if (!r.ok || !context.mounted) return;
+          final why = await ref.read(serversProvider.notifier).removeSubscription(widget.sub.id);
+          if (!context.mounted) return;
+          if (why == null) {
+            Navigator.pop(context);
+          } else {
+            setState(() => _error = why);
+          }
+        }),
+        const Spacer(),
         AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(l.save, kind: ButtonKind.solid, onPressed: () => Navigator.pop(context)),
+        AppButton(l.save, kind: ButtonKind.solid, onPressed: _save),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Labeled(l.name, AppField(controller: _name)),
@@ -342,14 +399,34 @@ class _SubscriptionDialogState extends State<_SubscriptionDialog> {
             controller: _url,
             mono: true,
             obscure: !_show,
-            suffix: IconButton(onPressed: () => setState(() => _show = !_show), icon: Icon(_show ? LucideIcons.eyeOff : LucideIcons.eye, size: 16, color: c.inkSecondary)),
+            suffix: IconButton(onPressed: () => setState(() => _show = !_show), padding: EdgeInsets.zero, constraints: const BoxConstraints.tightFor(width: 30, height: 30), icon: Icon(_show ? LucideIcons.eyeOff : LucideIcons.eye, size: 16, color: c.inkSecondary)),
           ),
         ),
         Labeled(l.userAgent, AppField(controller: _ua, hint: 'Splitroute')),
         Labeled(l.maxServers, AppField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
         Labeled(l.includeFilter, AppField(controller: _include, mono: true)),
         Labeled(l.excludeFilter, AppField(controller: _exclude, mono: true)),
+        _forcedRow(l.subUdpRelay, _udp, (v) => setState(() => _udp = v), l),
+        _forcedRow(l.subAllowInsecure, _insecure, (v) => setState(() => _insecure = v), l),
+        _forcedRow(l.subTcpFastOpen, _tfo, (v) => setState(() => _tfo = v), l),
+        Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(l.subForcedNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+        if (_error != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(_error!, style: AppText.secondary.copyWith(color: c.danger))),
       ]),
     );
   }
 }
+
+/// One forced setting of a subscription: leave the provider's, or set it on or off.
+Widget _forcedRow(String title, String value, ValueChanged<String> onChanged, AppL10n l) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(children: [
+        Expanded(child: Text(title)),
+        SelectMenu<String>(
+          options: const ['', 'on', 'off'],
+          selected: value,
+          label: (v) => switch (v) { 'on' => l.forcedOn, 'off' => l.forcedOff, _ => l.forcedDefault },
+          onChanged: onChanged,
+          width: 130,
+        ),
+      ]),
+    );

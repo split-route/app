@@ -1,0 +1,216 @@
+import 'dart:async';
+
+import 'package:fixnum/fixnum.dart';
+import 'package:grpc/grpc.dart' show GrpcError;
+
+import '../link/daemon_link.dart';
+import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
+import 'snapshot_builder.dart';
+
+/// What the app asks of the service; [LinkedService] is the real one (gRPC over the local socket) and tests give a fake.
+abstract interface class ServiceApi {
+  Future<pb.StatusResponse?> status();
+  Future<void> apply(pb.Snapshot snapshot);
+  Future<pb.TestResponse> test(List<String> ids, {String method = '', String url = '', int timeoutMs = 0});
+  Future<pb.TrafficResponse> traffic({int sinceBucket = 0, int sinceSpeedMs = 0});
+  Future<pb.ExitIpResponse> exitIp();
+  Future<pb.ServerCountriesResponse> serverCountries(List<String> ids);
+  Future<pb.RouteResult> routeTest(String query);
+  Future<pb.LogsResponse> logs();
+  Future<void> answer(String id, String username, String password);
+  Future<void> restart();
+  Future<pb.LegacyState> legacyExport();
+
+  // The stateless parsers (the core's Tools service).
+  Future<pb.Nodes> parseLinks(String text);
+  Future<pb.TunnelCheck> checkProfile(String text);
+  Future<pb.Entries> parseEntries(String text, {String format = 'import', bool wantLines = false});
+  Future<void> checkRules(pb.RuleSpec rules);
+  Future<pb.RuleSetInfo> checkRuleSet(List<int> data);
+  Future<pb.CanonEntriesResponse> canonEntries(List<String> lines);
+}
+
+class LinkedService implements ServiceApi {
+  LinkedService(this.link);
+  final DaemonLink link;
+
+  @override
+  Future<pb.StatusResponse?> status() => link.status();
+  @override
+  Future<void> apply(pb.Snapshot snapshot) => link.supervisor.apply(pb.ApplyRequest(snapshot: snapshot)).then((_) {});
+  @override
+  Future<pb.TestResponse> test(List<String> ids, {String method = '', String url = '', int timeoutMs = 0}) =>
+      link.supervisor.test(pb.TestRequest(ids: ids, method: method, url: url, timeoutMs: timeoutMs));
+  @override
+  Future<pb.TrafficResponse> traffic({int sinceBucket = 0, int sinceSpeedMs = 0}) =>
+      link.supervisor.traffic(pb.TrafficRequest(sinceBucket: Int64(sinceBucket), sinceSpeedMs: Int64(sinceSpeedMs)));
+  @override
+  Future<pb.ExitIpResponse> exitIp() => link.supervisor.exitIp(pb.ExitIpRequest());
+  @override
+  Future<pb.ServerCountriesResponse> serverCountries(List<String> ids) => link.supervisor.serverCountries(pb.ServerCountriesRequest(ids: ids));
+  @override
+  Future<pb.RouteResult> routeTest(String query) => link.supervisor.routeTest(pb.RouteTestRequest(query: query));
+  @override
+  Future<pb.LogsResponse> logs() => link.supervisor.logs(pb.LogsRequest());
+  @override
+  Future<void> answer(String id, String username, String password) =>
+      link.supervisor.answer(pb.AnswerRequest(id: id, username: username, password: password)).then((_) {});
+  @override
+  Future<void> restart() => link.supervisor.restart(pb.RestartRequest()).then((_) {});
+  @override
+  Future<pb.LegacyState> legacyExport() => link.supervisor.legacyExport(pb.LegacyExportRequest());
+  @override
+  Future<pb.Nodes> parseLinks(String text) => link.tools.parseLinks(pb.ParseLinksRequest(text: text));
+  @override
+  Future<pb.TunnelCheck> checkProfile(String text) => link.tools.checkProfile(pb.CheckProfileRequest(text: text));
+  @override
+  Future<pb.Entries> parseEntries(String text, {String format = 'import', bool wantLines = false}) =>
+      link.tools.parseEntries(pb.ParseEntriesRequest(text: text, format: format, wantLines: wantLines));
+  @override
+  Future<void> checkRules(pb.RuleSpec rules) => link.tools.checkRules(pb.CheckRulesRequest(rules: rules)).then((_) {});
+  @override
+  Future<pb.RuleSetInfo> checkRuleSet(List<int> data) => link.tools.checkRuleSet(pb.CheckRuleSetRequest(data: data));
+  @override
+  Future<pb.CanonEntriesResponse> canonEntries(List<String> lines) => link.tools.canonEntries(pb.CanonEntriesRequest(lines: lines));
+}
+
+/// What the UI shows of the service.
+class SyncState {
+  const SyncState({this.link = LinkState.down, this.status, this.problems = const {}, this.error, this.heard = false, this.pushes = 0});
+  final LinkState link;
+  final pb.StatusResponse? status;
+
+  /// Servers that were left out of the last snapshot, and why.
+  final Map<String, String> problems;
+
+  /// Why the last push failed (null when it went through).
+  final String? error;
+
+  /// Whether the service has answered at least once.
+  final bool heard;
+
+  /// How many snapshots the service has accepted. Things that need the service to know the servers (their countries) wait for it to grow.
+  final int pushes;
+}
+
+/// Keeps the service on the desired state: the port of the Swift `ServiceLink`. The service keeps nothing, so it needs the
+/// snapshot after every change and again whenever it restarts (its boot ID changes) or is updated (its revision changes).
+///
+/// Rules, each with a test:
+///  * Nothing is pushed before the service has answered once: its revision is unknown, and a chain would be left out as if the
+///    service were old, and with it the selected server.
+///  * A server that failed stays failed until a snapshot names it in `retry`, which only a user action adds (retrying bad
+///    credentials locks accounts). The set is cleared only after a push that went through; a failed push keeps it.
+///  * One push at a time, so an older snapshot never lands after a newer one: a change made in flight is sent when it ends.
+///  * A burst of changes is one push (a short settle time).
+class SupervisorSync {
+  SupervisorSync(this._api, this._input, {this.settle = const Duration(milliseconds: 150), void Function(SyncState)? onState})
+      : _onState = onState;
+
+  final ServiceApi _api;
+
+  /// Builds the snapshot from what the app holds now. [retry] and [loadAll] are this class's, handed over to be sent.
+  final Future<BuiltSnapshot> Function(Set<String> retry, bool loadAll, int? serviceRev) _input;
+  final Duration settle;
+  final void Function(SyncState)? _onState;
+
+  SyncState state = const SyncState();
+  String? _bootId;
+  int? _rev;
+  bool _dirty = true;
+  bool _pushing = false;
+  bool loadAll = false;
+  final _retry = <String>{};
+  Timer? _timer;
+  bool _disposed = false;
+  int _pushes = 0;
+
+  /// Something changed: send the snapshot soon.
+  void markDirty() {
+    _dirty = true;
+    _timer?.cancel();
+    _timer = Timer(settle, () => unawaited(_push()));
+  }
+
+  /// The user asked: a server (or `*` for all) that failed may be tried again.
+  void retry(Iterable<String> ids) {
+    _retry.addAll(ids);
+    markDirty();
+  }
+
+  /// One round: ask the service how it is and push what is due. Call it every few seconds.
+  Future<void> poll() async {
+    if (_disposed) return;
+    final s = await _api.status();
+    if (_disposed) return;
+    final link = DaemonLink.stateOf(s);
+    if (s == null || link == LinkState.tooOld) {
+      _emit(SyncState(pushes: _pushes, link: link, status: s, problems: state.problems, error: state.error, heard: state.heard || s != null));
+      if (s == null) return;
+      // A service older than the app needs is heard but never driven.
+      _note(s);
+      return;
+    }
+    _note(s);
+    _emit(SyncState(pushes: _pushes, link: link, status: s, problems: state.problems, error: state.error, heard: true));
+    if (_dirty) await _push();
+  }
+
+  void _note(pb.StatusResponse s) {
+    if (_bootId != s.bootId) {
+      _bootId = s.bootId;
+      _dirty = true;
+    }
+    if (_rev != s.apiRev) {
+      _rev = s.apiRev;
+      _dirty = true;
+    }
+  }
+
+  Future<void> _push() async {
+    if (_pushing || _rev == null || state.link != LinkState.up) return; // stays dirty until the service has answered
+    _pushing = true;
+    try {
+      do {
+        if (_disposed) return;
+        final sentRetry = {..._retry};
+        final BuiltSnapshot built;
+        try {
+          built = await _input(sentRetry, loadAll, _rev);
+        } catch (e) {
+          // What the snapshot is built from couldn't be read: nothing is sent, and the next poll tries again.
+          _dirty = true;
+          if (!_disposed) _emit(SyncState(pushes: _pushes, link: state.link, status: state.status, problems: state.problems, error: '$e', heard: true));
+          return;
+        }
+        if (_disposed) return;
+        _dirty = false;
+        try {
+          await _api.apply(built.snapshot);
+        } catch (e) {
+          _dirty = true; // sent again at the next poll
+          _emit(SyncState(pushes: _pushes, link: state.link, status: state.status, problems: built.problems, error: _why(e), heard: true));
+          return;
+        }
+        _retry.removeAll(sentRetry);
+        _pushes++;
+        _emit(SyncState(pushes: _pushes, link: state.link, status: state.status, problems: built.problems, heard: true));
+      } while (_dirty);
+    } finally {
+      _pushing = false;
+    }
+  }
+
+  /// What the service said, without the transport's wrapping: the person reads it.
+  static String _why(Object e) => e is GrpcError ? (e.message ?? e.codeName) : '$e';
+
+  void _emit(SyncState s) {
+    state = s;
+    _onState?.call(s);
+  }
+
+  void dispose() {
+    _disposed = true;
+    _timer?.cancel();
+  }
+}

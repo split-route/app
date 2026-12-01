@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 0.1.0+1
 
 environment:
   sdk: ^3.14.0
@@ -45,7 +45,16 @@ dependencies:
   gap: ^3.1.0
   flutter_localizations:
     sdk: flutter
-
+  grpc: ^5.2.0
+  protobuf: ^6.1.0
+  fixnum: ^1.1.1
+  drift: ^2.35.4
+  sqlite3: ^3.9.2
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  crypto: ^3.0.8
+  url_launcher: ^6.3.3
+  file_picker: ^13.4.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -56,6 +65,8 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
+  drift_dev: ^2.35.3
+  build_runner: ^2.17.1
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -71,12 +82,19 @@ flutter:
 
   assets:
     - assets/fonts/OFL-Inter.txt
+    - assets/fonts/OFL-Vazirmatn.txt
+    - assets/app_icon.png
 
   # Inter (OFL) is a variable font; weights come from the `wght` axis (see lib/core/theme/type.dart).
   fonts:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf
+    # Vazirmatn (OFL), the Arabic-script part only: Persian text in every weight (the system's own fallback has few weights, so a medium
+    # weight showed as bold). Latin text is never set in it: it is the fallback behind the main face.
+    - family: Vazirmatn
+      fonts:
+        - asset: assets/fonts/Vazirmatn-NL.ttf
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

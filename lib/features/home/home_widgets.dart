@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
@@ -146,7 +146,7 @@ class _SessionClockState extends State<SessionClock> {
   @override
   Widget build(BuildContext context) {
     final d = widget.since == null ? Duration.zero : DateTime.now().difference(widget.since!);
-    return Text(uptime(d), style: Type.mono(16, 600).copyWith(color: context.c.ink));
+    return Text(uptime(d), style: AppText.mono(16, 600).copyWith(color: context.c.ink));
   }
 }
 
@@ -188,7 +188,7 @@ class DetailRow extends StatelessWidget {
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-            AnimatedSwitcher(duration: kFast, child: Text(label, key: ValueKey(label), style: Type.secondary.copyWith(color: c.inkSecondary), maxLines: 1)),
+            AnimatedSwitcher(duration: kFast, child: Text(label, key: ValueKey(label), style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1)),
             const SizedBox(height: 2),
             SizedBox(
               height: 20,
@@ -199,7 +199,7 @@ class DetailRow extends StatelessWidget {
                       child: Text(value,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: (mono ? Type.mono(14, 600) : inter(14, 600)).copyWith(color: c.ink)),
+                          style: (mono ? AppText.mono(14, 600) : fontStyle(14, 600)).copyWith(color: c.ink)),
                     ),
             ),
           ]),
@@ -251,7 +251,7 @@ class StatusTile extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  Text(title, style: Type.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(title, style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 5),
                   pending
                       ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: c.inkSecondary))
@@ -280,85 +280,127 @@ class SpeedCard extends ConsumerWidget {
     final l = AppL10n.of(context);
     final t = ref.watch(trafficProvider);
     final unit = ref.pref(K.speedUnit) == 'bytes' ? SpeedUnit.bytes : SpeedUnit.bits;
-    final speed = download ? t.down : t.up;
     final history = download ? t.downHistory : t.upHistory;
+    // The average of the last 3 s, like the macOS app: a figure that jumps every second can't be read.
+    final recent = history.length <= 3 ? history : history.sublist(history.length - 3);
+    final speed = recent.isEmpty ? 0.0 : recent.reduce((a, b) => a + b) / recent.length;
     final peak = download ? t.peakDown : t.peakUp;
     final session = download ? t.sessionDown : t.sessionUp;
-    final parts = speedParts(live ? speed : 0, unit);
-    final tone = download ? c.accent : c.violet;
-    // Scaled to the session's peak and never under 2 Mbps / 500 Kbps, like the macOS app.
+    final parts = speedParts(speed, unit);
+    final tone = download ? c.success : c.warning;
+    // The meter is scaled to the session's peak and never under 2 Mbps / 500 Kbps.
     final floor = download ? 250000.0 : 62500.0;
-    final scale = math.max(peak, floor);
-    final idle = !live;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.card), border: Border.all(color: c.hairline)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         Row(children: [
-          IconTile(icon: download ? LucideIcons.arrowDown : LucideIcons.arrowUp, tone: idle ? c.inkSecondary : tone, size: 28),
+          IconTile(icon: download ? LucideIcons.arrowDown : LucideIcons.arrowUp, tone: live ? tone : c.inkSecondary, size: 28),
           const SizedBox(width: 10),
-          Text(download ? l.download : l.upload, style: Type.bodyStrong.copyWith(color: c.inkSecondary)),
+          Expanded(child: Text(download ? l.download : l.upload, style: AppText.bodyStrong.copyWith(color: c.ink))),
+          Text(live ? l.speedLive : l.speedIdle, style: fontStyle(12, 600, live ? tone : c.inkSecondary, 0.7)),
         ]),
-        const SizedBox(height: 14),
-        Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          AnimatedSwitcher(
-            duration: kMed,
-            child: Text(parts.value, key: ValueKey(parts.value), style: inter(28, 700, c.ink, -0.8).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-          ),
-          const SizedBox(width: 6),
-          Text(parts.unit, style: Type.body.copyWith(color: c.inkSecondary)),
-        ]),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         SizedBox(
-          height: 34,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-            for (var i = 0; i < 28; i++)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 1),
-                  child: Builder(builder: (_) {
-                    final idx = i - (28 - history.length);
-                    final v = idx >= 0 && live ? (history[idx] / scale).clamp(0.0, 1.0) : 0.0;
-                    return AnimatedContainer(
-                      duration: const Duration(milliseconds: 600),
-                      curve: Curves.easeOut,
-                      height: 3 + 31 * v,
-                      decoration: BoxDecoration(color: v > 0 ? tone.withValues(alpha: 0.35 + 0.65 * v) : c.control, borderRadius: BorderRadius.circular(2)),
-                    );
-                  }),
-                ),
-              ),
-          ]),
+          height: 42,
+          child: live
+              ? Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(parts.value, maxLines: 1, style: fontStyle(34, 700, c.ink, -1).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(parts.unit, style: fontStyle(14, 600, tone)),
+                ])
+              // Not connected: a blank bar, not "0 bps" (that would be a measurement).
+              : Align(alignment: AlignmentDirectional.centerStart, child: _Skeleton(width: 76, height: 26, radius: 8, color: c.control)),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
+        _LevelMeter(fraction: live ? speed / math.max(peak, floor) : 0, tone: tone, off: c.control),
+        const SizedBox(height: 10),
+        Divider(height: 1, thickness: 1, color: c.hairline),
+        const SizedBox(height: 10),
         Row(children: [
-          Expanded(child: _Stat(l.session, live || session > 0 ? bytesText(session) : '—')),
-          Expanded(child: _Stat(l.peak, peak > 0 ? speedText(peak, unit) : '—')),
+          Expanded(child: _Stat(l.session, live ? bytesText(session) : null)),
+          Expanded(child: _Stat(l.peak, live && peak > 0 ? speedText(peak, unit) : null)),
         ]),
       ]),
     );
   }
 }
 
+class _Skeleton extends StatelessWidget {
+  const _Skeleton({required this.width, required this.height, required this.radius, required this.color});
+  final double width, height, radius;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Container(width: width, height: height, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(radius)));
+}
+
+/// 24 rising bars, lit up to the speed's share of the session's peak (not a chart: no history).
+class _LevelMeter extends StatelessWidget {
+  const _LevelMeter({required this.fraction, required this.tone, required this.off});
+  final double fraction;
+  final Color tone, off;
+  static const _count = 24;
+
+  @override
+  Widget build(BuildContext context) {
+    final lit = (fraction.clamp(0.0, 1.0) * _count).round();
+    return ExcludeSemantics(
+      child: SizedBox(
+        height: 22,
+        child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          for (var i = 0; i < _count; i++) ...[
+            if (i > 0) const SizedBox(width: 2),
+            Expanded(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOut,
+                height: 8 + i * 0.5,
+                decoration: BoxDecoration(color: i < lit ? tone : off, borderRadius: BorderRadius.circular(2)),
+              ),
+            ),
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
 class _Stat extends StatelessWidget {
   const _Stat(this.label, this.value);
-  final String label, value;
+  final String label;
+
+  /// Null: nothing to show yet, a blank bar.
+  final String? value;
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: Type.secondary.copyWith(color: c.inkSecondary)),
-      const SizedBox(height: 2),
-      Text(value, style: Type.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+      Text(label, style: fontStyle(12, 400, c.inkSecondary)),
+      const SizedBox(height: 4),
+      SizedBox(
+        height: 18,
+        child: value == null
+            ? Align(alignment: AlignmentDirectional.centerStart, child: _Skeleton(width: 44, height: 12, radius: 4, color: c.control))
+            : Text(value!, style: fontStyle(14, 600, c.ink).copyWith(fontFeatures: const [FontFeature.tabularFigures()]), maxLines: 1, overflow: TextOverflow.ellipsis),
+      ),
     ]);
   }
 }
 
 /// The latency card: ping, jitter and loss of the active server over ten requests, with a gauge.
 class LatencyCard extends ConsumerWidget {
-  const LatencyCard({super.key, required this.connected, this.compact = false});
+  const LatencyCard({super.key, required this.connected, this.compact = false, this.fill = false});
   final bool connected;
   final bool compact;
+
+  /// The height is given by the cards beside it: the tiles and the button sit at the bottom of it.
+  final bool fill;
 
   ({String text, Color tone}) _band(AppL10n l, AppColors c, int ms) {
     if (ms < 150) return (text: l.latencyExcellent, tone: c.success);
@@ -376,70 +418,86 @@ class LatencyCard extends ConsumerWidget {
     final band = r == null ? null : _band(l, c, r.pingMs);
     // The gauge is the square root of a share of 1 s.
     final share = r == null ? 0.0 : math.sqrt((r.pingMs / 1000).clamp(0.0, 1.0));
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.card), border: Border.all(color: c.hairline)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        Row(children: [
-          IconTile(icon: LucideIcons.activity, tone: connected ? c.accent : c.inkSecondary, size: 28),
-          const SizedBox(width: 10),
-          Text(l.latency, style: Type.bodyStrong.copyWith(color: c.inkSecondary)),
-        ]),
-        const SizedBox(height: 10),
-        Center(
-          child: SizedBox(
-            width: 150,
-            height: 96,
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(end: share),
-              duration: const Duration(milliseconds: 700),
-              curve: Curves.easeOutCubic,
-              builder: (_, v, _) => CustomPaint(
-                painter: _GaugePainter(value: v, track: c.control, color: band?.tone ?? c.inkSecondary),
-                child: Center(
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 22),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Text(r == null ? '—' : '${r.pingMs}', style: inter(26, 700, c.ink, -0.6).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
-                      Text(r == null ? (st.running ? l.latencyRunning : '') : 'ms', style: Type.secondary.copyWith(color: c.inkSecondary)),
-                    ]),
-                  ),
-                ),
+    // The old app's card: a half circle carries the ping ("Connect to test" while off), jitter and loss sit in two tiles, and the
+    // button is at the bottom, so the tiles above it sit low and the card fills the height of the cards beside it.
+    final gauge = Center(
+      child: SizedBox(
+        width: 198,
+        height: 112,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: share),
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.easeOutCubic,
+          builder: (_, v, _) => CustomPaint(
+            painter: _GaugePainter(value: v, track: c.control, color: band?.tone ?? c.inkSecondary),
+            child: Stack(fit: StackFit.expand, children: [
+              // While the first probes are out and there is no number yet, a short arc runs along the track.
+              if (st.running && r == null && !MediaQuery.of(context).disableAnimations) _ArcSweep(color: c.accent),
+              Align(
+              alignment: Alignment.bottomCenter,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: r == null ? 26 : 2),
+                child: r == null
+                    ? Text(st.running ? l.latencyRunning : (connected ? l.latencyNotTested : l.latencyConnectToTest), textAlign: TextAlign.center, maxLines: 1, style: fontStyle(13, 600, c.inkSecondary))
+                    : Column(mainAxisSize: MainAxisSize.min, children: [
+                        Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+                          Text('${r.pingMs}', style: fontStyle(34, 700, c.ink, -1).copyWith(fontFeatures: const [FontFeature.tabularFigures()])),
+                          const SizedBox(width: 4),
+                          Text('ms', style: fontStyle(14, 600, c.inkSecondary)),
+                        ]),
+                        Text(band!.text, style: fontStyle(11, 600, band.tone)),
+                      ]),
               ),
             ),
+            ]),
           ),
         ),
-        const SizedBox(height: 4),
-        SizedBox(
-          height: 20,
-          child: Center(
-            child: band == null
-                ? (connected ? null : Text(l.latencyIdle, style: Type.secondary.copyWith(color: c.inkSecondary), textAlign: TextAlign.center, maxLines: 2))
-                : Chip2(band.text, tone: band.tone),
-          ),
-        ),
-        const SizedBox(height: 12),
-        _row(context, l.latencyPing, r == null ? '—' : '${r.pingMs} ms'),
-        _row(context, l.latencyJitter, r == null ? '—' : '${r.jitterMs} ms'),
-        _row(context, l.latencyLoss, r == null ? '—' : '${(r.loss * 100).round()}%'),
-        const SizedBox(height: 12),
-        AppButton(st.running ? '${st.progress}/10' : l.runLatencyTest, busy: st.running, onPressed: connected ? () => ref.read(latencyProvider.notifier).run() : null),
+      ),
+    );
+    final top = Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      Row(children: [
+        IconTile(icon: LucideIcons.activity, tone: connected ? c.accent : c.inkSecondary, size: 28),
+        const SizedBox(width: 10),
+        Text(l.latency, style: AppText.bodyStrong.copyWith(color: c.ink)),
       ]),
+      const SizedBox(height: 8),
+      gauge,
+    ]);
+    final bottom = Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(child: _tile(context, l.latencyJitter, r == null ? '—' : '${r.jitterMs} ms')),
+        const SizedBox(width: 8),
+        Expanded(child: _tile(context, l.latencyLoss, r == null ? '—' : '${(r.loss * 100).round()}%')),
+      ])),
+      const SizedBox(height: 10),
+      AppButton(st.running ? '${st.progress}/10' : l.runLatencyTest, busy: st.running, onPressed: connected ? () => ref.read(latencyProvider.notifier).run() : null),
+    ]);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.card), border: Border.all(color: c.hairline)),
+      // Beside the other cards the height is given and the button sits at the bottom; on a phone the card is as tall as its content
+      // (a LayoutBuilder here would break IntrinsicHeight, which the row around it needs).
+      child: fill
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [top, bottom])
+          : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [top, const SizedBox(height: 14), bottom]),
     );
   }
 
-  Widget _row(BuildContext context, String label, String value) {
+  Widget _tile(BuildContext context, String label, String value) {
     final c = context.c;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(children: [
-        Expanded(child: Text(label, style: Type.secondary.copyWith(color: c.inkSecondary))),
-        Text(value, style: Type.mono(12.5, 600).copyWith(color: c.ink)),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      decoration: BoxDecoration(color: c.inset, borderRadius: BorderRadius.circular(10)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: AppText.caption.copyWith(color: c.inkSecondary)),
+        const SizedBox(height: 2),
+        Text(value, style: AppText.mono(12.5, 600).copyWith(color: c.ink)),
       ]),
     );
   }
 }
 
+/// The top half of a circle, from the left end over the top, [value] of the way to the right end (the macOS app's gauge).
 class _GaugePainter extends CustomPainter {
   _GaugePainter({required this.value, required this.track, required this.color});
   final double value;
@@ -447,16 +505,63 @@ class _GaugePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Rect.fromCenter(center: Offset(size.width / 2, size.height * 0.62), width: size.width - 16, height: (size.width - 16));
-    const start = math.pi * 0.8, sweep = math.pi * 1.4;
+    final radius = math.min(size.width / 2 - 20, size.height - 34);
+    final rect = Rect.fromCircle(center: Offset(size.width / 2, 22 + radius), radius: radius);
     final base = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 9
+      ..strokeWidth = 12
       ..strokeCap = StrokeCap.round;
-    canvas.drawArc(rect, start, sweep, false, base..color = track);
-    if (value > 0.001) canvas.drawArc(rect, start, sweep * value, false, base..color = color);
+    canvas.drawArc(rect, math.pi, math.pi, false, base..color = track);
+    if (value > 0.001) canvas.drawArc(rect, math.pi, math.pi * value, false, base..color = color);
   }
 
   @override
   bool shouldRepaint(_GaugePainter old) => old.value != value || old.color != color || old.track != track;
+}
+
+/// A short arc that runs along the gauge from end to end and back while a test is under way (a Core Animation-style loop, only while
+/// it is on screen: the controller stops with the widget).
+class _ArcSweep extends StatefulWidget {
+  const _ArcSweep({required this.color});
+  final Color color;
+  @override
+  State<_ArcSweep> createState() => _ArcSweepState();
+}
+
+class _ArcSweepState extends State<_ArcSweep> with SingleTickerProviderStateMixin {
+  late final AnimationController _ctl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        child: AnimatedBuilder(animation: _ctl, builder: (_, _) => CustomPaint(painter: _SweepPainter(_ctl.value, widget.color))),
+      );
+}
+
+class _SweepPainter extends CustomPainter {
+  _SweepPainter(this.t, this.color);
+  final double t;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final radius = math.min(size.width / 2 - 20, size.height - 34);
+    final rect = Rect.fromCircle(center: Offset(size.width / 2, 22 + radius), radius: radius);
+    // Out along the half circle and back: an eased position, a head 0.22 of the arc long.
+    final p = Curves.easeInOut.transform(t < 0.5 ? t * 2 : (1 - t) * 2);
+    const len = 0.22;
+    canvas.drawArc(rect, math.pi + math.pi * (1 - len) * p, math.pi * len, false, Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 12
+      ..strokeCap = StrokeCap.round
+      ..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_SweepPainter old) => old.t != t || old.color != color;
 }

@@ -15,7 +15,13 @@ import '../settings/about_page.dart';
 import '../settings/advanced_page.dart';
 import '../settings/general_page.dart';
 import '../statistics/statistics_page.dart';
+import '../../core/widgets/dialogs.dart';
+import '../../l10n/app_localizations.dart';
+import '../../state/native_events.dart';
+import '../../state/prefs.dart';
 import 'bottom_nav.dart';
+import 'legacy_offer.dart';
+import '../settings/settings_tabs.dart';
 import 'sidebar.dart';
 
 const _digits = [
@@ -33,7 +39,14 @@ const _digits = [
 class Shell extends ConsumerWidget {
   const Shell({super.key});
 
-  Widget _page(Destination d) => switch (d) {
+  Future<void> _askQuit(BuildContext context, WidgetRef ref) async {
+    final l = AppL10n.of(context);
+    final c = await showQuitDialog(context, l);
+    await ref.read(nativeEventsProvider.notifier).answerQuit(c.choice);
+    if (c.remember && c.choice != QuitChoice.cancel) await ref.read(prefsProvider.notifier).set(K.quitAction, c.choice == QuitChoice.turnOff ? 'disconnect' : 'keep');
+  }
+
+  Widget _page(Destination d, {bool phone = false}) => phone && settingsPages.contains(d) ? SettingsHost(page: _page) : switch (d) {
         Destination.home => const HomePage(),
         Destination.servers => const ServersPage(),
         Destination.routing => const RoutingPage(),
@@ -43,27 +56,36 @@ class Shell extends ConsumerWidget {
         Destination.about => const AboutPage(),
       };
 
-  Widget _pages(Nav nav, bool reduce) => AnimatedSwitcher(
-        duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
+  /// A page change follows the navigation that was used. With the sidebar the pages are in a column, so the new page slides in from
+  /// below when it is further down the sidebar (from above going back) and the old one leaves the other way, both fading. With the
+  /// bottom bar (a small window) the pages are in a row: they slide left or right, without fading. Reduce Motion turns it off.
+  Widget _pages(Nav nav, bool reduce, {required bool bottomBar}) {
+    // On a phone the three settings pages are one page (tabs inside it slide their own content), so the key is the same for them.
+    final key = bottomBar && settingsPages.contains(nav.page) ? Destination.general : nav.page;
+    return AnimatedSwitcher(
+        duration: reduce ? Duration.zero : Duration(milliseconds: bottomBar ? 200 : 210),
         switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeIn,
+        switchOutCurve: Curves.easeInCubic,
         transitionBuilder: (child, anim) {
-          final incoming = child.key == ValueKey(nav.page);
-          final dx = (nav.forward ? 20.0 : -20.0) / 800;
-          return FadeTransition(
-            opacity: anim,
-            child: incoming ? SlideTransition(position: Tween(begin: Offset(dx, 0), end: Offset.zero).animate(anim), child: child) : child,
-          );
+          final incoming = child.key == ValueKey(key);
+          final dir = nav.forward ? 1.0 : -1.0;
+          // The incoming page starts a step to the side it comes from; the outgoing one (its animation runs backwards) ends a step on
+          // the other. A column's step is the height, a row's the width.
+          final step = (incoming ? dir : -dir) * (bottomBar ? 1.0 : 0.05);
+          final slide = SlideTransition(position: Tween(begin: bottomBar ? Offset(step, 0) : Offset(0, step), end: Offset.zero).animate(anim), child: child);
+          return bottomBar ? slide : FadeTransition(opacity: anim, child: slide);
         },
-        child: KeyedSubtree(key: ValueKey(nav.page), child: _page(nav.page)),
+        child: KeyedSubtree(key: ValueKey(key), child: _page(nav.page, phone: bottomBar)),
       );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final nav = ref.watch(navProvider);
+    ref.listen(quitAskProvider, (_, _) => _askQuit(context, ref));
     final reduce = MediaQuery.of(context).disableAnimations;
     final mod = defaultTargetPlatformIsApple(context) ? LogicalKeyboardKey.meta : LogicalKeyboardKey.control;
-    return CallbackShortcuts(
+    return LegacyOffer(child: CallbackShortcuts(
       bindings: {
         for (var i = 0; i < _digits.length; i++)
           SingleActivator(_digits[i], meta: mod == LogicalKeyboardKey.meta, control: mod == LogicalKeyboardKey.control): () => ref.read(navProvider.notifier).go(Destination.values[i]),
@@ -77,18 +99,18 @@ class Shell extends ConsumerWidget {
             SizeClass.compact => SafeArea(
                 child: Column(children: [
                   if (Platform.isMacOS) const DragArea(child: SizedBox(height: 28, width: double.infinity)),
-                  Expanded(child: _pages(nav, reduce)),
+                  Expanded(child: ClipRect(child: _pages(nav, reduce, bottomBar: true))),
                   const BottomNav(),
                 ]),
               ),
             _ => Row(children: [
                 Sidebar(rail: context.sizeClass == SizeClass.medium),
-                Expanded(child: _pages(nav, reduce)),
+                Expanded(child: _pages(nav, reduce, bottomBar: false)),
               ]),
           },
         ),
       ),
-    );
+    ));
   }
 }
 

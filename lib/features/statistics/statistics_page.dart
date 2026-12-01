@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
@@ -51,7 +51,10 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
         tooltip: l.deleteStats,
         onPressed: () async {
           final r = await showConfirm(context, title: l.deleteStats, message: l.deleteStatsMsg, confirmLabel: l.delete, destructive: true);
-          if (r.ok) setState(() => _cleared = true);
+          if (r.ok) {
+            await ref.read(trafficLogProvider.notifier).reset();
+            if (mounted) setState(() => _cleared = false);
+          }
         },
       ),
       children: [
@@ -73,8 +76,8 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
         ),
         LayoutBuilder(builder: (context, box) {
           final cards = [
-            _TotalCard(title: l.totalDownload, icon: LucideIcons.arrowDown, tone: c.accent, total: proxyDown + directDown, proxy: proxyDown, direct: directDown),
-            _TotalCard(title: l.totalUpload, icon: LucideIcons.arrowUp, tone: c.violet, total: proxyUp + directUp, proxy: proxyUp, direct: directUp),
+            _TotalCard(title: l.totalDownload, icon: LucideIcons.arrowDown, tone: c.success, total: proxyDown + directDown, proxy: proxyDown, direct: directDown),
+            _TotalCard(title: l.totalUpload, icon: LucideIcons.arrowUp, tone: c.warning, total: proxyUp + directUp, proxy: proxyUp, direct: directUp),
             _PeakCard(down: peakDown.toDouble(), up: peakUp.toDouble(), unit: unit),
           ];
           if (box.maxWidth < 640) {
@@ -88,12 +91,12 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
         }),
         const SizedBox(height: 4),
         if (!hasData)
-          Panel(child: Padding(padding: const EdgeInsets.symmetric(vertical: 56), child: Center(child: Text(l.nothingRecorded, style: Type.body.copyWith(color: c.inkSecondary)))))
+          Panel(child: Padding(padding: const EdgeInsets.symmetric(vertical: 56), child: Center(child: Text(l.nothingRecorded, style: AppText.body.copyWith(color: c.inkSecondary)))))
         else ...[
           const SizedBox(height: 12),
-          _ChartCard(title: l.trafficChart, legend: [(l.viaServer, c.accent), (l.viaDirect, c.accent.withValues(alpha: 0.35)), (l.upload, c.violet)], child: _TrafficChart(data: data, range: range)),
+          _ChartCard(title: l.trafficChart, legend: [(l.viaServer, c.success), (l.viaDirect, c.accent)], child: _TrafficChart(data: data, range: range)),
           const SizedBox(height: 16),
-          _ChartCard(title: l.speedChart, hint: l.speedChartHint, legend: [(l.download, c.accent), (l.upload, c.violet)], child: _SpeedChart(data: data, range: range, unit: unit)),
+          _ChartCard(title: l.speedChart, hint: l.speedChartHint, legend: [(l.download, c.success), (l.upload, c.warning)], child: _SpeedChart(data: data, range: range, unit: unit)),
         ],
       ],
     );
@@ -116,44 +119,20 @@ class _TotalCard extends StatelessWidget {
       radius: Radii.card,
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [IconTile(icon: icon, tone: tone), const SizedBox(width: 10), Text(title, style: Type.bodyStrong.copyWith(color: c.inkSecondary))]),
+        Row(children: [IconTile(icon: icon, tone: tone), const SizedBox(width: 10), Text(title, style: AppText.bodyStrong.copyWith(color: c.inkSecondary))]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          AnimatedSwitcher(duration: kMed, child: Text(p[0], key: ValueKey(p[0]), style: inter(28, 700, c.ink, -0.8))),
+          AnimatedSwitcher(duration: kMed, child: Text(p[0], key: ValueKey(p[0]), style: fontStyle(28, 700, c.ink, -0.8))),
           const SizedBox(width: 6),
-          Text(p[1], style: Type.body.copyWith(color: c.inkSecondary)),
+          Text(p[1], style: AppText.body.copyWith(color: c.inkSecondary)),
         ]),
-        const SizedBox(height: 12),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(3),
-          child: SizedBox(
-            height: 6,
-            child: Row(children: [
-              Expanded(flex: math.max(proxy, 1), child: ColoredBox(color: tone)),
-              Expanded(flex: math.max(direct, 1), child: ColoredBox(color: tone.withValues(alpha: 0.3))),
-            ]),
-          ),
-        ),
         const SizedBox(height: 10),
-        Row(children: [
-          Expanded(child: _Share(l.viaServer, bytesText(proxy), tone)),
-          Expanded(child: _Share(l.viaDirect, bytesText(direct), tone.withValues(alpha: 0.35))),
-        ]),
+        Text('${l.viaServer}: ${bytesText(proxy)}', style: AppText.secondary.copyWith(color: c.inkSecondary)),
+        const SizedBox(height: 2),
+        Text('${l.viaDirect}: ${bytesText(direct)}', style: AppText.secondary.copyWith(color: c.inkSecondary)),
       ]),
     );
   }
-}
-
-class _Share extends StatelessWidget {
-  const _Share(this.label, this.value, this.dot);
-  final String label, value;
-  final Color dot;
-  @override
-  Widget build(BuildContext context) => Row(children: [
-        Container(width: 8, height: 8, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
-        const SizedBox(width: 6),
-        Flexible(child: Text('$label  $value', style: Type.secondary.copyWith(color: context.c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis)),
-      ]);
 }
 
 class _PeakCard extends StatelessWidget {
@@ -170,17 +149,17 @@ class _PeakCard extends StatelessWidget {
       radius: Radii.card,
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [IconTile(icon: LucideIcons.gauge, tone: c.coral), const SizedBox(width: 10), Text(l.peakSpeed, style: Type.bodyStrong.copyWith(color: c.inkSecondary))]),
+        Row(children: [IconTile(icon: LucideIcons.gauge, tone: c.accent), const SizedBox(width: 10), Text(l.peakSpeed, style: AppText.bodyStrong.copyWith(color: c.inkSecondary))]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          Text(d.value, style: inter(28, 700, c.ink, -0.8)),
+          Text(d.value, style: fontStyle(28, 700, c.ink, -0.8)),
           const SizedBox(width: 6),
-          Text(d.unit, style: Type.body.copyWith(color: c.inkSecondary)),
+          Text(d.unit, style: AppText.body.copyWith(color: c.inkSecondary)),
         ]),
         const SizedBox(height: 12),
-        Text('↓ ${speedText(down, unit)}', style: Type.secondary.copyWith(color: c.inkSecondary)),
+        Text('${l.download}: ${speedText(down, unit)}', style: AppText.secondary.copyWith(color: c.inkSecondary)),
         const SizedBox(height: 2),
-        Text('↑ ${speedText(up, unit)}', style: Type.secondary.copyWith(color: c.inkSecondary)),
+        Text('${l.upload}: ${speedText(up, unit)}', style: AppText.secondary.copyWith(color: c.inkSecondary)),
       ]),
     );
   }
@@ -200,15 +179,22 @@ class _ChartCard extends StatelessWidget {
       radius: Radii.card,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 6, children: [
-          Text(title, style: Type.bodyStrong.copyWith(color: c.ink)),
-          if (hint != null) Text(hint!, style: Type.secondary.copyWith(color: c.inkSecondary)),
-          for (final e in legend)
-            Row(mainAxisSize: MainAxisSize.min, children: [
-              Container(width: 8, height: 8, decoration: BoxDecoration(color: e.$2, shape: BoxShape.circle)),
-              const SizedBox(width: 5),
-              Text(e.$1, style: Type.secondary.copyWith(color: c.inkSecondary)),
+        Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Expanded(
+            child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 4, children: [
+              Text(title, style: AppText.bodyStrong.copyWith(color: c.ink)),
+              if (hint != null) Text(hint!, style: AppText.secondary.copyWith(color: c.inkSecondary)),
             ]),
+          ),
+          const SizedBox(width: 12),
+          Wrap(spacing: 12, runSpacing: 4, children: [
+            for (final e in legend)
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Container(width: 8, height: 8, decoration: BoxDecoration(color: e.$2, shape: BoxShape.circle)),
+                const SizedBox(width: 5),
+                Text(e.$1, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+              ]),
+          ]),
         ]),
         const SizedBox(height: 16),
         SizedBox(height: 210, child: child),
@@ -227,14 +213,21 @@ String _tipRange(StatBucket b, StatsRange r, String locale) => r == StatsRange.t
     ? '${DateFormat.MMMd(locale).format(b.start)}, ${DateFormat.Hm(locale).format(b.start)} - ${DateFormat.Hm(locale).format(b.end)}'
     : DateFormat.yMMMd(locale).format(b.start);
 
-FlTitlesData _titles(BuildContext context, List<StatBucket> data, StatsRange range) {
+FlTitlesData _titles(BuildContext context, List<StatBucket> data, StatsRange range, {String Function(double)? yAxis}) {
+  String yLabel(double v) => yAxis == null ? bytesText(v) : yAxis(v);
   final c = context.c;
   final locale = Localizations.localeOf(context).toString();
   final every = math.max(1, (data.length / 6).ceil());
   return FlTitlesData(
     leftTitles: const AxisTitles(),
     topTitles: const AxisTitles(),
-    rightTitles: const AxisTitles(),
+    rightTitles: AxisTitles(
+      sideTitles: SideTitles(
+        showTitles: true,
+        reservedSize: 56,
+        getTitlesWidget: (v, meta) => v == meta.max ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(left: 6), child: Text(yLabel(v), style: AppText.caption.copyWith(color: c.inkSecondary))),
+      ),
+    ),
     bottomTitles: AxisTitles(
       sideTitles: SideTitles(
         showTitles: true,
@@ -243,7 +236,7 @@ FlTitlesData _titles(BuildContext context, List<StatBucket> data, StatsRange ran
         getTitlesWidget: (v, meta) {
           final i = v.toInt();
           if (i < 0 || i >= data.length || i % every != 0) return const SizedBox.shrink();
-          return Padding(padding: const EdgeInsets.only(top: 8), child: Text(_slotLabel(data[i], range, locale), style: Type.caption.copyWith(color: c.inkSecondary)));
+          return Padding(padding: const EdgeInsets.only(top: 8), child: Text(_slotLabel(data[i], range, locale), style: AppText.caption.copyWith(color: c.inkSecondary)));
         },
       ),
     ),
@@ -260,14 +253,14 @@ class _TrafficChart extends StatelessWidget {
     final c = context.c;
     final locale = Localizations.localeOf(context).toString();
     final l = AppL10n.of(context);
-    final maxY = data.fold<double>(1, (a, b) => math.max(a, math.max(b.down, b.up).toDouble())) * 1.1;
+    final maxY = data.fold<double>(1, (a, b) => math.max(a, (b.down + b.up).toDouble())) * 1.1;
     return BarChart(
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeOutCubic,
       BarChartData(
         maxY: maxY,
         alignment: BarChartAlignment.spaceAround,
-        gridData: FlGridData(drawVerticalLine: false, horizontalInterval: maxY / 4, getDrawingHorizontalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.6), strokeWidth: 1)),
+        gridData: FlGridData(horizontalInterval: maxY / 4, getDrawingHorizontalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.6), strokeWidth: 1, dashArray: [3, 4]), getDrawingVerticalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.4), strokeWidth: 1, dashArray: [3, 4])),
         borderData: FlBorderData(show: false),
         titlesData: _titles(context, data, range),
         barTouchData: BarTouchData(
@@ -276,15 +269,20 @@ class _TrafficChart extends StatelessWidget {
             tooltipBorderRadius: BorderRadius.circular(10),
             tooltipPadding: const EdgeInsets.all(10),
             fitInsideHorizontally: true,
+            fitInsideVertically: true,
             getTooltipItem: (group, gi, rod, ri) {
               final b = data[group.x];
-              final s = TextStyle(fontFamily: 'Inter', fontSize: 12, color: c.ground, height: 1.5);
+              final s = fontStyle(12, 400, c.ground, null, 1.5);
+              final bold = fontStyle(12, 700, c.ground, null, 1.5);
               return BarTooltipItem(
                 '${_tipRange(b, range, locale)}\n',
-                s.copyWith(fontWeight: FontWeight.w700),
+                bold,
+                textAlign: TextAlign.start,
                 children: [
-                  TextSpan(text: '${l.download}: ${bytesText(b.down)}\n${l.upload}: ${bytesText(b.up)}\n', style: s),
-                  TextSpan(text: '${l.viaDirect}: ↓${bytesText(b.directDown)} / ↑${bytesText(b.directUp)}\n${l.viaServer}: ↓${bytesText(b.proxyDown)} / ↑${bytesText(b.proxyUp)}', style: s.copyWith(color: c.ground.withValues(alpha: 0.7))),
+                  ..._tipLine('${l.download}: ${bytesText(b.down)}', s, bold),
+                  ..._tipLine('${l.upload}: ${bytesText(b.up)}', s, bold),
+                  ..._tipLine('${l.viaDirect}: ↓${bytesText(b.directDown)} / ↑${bytesText(b.directUp)}', s, bold, soft: true),
+                  ..._tipLine('${l.viaServer}: ↓${bytesText(b.proxyDown)} / ↑${bytesText(b.proxyUp)}', s, bold, soft: true, last: true),
                 ],
               );
             },
@@ -292,18 +290,21 @@ class _TrafficChart extends StatelessWidget {
         ),
         barGroups: [
           for (var i = 0; i < data.length; i++)
-            BarChartGroupData(x: i, barsSpace: 2, barRods: [
-              BarChartRodData(
-                toY: data[i].down.toDouble(),
-                width: data.length > 20 ? 5 : 9,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
-                rodStackItems: [
-                  BarChartRodStackItem(0, data[i].proxyDown.toDouble(), c.accent),
-                  BarChartRodStackItem(data[i].proxyDown.toDouble(), data[i].down.toDouble(), c.accent.withValues(alpha: 0.35)),
-                ],
-              ),
-              BarChartRodData(toY: data[i].up.toDouble(), width: data.length > 20 ? 5 : 9, color: c.violet, borderRadius: const BorderRadius.vertical(top: Radius.circular(3))),
-            ]),
+            () {
+              // One column per slot: what went through a server and what went straight out, the bigger from the bottom.
+              final proxy = (data[i].proxyDown + data[i].proxyUp).toDouble(), direct = (data[i].directDown + data[i].directUp).toDouble();
+              final proxyFirst = proxy >= direct;
+              final first = proxyFirst ? proxy : direct, firstColor = proxyFirst ? c.success : c.accent;
+              final secondColor = proxyFirst ? c.accent : c.success;
+              return BarChartGroupData(x: i, barRods: [
+                BarChartRodData(
+                  toY: proxy + direct,
+                  width: data.length > 20 ? 7 : 12,
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                  rodStackItems: [BarChartRodStackItem(0, first, firstColor), BarChartRodStackItem(first, proxy + direct, secondColor)],
+                ),
+              ]);
+            }(),
         ],
       ),
     );
@@ -355,9 +356,9 @@ class _SpeedChart extends StatelessWidget {
         maxY: maxY,
         minX: 0,
         maxX: (data.length - 1).toDouble(),
-        gridData: FlGridData(drawVerticalLine: false, horizontalInterval: maxY / 4, getDrawingHorizontalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.6), strokeWidth: 1)),
+        gridData: FlGridData(horizontalInterval: maxY / 4, getDrawingHorizontalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.6), strokeWidth: 1, dashArray: [3, 4]), getDrawingVerticalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.4), strokeWidth: 1, dashArray: [3, 4])),
         borderData: FlBorderData(show: false),
-        titlesData: _titles(context, data, range),
+        titlesData: _titles(context, data, range, yAxis: (v) => speedText(v * v, unit)),
         lineBarsData: bars,
         lineTouchData: LineTouchData(
           touchSpotThreshold: 40,
@@ -366,17 +367,21 @@ class _SpeedChart extends StatelessWidget {
             tooltipBorderRadius: BorderRadius.circular(10),
             tooltipPadding: const EdgeInsets.all(10),
             fitInsideHorizontally: true,
+            fitInsideVertically: true,
             getTooltipItems: (spots) {
               if (spots.isEmpty) return [];
               final b = data[spots.first.x.toInt().clamp(0, data.length - 1)];
-              final s = TextStyle(fontFamily: 'Inter', fontSize: 12, color: c.ground, height: 1.5);
+              final s = fontStyle(12, 400, c.ground, null, 1.5);
+              final bold = fontStyle(12, 700, c.ground, null, 1.5);
               // One tooltip for the column: the first touched line carries the text, the others stay empty.
               return [
                 for (var i = 0; i < spots.length; i++)
                   i == 0
-                      ? LineTooltipItem('${_tipRange(b, range, locale)}\n', s.copyWith(fontWeight: FontWeight.w700), children: [
-                          TextSpan(text: '${l.download}: ${l.tipAvg(speedText(b.avgDown, unit))}\n${l.tipPeak(speedText(b.peakDown.toDouble(), unit))}\n', style: s),
-                          TextSpan(text: '${l.upload}: ${l.tipAvg(speedText(b.avgUp, unit))}\n${l.tipPeak(speedText(b.peakUp.toDouble(), unit))}', style: s),
+                      ? LineTooltipItem('${_tipRange(b, range, locale)}\n', bold, textAlign: TextAlign.start, children: [
+                          ..._tipLine('${l.download}: ${l.tipAvg(speedText(b.avgDown, unit))}', s, bold),
+                          ..._tipLine(l.tipPeak(speedText(b.peakDown.toDouble(), unit)), s, bold),
+                          ..._tipLine('${l.upload}: ${l.tipAvg(speedText(b.avgUp, unit))}', s, bold),
+                          ..._tipLine(l.tipPeak(speedText(b.peakUp.toDouble(), unit)), s, bold, last: true),
                         ])
                       : null,
               ];
@@ -386,4 +391,13 @@ class _SpeedChart extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One tooltip line: what comes before the first ": " (the label) is bold, the value regular; [soft] dims the line.
+List<TextSpan> _tipLine(String text, TextStyle regular, TextStyle bold, {bool soft = false, bool last = false}) {
+  final fade = soft ? (Color c) => c.withValues(alpha: 0.7) : (Color c) => c;
+  final r = regular.copyWith(color: fade(regular.color!)), b = bold.copyWith(color: fade(bold.color!));
+  final i = text.indexOf(': ');
+  final end = last ? '' : '\n';
+  return i < 0 ? [TextSpan(text: '$text$end', style: r)] : [TextSpan(text: text.substring(0, i + 2), style: b), TextSpan(text: '${text.substring(i + 2)}$end', style: r)];
 }

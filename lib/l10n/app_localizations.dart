@@ -151,6 +151,12 @@ abstract class AppL10n {
   /// **'Settings'**
   String get settingsGroup;
 
+  /// No description provided for @nothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found'**
+  String get nothingFound;
+
   /// No description provided for @search.
   ///
   /// In en, this message translates to:
@@ -1740,6 +1746,1236 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Route what you choose through the server you choose.'**
   String get aboutTagline;
+
+  /// No description provided for @serviceStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'Not running'**
+  String get serviceStopped;
+
+  /// No description provided for @serviceInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get serviceInstall;
+
+  /// No description provided for @serviceOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs an update'**
+  String get serviceOld;
+
+  /// No description provided for @serviceInstallFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The service could not be installed: {reason}'**
+  String serviceInstallFailed(String reason);
+
+  /// No description provided for @serviceMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The service program is not part of this build.'**
+  String get serviceMissing;
+
+  /// No description provided for @serviceRunningVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String serviceRunningVersion(String version);
+
+  /// No description provided for @serverOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Options (JSON)'**
+  String get serverOptions;
+
+  /// No description provided for @serverOptionsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The server\'s settings as the engine reads them. The service refuses anything that reads a file.'**
+  String get serverOptionsNote;
+
+  /// No description provided for @serverOverride.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get serverOverride;
+
+  /// No description provided for @serverOverrideNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces the profile\'s remote lines. Host, host:port or [v6]:port.'**
+  String get serverOverrideNote;
+
+  /// No description provided for @signInTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInTitle;
+
+  /// No description provided for @signInUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User name'**
+  String get signInUser;
+
+  /// No description provided for @signInPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get signInPassword;
+
+  /// No description provided for @signInKeyPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Key password'**
+  String get signInKeyPassword;
+
+  /// No description provided for @signInRemember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remember on this computer'**
+  String get signInRemember;
+
+  /// No description provided for @signInNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Used to connect. Never shown again, and never sent anywhere but the service.'**
+  String get signInNote;
+
+  /// No description provided for @connectThrough.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect through'**
+  String get connectThrough;
+
+  /// No description provided for @connectDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Directly'**
+  String get connectDirect;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} is available'**
+  String updateAvailable(String version);
+
+  /// No description provided for @updateCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not check: {reason}'**
+  String updateCheckFailed(String reason);
+
+  /// No description provided for @openReleasePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the release page'**
+  String get openReleasePage;
+
+  /// No description provided for @pickFileHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file: share links, a WireGuard or sing-box file, or an OpenVPN profile'**
+  String get pickFileHint;
+
+  /// No description provided for @latencyConnectToTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to test'**
+  String get latencyConnectToTest;
+
+  /// No description provided for @speedLive.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE'**
+  String get speedLive;
+
+  /// No description provided for @speedIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'IDLE'**
+  String get speedIdle;
+
+  /// No description provided for @warnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Warnings'**
+  String get warnings;
+
+  /// No description provided for @themeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Light, dark or system.'**
+  String get themeDesc;
+
+  /// No description provided for @speedUnitDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Megabits a second (Mbps) or megabytes a second (MB/s). Sizes are always bytes.'**
+  String get speedUnitDesc;
+
+  /// No description provided for @killSwitchRowTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Block traffic if the connection drops'**
+  String get killSwitchRowTitle;
+
+  /// No description provided for @killSwitchRowDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks the network if the server drops, instead of using your normal connection.'**
+  String get killSwitchRowDesc;
+
+  /// No description provided for @killSwitchLanDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep printers and your router reachable.'**
+  String get killSwitchLanDesc;
+
+  /// No description provided for @killSwitchNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays on after a restart until you connect. Programs running as root can bypass it.'**
+  String get killSwitchNote;
+
+  /// No description provided for @checkEveryDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare the servers and use the best. Also runs when you turn it on.'**
+  String get checkEveryDesc;
+
+  /// No description provided for @healthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the active server'**
+  String get healthTitle;
+
+  /// No description provided for @healthDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'One request through it. Three misses in a row switch to the best server.'**
+  String get healthDesc;
+
+  /// No description provided for @toleranceDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps similar servers from taking turns.'**
+  String get toleranceDesc;
+
+  /// No description provided for @afterTestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch after a manual test'**
+  String get afterTestTitle;
+
+  /// No description provided for @afterTestDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'After Test, move to the fastest server.'**
+  String get afterTestDesc;
+
+  /// No description provided for @subAutoDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Update while the app runs. Nothing updates after you quit.'**
+  String get subAutoDesc;
+
+  /// No description provided for @subOnOpenDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Update all when the app opens.'**
+  String get subOnOpenDesc;
+
+  /// No description provided for @ruleAutoDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh ready-made rules on a schedule. Imported rules use their own.'**
+  String get ruleAutoDesc;
+
+  /// No description provided for @ruleOnOpenDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Download again when the app opens.'**
+  String get ruleOnOpenDesc;
+
+  /// No description provided for @lastAttempt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last update attempt'**
+  String get lastAttempt;
+
+  /// No description provided for @nextAttempt.
+  ///
+  /// In en, this message translates to:
+  /// **'Next update attempt'**
+  String get nextAttempt;
+
+  /// No description provided for @off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get off;
+
+  /// No description provided for @soon.
+  ///
+  /// In en, this message translates to:
+  /// **'Soon'**
+  String get soon;
+
+  /// No description provided for @confirmDisconnectDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before the connection is turned off.'**
+  String get confirmDisconnectDesc;
+
+  /// No description provided for @confirmProfileDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before another routing profile is used.'**
+  String get confirmProfileDesc;
+
+  /// No description provided for @confirmRoutingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before the rules stop applying.'**
+  String get confirmRoutingDesc;
+
+  /// No description provided for @confirmKillSwitchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before it stops blocking traffic.'**
+  String get confirmKillSwitchDesc;
+
+  /// No description provided for @quitActionDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it on leaves the service running.'**
+  String get quitActionDesc;
+
+  /// No description provided for @bootstrapDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'How server names are looked up. Change it if servers fail with \"connection reset\".'**
+  String get bootstrapDesc;
+
+  /// No description provided for @fingerprintDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Make TLS servers look like a browser.'**
+  String get fingerprintDesc;
+
+  /// No description provided for @resolverCloudflare.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare (1.1.1.1)'**
+  String get resolverCloudflare;
+
+  /// No description provided for @resolverGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Google (8.8.8.8)'**
+  String get resolverGoogle;
+
+  /// No description provided for @resolverQuad9.
+  ///
+  /// In en, this message translates to:
+  /// **'Quad9 (9.9.9.9)'**
+  String get resolverQuad9;
+
+  /// No description provided for @resolverCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom…'**
+  String get resolverCustom;
+
+  /// No description provided for @resolverCustomValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom ({value})'**
+  String resolverCustomValue(String value);
+
+  /// No description provided for @fpAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get fpAutomatic;
+
+  /// No description provided for @dnsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'What the tunnel asks to look up names. TLS, HTTPS and QUIC need a resolver whose certificate names its address; Cloudflare, Google and Quad9 have one.'**
+  String get dnsDesc;
+
+  /// No description provided for @dnsTypeUdp.
+  ///
+  /// In en, this message translates to:
+  /// **'UDP'**
+  String get dnsTypeUdp;
+
+  /// No description provided for @dnsTypeTcp.
+  ///
+  /// In en, this message translates to:
+  /// **'TCP'**
+  String get dnsTypeTcp;
+
+  /// No description provided for @dnsTypeTls.
+  ///
+  /// In en, this message translates to:
+  /// **'TLS (DoT)'**
+  String get dnsTypeTls;
+
+  /// No description provided for @dnsTypeHttps.
+  ///
+  /// In en, this message translates to:
+  /// **'HTTPS (DoH)'**
+  String get dnsTypeHttps;
+
+  /// No description provided for @dnsTypeQuic.
+  ///
+  /// In en, this message translates to:
+  /// **'QUIC (DoQ)'**
+  String get dnsTypeQuic;
+
+  /// No description provided for @dnsValueNote.
+  ///
+  /// In en, this message translates to:
+  /// **'An IP address, like 1.1.1.1 or 2606:4700:4700::1111. Not a name.'**
+  String get dnsValueNote;
+
+  /// No description provided for @dnsValueError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an IP address, like 1.1.1.1.'**
+  String get dnsValueError;
+
+  /// No description provided for @stackTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Network stack'**
+  String get stackTitle;
+
+  /// No description provided for @stackDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'How packets are carried. gVisor and Mixed use more CPU than System. The MTU is the largest packet; leave it on Default unless a network needs it.'**
+  String get stackDesc;
+
+  /// No description provided for @stackGvisor.
+  ///
+  /// In en, this message translates to:
+  /// **'gVisor'**
+  String get stackGvisor;
+
+  /// No description provided for @stackMixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed'**
+  String get stackMixed;
+
+  /// No description provided for @mtuChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'MTU: {value}'**
+  String mtuChoice(String value);
+
+  /// No description provided for @mtuCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom…'**
+  String get mtuCustom;
+
+  /// No description provided for @mtuValueNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A number from 1280 to 9000.'**
+  String get mtuValueNote;
+
+  /// No description provided for @mtuValueError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number from 1280 to 9000.'**
+  String get mtuValueError;
+
+  /// No description provided for @methodTcpDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Time to connect to the server\'s port. Not for UDP servers (WireGuard, Hysteria2, TUIC).'**
+  String get methodTcpDesc;
+
+  /// No description provided for @methodIcmpDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Server ping time. Not available while the kill switch is on.'**
+  String get methodIcmpDesc;
+
+  /// No description provided for @methodConnectDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A request through the server.'**
+  String get methodConnectDesc;
+
+  /// No description provided for @timeoutDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Give up after this long.'**
+  String get timeoutDesc;
+
+  /// No description provided for @testUrlPreset.
+  ///
+  /// In en, this message translates to:
+  /// **'Test address'**
+  String get testUrlPreset;
+
+  /// No description provided for @testUrlCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get testUrlCustom;
+
+  /// No description provided for @testUrlEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit the test URL'**
+  String get testUrlEdit;
+
+  /// No description provided for @testUrlError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an https address, like https://example.com/generate_204.'**
+  String get testUrlError;
+
+  /// No description provided for @serviceUpdateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update service'**
+  String get serviceUpdateTitle;
+
+  /// No description provided for @serviceUpdateDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Service {service}, app {app}.'**
+  String serviceUpdateDesc(String app, String service);
+
+  /// No description provided for @serviceRestartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart service'**
+  String get serviceRestartTitle;
+
+  /// No description provided for @serviceRestartDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection comes back by itself. To turn the service off, use Uninstall.'**
+  String get serviceRestartDesc;
+
+  /// No description provided for @serviceUninstallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstall service'**
+  String get serviceUninstallTitle;
+
+  /// No description provided for @serviceUninstallDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops the service. Settings are kept.'**
+  String get serviceUninstallDesc;
+
+  /// No description provided for @serviceUnavailableNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The Splitroute service is not running, so connecting and routing are off. Install it below.'**
+  String get serviceUnavailableNote;
+
+  /// No description provided for @hoursChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} hours'**
+  String hoursChoice(int n);
+
+  /// No description provided for @hour1.
+  ///
+  /// In en, this message translates to:
+  /// **'1 hour'**
+  String get hour1;
+
+  /// No description provided for @daysChoice.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} days'**
+  String daysChoice(int n);
+
+  /// No description provided for @ruleDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get ruleDescription;
+
+  /// No description provided for @ruleOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get ruleOptional;
+
+  /// No description provided for @readyUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the server to see which ready-made rules it has.'**
+  String get readyUnreachable;
+
+  /// No description provided for @readyAllAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Every ready-made rule is added.'**
+  String get readyAllAdded;
+
+  /// No description provided for @ruleActionsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No Action keeps a rule without applying it. Direct skips every server. Block drops the traffic. Active Server sends it through the server you\'re connected with. Changes apply right away.'**
+  String get ruleActionsNote;
+
+  /// No description provided for @noFileChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'No file chosen'**
+  String get noFileChosen;
+
+  /// No description provided for @importBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get importBtn;
+
+  /// No description provided for @ruleFileNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A text file of names and addresses, or a sing-box rule-set (.srs or its JSON). Up to 16 MB.'**
+  String get ruleFileNote;
+
+  /// No description provided for @ruleFileTooBig.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is larger than 16 MB. Put it online and use From URL instead.'**
+  String get ruleFileTooBig;
+
+  /// No description provided for @ruleFileNotText.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn\'t a text file (UTF-8) or a sing-box rule-set (.srs).'**
+  String get ruleFileNotText;
+
+  /// No description provided for @ruleNameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Another rule already has this name.'**
+  String get ruleNameTaken;
+
+  /// No description provided for @ruleNameEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name.'**
+  String get ruleNameEmpty;
+
+  /// No description provided for @ruleNameLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at most 64 characters.'**
+  String get ruleNameLong;
+
+  /// No description provided for @ruleLogic.
+  ///
+  /// In en, this message translates to:
+  /// **'Logic'**
+  String get ruleLogic;
+
+  /// No description provided for @ruleLogicOr.
+  ///
+  /// In en, this message translates to:
+  /// **'A connection matches when it matches any field below.'**
+  String get ruleLogicOr;
+
+  /// No description provided for @ruleLogicAnd.
+  ///
+  /// In en, this message translates to:
+  /// **'A connection matches only when it matches every field below.'**
+  String get ruleLogicAnd;
+
+  /// No description provided for @ruleInvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Invert'**
+  String get ruleInvert;
+
+  /// No description provided for @ruleInvertDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Match everything except what this rule describes.'**
+  String get ruleInvertDesc;
+
+  /// No description provided for @ruleGroupDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain'**
+  String get ruleGroupDomain;
+
+  /// No description provided for @ruleGroupAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get ruleGroupAddress;
+
+  /// No description provided for @ruleGroupPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get ruleGroupPort;
+
+  /// No description provided for @ruleGroupProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'Program'**
+  String get ruleGroupProgram;
+
+  /// No description provided for @ruleGroupTraffic.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic'**
+  String get ruleGroupTraffic;
+
+  /// No description provided for @ruleProgramNote.
+  ///
+  /// In en, this message translates to:
+  /// **'The engine looks up which program each connection comes from, which costs a little per connection. It only does so while a rule names programs.'**
+  String get ruleProgramNote;
+
+  /// No description provided for @ruleOneValuePerLine.
+  ///
+  /// In en, this message translates to:
+  /// **'One value per line. The service checks every value when you save.'**
+  String get ruleOneValuePerLine;
+
+  /// No description provided for @ruleTrafficNote.
+  ///
+  /// In en, this message translates to:
+  /// **'These look at the traffic, not where it goes, so the engine reads the start of each connection to decide. A rule with only these has no list file.'**
+  String get ruleTrafficNote;
+
+  /// No description provided for @fDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain'**
+  String get fDomain;
+
+  /// No description provided for @fDomainHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Exactly this name.'**
+  String get fDomainHint;
+
+  /// No description provided for @fDomainSuffix.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain Suffix'**
+  String get fDomainSuffix;
+
+  /// No description provided for @fDomainSuffixHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This name and everything under it.'**
+  String get fDomainSuffixHint;
+
+  /// No description provided for @fDomainKeyword.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain Keyword'**
+  String get fDomainKeyword;
+
+  /// No description provided for @fDomainKeywordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Names that contain the word.'**
+  String get fDomainKeywordHint;
+
+  /// No description provided for @fDomainRegex.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain Regex'**
+  String get fDomainRegex;
+
+  /// No description provided for @fDomainRegexHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Names that match the pattern.'**
+  String get fDomainRegexHint;
+
+  /// No description provided for @fIpCidr.
+  ///
+  /// In en, this message translates to:
+  /// **'IP CIDR'**
+  String get fIpCidr;
+
+  /// No description provided for @fIpCidrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'An address or a range.'**
+  String get fIpCidrHint;
+
+  /// No description provided for @fPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get fPort;
+
+  /// No description provided for @fPortHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A destination port.'**
+  String get fPortHint;
+
+  /// No description provided for @fPortRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Port Range'**
+  String get fPortRange;
+
+  /// No description provided for @fPortRangeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A range of destination ports. Either end may be left out.'**
+  String get fPortRangeHint;
+
+  /// No description provided for @fProcessName.
+  ///
+  /// In en, this message translates to:
+  /// **'Process Name'**
+  String get fProcessName;
+
+  /// No description provided for @fProcessNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The program\'s name.'**
+  String get fProcessNameHint;
+
+  /// No description provided for @fProcessPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Process Path'**
+  String get fProcessPath;
+
+  /// No description provided for @fProcessPathHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The program\'s full path.'**
+  String get fProcessPathHint;
+
+  /// No description provided for @fProcessPathRegex.
+  ///
+  /// In en, this message translates to:
+  /// **'Process Path Regex'**
+  String get fProcessPathRegex;
+
+  /// No description provided for @fProcessPathRegexHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A pattern for the path.'**
+  String get fProcessPathRegexHint;
+
+  /// No description provided for @fApplications.
+  ///
+  /// In en, this message translates to:
+  /// **'Applications'**
+  String get fApplications;
+
+  /// No description provided for @fApplicationsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything these programs send, whatever the address. Full paths, one per line.'**
+  String get fApplicationsHint;
+
+  /// No description provided for @fNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network'**
+  String get fNetwork;
+
+  /// No description provided for @fNetworkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The transport: tcp, udp or icmp'**
+  String get fNetworkHint;
+
+  /// No description provided for @fProtocol.
+  ///
+  /// In en, this message translates to:
+  /// **'Protocol'**
+  String get fProtocol;
+
+  /// No description provided for @fProtocolHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What the connection speaks, read from its first bytes.'**
+  String get fProtocolHint;
+
+  /// No description provided for @fClient.
+  ///
+  /// In en, this message translates to:
+  /// **'Client'**
+  String get fClient;
+
+  /// No description provided for @fClientHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The program behind it, as far as the engine can tell.'**
+  String get fClientHint;
+
+  /// No description provided for @fIpVersion.
+  ///
+  /// In en, this message translates to:
+  /// **'IP version'**
+  String get fIpVersion;
+
+  /// No description provided for @fIpVersionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The version of the address it connects to.'**
+  String get fIpVersionHint;
+
+  /// No description provided for @any.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get any;
+
+  /// No description provided for @ruleEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit rule'**
+  String get ruleEditTitle;
+
+  /// No description provided for @ruleRuleSetNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This rule is a sing-box rule-set, kept exactly as it was imported: sing-box runs every entry in it. To change its entries, import a new file or address. The name, description and action can be changed above.'**
+  String get ruleRuleSetNote;
+
+  /// No description provided for @actionNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No Action'**
+  String get actionNone;
+
+  /// No description provided for @legacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring your data from the earlier version?'**
+  String get legacyTitle;
+
+  /// No description provided for @legacyMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Found {servers} servers, {subscriptions} subscriptions and {rules} rules from the earlier Splitroute. They are copied here; the earlier app\'s files stay as they are.'**
+  String legacyMsg(int rules, int servers, int subscriptions);
+
+  /// No description provided for @legacyImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get legacyImport;
+
+  /// No description provided for @legacyLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get legacyLater;
+
+  /// No description provided for @legacyNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t ask again'**
+  String get legacyNever;
+
+  /// No description provided for @legacyDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {servers} servers, {subscriptions} subscriptions and {rules} rules.'**
+  String legacyDone(int rules, int servers, int subscriptions);
+
+  /// No description provided for @legacySkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out: {list}'**
+  String legacySkipped(String list);
+
+  /// No description provided for @legacyRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from the earlier version'**
+  String get legacyRow;
+
+  /// No description provided for @legacyRowDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers, subscriptions, rules, sign-ins and settings of the earlier Splitroute. Nothing in it is changed.'**
+  String get legacyRowDesc;
+
+  /// No description provided for @trayOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Splitroute'**
+  String get trayOpen;
+
+  /// No description provided for @trayQuit.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit Splitroute'**
+  String get trayQuit;
+
+  /// No description provided for @trayServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get trayServer;
+
+  /// No description provided for @trayConnectedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected · {server}'**
+  String trayConnectedTo(String server);
+
+  /// No description provided for @trayNotConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Not connected'**
+  String get trayNotConnected;
+
+  /// No description provided for @trayConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting…'**
+  String get trayConnecting;
+
+  /// No description provided for @quitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit Splitroute?'**
+  String get quitTitle;
+
+  /// No description provided for @quitMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'It stays on after you quit. Open Splitroute again to turn it off.'**
+  String get quitMsg;
+
+  /// No description provided for @quitTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn Off and Quit'**
+  String get quitTurnOff;
+
+  /// No description provided for @quitKeepOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit'**
+  String get quitKeepOn;
+
+  /// No description provided for @quitFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be turned off, so Splitroute stays open: {reason}'**
+  String quitFailed(String reason);
+
+  /// No description provided for @networkCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Check when the network changes'**
+  String get networkCheckTitle;
+
+  /// No description provided for @networkCheckDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Another Wi-Fi or cable can change which server is best.'**
+  String get networkCheckDesc;
+
+  /// No description provided for @showDisconnectMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Show disconnect message'**
+  String get showDisconnectMessage;
+
+  /// No description provided for @showDisconnectMessageDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify when it disconnects for sleep.'**
+  String get showDisconnectMessageDesc;
+
+  /// No description provided for @switchedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server switched'**
+  String get switchedTitle;
+
+  /// No description provided for @switchedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{why}, so Splitroute is now using {server}.'**
+  String switchedBody(String server, String why);
+
+  /// No description provided for @launchAtLoginDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the menu bar icon after you log in.'**
+  String get launchAtLoginDesc;
+
+  /// No description provided for @killSwitchArmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Armed: traffic outside the connection is blocked.'**
+  String get killSwitchArmed;
+
+  /// No description provided for @killSwitchNotArmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not armed.'**
+  String get killSwitchNotArmed;
+
+  /// No description provided for @killSwitchError.
+  ///
+  /// In en, this message translates to:
+  /// **'The kill switch could not change: {reason}'**
+  String killSwitchError(String reason);
+
+  /// No description provided for @scopeNewList.
+  ///
+  /// In en, this message translates to:
+  /// **'New list…'**
+  String get scopeNewList;
+
+  /// No description provided for @smartListNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New list'**
+  String get smartListNew;
+
+  /// No description provided for @smartListEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit list'**
+  String get smartListEdit;
+
+  /// No description provided for @smartListName.
+  ///
+  /// In en, this message translates to:
+  /// **'List name'**
+  String get smartListName;
+
+  /// No description provided for @smartListNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast ones'**
+  String get smartListNameHint;
+
+  /// No description provided for @smartListChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} chosen. OpenVPN servers aren\'t listed.'**
+  String smartListChosen(int n);
+
+  /// No description provided for @smartListEditTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit this list'**
+  String get smartListEditTip;
+
+  /// No description provided for @smartListDeleteTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this list'**
+  String get smartListDeleteTip;
+
+  /// No description provided for @noProxyServers.
+  ///
+  /// In en, this message translates to:
+  /// **'No proxy servers.'**
+  String get noProxyServers;
+
+  /// No description provided for @tabConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get tabConnection;
+
+  /// No description provided for @tabTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get tabTransport;
+
+  /// No description provided for @tabSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get tabSecurity;
+
+  /// No description provided for @subUdpRelay.
+  ///
+  /// In en, this message translates to:
+  /// **'UDP relay'**
+  String get subUdpRelay;
+
+  /// No description provided for @subAllowInsecure.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow insecure certificate'**
+  String get subAllowInsecure;
+
+  /// No description provided for @subTcpFastOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'TCP Fast Open'**
+  String get subTcpFastOpen;
+
+  /// No description provided for @forcedDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get forcedDefault;
+
+  /// No description provided for @forcedOn.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get forcedOn;
+
+  /// No description provided for @forcedOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get forcedOff;
+
+  /// No description provided for @subForcedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Forced on every server at each update, where its protocol has the setting. Default leaves what the provider sent. Allowing insecure certificates lets anyone on the path read the traffic.'**
+  String get subForcedNote;
+
+  /// No description provided for @addApplications.
+  ///
+  /// In en, this message translates to:
+  /// **'Add applications…'**
+  String get addApplications;
+
+  /// No description provided for @latencyNotTested.
+  ///
+  /// In en, this message translates to:
+  /// **'Not tested yet'**
+  String get latencyNotTested;
+
+  /// No description provided for @jsonNotValid.
+  ///
+  /// In en, this message translates to:
+  /// **'The JSON is not valid.'**
+  String get jsonNotValid;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

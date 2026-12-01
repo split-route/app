@@ -13,9 +13,14 @@ abstract final class K {
   static const locale = PrefKey<String>('locale', 'system'); // system | en | fa
   static const speedUnit = PrefKey<String>('speedUnit', 'bits'); // bits | bytes
   static const smartSelect = PrefKey<bool>('smartSelect', false);
-  static const smartScope = PrefKey<String>('smartScope', 'all');
+  static const smartScope = PrefKey<String>('smartScope', 'all'); // all | group | list:<id>
+  static const smartLists = PrefKey<String>('smartLists', ''); // the custom lists (domain/smart_lists.dart), JSON
   static const smartTolerance = PrefKey<int>('smartTolerance', 100);
-  static const smartInterval = PrefKey<int>('smartInterval', 30);
+  static const smartInterval = PrefKey<int>('smartInterval', 30); // minutes between full checks; 0 never
+  static const smartHealth = PrefKey<int>('smartHealth', 30); // seconds between requests through the active server; 0 never
+  static const smartAfterTest = PrefKey<bool>('smartAfterTest', true);
+  static const smartOnNetwork = PrefKey<bool>('smartOnNetwork', true);
+  static const showDisconnectMessage = PrefKey<bool>('showDisconnectMessage', false);
   static const killSwitch = PrefKey<bool>('killSwitch', false);
   static const killSwitchLan = PrefKey<bool>('killSwitchLan', true);
   static const alwaysOn = PrefKey<bool>('alwaysOn', false);
@@ -27,6 +32,9 @@ abstract final class K {
   static const subOnOpen = PrefKey<bool>('subOnOpen', false);
   static const ruleAutoUpdate = PrefKey<bool>('ruleAutoUpdate', true);
   static const ruleInterval = PrefKey<int>('ruleInterval', 24);
+  static const ruleOnOpen = PrefKey<bool>('ruleOnOpen', false);
+  static const subLast = PrefKey<int>('subLast', 0); // when subscriptions were last tried (ms since 1970), success or not
+  static const ruleLast = PrefKey<int>('ruleLast', 0);
   static const confirmDisconnect = PrefKey<bool>('confirmDisconnect', true);
   static const confirmKillSwitch = PrefKey<bool>('confirmKillSwitch', true);
   static const confirmRoutingOff = PrefKey<bool>('confirmRoutingOff', true);
@@ -44,6 +52,7 @@ abstract final class K {
   static const testMethod = PrefKey<String>('testMethod', 'connect'); // connect | tcp | icmp
   static const testTimeout = PrefKey<int>('testTimeout', 5);
   static const testUrl = PrefKey<String>('testUrl', 'https://www.gstatic.com/generate_204');
+  static const testCustomUrl = PrefKey<String>('testCustomUrl', ''); // the address behind the "Custom" choice
   static const autoUpdateCheck = PrefKey<bool>('autoUpdateCheck', true);
   static const autoUpdateDownload = PrefKey<bool>('autoUpdateDownload', true);
   static const statsRange = PrefKey<String>('statsRange', 'today');
@@ -87,4 +96,31 @@ extension PrefsRef on WidgetRef {
   /// Watches one preference only.
   T pref<T>(PrefKey<T> k) => watch(prefsProvider.select((p) => p.get(k)));
   void setPref<T>(PrefKey<T> k, T v) => read(prefsProvider.notifier).set(k, v);
+}
+
+/// What the user wants the service to run. These are the app's own state (not engine state): the snapshot is built from them.
+/// Ready-made test addresses; the field stays editable (the same list as the macOS app).
+const testUrlPresets = <(String, String)>[
+  ('Google', 'https://www.gstatic.com/generate_204'),
+  ('Cloudflare', 'https://cp.cloudflare.com/generate_204'),
+  ('Apple', 'https://captive.apple.com/hotspot-detect.html'),
+  ('Google (www)', 'https://www.google.com/generate_204'),
+  ('Ubuntu', 'https://connectivity-check.ubuntu.com/'),
+  ('Fedora', 'https://fedoraproject.org/static/hotspot.txt'),
+  ('GNOME', 'https://nmcheck.gnome.org/check_network_status.txt'),
+];
+
+abstract final class D {
+  static const vpnOn = PrefKey<bool>('vpnOn', false);
+  static const selectedServer = PrefKey<String>('selectedServer', '');
+  static const routingOn = PrefKey<bool>('routingOn', true);
+  static const finalAction = PrefKey<String>('finalAction', 'tunnel'); // direct | block | tunnel
+  static const finalServer = PrefKey<String>('finalServer', ''); // '' is the selected server
+  static const profile = PrefKey<String>('profile', 'p1');
+
+  /// The Swift app's data was brought over, or the person said no: the app does not ask again.
+  static const legacyHandled = PrefKey<bool>('legacyHandled', false);
+
+  /// The first bucket Statistics may pull from the service: after a reset, the service's older log is not pulled back.
+  static const statsFrom = PrefKey<int>('statsFrom', 0);
 }

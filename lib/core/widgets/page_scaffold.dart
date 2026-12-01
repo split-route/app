@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../state/app_state.dart';
 import '../responsive.dart';
 import '../theme/colors.dart';
-import '../theme/type.dart';
+import '../theme/text_styles.dart';
 import 'basics.dart';
 import 'drag_area.dart';
 
@@ -56,17 +56,18 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
       if (hasHeader)
         DragArea(
           child: Container(
-            height: compact ? 56 : 60,
-            padding: EdgeInsetsDirectional.only(start: compact ? 16 : 28, end: compact ? 12 : 20),
+            // A wide window has room above the title (the traffic lights sit beside it), so the title is not up against the edge.
+            height: compact ? 56 : 76,
+            padding: EdgeInsetsDirectional.only(start: compact ? 16 : 28, end: compact ? 12 : 20, top: compact ? 0 : 14),
             decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _scrolled ? c.hairline : Colors.transparent))),
             child: Row(children: [
-              if (widget.title != null) Expanded(child: Text(widget.title!, style: Type.title.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)) else const Spacer(),
+              if (widget.title != null) Expanded(child: Text(widget.title!, style: AppText.title.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)) else const Spacer(),
               if (widget.actions != null) widget.actions!,
             ]),
           ),
         )
       else
-        const SizedBox(height: 28, width: double.infinity),
+        const DragArea(child: SizedBox(height: 28, width: double.infinity)),
       Expanded(
         child: LayoutBuilder(builder: (context, box) {
           final side = ((box.maxWidth - widget.maxWidth) / 2).clamp(gutter, double.infinity);
@@ -112,13 +113,13 @@ class SettingsSection extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (title != null) Padding(padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8), child: Text(title!, style: Type.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
+        if (title != null) Padding(padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8), child: Text(title!, style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
         Panel(
           child: Column(children: [
             for (var i = 0; i < children.length; i++) ...[if (i > 0) const Hairline(indent: 16), children[i]],
           ]),
         ),
-        if (footer != null) Padding(padding: const EdgeInsetsDirectional.only(start: 4, top: 8), child: Text(footer!, style: Type.secondary.copyWith(color: c.inkSecondary))),
+        if (footer != null) Padding(padding: const EdgeInsetsDirectional.only(start: 4, top: 8), child: Text(footer!, style: AppText.secondary.copyWith(color: c.inkSecondary))),
       ]),
     );
   }
@@ -139,8 +140,8 @@ class FormRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final texts = Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-      Text(title, style: Type.body.copyWith(color: c.ink)),
-      if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(subtitle!, style: Type.secondary.copyWith(color: c.inkSecondary))),
+      Text(title, style: AppText.body.copyWith(color: c.ink)),
+      if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary))),
     ]);
     final row = LayoutBuilder(builder: (context, box) {
       final stacked = stack && trailing != null && box.maxWidth < 480;
@@ -186,3 +187,16 @@ class ToggleRow extends StatelessWidget {
         ),
       );
 }
+
+/// Set on a phone, where General, Advanced and About are one "Settings" page with tabs: the tab pages then give only their content
+/// (the host has the title and the tabs, and slides the content when the tab changes).
+class SettingsEmbed extends InheritedWidget {
+  const SettingsEmbed({super.key, required super.child});
+  static bool of(BuildContext context) => context.getInheritedWidgetOfExactType<SettingsEmbed>() != null;
+  @override
+  bool updateShouldNotify(SettingsEmbed old) => false;
+}
+
+/// A settings tab page: the whole page on a wide window, only its content inside the phone's Settings page.
+Widget settingsPage(BuildContext context, {required String title, required List<Widget> children}) =>
+    SettingsEmbed.of(context) ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children) : PageScaffold(title: title, children: children);

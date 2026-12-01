@@ -1,15 +1,26 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
+import 'package:grpc/grpc.dart' show GrpcError;
+
+import '../../domain/names.dart';
+import '../../domain/releases.dart' show catalog, describeRelease, releaseNames;
 import '../../state/app_state.dart';
+import '../../state/prefs.dart';
+import '../../state/services.dart' show apiProvider, fetcherProvider, repoProvider;
+import '../../store/repository.dart' show StoreError;
 import '../servers/server_dialogs.dart' show Labeled;
 import 'routing_page.dart' show actionLabel;
 
@@ -23,6 +34,33 @@ Future<void> showNewProfile(BuildContext context, WidgetRef ref) async {
 }
 
 enum _Kind { ready, url, file, custom }
+
+/// The fields of a custom rule, grouped as the macOS app groups them: sing-box's own names and meanings.
+typedef _Field = ({String key, String title, String hint, String example});
+
+List<(String, List<_Field>)> _fieldGroups(AppL10n l) => [
+      (l.ruleGroupDomain, [
+        (key: 'domain', title: l.fDomain, hint: l.fDomainHint, example: 'www.example.com'),
+        (key: 'domain_suffix', title: l.fDomainSuffix, hint: l.fDomainSuffixHint, example: 'example.com'),
+        (key: 'domain_keyword', title: l.fDomainKeyword, hint: l.fDomainKeywordHint, example: 'google'),
+        (key: 'domain_regex', title: l.fDomainRegex, hint: l.fDomainRegexHint, example: r'^ads[0-9]+\.example\.com$'),
+      ]),
+      (l.ruleGroupAddress, [(key: 'ip_cidr', title: l.fIpCidr, hint: l.fIpCidrHint, example: '203.0.113.7\n203.0.113.0/24\n2400:cb00::/32')]),
+      (l.ruleGroupPort, [
+        (key: 'port', title: l.fPort, hint: l.fPortHint, example: '443'),
+        (key: 'port_range', title: l.fPortRange, hint: l.fPortRangeHint, example: '8000:9000\n:1023'),
+      ]),
+      (l.ruleGroupProgram, [
+        (key: 'process_name', title: l.fProcessName, hint: l.fProcessNameHint, example: 'curl'),
+        (key: 'process_path', title: l.fProcessPath, hint: l.fProcessPathHint, example: '/usr/bin/curl'),
+        (key: 'process_path_regex', title: l.fProcessPathRegex, hint: l.fProcessPathRegexHint, example: '^/opt/tools/'),
+        (key: 'applications', title: l.fApplications, hint: l.fApplicationsHint, example: '/Applications/Safari.app'),
+      ]),
+    ];
+
+const _networks = ['tcp', 'udp', 'icmp'];
+const _protocols = ['bittorrent', 'dtls', 'http', 'ntp', 'quic', 'rdp', 'ssh', 'stun', 'tls'];
+const _clients = ['chromium', 'firefox', 'quic-go', 'safari', 'unknown'];
 
 class _RuleDialog extends ConsumerStatefulWidget {
   const _RuleDialog({this.editing});
@@ -39,136 +77,412 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     _ => _Kind.ready,
   };
   late final _name = TextEditingController(text: widget.editing?.name ?? '');
+  late final _desc = TextEditingController();
   final _url = TextEditingController();
-  final _domains = TextEditingController();
-  final _suffixes = TextEditingController();
-  final _keywords = TextEditingController();
-  final _ips = TextEditingController();
-  final _ports = TextEditingController();
+  final _query = TextEditingController();
+  final _fieldCtl = <String, TextEditingController>{};
   late RuleAction _action = widget.editing?.action ?? RuleAction.tunnel;
   String? _serverId;
-  final _ready = <String>{};
+  String _mode = 'or';
+  bool _invert = false;
+  final _network = <String>{}, _protocol = <String>{}, _client = <String>{};
+  int _ipVersion = 0;
+  List<String>? _releaseNames; // null: loading
+  bool _releaseFailed = false;
+  String? _fileName;
+  List<int>? _fileBytes;
+  String? _error;
+  bool _busy = false;
+  final _readyActions = <String, RuleAction>{};
+
+  bool get _editing => widget.editing != null;
+
+  TextEditingController _ctl(String key) => _fieldCtl.putIfAbsent(key, () => TextEditingController());
+
+  @override
+  void initState() {
+    super.initState();
+    if (!_editing) {
+      unawaited(_loadReleases());
+    } else {
+      unawaited(_loadEditing());
+    }
+  }
+
+  Future<void> _loadReleases() async {
+    try {
+      final names = await releaseNames(ref.read(fetcherProvider));
+      if (mounted) setState(() => _releaseNames = names);
+    } catch (_) {
+      // Offline: the catalog this build knows is still offered.
+      if (mounted) {
+        setState(() {
+          _releaseNames = [for (final e in catalog) e.name];
+          _releaseFailed = true;
+        });
+      }
+    }
+  }
+
+  Future<void> _loadEditing() async {
+    final r = widget.editing!;
+    final rows = await ref.read(repoProvider).rules(ref.read(prefsProvider).get(D.profile));
+    final row = rows.where((x) => x.id == r.id).firstOrNull;
+    if (row == null || !mounted) return;
+    _desc.text = row.description;
+    _serverId = row.serverId;
+    if (row.source == 'custom' && row.builder != null) {
+      final j = jsonDecode(row.builder!) as Map<String, dynamic>;
+      for (final g in _fieldGroups(AppL10n.of(context))) {
+        for (final f in g.$2) {
+          final v = j[f.key];
+          if (v is List) _ctl(f.key).text = v.join('\n');
+        }
+      }
+      if (j['port'] is List) _ctl('port').text = (j['port'] as List).join('\n');
+      _mode = j['mode'] as String? ?? 'or';
+      _invert = j['invert'] as bool? ?? false;
+      _network.addAll([for (final v in (j['network'] as List? ?? const [])) '$v']);
+      _protocol.addAll([for (final v in (j['protocol'] as List? ?? const [])) '$v']);
+      _client.addAll([for (final v in (j['client'] as List? ?? const [])) '$v']);
+      _ipVersion = (j['ip_version'] as num?)?.toInt() ?? 0;
+    }
+    setState(() {});
+  }
 
   @override
   void dispose() {
-    for (final c in [_name, _url, _domains, _suffixes, _keywords, _ips, _ports]) {
+    for (final c in [_name, _desc, _url, _query, ..._fieldCtl.values]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  bool get _valid => switch (_kind) {
-        _Kind.ready => _ready.isNotEmpty,
-        _Kind.url => _url.text.trim().startsWith('https://') && _name.text.trim().isNotEmpty,
-        _Kind.file => false,
-        _Kind.custom => _name.text.trim().isNotEmpty && [_domains, _suffixes, _keywords, _ips, _ports].any((c) => c.text.trim().isNotEmpty),
+  /// Applications picked in the system's own panel are added as their paths: matched as the application and everything inside it.
+  Future<void> _pickApplications() async {
+    final r = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: const ['app'], initialDirectory: '/Applications');
+    final paths = [for (final f in r) ?f.path];
+    if (paths.isEmpty) return;
+    final have = _lines('applications');
+    setState(() => _ctl('applications').text = [...have, for (final p in paths) if (!have.contains(p)) p].join('\n'));
+  }
+
+  List<String> _lines(String key) => [for (final x in _ctl(key).text.split('\n')) if (x.trim().isNotEmpty) x.trim()];
+
+  Map<String, dynamic> _spec() => {
+        if (_mode != 'or') 'mode': _mode,
+        if (_invert) 'invert': true,
+        for (final g in _fieldGroups(AppL10n.of(context)))
+          for (final f in g.$2)
+            if (_lines(f.key).isNotEmpty) f.key: f.key == 'port' ? [for (final x in _lines(f.key)) int.tryParse(x) ?? -1] : _lines(f.key),
+        if (_network.isNotEmpty) 'network': _network.toList(),
+        if (_protocol.isNotEmpty) 'protocol': _protocol.toList(),
+        if (_client.isNotEmpty) 'client': _client.toList(),
+        if (_ipVersion != 0) 'ip_version': _ipVersion,
       };
 
-  void _save() {
-    final n = ref.read(rulesProvider.notifier);
-    if (widget.editing != null) {
-      n.setAction(widget.editing!.id, _action, serverId: _serverId);
-    } else if (_kind == _Kind.ready) {
-      final l = AppL10n.of(context);
-      final names = {'local': l.readyLocal, 'ads': l.readyAds, 'streaming': l.readyStreaming, 'country': l.readyCountry};
-      for (final k in _ready) {
-        n.add(RoutingRule(id: 'n$k${DateTime.now().microsecondsSinceEpoch}', name: names[k]!, note: 'Ready-made', action: _action, serverId: _serverId, entries: 1200));
-      }
-    } else {
-      n.add(RoutingRule(
-        id: 'n${DateTime.now().microsecondsSinceEpoch}',
-        name: _name.text.trim(),
-        note: _kind == _Kind.url ? 'URL · just now' : 'Custom',
-        action: _action,
-        serverId: _serverId,
-        kind: _kind == _Kind.url ? RuleKind.url : RuleKind.custom,
-      ));
-    }
-    Navigator.pop(context);
+  String? _nameProblem(AppL10n l) {
+    final n = _name.text.trim();
+    if (n.isEmpty) return l.ruleNameEmpty;
+    if (nameBytes(n) > maxNameBytes) return l.ruleNameLong;
+    final taken = ref.read(rulesProvider).rules.where((r) => r.id != widget.editing?.id).any((r) => r.name.toLowerCase() == n.toLowerCase());
+    return taken ? l.ruleNameTaken : null;
   }
+
+  bool get _valid {
+    final l = AppL10n.of(context);
+    if (_editing) return _nameProblem(l) == null;
+    return switch (_kind) {
+      _Kind.ready => false,
+      _Kind.url => _nameProblem(l) == null && _url.text.trim().startsWith('https://'),
+      _Kind.file => _fileBytes != null && _nameProblem(l) == null,
+      _Kind.custom => _nameProblem(l) == null && _spec().keys.any((k) => !const {'mode', 'invert'}.contains(k)),
+    };
+  }
+
+  Future<void> _pickFile() async {
+    final l = AppL10n.of(context);
+    final r = await FilePicker.pickFiles(type: FileType.any);
+    final path = r.firstOrNull?.path;
+    if (path == null) return;
+    try {
+      final f = File(path);
+      if (await f.length() > 16 << 20) throw StoreError(l.ruleFileTooBig);
+      final bytes = await f.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _fileBytes = bytes;
+        _fileName = path.split(RegExp(r'[\\/]')).last;
+        if (_name.text.trim().isEmpty) _name.text = _fileName!.replaceFirst(RegExp(r'\.[^.]*$'), '');
+        _error = null;
+      });
+    } on StoreError catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } on FileSystemException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  Future<void> _save() async {
+    final l = AppL10n.of(context);
+    final n = ref.read(rulesProvider.notifier);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    String? why;
+    final name = _name.text.trim(), desc = _desc.text.trim();
+    if (_editing) {
+      final r = widget.editing!;
+      why = r.kind == RuleKind.custom ? await n.editCustom(r.id, name, _spec(), description: desc) : await n.rename(r.id, name, desc);
+      if (why == null) await n.setAction(r.id, _action, serverId: _serverId);
+    } else {
+      switch (_kind) {
+        case _Kind.ready:
+          return;
+        case _Kind.url:
+          why = await n.addUrl(name, _url.text, action: _action, serverId: _serverId, description: desc);
+        case _Kind.file:
+          final bytes = _fileBytes!;
+          // A rule-set is binary (or sing-box's JSON source); a text list is read for its entries.
+          final isText = _looksLikeText(bytes) && !_fileName!.toLowerCase().endsWith('.srs');
+          why = isText && !_looksLikeJsonRuleSet(bytes)
+              ? await n.addText(name, utf8.decode(bytes, allowMalformed: true), action: _action, serverId: _serverId, description: desc)
+              : await n.addRuleSet(name, bytes, action: _action, serverId: _serverId, description: desc);
+          if (why != null && !isText) why = l.ruleFileNotText;
+        case _Kind.custom:
+          why = await n.addCustom(name, _spec(), action: _action, serverId: _serverId, description: desc);
+      }
+    }
+    if (!mounted) return;
+    if (why != null) {
+      setState(() {
+        _busy = false;
+        _error = why;
+      });
+    } else {
+      Navigator.pop(context);
+    }
+  }
+
+  static bool _looksLikeText(List<int> b) {
+    try {
+      utf8.decode(b);
+      return !b.take(4096).contains(0);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static bool _looksLikeJsonRuleSet(List<int> b) {
+    final t = utf8.decode(b, allowMalformed: true).trimLeft();
+    return t.startsWith('{') && t.contains('"rules"');
+  }
+
+  // ───────────── pieces
+
+  Widget _row(String title, String? hint, Widget control) {
+    final c = context.c;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: AppText.body.copyWith(color: c.ink)),
+            if (hint != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(hint, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+          ]),
+        ),
+        const SizedBox(width: 12),
+        control,
+      ]),
+    );
+  }
+
+  Widget _chips(List<String> all, Set<String> picked) => Wrap(spacing: 6, runSpacing: 6, children: [
+        for (final v in all)
+          Pressable(
+            onTap: () => setState(() => picked.contains(v) ? picked.remove(v) : picked.add(v)),
+            builder: (_, hover, _, _) {
+              final on = picked.contains(v);
+              final c = context.c;
+              return AnimatedContainer(
+                duration: kFast,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(color: on ? c.accent.withValues(alpha: 0.16) : (hover ? c.hover : c.control), borderRadius: BorderRadius.circular(14)),
+                child: Text(v, style: AppText.mono(12, 600).copyWith(color: on ? c.accent : c.inkSecondary)),
+              );
+            },
+          ),
+      ]);
+
+  Widget _customBuilder(AppL10n l) {
+    final c = context.c;
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Labeled(l.name, AppField(controller: _name, onChanged: (_) => setState(() {}))),
+      Labeled(l.ruleDescription, AppField(controller: _desc, hint: l.ruleOptional)),
+      _row(l.ruleLogic, _mode == 'or' ? l.ruleLogicOr : l.ruleLogicAnd, SelectMenu<String>(options: const ['or', 'and'], selected: _mode, label: (v) => v.toUpperCase(), onChanged: (v) => setState(() => _mode = v), width: 90)),
+      _row(l.ruleInvert, l.ruleInvertDesc, AppSwitch(value: _invert, onChanged: (v) => setState(() => _invert = v), label: l.ruleInvert)),
+      for (final g in _fieldGroups(l)) ...[
+        Padding(padding: const EdgeInsets.only(top: 6, bottom: 8), child: Text(g.$1, style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
+        if (g.$1 == l.ruleGroupProgram) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.ruleProgramNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+        for (final f in g.$2)
+          Labeled(
+            f.title,
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              AppField(controller: _ctl(f.key), mono: true, hint: f.example.split('\n').first, minLines: 1, maxLines: 4, onChanged: (_) => setState(() {})),
+              Padding(padding: const EdgeInsets.only(top: 4), child: Text(f.hint, style: AppText.caption.copyWith(color: c.inkSecondary))),
+              if (f.key == 'applications' && Platform.isMacOS) Padding(padding: const EdgeInsets.only(top: 6), child: AppButton(l.addApplications, compact: true, onPressed: _pickApplications)),
+            ]),
+          ),
+      ],
+      Text(l.ruleOneValuePerLine, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+      Padding(padding: const EdgeInsets.only(top: 16, bottom: 8), child: Text(l.ruleGroupTraffic, style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
+      _row(l.fNetwork, l.fNetworkHint, _chips(_networks, _network)),
+      _row(l.fProtocol, l.fProtocolHint, SizedBox(width: 260, child: _chips(_protocols, _protocol))),
+      _row(l.fClient, l.fClientHint, SizedBox(width: 260, child: _chips(_clients, _client))),
+      _row(l.fIpVersion, l.fIpVersionHint, SelectMenu<int>(options: const [0, 4, 6], selected: _ipVersion, label: (v) => v == 0 ? l.any : 'IPv$v', onChanged: (v) => setState(() => _ipVersion = v), width: 100)),
+      Text(l.ruleTrafficNote, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+    ]);
+  }
+
+  Widget _readyList(AppL10n l, List<RoutingRule> have, List<Server> servers) {
+    final c = context.c;
+    final names = _releaseNames;
+    if (names == null) return const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))));
+    final added = {for (final r in have) r.name};
+    final q = _query.text.trim().toLowerCase();
+    final items = [
+      for (final n in names)
+        if (!added.contains(describeRelease(n).title) && (q.isEmpty || describeRelease(n).title.toLowerCase().contains(q) || describeRelease(n).description.toLowerCase().contains(q))) describeRelease(n),
+    ];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      AppField(controller: _query, hint: l.searchRules, onChanged: (_) => setState(() {})),
+      const SizedBox(height: 12),
+      if (_releaseFailed) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.readyUnreachable, style: AppText.secondary.copyWith(color: c.warning))),
+      if (items.isEmpty)
+        Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(q.isEmpty ? l.readyAllAdded : l.noRulesMatch, style: AppText.body.copyWith(color: c.inkSecondary))))
+      else
+        for (final e in items)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(e.title, style: AppText.bodyStrong.copyWith(color: c.ink)),
+                  if (e.description.isNotEmpty) Text(e.description, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+                ]),
+              ),
+              const SizedBox(width: 10),
+              SelectMenu<RuleAction>(
+                options: const [RuleAction.none, RuleAction.direct, RuleAction.block, RuleAction.tunnel],
+                selected: _readyActions[e.name] ?? _actionOfCatalog(e.action),
+                label: (a) => a == RuleAction.tunnel ? l.activeServer : actionLabel(l, a),
+                onChanged: (a) => setState(() => _readyActions[e.name] = a),
+                width: 150,
+              ),
+              const SizedBox(width: 8),
+              AppButton(l.add, compact: true, onPressed: () async {
+                final why = await ref.read(rulesProvider.notifier).addRelease(e.name, action: _readyActions[e.name] ?? _actionOfCatalog(e.action));
+                if (mounted) setState(() => _error = why);
+              }),
+            ]),
+          ),
+      const SizedBox(height: 8),
+      Text(l.ruleActionsNote, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+    ]);
+  }
+
+  RuleAction _actionOfCatalog(String a) => switch (a) { 'block' => RuleAction.block, 'tunnel' => RuleAction.tunnel, 'none' => RuleAction.none, _ => RuleAction.direct };
 
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
+    final rules = ref.watch(rulesProvider);
     final servers = ref.watch(serversProvider).servers;
-    final editing = widget.editing != null;
     String tab(_Kind k) => switch (k) { _Kind.ready => l.ruleReady, _Kind.url => l.ruleUrl, _Kind.file => l.ruleFile, _Kind.custom => l.ruleCustom };
-    final ready = {'local': l.readyLocal, 'ads': l.readyAds, 'streaming': l.readyStreaming, 'country': l.readyCountry};
+    final editingCustom = _editing && widget.editing!.kind == RuleKind.custom;
+    final showAction = !(_kind == _Kind.ready && !_editing);
     return AppDialog(
-      title: editing ? widget.editing!.name : l.addRule,
-      width: 580,
+      title: _editing ? widget.editing!.name : l.addRule,
+      width: 620,
       actions: [
-        AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(editing ? l.save : l.add, kind: ButtonKind.solid, onPressed: editing || _valid ? _save : null),
+        AppButton(_kind == _Kind.ready && !_editing ? l.done : l.cancel, onPressed: () => Navigator.pop(context)),
+        if (!(_kind == _Kind.ready && !_editing)) AppButton(_editing ? l.save : (_kind == _Kind.file ? l.importBtn : l.add), kind: ButtonKind.solid, onPressed: _valid && !_busy ? _save : null),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (!editing) ...[
+        if (!_editing) ...[
           SegmentTabs<_Kind>(options: _Kind.values, selected: _kind, label: tab, onChanged: (k) => setState(() => _kind = k), expand: true),
           const SizedBox(height: 18),
-          AnimatedSize(
-            duration: kMed,
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: AnimatedSwitcher(
-              duration: kFast,
-              child: KeyedSubtree(
-                key: ValueKey(_kind),
-                child: switch (_kind) {
-                  _Kind.ready => Column(children: [
-                      for (final e in ready.entries)
-                        Pressable(
-                          onTap: () => setState(() => _ready.contains(e.key) ? _ready.remove(e.key) : _ready.add(e.key)),
-                          builder: (_, hover, _, _) => Container(
-                            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                            color: hover ? c.hover : Colors.transparent,
-                            child: Row(children: [AppCheck(value: _ready.contains(e.key)), const SizedBox(width: 12), Text(e.value, style: Type.body.copyWith(color: c.ink))]),
-                          ),
-                        ),
-                    ]),
-                  _Kind.url => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Labeled(l.name, AppField(controller: _name, onChanged: (_) => setState(() {}))),
-                      Labeled(l.ruleUrlField, AppField(controller: _url, hint: 'https://', mono: true, onChanged: (_) => setState(() {}))),
-                    ]),
-                  _Kind.file => Container(
-                      height: 130,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(color: c.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.hairline)),
-                      child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(LucideIcons.fileUp, size: 26, color: c.inkSecondary),
-                        const SizedBox(height: 8),
-                        Text(l.dropFile, style: Type.body.copyWith(color: c.inkSecondary)),
-                      ]),
-                    ),
-                  _Kind.custom => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Labeled(l.name, AppField(controller: _name, onChanged: (_) => setState(() {}))),
-                      for (final f in [(l.ruleDomains, _domains), (l.ruleSuffixes, _suffixes), (l.ruleKeywords, _keywords), (l.ruleIps, _ips), (l.rulePorts, _ports)])
-                        Labeled(f.$1, AppField(controller: f.$2, mono: true, hint: l.ruleOneLine, minLines: 1, maxLines: 3, onChanged: (_) => setState(() {}))),
-                    ]),
-                },
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
         ],
-        Labeled(
-          l.action,
-          Row(children: [
-            SegmentTabs<RuleAction>(options: RuleAction.values, selected: _action, label: (a) => actionLabel(l, a), onChanged: (a) => setState(() => _action = a)),
-            if (_action == RuleAction.tunnel) ...[
-              const SizedBox(width: 10),
+        if (_editing && !editingCustom) ...[
+          Labeled(l.name, AppField(controller: _name, onChanged: (_) => setState(() {}))),
+          Labeled(l.ruleDescription, AppField(controller: _desc, hint: l.ruleOptional)),
+        ] else if (editingCustom || (!_editing && _kind == _Kind.custom))
+          _customBuilder(l)
+        else
+          switch (_kind) {
+            _Kind.ready => _readyList(l, rules.rules, servers),
+            _Kind.url => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Labeled(l.name, AppField(controller: _name, onChanged: (_) => setState(() {}))),
+                Labeled(l.ruleDescription, AppField(controller: _desc, hint: l.ruleOptional)),
+                Labeled(l.ruleUrlField, AppField(controller: _url, hint: 'https://', mono: true, onChanged: (_) => setState(() {}))),
+              ]),
+            _Kind.file => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                FormRowBox(title: _fileName ?? l.noFileChosen, trailing: AppButton(l.chooseFile, compact: true, onPressed: _pickFile)),
+                const SizedBox(height: 14),
+                Labeled(l.name, AppField(controller: _name, onChanged: (_) => setState(() {}))),
+                Labeled(l.ruleDescription, AppField(controller: _desc, hint: l.ruleOptional)),
+                Text(l.ruleFileNote, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+              ]),
+            _Kind.custom => const SizedBox.shrink(),
+          },
+        if (showAction) ...[
+          const SizedBox(height: 16),
+          Labeled(
+            l.action,
+            Row(children: [
               Flexible(
-                child: SelectMenu<String?>(
-                  options: [null, ...servers.map((s) => s.id)],
-                  selected: _serverId,
-                  label: (id) => id == null ? l.activeServer : servers.firstWhere((s) => s.id == id).name,
-                  onChanged: (id) => setState(() => _serverId = id),
+                child: SelectMenu<RuleAction>(
+                  options: const [RuleAction.none, RuleAction.direct, RuleAction.block, RuleAction.tunnel],
+                  selected: _action,
+                  label: (a) => a == RuleAction.tunnel ? l.activeServer : actionLabel(l, a),
+                  onChanged: (a) => setState(() => _action = a),
+                  width: 170,
                 ),
               ),
-            ],
-          ]),
-        ),
+              if (_action == RuleAction.tunnel) ...[
+                const SizedBox(width: 10),
+                Flexible(
+                  child: SelectMenu<String?>(
+                    options: [null, ...servers.map((s) => s.id)],
+                    selected: _serverId,
+                    label: (id) => id == null ? l.activeServer : servers.firstWhere((s) => s.id == id).name,
+                    onChanged: (id) => setState(() => _serverId = id),
+                  ),
+                ),
+              ],
+            ]),
+          ),
+        ],
+        if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: AppText.secondary.copyWith(color: c.danger))),
       ]),
+    );
+  }
+}
+
+/// A line of text with a control at its end, in a recessed box (the file picker's row).
+class FormRowBox extends StatelessWidget {
+  const FormRowBox({super.key, required this.title, required this.trailing});
+  final String title;
+  final Widget trailing;
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+      decoration: BoxDecoration(color: c.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.hairline)),
+      child: Row(children: [Expanded(child: Text(title, style: AppText.body.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)), trailing]),
     );
   }
 }
@@ -189,18 +503,19 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
     super.dispose();
   }
 
-  void _run() {
+  Future<void> _run() async {
     final l = AppL10n.of(context);
     final st = ref.read(rulesProvider);
-    final q = _ctl.text.trim().toLowerCase();
+    final q = _ctl.text.trim();
     if (q.isEmpty) return;
-    // A fake match: the first rule whose first word is in the name. The real one is the engine's.
-    final hit = st.rules.where((r) => r.name.toLowerCase().split(' ').any((w) => w.length > 3 && q.contains(w))).firstOrNull;
-    setState(() {
-      _result = hit != null
-          ? l.routeTestDecided(hit.name, actionLabel(l, hit.action))
-          : l.routeTestNoMatch(actionLabel(l, st.defaultAction));
-    });
+    try {
+      final r = await ref.read(apiProvider).routeTest(q);
+      final action = RuleAction.values.firstWhere((a) => a.name == r.action, orElse: () => st.defaultAction);
+      if (!mounted) return;
+      setState(() => _result = r.kind == 'list' ? l.routeTestDecided(r.list, actionLabel(l, action)) : l.routeTestNoMatch(actionLabel(l, action)));
+    } on GrpcError catch (e) {
+      if (mounted) setState(() => _result = e.message ?? 'The service could not answer.');
+    }
   }
 
   @override
@@ -225,7 +540,7 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
-                    child: Text(_result!, style: Type.body.copyWith(color: c.ink)),
+                    child: Text(_result!, style: AppText.body.copyWith(color: c.ink)),
                   ),
                 ),
         ),

@@ -3,7 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/colors.dart';
-import '../theme/type.dart';
+import '../theme/text_styles.dart';
 
 const kFast = Duration(milliseconds: 160);
 const kMed = Duration(milliseconds: 240);
@@ -200,7 +200,7 @@ class AppButton extends StatelessWidget {
                 else if (icon != null)
                   Icon(icon, size: 15, color: fg),
                 if (busy || icon != null) const SizedBox(width: 6),
-                Text(label, style: Type.bodyStrong.copyWith(color: fg)),
+                Text(label, style: AppText.bodyStrong.copyWith(color: fg)),
               ]),
             ),
           );
@@ -326,7 +326,7 @@ class _StatusPillState extends State<StatusPill> with SingleTickerProviderStateM
             child: AnimatedContainer(duration: kMed, width: 8, height: 8, decoration: BoxDecoration(color: widget.tone, shape: BoxShape.circle)),
           ),
           const SizedBox(width: 8),
-          AnimatedSwitcher(duration: kFast, child: Text(widget.text, key: ValueKey(widget.text), style: inter(12, 600, widget.tone))),
+          AnimatedSwitcher(duration: kFast, child: Text(widget.text, key: ValueKey(widget.text), style: fontStyle(12, 600, widget.tone))),
         ]),
       );
 }
@@ -343,7 +343,7 @@ class Chip2 extends StatelessWidget {
         duration: kMed,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
-        child: Text(text, style: (mono ? Type.mono(11.5, 600) : inter(11, 700, null, 0.4)).copyWith(color: tone)),
+        child: Text(text, style: (mono ? AppText.mono(11.5, 600) : fontStyle(11, 700, null, 0.4)).copyWith(color: tone)),
       );
 }
 
@@ -359,7 +359,7 @@ class NoteLine extends StatelessWidget {
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Icon(LucideIcons.triangleAlert, size: 14, color: tone),
       const SizedBox(width: 8),
-      Expanded(child: Text(text, style: Type.secondary.copyWith(color: tone))),
+      Expanded(child: Text(text, style: AppText.secondary.copyWith(color: tone))),
     ]);
   }
 }
@@ -388,9 +388,9 @@ class EmptyState extends StatelessWidget {
               child: Icon(icon, color: c.accent, size: 26),
             ),
             const SizedBox(height: 16),
-            Text(title, style: Type.heading.copyWith(color: c.ink), textAlign: TextAlign.center),
+            Text(title, style: AppText.heading.copyWith(color: c.ink), textAlign: TextAlign.center),
             const SizedBox(height: 6),
-            Text(message, style: Type.body.copyWith(color: c.inkSecondary), textAlign: TextAlign.center),
+            Text(message, style: AppText.body.copyWith(color: c.inkSecondary), textAlign: TextAlign.center),
             if (action != null) ...[const SizedBox(height: 18), AppButton(action!, kind: ButtonKind.solid, onPressed: onAction)],
           ]),
         ),
@@ -418,7 +418,7 @@ class AppField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final style = (mono ? Type.mono(13, 500) : Type.body).copyWith(color: c.ink);
+    final style = (mono ? AppText.mono(13, 500) : AppText.body).copyWith(color: c.ink);
     OutlineInputBorder border(Color col, [double w = 1]) =>
         OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: col, width: w));
     return TextField(

@@ -9,6 +9,7 @@
   "advanced": "Advanced",
   "about": "About",
   "settingsGroup": "Settings",
+  "nothingFound": "Nothing found",
   "search": "Search",
   "cancel": "Cancel",
   "save": "Save",
@@ -388,5 +389,347 @@
   "autoCheck": "Check for updates automatically",
   "autoDownload": "Download updates automatically",
   "geoCredit": "Country data by DB-IP.com (CC BY 4.0)",
-  "aboutTagline": "Route what you choose through the server you choose."
+  "aboutTagline": "Route what you choose through the server you choose.",
+  "serviceStopped": "Not running",
+  "serviceInstall": "Install",
+  "serviceOld": "Needs an update",
+  "serviceInstallFailed": "The service could not be installed: {reason}",
+  "@serviceInstallFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceMissing": "The service program is not part of this build.",
+  "serviceRunningVersion": "Version {version}",
+  "@serviceRunningVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "serverOptions": "Options (JSON)",
+  "serverOptionsNote": "The server's settings as the engine reads them. The service refuses anything that reads a file.",
+  "serverOverride": "Server address",
+  "serverOverrideNote": "Replaces the profile's remote lines. Host, host:port or [v6]:port.",
+  "signInTitle": "Sign in",
+  "signInUser": "User name",
+  "signInPassword": "Password",
+  "signInKeyPassword": "Key password",
+  "signInRemember": "Remember on this computer",
+  "signInNote": "Used to connect. Never shown again, and never sent anywhere but the service.",
+  "connectThrough": "Connect through",
+  "connectDirect": "Directly",
+  "updateAvailable": "Version {version} is available",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateCheckFailed": "Could not check: {reason}",
+  "@updateCheckFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "openReleasePage": "Open the release page",
+  "pickFileHint": "Choose a file: share links, a WireGuard or sing-box file, or an OpenVPN profile",
+  "latencyConnectToTest": "Connect to test",
+  "speedLive": "LIVE",
+  "speedIdle": "IDLE",
+  "warnings": "Warnings",
+  "themeDesc": "Light, dark or system.",
+  "speedUnitDesc": "Megabits a second (Mbps) or megabytes a second (MB/s). Sizes are always bytes.",
+  "killSwitchRowTitle": "Block traffic if the connection drops",
+  "killSwitchRowDesc": "Blocks the network if the server drops, instead of using your normal connection.",
+  "killSwitchLanDesc": "Keep printers and your router reachable.",
+  "killSwitchNote": "Stays on after a restart until you connect. Programs running as root can bypass it.",
+  "checkEveryDesc": "Compare the servers and use the best. Also runs when you turn it on.",
+  "healthTitle": "Check the active server",
+  "healthDesc": "One request through it. Three misses in a row switch to the best server.",
+  "toleranceDesc": "Keeps similar servers from taking turns.",
+  "afterTestTitle": "Switch after a manual test",
+  "afterTestDesc": "After Test, move to the fastest server.",
+  "subAutoDesc": "Update while the app runs. Nothing updates after you quit.",
+  "subOnOpenDesc": "Update all when the app opens.",
+  "ruleAutoDesc": "Refresh ready-made rules on a schedule. Imported rules use their own.",
+  "ruleOnOpenDesc": "Download again when the app opens.",
+  "lastAttempt": "Last update attempt",
+  "nextAttempt": "Next update attempt",
+  "off": "Off",
+  "soon": "Soon",
+  "confirmDisconnectDesc": "Ask before the connection is turned off.",
+  "confirmProfileDesc": "Ask before another routing profile is used.",
+  "confirmRoutingDesc": "Ask before the rules stop applying.",
+  "confirmKillSwitchDesc": "Ask before it stops blocking traffic.",
+  "quitActionDesc": "Keep it on leaves the service running.",
+  "bootstrapDesc": "How server names are looked up. Change it if servers fail with \"connection reset\".",
+  "fingerprintDesc": "Make TLS servers look like a browser.",
+  "resolverCloudflare": "Cloudflare (1.1.1.1)",
+  "resolverGoogle": "Google (8.8.8.8)",
+  "resolverQuad9": "Quad9 (9.9.9.9)",
+  "resolverCustom": "Custom…",
+  "resolverCustomValue": "Custom ({value})",
+  "@resolverCustomValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "fpAutomatic": "Automatic",
+  "dnsDesc": "What the tunnel asks to look up names. TLS, HTTPS and QUIC need a resolver whose certificate names its address; Cloudflare, Google and Quad9 have one.",
+  "dnsTypeUdp": "UDP",
+  "dnsTypeTcp": "TCP",
+  "dnsTypeTls": "TLS (DoT)",
+  "dnsTypeHttps": "HTTPS (DoH)",
+  "dnsTypeQuic": "QUIC (DoQ)",
+  "dnsValueNote": "An IP address, like 1.1.1.1 or 2606:4700:4700::1111. Not a name.",
+  "dnsValueError": "Enter an IP address, like 1.1.1.1.",
+  "stackTitle": "Network stack",
+  "stackDesc": "How packets are carried. gVisor and Mixed use more CPU than System. The MTU is the largest packet; leave it on Default unless a network needs it.",
+  "stackGvisor": "gVisor",
+  "stackMixed": "Mixed",
+  "mtuChoice": "MTU: {value}",
+  "@mtuChoice": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "mtuCustom": "Custom…",
+  "mtuValueNote": "A number from 1280 to 9000.",
+  "mtuValueError": "Enter a number from 1280 to 9000.",
+  "methodTcpDesc": "Time to connect to the server's port. Not for UDP servers (WireGuard, Hysteria2, TUIC).",
+  "methodIcmpDesc": "Server ping time. Not available while the kill switch is on.",
+  "methodConnectDesc": "A request through the server.",
+  "timeoutDesc": "Give up after this long.",
+  "testUrlPreset": "Test address",
+  "testUrlCustom": "Custom",
+  "testUrlEdit": "Edit the test URL",
+  "testUrlError": "Enter an https address, like https://example.com/generate_204.",
+  "serviceUpdateTitle": "Update service",
+  "serviceUpdateDesc": "Service {service}, app {app}.",
+  "@serviceUpdateDesc": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "service": {
+        "type": "String"
+      }
+    }
+  },
+  "serviceRestartTitle": "Restart service",
+  "serviceRestartDesc": "The connection comes back by itself. To turn the service off, use Uninstall.",
+  "serviceUninstallTitle": "Uninstall service",
+  "serviceUninstallDesc": "Stops the service. Settings are kept.",
+  "serviceUnavailableNote": "The Splitroute service is not running, so connecting and routing are off. Install it below.",
+  "hoursChoice": "{n} hours",
+  "@hoursChoice": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hour1": "1 hour",
+  "daysChoice": "{n} days",
+  "@daysChoice": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleDescription": "Description",
+  "ruleOptional": "Optional",
+  "readyUnreachable": "Can't reach the server to see which ready-made rules it has.",
+  "readyAllAdded": "Every ready-made rule is added.",
+  "ruleActionsNote": "No Action keeps a rule without applying it. Direct skips every server. Block drops the traffic. Active Server sends it through the server you're connected with. Changes apply right away.",
+  "noFileChosen": "No file chosen",
+  "importBtn": "Import",
+  "ruleFileNote": "A text file of names and addresses, or a sing-box rule-set (.srs or its JSON). Up to 16 MB.",
+  "ruleFileTooBig": "This file is larger than 16 MB. Put it online and use From URL instead.",
+  "ruleFileNotText": "This isn't a text file (UTF-8) or a sing-box rule-set (.srs).",
+  "ruleNameTaken": "Another rule already has this name.",
+  "ruleNameEmpty": "Enter a name.",
+  "ruleNameLong": "Use at most 64 characters.",
+  "ruleLogic": "Logic",
+  "ruleLogicOr": "A connection matches when it matches any field below.",
+  "ruleLogicAnd": "A connection matches only when it matches every field below.",
+  "ruleInvert": "Invert",
+  "ruleInvertDesc": "Match everything except what this rule describes.",
+  "ruleGroupDomain": "Domain",
+  "ruleGroupAddress": "Address",
+  "ruleGroupPort": "Port",
+  "ruleGroupProgram": "Program",
+  "ruleGroupTraffic": "Traffic",
+  "ruleProgramNote": "The engine looks up which program each connection comes from, which costs a little per connection. It only does so while a rule names programs.",
+  "ruleOneValuePerLine": "One value per line. The service checks every value when you save.",
+  "ruleTrafficNote": "These look at the traffic, not where it goes, so the engine reads the start of each connection to decide. A rule with only these has no list file.",
+  "fDomain": "Domain",
+  "fDomainHint": "Exactly this name.",
+  "fDomainSuffix": "Domain Suffix",
+  "fDomainSuffixHint": "This name and everything under it.",
+  "fDomainKeyword": "Domain Keyword",
+  "fDomainKeywordHint": "Names that contain the word.",
+  "fDomainRegex": "Domain Regex",
+  "fDomainRegexHint": "Names that match the pattern.",
+  "fIpCidr": "IP CIDR",
+  "fIpCidrHint": "An address or a range.",
+  "fPort": "Port",
+  "fPortHint": "A destination port.",
+  "fPortRange": "Port Range",
+  "fPortRangeHint": "A range of destination ports. Either end may be left out.",
+  "fProcessName": "Process Name",
+  "fProcessNameHint": "The program's name.",
+  "fProcessPath": "Process Path",
+  "fProcessPathHint": "The program's full path.",
+  "fProcessPathRegex": "Process Path Regex",
+  "fProcessPathRegexHint": "A pattern for the path.",
+  "fApplications": "Applications",
+  "fApplicationsHint": "Everything these programs send, whatever the address. Full paths, one per line.",
+  "fNetwork": "Network",
+  "fNetworkHint": "The transport: tcp, udp or icmp",
+  "fProtocol": "Protocol",
+  "fProtocolHint": "What the connection speaks, read from its first bytes.",
+  "fClient": "Client",
+  "fClientHint": "The program behind it, as far as the engine can tell.",
+  "fIpVersion": "IP version",
+  "fIpVersionHint": "The version of the address it connects to.",
+  "any": "Any",
+  "ruleEditTitle": "Edit rule",
+  "ruleRuleSetNote": "This rule is a sing-box rule-set, kept exactly as it was imported: sing-box runs every entry in it. To change its entries, import a new file or address. The name, description and action can be changed above.",
+  "actionNone": "No Action",
+  "legacyTitle": "Bring your data from the earlier version?",
+  "legacyMsg": "Found {servers} servers, {subscriptions} subscriptions and {rules} rules from the earlier Splitroute. They are copied here; the earlier app's files stay as they are.",
+  "@legacyMsg": {
+    "placeholders": {
+      "rules": {
+        "type": "int"
+      },
+      "servers": {
+        "type": "int"
+      },
+      "subscriptions": {
+        "type": "int"
+      }
+    }
+  },
+  "legacyImport": "Import",
+  "legacyLater": "Not now",
+  "legacyNever": "Don't ask again",
+  "legacyDone": "Imported {servers} servers, {subscriptions} subscriptions and {rules} rules.",
+  "@legacyDone": {
+    "placeholders": {
+      "rules": {
+        "type": "int"
+      },
+      "servers": {
+        "type": "int"
+      },
+      "subscriptions": {
+        "type": "int"
+      }
+    }
+  },
+  "legacySkipped": "Left out: {list}",
+  "@legacySkipped": {
+    "placeholders": {
+      "list": {
+        "type": "String"
+      }
+    }
+  },
+  "legacyRow": "Import from the earlier version",
+  "legacyRowDesc": "Servers, subscriptions, rules, sign-ins and settings of the earlier Splitroute. Nothing in it is changed.",
+  "trayOpen": "Open Splitroute",
+  "trayQuit": "Quit Splitroute",
+  "trayServer": "Server",
+  "trayConnectedTo": "Connected · {server}",
+  "@trayConnectedTo": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "trayNotConnected": "Not connected",
+  "trayConnecting": "Connecting…",
+  "quitTitle": "Quit Splitroute?",
+  "quitMsg": "It stays on after you quit. Open Splitroute again to turn it off.",
+  "quitTurnOff": "Turn Off and Quit",
+  "quitKeepOn": "Quit",
+  "quitFailed": "It could not be turned off, so Splitroute stays open: {reason}",
+  "@quitFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "networkCheckTitle": "Check when the network changes",
+  "networkCheckDesc": "Another Wi-Fi or cable can change which server is best.",
+  "showDisconnectMessage": "Show disconnect message",
+  "showDisconnectMessageDesc": "Notify when it disconnects for sleep.",
+  "switchedTitle": "Server switched",
+  "switchedBody": "{why}, so Splitroute is now using {server}.",
+  "@switchedBody": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      },
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "launchAtLoginDesc": "Show the menu bar icon after you log in.",
+  "killSwitchArmed": "Armed: traffic outside the connection is blocked.",
+  "killSwitchNotArmed": "Not armed.",
+  "killSwitchError": "The kill switch could not change: {reason}",
+  "@killSwitchError": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "scopeNewList": "New list…",
+  "smartListNew": "New list",
+  "smartListEdit": "Edit list",
+  "smartListName": "List name",
+  "smartListNameHint": "Fast ones",
+  "smartListChosen": "{n} chosen. OpenVPN servers aren't listed.",
+  "@smartListChosen": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "smartListEditTip": "Edit this list",
+  "smartListDeleteTip": "Delete this list",
+  "noProxyServers": "No proxy servers.",
+  "tabConnection": "Connection",
+  "tabTransport": "Transport",
+  "tabSecurity": "Security",
+  "subUdpRelay": "UDP relay",
+  "subAllowInsecure": "Allow insecure certificate",
+  "subTcpFastOpen": "TCP Fast Open",
+  "forcedDefault": "Default",
+  "forcedOn": "On",
+  "forcedOff": "Off",
+  "subForcedNote": "Forced on every server at each update, where its protocol has the setting. Default leaves what the provider sent. Allowing insecure certificates lets anyone on the path read the traffic.",
+  "addApplications": "Add applications…",
+  "latencyNotTested": "Not tested yet",
+  "jsonNotValid": "The JSON is not valid."
 }

@@ -1,0 +1,85 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme/colors.dart';
+import '../../core/theme/text_styles.dart';
+import '../../core/widgets/basics.dart';
+import '../../core/widgets/dialogs.dart';
+import '../../domain/snapshot_builder.dart' show Secret;
+import '../../l10n/app_localizations.dart';
+import '../../state/services.dart';
+import 'server_dialogs.dart' show Labeled;
+
+/// Asks for the sign-in of a server that needs one (OpenVPN, OpenConnect) and tries it. The sign-in goes to the service in the
+/// snapshot, in its memory only. A server whose sign-in the service refused is asked for again, never re-sent.
+Future<void> showSignIn(BuildContext context, String serverId) => showAppDialog<void>(context, (_) => _SignIn(serverId: serverId));
+
+class _SignIn extends ConsumerStatefulWidget {
+  const _SignIn({required this.serverId});
+  final String serverId;
+  @override
+  ConsumerState<_SignIn> createState() => _SignInState();
+}
+
+class _SignInState extends ConsumerState<_SignIn> {
+  final _user = TextEditingController();
+  final _pass = TextEditingController();
+  final _key = TextEditingController();
+  bool _remember = true;
+  bool _keyNeeded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final saved = ref.read(secretsProvider).serverSecret(widget.serverId);
+    _user.text = saved?.username ?? '';
+    ref.read(repoProvider).servers().then((rows) {
+      final r = rows.where((x) => x.id == widget.serverId).firstOrNull;
+      if (r != null && mounted) setState(() => _keyNeeded = r.keyEncrypted);
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_user, _pass, _key]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _go() async {
+    await ref.read(secretsProvider).saveServer(
+          widget.serverId,
+          Secret(username: _user.text, password: _pass.text, keyPassword: _key.text),
+          remember: _remember,
+        );
+    // The new sign-in is a new attempt: the server may be tried again, and the snapshot goes out with it.
+    ref.read(syncProvider.notifier).sync.retry([widget.serverId]);
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    final c = context.c;
+    return AppDialog(
+      title: l.signInTitle,
+      subtitle: l.signInNote,
+      width: 440,
+      actions: [
+        AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
+        AppButton(l.signInTitle, kind: ButtonKind.solid, onPressed: _user.text.isEmpty && _pass.text.isEmpty ? null : _go),
+      ],
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Labeled(l.signInUser, AppField(controller: _user, autofocus: true, onChanged: (_) => setState(() {}))),
+        Labeled(l.signInPassword, AppField(controller: _pass, obscure: true, onChanged: (_) => setState(() {}), onSubmitted: (_) => _go())),
+        if (_keyNeeded) Labeled(l.signInKeyPassword, AppField(controller: _key, obscure: true)),
+        Row(children: [
+          AppSwitch(value: _remember, onChanged: (v) => setState(() => _remember = v)),
+          const SizedBox(width: 10),
+          Expanded(child: Text(l.signInRemember, style: AppText.body.copyWith(color: c.ink))),
+        ]),
+      ]),
+    );
+  }
+}

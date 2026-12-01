@@ -3,14 +3,20 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
-import 'settings_tabs.dart';
-import '../../state/prefs.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-const kAppVersion = '0.1.0';
+import '../../domain/updates.dart';
+import '../../net/http.dart' show FetchError;
+import '../shell/legacy_offer.dart';
+import '../../state/prefs.dart';
+import '../../state/services.dart' show fetcherProvider, legacyRootProvider;
+
+/// The release passes the version it is built as (`--dart-define=APP_VERSION=`); a development build says 0.1.0.
+const kAppVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.1.0');
 
 class AboutPage extends ConsumerStatefulWidget {
   const AboutPage({super.key});
@@ -21,17 +27,29 @@ class AboutPage extends ConsumerStatefulWidget {
 class _AboutPageState extends ConsumerState<AboutPage> {
   bool _checking = false;
   bool _checked = false;
+  UpdateInfo? _update;
+  String? _failure;
 
   Future<void> _check() async {
     setState(() {
       _checking = true;
       _checked = false;
+      _update = null;
+      _failure = null;
     });
-    await Future<void>.delayed(const Duration(milliseconds: 1200));
+    UpdateInfo? found;
+    String? failure;
+    try {
+      found = await checkForUpdate(ref.read(fetcherProvider), kAppVersion);
+    } on FetchError catch (e) {
+      failure = e.message;
+    }
     if (mounted) {
       setState(() {
         _checking = false;
-        _checked = true;
+        _checked = failure == null && found == null;
+        _update = found;
+        _failure = failure;
       });
     }
   }
@@ -42,10 +60,10 @@ class _AboutPageState extends ConsumerState<AboutPage> {
     final c = context.c;
     final p = ref.watch(prefsProvider);
     final set = ref.read(prefsProvider.notifier).set;
-    return PageScaffold(
+    return settingsPage(
+      context,
       title: l.about,
       children: [
-        const SettingsTabs(),
         Padding(
           padding: const EdgeInsets.only(bottom: 24),
           child: Panel(
@@ -65,11 +83,11 @@ class _AboutPageState extends ConsumerState<AboutPage> {
               const SizedBox(width: 20),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(l.appName, style: Type.title.copyWith(color: c.ink)),
+                  Text(l.appName, style: AppText.title.copyWith(color: c.ink)),
                   const SizedBox(height: 2),
-                  Text(l.version(kAppVersion), style: Type.body.copyWith(color: c.inkSecondary)),
+                  Text(l.version(kAppVersion), style: AppText.body.copyWith(color: c.inkSecondary)),
                   const SizedBox(height: 8),
-                  Text(l.aboutTagline, style: Type.body.copyWith(color: c.inkSecondary)),
+                  Text(l.aboutTagline, style: AppText.body.copyWith(color: c.inkSecondary)),
                 ]),
               ),
             ]),
@@ -78,13 +96,23 @@ class _AboutPageState extends ConsumerState<AboutPage> {
         SettingsSection(title: l.about, children: [
           FormRow(
             title: l.checkUpdates,
-            subtitle: _checked ? l.upToDate : null,
-            trailing: AppButton(l.checkUpdates, busy: _checking, compact: true, onPressed: _check),
+            subtitle: _update != null ? l.updateAvailable(_update!.version) : (_failure != null ? l.updateCheckFailed(_failure!) : (_checked ? l.upToDate : null)),
+            trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              if (_update != null) ...[
+                AppButton(l.openReleasePage, kind: ButtonKind.solid, compact: true, onPressed: () => launchUrl(Uri.parse(_update!.url))),
+                const SizedBox(width: 8),
+              ],
+              AppButton(l.checkUpdates, busy: _checking, compact: true, onPressed: _check),
+            ]),
           ),
           ToggleRow(title: l.autoCheck, value: p.get(K.autoUpdateCheck), onChanged: (v) => set(K.autoUpdateCheck, v)),
           ToggleRow(title: l.autoDownload, value: p.get(K.autoUpdateDownload), enabled: p.get(K.autoUpdateCheck), onChanged: (v) => set(K.autoUpdateDownload, v)),
         ]),
-        Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: Text(l.geoCredit, style: Type.secondary.copyWith(color: c.inkSecondary))),
+        if (ref.watch(legacyRootProvider).exists)
+          SettingsSection(children: [
+            FormRow(title: l.legacyRow, subtitle: l.legacyRowDesc, trailing: AppButton(l.legacyImport, compact: true, onPressed: () => offerLegacyImport(context, ref, ask: false))),
+          ]),
+        Padding(padding: const EdgeInsetsDirectional.only(start: 4), child: Text(l.geoCredit, style: AppText.secondary.copyWith(color: c.inkSecondary))),
       ],
     );
   }

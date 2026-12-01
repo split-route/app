@@ -4,24 +4,33 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
-import '../../core/theme/type.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/prefs.dart';
+import '../../state/services.dart' show apiProvider, installerProvider;
+import '../servers/sign_in.dart';
 import '../shared/actions.dart';
 import 'home_widgets.dart';
 
-/// The exit IP the world sees: fake until the logic layer. It is looked up when the connection comes up.
+/// The address the world sees through the selected server, asked of the service (which asks a fixed address through the
+/// tunnel and returns only an address and a country). Looked up when the connection comes up or the server changes, with a few
+/// tries, never on every poll.
 final exitIpProvider = FutureProvider.autoDispose<String?>((ref) async {
   final phase = ref.watch(connectionProvider.select((c) => c.phase));
-  final server = ref.watch(serversProvider.select((s) => s.selectedId));
+  ref.watch(prefsProvider.select((p) => p.get(D.selectedServer)));
   if (phase != Phase.on) return null;
-  await Future<void>.delayed(const Duration(milliseconds: 900));
-  final n = (server ?? '').hashCode.abs();
-  return '185.${100 + n % 100}.${n % 250}.${(n ~/ 7) % 250}';
+  for (var i = 0; i < 4; i++) {
+    try {
+      final r = await ref.read(apiProvider).exitIp();
+      if (r.ip.isNotEmpty) return r.ip;
+    } catch (_) {}
+    await Future<void>.delayed(Duration(seconds: 1 + i));
+  }
+  return null;
 });
 
 /// The first page: the connection, the speed now, the Routing and Auto Select switches and a latency test.
@@ -33,6 +42,20 @@ class HomePage extends ConsumerStatefulWidget {
 
 class _HomePageState extends ConsumerState<HomePage> {
   bool _copied = false;
+
+  /// What the failed state's link does: install the service when it is missing, ask for the sign-in when that is what is wanted,
+  /// try again otherwise.
+  void _retry(BuildContext context) {
+    switch (ref.read(connectionProvider).error) {
+      case 'service_down':
+        ref.read(installerProvider).install();
+      case 'needs_auth':
+        final id = ref.read(prefsProvider).get(D.selectedServer);
+        if (id.isNotEmpty) showSignIn(context, id);
+      default:
+        ref.read(connectionProvider.notifier).retry();
+    }
+  }
 
   Future<void> _copy(String ip) async {
     await Clipboard.setData(ClipboardData(text: ip));
@@ -65,13 +88,14 @@ class _HomePageState extends ConsumerState<HomePage> {
     final subtitle = switch (phase) {
       Phase.on => server?.protocol ?? l.secured,
       Phase.off => servers.servers.isEmpty ? l.addServerFirst : null,
-      Phase.failed => needsAuth ? l.pillNeedsSignIn : l.pillFailed,
+      Phase.failed => switch (conn.error) { 'needs_auth' => l.pillNeedsSignIn, 'service_down' => l.serviceStopped, 'service_old' => l.serviceOld, 'no_server' => l.addServerFirst, final String other => other, _ => l.pillFailed },
       Phase.connecting => null,
     };
     final defaultText = switch (rules.defaultAction) {
       RuleAction.direct => l.actionDirect,
       RuleAction.block => l.actionBlock,
       RuleAction.tunnel => servers.servers.where((s) => s.id == rules.defaultServerId).map((s) => s.name).firstOrNull ?? l.activeServer,
+      RuleAction.none => l.activeServer, // the default route has no "no action": it goes through the active server
     };
     final ipText = !on ? '—' : ip.when(data: (v) => v ?? l.lookingUp, loading: () => l.lookingUp, error: (_, _) => '—');
     final canCopy = on && ip.hasValue && ip.value != null;
@@ -119,7 +143,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                     Expanded(child: Column(children: [speed, const SizedBox(height: 12), switches])),
                     const SizedBox(width: 12),
-                    SizedBox(width: 230, child: LatencyCard(connected: on)),
+                    SizedBox(width: 230, child: LatencyCard(connected: on, fill: true)),
                   ]),
                 )
               else ...[
@@ -173,7 +197,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               key: ValueKey(title),
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
-              child: Text(title, maxLines: 1, style: inter(wide ? 30 : 28, 700, c.ink, -1)),
+              child: Text(title, maxLines: 1, style: fontStyle(wide ? 30 : 28, 700, c.ink, -1)),
             ),
           ),
           const SizedBox(height: 10),
@@ -193,21 +217,21 @@ class _HomePageState extends ConsumerState<HomePage> {
                         SessionClock(since: since),
                         if (subtitle != null) ...[
                           const SizedBox(width: 8),
-                          Text('·', style: Type.body.copyWith(color: c.inkSecondary)),
+                          Text('·', style: AppText.body.copyWith(color: c.inkSecondary)),
                           const SizedBox(width: 8),
-                          Flexible(child: Text(subtitle, style: inter(14, 400, c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          Flexible(child: Text(subtitle, style: fontStyle(14, 400, c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis)),
                         ],
                       ])
                     : subtitle == null
                         ? const SizedBox.shrink()
                         : Row(mainAxisSize: MainAxisSize.min, children: [
-                            Flexible(child: Text(subtitle, style: inter(14, 400, c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                            Flexible(child: Text(subtitle, style: fontStyle(14, 400, c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis)),
                             if (phase == Phase.failed) ...[
                               const SizedBox(width: 10),
                               Pressable(
-                                onTap: () => ref.read(connectionProvider.notifier).retry(),
-                                semanticLabel: l.retry,
-                                builder: (_, hover, _, _) => Text(l.retry, style: inter(14, 600, c.accent).copyWith(decoration: hover ? TextDecoration.underline : null)),
+                                onTap: () => _retry(context),
+                                semanticLabel: ref.read(connectionProvider).error == 'service_down' ? l.serviceInstall : l.retry,
+                                builder: (_, hover, _, _) => Text(ref.read(connectionProvider).error == 'service_down' ? l.serviceInstall : l.retry, style: fontStyle(14, 600, c.accent).copyWith(decoration: hover ? TextDecoration.underline : null)),
                               ),
                             ],
                           ]),

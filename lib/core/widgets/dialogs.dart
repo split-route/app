@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../state/native_events.dart' show QuitChoice;
 import '../responsive.dart';
 import '../theme/colors.dart';
-import '../theme/type.dart';
+import '../theme/text_styles.dart';
 import 'basics.dart';
 
 /// A sheet in the look of the app: a title, a body and buttons at the end.
@@ -39,8 +40,8 @@ class AppDialog extends StatelessWidget {
               if (leading != null) ...[leading!, const SizedBox(width: 12)],
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: Type.heading.copyWith(fontSize: 17, color: c.ink)),
-                  if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(subtitle!, style: Type.secondary.copyWith(color: c.inkSecondary))),
+                  Text(title, style: AppText.heading.copyWith(fontSize: 17, color: c.ink)),
+                  if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary))),
                 ]),
               ),
             ]),
@@ -74,6 +75,12 @@ Future<ConfirmResult> showConfirm(
   required String confirmLabel,
   bool destructive = false,
   bool offerDontAsk = false,
+  String? dontAskLabel,
+  String? cancelLabel,
+  bool hideCancel = false,
+
+  /// The "don't ask again" box counts even when the answer is no (an offer, not a safety question).
+  bool rememberOnCancel = false,
 }) async {
   var dontAsk = false;
   final l = AppL10n.of(context);
@@ -85,11 +92,11 @@ Future<ConfirmResult> showConfirm(
             width: 420,
             scrollable: false,
             actions: [
-              AppButton(l.cancel, onPressed: () => Navigator.pop(ctx, false)),
+              if (!hideCancel) AppButton(cancelLabel ?? l.cancel, onPressed: () => Navigator.pop(ctx, false)),
               AppButton(confirmLabel, kind: destructive ? ButtonKind.danger : ButtonKind.solid, onPressed: () => Navigator.pop(ctx, true)),
             ],
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(message, style: Type.body.copyWith(color: ctx.c.inkSecondary)),
+              Text(message, style: AppText.body.copyWith(color: ctx.c.inkSecondary)),
               if (offerDontAsk) ...[
                 const SizedBox(height: 14),
                 Pressable(
@@ -97,7 +104,7 @@ Future<ConfirmResult> showConfirm(
                   builder: (_, _, _, _) => Row(mainAxisSize: MainAxisSize.min, children: [
                     AppCheck(value: dontAsk),
                     const SizedBox(width: 8),
-                    Text(l.dontAskAgain, style: Type.body.copyWith(color: ctx.c.ink)),
+                    Text(dontAskLabel ?? l.dontAskAgain, style: AppText.body.copyWith(color: ctx.c.ink)),
                   ]),
                 ),
               ],
@@ -106,7 +113,7 @@ Future<ConfirmResult> showConfirm(
         ),
       ) ??
       false;
-  return (ok: ok, dontAskAgain: ok && dontAsk);
+  return (ok: ok, dontAskAgain: dontAsk && (ok || rememberOnCancel));
 }
 
 class AppCheck extends StatelessWidget {
@@ -130,24 +137,70 @@ class AppCheck extends StatelessWidget {
   }
 }
 
-/// A single text value, saved or cancelled (DNS server, MTU, test address).
-Future<String?> showValueDialog(BuildContext context, {required String title, required String hint, String? note, String current = '', bool mono = true}) {
+/// A single text value, saved or cancelled (DNS server, MTU, test address). [check] returns what is wrong with a value, or null:
+/// the dialog stays open and says so until it is right.
+Future<String?> showValueDialog(BuildContext context,
+    {required String title, required String hint, String? note, String current = '', bool mono = true, String? Function(String)? check}) {
   final ctl = TextEditingController(text: current);
   final l = AppL10n.of(context);
+  String? error;
   return showAppDialog<String>(
     context,
-    (ctx) => AppDialog(
-      title: title,
-      width: 440,
-      scrollable: false,
-      actions: [
-        AppButton(l.cancel, onPressed: () => Navigator.pop(ctx)),
-        AppButton(l.save, kind: ButtonKind.solid, onPressed: () => Navigator.pop(ctx, ctl.text.trim())),
-      ],
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        AppField(controller: ctl, hint: hint, mono: mono, autofocus: true, onSubmitted: (v) => Navigator.pop(ctx, v.trim())),
-        if (note != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(note, style: Type.secondary.copyWith(color: ctx.c.inkSecondary))),
-      ]),
+    (ctx) => StatefulBuilder(builder: (ctx, setState) {
+      void commit() {
+        final v = ctl.text.trim();
+        final problem = check?.call(v);
+        if (problem != null) {
+          setState(() => error = problem);
+          return;
+        }
+        Navigator.pop(ctx, v);
+      }
+
+      return AppDialog(
+        title: title,
+        width: 440,
+        scrollable: false,
+        actions: [
+          AppButton(l.cancel, onPressed: () => Navigator.pop(ctx)),
+          AppButton(l.save, kind: ButtonKind.solid, onPressed: commit),
+        ],
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          AppField(controller: ctl, hint: hint, mono: mono, autofocus: true, onSubmitted: (_) => commit()),
+          if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, style: AppText.secondary.copyWith(color: ctx.c.danger)))
+          else if (note != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(note, style: AppText.secondary.copyWith(color: ctx.c.inkSecondary))),
+        ]),
+      );
+    }),
+  );
+}
+
+/// The question when the app is quit while the connection is on: turn it off, leave it on, or stay. [remember] saves the answer.
+Future<({QuitChoice choice, bool remember})> showQuitDialog(BuildContext context, AppL10n l) async {
+  var remember = false;
+  final r = await showAppDialog<QuitChoice>(
+    context,
+    (ctx) => StatefulBuilder(
+      builder: (ctx, setState) => AppDialog(
+        title: l.quitTitle,
+        width: 460,
+        scrollable: false,
+        actions: [
+          AppButton(l.cancel, onPressed: () => Navigator.pop(ctx, QuitChoice.cancel)),
+          const Spacer(),
+          AppButton(l.quitKeepOn, onPressed: () => Navigator.pop(ctx, QuitChoice.keepOn)),
+          AppButton(l.quitTurnOff, kind: ButtonKind.solid, onPressed: () => Navigator.pop(ctx, QuitChoice.turnOff)),
+        ],
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          Text(l.quitMsg, style: AppText.body.copyWith(color: ctx.c.inkSecondary)),
+          const SizedBox(height: 14),
+          Pressable(
+            onTap: () => setState(() => remember = !remember),
+            builder: (_, _, _, _) => Row(mainAxisSize: MainAxisSize.min, children: [AppCheck(value: remember), const SizedBox(width: 8), Text(l.dontAskAgain, style: AppText.body.copyWith(color: ctx.c.ink))]),
+          ),
+        ]),
+      ),
     ),
   );
+  return (choice: r ?? QuitChoice.cancel, remember: remember);
 }

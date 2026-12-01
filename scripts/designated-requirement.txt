@@ -1,0 +1,1 @@
+identifier "io.github.aliraghebi.splitroute.app" and certificate leaf = H"e24276c3c8e9f27bde4a8860b7ed83feda6a6146"

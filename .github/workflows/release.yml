@@ -1,0 +1,116 @@
+name: release
+# Tag vX.Y.Z: build the signed macOS app (the service program inside), publish the DMG and the zip as a GitHub release.
+# A tag with a dash (v1.2.0-rc1) is a pre-release. Run by hand (Actions > release > Run workflow) with "publish" off to rehearse:
+# it builds and signs exactly as a tag does, checks the signature, and keeps the files as a workflow artifact without publishing.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build (0.1.0), when run by hand
+        required: true
+        default: "0.1.0"
+      publish:
+        description: Publish the release (a tag always does)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: "3.50.1"
+  CORE_REF: main
+
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: split-route/core
+          ref: ${{ env.CORE_REF }}
+          path: core
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Version
+        id: v
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then version="${GITHUB_REF_NAME#v}"; else version="${{ inputs.version }}"; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          case "$version" in *-*) echo "pre=true" >> "$GITHUB_OUTPUT" ;; *) echo "pre=false" >> "$GITHUB_OUTPUT" ;; esac
+          if [ "${GITHUB_REF_TYPE}" = tag ] || [ "${{ inputs.publish }}" = true ]; then echo "publish=true" >> "$GITHUB_OUTPUT"; else echo "publish=false" >> "$GITHUB_OUTPUT"; fi
+
+      # The app is signed with the self-signed certificate of the Swift app, so every release has the same identity (an ad hoc one
+      # changes with every build, and macOS treats it as another app). Secrets: SIGNING_P12_BASE64 (`base64 -i backup.p12`) and
+      # SIGNING_P12_PASSWORD (its passphrase).
+      - name: Import the signing certificate
+        env:
+          P12: ${{ secrets.SIGNING_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.SIGNING_P12_PASSWORD }}
+        run: |
+          [ -n "$P12" ] && [ -n "$P12_PASSWORD" ] || { echo "SIGNING_P12_BASE64 and SIGNING_P12_PASSWORD must be set" >&2; exit 1; }
+          kc="$RUNNER_TEMP/signing.keychain-db"
+          pw=$(uuidgen)
+          printf '%s' "$P12" | base64 --decode > "$RUNNER_TEMP/id.p12"
+          security create-keychain -p "$pw" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$pw" "$kc"
+          security import "$RUNNER_TEMP/id.p12" -k "$kc" -P "$P12_PASSWORD" -T /usr/bin/codesign >/dev/null
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$pw" "$kc" >/dev/null
+          rm -f "$RUNNER_TEMP/id.p12"
+          # In the search list, not passed with codesign --keychain: on the macOS 26 runner that finds no identity for a
+          # self-signed certificate, while the search list does.
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | sed 's/"//g')
+
+      - run: flutter pub get
+
+      - name: Build, sign, check the signature, package
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+          CORE_DIR: ${{ github.workspace }}/core
+          REQUIRE_SIGNING_CERT: "1" # a release is never signed ad hoc: that would change the app's identity
+        run: ./scripts/release_macos.sh
+
+      - name: Remove the signing keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Splitroute_${{ steps.v.outputs.version }}_macos
+          path: dist/*
+          retention-days: 14
+
+      - name: Publish the release
+        if: steps.v.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          cat > notes.md <<'NOTES'
+          ## Install
+
+          Download the DMG below and drag Split Route to Applications. The app is not notarized: the first time, open it from
+          System Settings > Privacy & Security > "Open Anyway", and allow the service under General > Login Items.
+          Needs macOS 14 or later.
+
+          ## Changes
+
+          NOTES
+          flags=""
+          [ "${{ steps.v.outputs.pre }}" = true ] && flags="--prerelease"
+          tag="v$VERSION"
+          gh release create "$tag" $flags --target "$GITHUB_SHA" --title "Split Route $VERSION" \
+            --notes-file notes.md --generate-notes dist/*

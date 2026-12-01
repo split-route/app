@@ -37,6 +37,9 @@ class AppL10nFa extends AppL10n {
   String get settingsGroup => 'تنظیمات';
 
   @override
+  String get nothingFound => 'چیزی پیدا نشد';
+
+  @override
   String get search => 'جستجو';
 
   @override
@@ -885,4 +888,694 @@ class AppL10nFa extends AppL10n {
   @override
   String get aboutTagline =>
       'هرچه می‌خواهید را از سروری که می‌خواهید عبور دهید.';
+
+  @override
+  String get serviceStopped => 'در حال اجرا نیست';
+
+  @override
+  String get serviceInstall => 'نصب';
+
+  @override
+  String get serviceOld => 'نیاز به به‌روزرسانی';
+
+  @override
+  String serviceInstallFailed(String reason) {
+    return 'سرویس نصب نشد: $reason';
+  }
+
+  @override
+  String get serviceMissing => 'برنامه سرویس در این نسخه نیست.';
+
+  @override
+  String serviceRunningVersion(String version) {
+    return 'نسخه $version';
+  }
+
+  @override
+  String get serverOptions => 'گزینه‌ها (JSON)';
+
+  @override
+  String get serverOptionsNote =>
+      'تنظیمات سرور به همان شکلی که موتور می‌خواند. سرویس هر چیزی را که فایل بخواند رد می‌کند.';
+
+  @override
+  String get serverOverride => 'نشانی سرور';
+
+  @override
+  String get serverOverrideNote =>
+      'خطوط remote پروفایل را جایگزین می‌کند. host یا host:port یا [v6]:port.';
+
+  @override
+  String get signInTitle => 'ورود';
+
+  @override
+  String get signInUser => 'نام کاربری';
+
+  @override
+  String get signInPassword => 'گذرواژه';
+
+  @override
+  String get signInKeyPassword => 'گذرواژه کلید';
+
+  @override
+  String get signInRemember => 'روی این رایانه به خاطر بسپار';
+
+  @override
+  String get signInNote =>
+      'برای اتصال استفاده می‌شود. دوباره نشان داده نمی‌شود و فقط به سرویس فرستاده می‌شود.';
+
+  @override
+  String get connectThrough => 'اتصال از طریق';
+
+  @override
+  String get connectDirect => 'مستقیم';
+
+  @override
+  String updateAvailable(String version) {
+    return 'نسخه $version در دسترس است';
+  }
+
+  @override
+  String updateCheckFailed(String reason) {
+    return 'بررسی انجام نشد: $reason';
+  }
+
+  @override
+  String get openReleasePage => 'باز کردن صفحه نسخه';
+
+  @override
+  String get pickFileHint =>
+      'یک فایل انتخاب کنید: لینک اشتراک، فایل WireGuard یا sing-box یا پروفایل OpenVPN';
+
+  @override
+  String get latencyConnectToTest => 'برای آزمون متصل شوید';
+
+  @override
+  String get speedLive => 'زنده';
+
+  @override
+  String get speedIdle => 'آماده';
+
+  @override
+  String get warnings => 'هشدارها';
+
+  @override
+  String get themeDesc => 'روشن، تاریک یا مطابق سیستم.';
+
+  @override
+  String get speedUnitDesc =>
+      'مگابیت بر ثانیه (Mbps) یا مگابایت بر ثانیه (MB/s). حجم‌ها همیشه بر حسب بایت‌اند.';
+
+  @override
+  String get killSwitchRowTitle => 'مسدود کردن ترافیک در صورت قطع اتصال';
+
+  @override
+  String get killSwitchRowDesc =>
+      'اگر سرور قطع شود، به جای استفاده از اتصال عادی شما شبکه را مسدود می‌کند.';
+
+  @override
+  String get killSwitchLanDesc => 'چاپگرها و مسیریاب شما در دسترس می‌مانند.';
+
+  @override
+  String get killSwitchNote =>
+      'پس از راه‌اندازی مجدد تا زمان اتصال فعال می‌ماند. برنامه‌هایی که با دسترسی root اجرا می‌شوند می‌توانند آن را دور بزنند.';
+
+  @override
+  String get checkEveryDesc =>
+      'سرورها را مقایسه می‌کند و بهترین را به کار می‌برد. هنگام روشن کردن هم اجرا می‌شود.';
+
+  @override
+  String get healthTitle => 'بررسی سرور فعال';
+
+  @override
+  String get healthDesc =>
+      'یک درخواست از طریق آن. سه بار پاسخ ندادن پشت سر هم به بهترین سرور تغییر می‌دهد.';
+
+  @override
+  String get toleranceDesc => 'جلوی نوبتی عوض شدن سرورهای مشابه را می‌گیرد.';
+
+  @override
+  String get afterTestTitle => 'تغییر سرور پس از آزمون دستی';
+
+  @override
+  String get afterTestDesc => 'پس از آزمون، به سریع‌ترین سرور می‌رود.';
+
+  @override
+  String get subAutoDesc =>
+      'تا وقتی برنامه باز است به‌روز می‌کند. پس از بستن برنامه چیزی به‌روز نمی‌شود.';
+
+  @override
+  String get subOnOpenDesc => 'با باز شدن برنامه همه را به‌روز می‌کند.';
+
+  @override
+  String get ruleAutoDesc =>
+      'قواعد آماده را زمان‌بندی‌شده تازه می‌کند. قواعد واردشده زمان‌بندی خودشان را دارند.';
+
+  @override
+  String get ruleOnOpenDesc => 'با باز شدن برنامه دوباره بارگیری می‌کند.';
+
+  @override
+  String get lastAttempt => 'آخرین تلاش برای به‌روزرسانی';
+
+  @override
+  String get nextAttempt => 'تلاش بعدی برای به‌روزرسانی';
+
+  @override
+  String get off => 'خاموش';
+
+  @override
+  String get soon => 'به‌زودی';
+
+  @override
+  String get confirmDisconnectDesc => 'پیش از قطع اتصال می‌پرسد.';
+
+  @override
+  String get confirmProfileDesc =>
+      'پیش از استفاده از نمایه مسیریابی دیگر می‌پرسد.';
+
+  @override
+  String get confirmRoutingDesc => 'پیش از غیرفعال شدن قواعد می‌پرسد.';
+
+  @override
+  String get confirmKillSwitchDesc => 'پیش از توقف مسدودسازی ترافیک می‌پرسد.';
+
+  @override
+  String get quitActionDesc => '«روشن بماند» سرویس را در حال اجرا نگه می‌دارد.';
+
+  @override
+  String get bootstrapDesc =>
+      'نام سرورها چگونه پیدا شوند. اگر سرورها با «connection reset» شکست می‌خورند آن را تغییر دهید.';
+
+  @override
+  String get fingerprintDesc => 'سرورهای TLS را شبیه یک مرورگر نشان می‌دهد.';
+
+  @override
+  String get resolverCloudflare => 'Cloudflare (‎1.1.1.1)';
+
+  @override
+  String get resolverGoogle => 'Google (‎8.8.8.8)';
+
+  @override
+  String get resolverQuad9 => 'Quad9 (‎9.9.9.9)';
+
+  @override
+  String get resolverCustom => 'سفارشی…';
+
+  @override
+  String resolverCustomValue(String value) {
+    return 'سفارشی ($value)';
+  }
+
+  @override
+  String get fpAutomatic => 'خودکار';
+
+  @override
+  String get dnsDesc =>
+      'تونل برای یافتن نام‌ها از این سرور می‌پرسد. TLS، HTTPS و QUIC به سرور DNS‌ای نیاز دارند که گواهی آن نشانی‌اش را نام ببرد؛ Cloudflare، Google و Quad9 چنین گواهی دارند.';
+
+  @override
+  String get dnsTypeUdp => 'UDP';
+
+  @override
+  String get dnsTypeTcp => 'TCP';
+
+  @override
+  String get dnsTypeTls => 'TLS (DoT)';
+
+  @override
+  String get dnsTypeHttps => 'HTTPS (DoH)';
+
+  @override
+  String get dnsTypeQuic => 'QUIC (DoQ)';
+
+  @override
+  String get dnsValueNote =>
+      'یک نشانی IP، مانند 1.1.1.1 یا 2606:4700:4700::1111. نه یک نام.';
+
+  @override
+  String get dnsValueError => 'یک نشانی IP وارد کنید، مانند 1.1.1.1.';
+
+  @override
+  String get stackTitle => 'پشته شبکه';
+
+  @override
+  String get stackDesc =>
+      'بسته‌ها چگونه حمل شوند. gVisor و Mixed بیش از System پردازنده مصرف می‌کنند. MTU بزرگ‌ترین بسته است؛ مگر اینکه شبکه‌ای لازم داشته باشد روی پیش‌فرض بماند.';
+
+  @override
+  String get stackGvisor => 'gVisor';
+
+  @override
+  String get stackMixed => 'Mixed';
+
+  @override
+  String mtuChoice(String value) {
+    return 'MTU: $value';
+  }
+
+  @override
+  String get mtuCustom => 'سفارشی…';
+
+  @override
+  String get mtuValueNote => 'عددی از ۱۲۸۰ تا ۹۰۰۰.';
+
+  @override
+  String get mtuValueError => 'عددی از ۱۲۸۰ تا ۹۰۰۰ وارد کنید.';
+
+  @override
+  String get methodTcpDesc =>
+      'زمان اتصال به درگاه سرور. برای سرورهای UDP (WireGuard، Hysteria2، TUIC) نیست.';
+
+  @override
+  String get methodIcmpDesc =>
+      'زمان پینگ سرور. هنگام روشن بودن قطع‌کننده اضطراری در دسترس نیست.';
+
+  @override
+  String get methodConnectDesc => 'یک درخواست از طریق سرور.';
+
+  @override
+  String get timeoutDesc => 'پس از این مدت منصرف می‌شود.';
+
+  @override
+  String get testUrlPreset => 'نشانی آزمون';
+
+  @override
+  String get testUrlCustom => 'سفارشی';
+
+  @override
+  String get testUrlEdit => 'ویرایش نشانی آزمون';
+
+  @override
+  String get testUrlError =>
+      'یک نشانی https وارد کنید، مانند https://example.com/generate_204.';
+
+  @override
+  String get serviceUpdateTitle => 'به‌روزرسانی سرویس';
+
+  @override
+  String serviceUpdateDesc(String app, String service) {
+    return 'سرویس $service، برنامه $app.';
+  }
+
+  @override
+  String get serviceRestartTitle => 'راه‌اندازی مجدد سرویس';
+
+  @override
+  String get serviceRestartDesc =>
+      'اتصال خودش برمی‌گردد. برای خاموش کردن سرویس، حذف نصب را به کار ببرید.';
+
+  @override
+  String get serviceUninstallTitle => 'حذف نصب سرویس';
+
+  @override
+  String get serviceUninstallDesc => 'سرویس را متوقف می‌کند. تنظیمات می‌مانند.';
+
+  @override
+  String get serviceUnavailableNote =>
+      'سرویس Splitroute اجرا نمی‌شود، پس اتصال و مسیریابی غیرفعال است. آن را در پایین نصب کنید.';
+
+  @override
+  String hoursChoice(int n) {
+    return '$n ساعت';
+  }
+
+  @override
+  String get hour1 => '۱ ساعت';
+
+  @override
+  String daysChoice(int n) {
+    return '$n روز';
+  }
+
+  @override
+  String get ruleDescription => 'توضیح';
+
+  @override
+  String get ruleOptional => 'اختیاری';
+
+  @override
+  String get readyUnreachable => 'به سرور دسترسی نیست تا قواعد آماده را ببینم.';
+
+  @override
+  String get readyAllAdded => 'همه قواعد آماده افزوده شده‌اند.';
+
+  @override
+  String get ruleActionsNote =>
+      '«بدون اقدام» قاعده را نگه می‌دارد ولی اعمال نمی‌کند. «مستقیم» از همه سرورها می‌گذرد. «مسدود» ترافیک را رها می‌کند. «سرور فعال» آن را از سروری که به آن وصلید می‌فرستد. تغییرها بلافاصله اعمال می‌شوند.';
+
+  @override
+  String get noFileChosen => 'فایلی انتخاب نشده';
+
+  @override
+  String get importBtn => 'وارد کردن';
+
+  @override
+  String get ruleFileNote =>
+      'یک فایل متنی از نام‌ها و نشانی‌ها، یا یک rule-set مربوط به sing-box (‎.srs یا JSON آن). تا ۱۶ مگابایت.';
+
+  @override
+  String get ruleFileTooBig =>
+      'این فایل بزرگ‌تر از ۱۶ مگابایت است. آن را آنلاین بگذارید و «از نشانی» را به کار ببرید.';
+
+  @override
+  String get ruleFileNotText =>
+      'این نه یک فایل متنی (UTF-8) است نه rule-set مربوط به sing-box (‎.srs).';
+
+  @override
+  String get ruleNameTaken => 'قاعده دیگری همین نام را دارد.';
+
+  @override
+  String get ruleNameEmpty => 'یک نام وارد کنید.';
+
+  @override
+  String get ruleNameLong => 'حداکثر ۶۴ نویسه.';
+
+  @override
+  String get ruleLogic => 'منطق';
+
+  @override
+  String get ruleLogicOr =>
+      'اتصال وقتی با هر یک از فیلدهای زیر جور باشد مطابقت دارد.';
+
+  @override
+  String get ruleLogicAnd =>
+      'اتصال فقط وقتی با همه فیلدهای زیر جور باشد مطابقت دارد.';
+
+  @override
+  String get ruleInvert => 'معکوس';
+
+  @override
+  String get ruleInvertDesc =>
+      'هر چیزی جز آنچه این قاعده توصیف می‌کند را مطابق می‌داند.';
+
+  @override
+  String get ruleGroupDomain => 'دامنه';
+
+  @override
+  String get ruleGroupAddress => 'نشانی';
+
+  @override
+  String get ruleGroupPort => 'درگاه';
+
+  @override
+  String get ruleGroupProgram => 'برنامه';
+
+  @override
+  String get ruleGroupTraffic => 'ترافیک';
+
+  @override
+  String get ruleProgramNote =>
+      'موتور می‌یابد هر اتصال از کدام برنامه می‌آید، که برای هر اتصال کمی هزینه دارد. فقط وقتی قاعده‌ای برنامه‌ها را نام ببرد این کار را می‌کند.';
+
+  @override
+  String get ruleOneValuePerLine =>
+      'هر خط یک مقدار. سرویس هنگام ذخیره همه مقدارها را بررسی می‌کند.';
+
+  @override
+  String get ruleTrafficNote =>
+      'اینها به خود ترافیک نگاه می‌کنند نه مقصد آن، پس موتور برای تصمیم شروع هر اتصال را می‌خواند. قاعده‌ای که فقط اینها را داشته باشد فایل فهرست ندارد.';
+
+  @override
+  String get fDomain => 'Domain';
+
+  @override
+  String get fDomainHint => 'دقیقاً همین نام.';
+
+  @override
+  String get fDomainSuffix => 'Domain Suffix';
+
+  @override
+  String get fDomainSuffixHint => 'این نام و هر چه زیر آن است.';
+
+  @override
+  String get fDomainKeyword => 'Domain Keyword';
+
+  @override
+  String get fDomainKeywordHint => 'نام‌هایی که این کلمه را دارند.';
+
+  @override
+  String get fDomainRegex => 'Domain Regex';
+
+  @override
+  String get fDomainRegexHint => 'نام‌هایی که با الگو جور باشند.';
+
+  @override
+  String get fIpCidr => 'IP CIDR';
+
+  @override
+  String get fIpCidrHint => 'یک نشانی یا یک بازه.';
+
+  @override
+  String get fPort => 'Port';
+
+  @override
+  String get fPortHint => 'یک درگاه مقصد.';
+
+  @override
+  String get fPortRange => 'Port Range';
+
+  @override
+  String get fPortRangeHint =>
+      'بازه‌ای از درگاه‌های مقصد. هر یک از دو سر را می‌شود خالی گذاشت.';
+
+  @override
+  String get fProcessName => 'Process Name';
+
+  @override
+  String get fProcessNameHint => 'نام برنامه.';
+
+  @override
+  String get fProcessPath => 'Process Path';
+
+  @override
+  String get fProcessPathHint => 'مسیر کامل برنامه.';
+
+  @override
+  String get fProcessPathRegex => 'Process Path Regex';
+
+  @override
+  String get fProcessPathRegexHint => 'الگویی برای مسیر.';
+
+  @override
+  String get fApplications => 'Applications';
+
+  @override
+  String get fApplicationsHint =>
+      'هر چه این برنامه‌ها بفرستند، با هر نشانی. مسیر کامل، هر خط یکی.';
+
+  @override
+  String get fNetwork => 'شبکه';
+
+  @override
+  String get fNetworkHint => 'نوع انتقال: tcp، udp یا icmp';
+
+  @override
+  String get fProtocol => 'پروتکل';
+
+  @override
+  String get fProtocolHint =>
+      'اتصال چه زبانی می‌گوید، از بایت‌های اولش خوانده می‌شود.';
+
+  @override
+  String get fClient => 'کلاینت';
+
+  @override
+  String get fClientHint =>
+      'برنامه پشت آن، تا جایی که موتور می‌تواند تشخیص دهد.';
+
+  @override
+  String get fIpVersion => 'نسخه IP';
+
+  @override
+  String get fIpVersionHint => 'نسخه نشانی‌ای که به آن وصل می‌شود.';
+
+  @override
+  String get any => 'هر کدام';
+
+  @override
+  String get ruleEditTitle => 'ویرایش قاعده';
+
+  @override
+  String get ruleRuleSetNote =>
+      'این قاعده یک rule-set مربوط به sing-box است که دقیقاً همان‌طور که وارد شده نگه داشته شده است. برای تغییر ورودی‌های آن فایل یا نشانی تازه‌ای وارد کنید. نام، توضیح و اقدام را می‌شود تغییر داد.';
+
+  @override
+  String get actionNone => 'بدون اقدام';
+
+  @override
+  String get legacyTitle => 'داده‌های نسخه قبلی آورده شود؟';
+
+  @override
+  String legacyMsg(int rules, int servers, int subscriptions) {
+    return '$servers سرور، $subscriptions اشتراک و $rules قاعده از Splitroute قبلی پیدا شد. اینجا کپی می‌شوند؛ فایل‌های برنامه قبلی دست‌نخورده می‌مانند.';
+  }
+
+  @override
+  String get legacyImport => 'وارد کردن';
+
+  @override
+  String get legacyLater => 'اکنون نه';
+
+  @override
+  String get legacyNever => 'دیگر نپرس';
+
+  @override
+  String legacyDone(int rules, int servers, int subscriptions) {
+    return '$servers سرور، $subscriptions اشتراک و $rules قاعده وارد شد.';
+  }
+
+  @override
+  String legacySkipped(String list) {
+    return 'کنار گذاشته شد: $list';
+  }
+
+  @override
+  String get legacyRow => 'وارد کردن از نسخه قبلی';
+
+  @override
+  String get legacyRowDesc =>
+      'سرورها، اشتراک‌ها، قواعد، ورودها و تنظیمات Splitroute قبلی. هیچ چیز در آن تغییر نمی‌کند.';
+
+  @override
+  String get trayOpen => 'باز کردن Splitroute';
+
+  @override
+  String get trayQuit => 'خروج از Splitroute';
+
+  @override
+  String get trayServer => 'سرور';
+
+  @override
+  String trayConnectedTo(String server) {
+    return 'متصل · $server';
+  }
+
+  @override
+  String get trayNotConnected => 'متصل نیست';
+
+  @override
+  String get trayConnecting => 'در حال اتصال…';
+
+  @override
+  String get quitTitle => 'از Splitroute خارج می‌شوید؟';
+
+  @override
+  String get quitMsg =>
+      'پس از خروج روشن می‌ماند. برای خاموش کردن دوباره Splitroute را باز کنید.';
+
+  @override
+  String get quitTurnOff => 'خاموش کن و خارج شو';
+
+  @override
+  String get quitKeepOn => 'خروج';
+
+  @override
+  String quitFailed(String reason) {
+    return 'خاموش نشد، پس Splitroute باز می‌ماند: $reason';
+  }
+
+  @override
+  String get networkCheckTitle => 'بررسی هنگام تغییر شبکه';
+
+  @override
+  String get networkCheckDesc =>
+      'وای‌فای یا کابل دیگر می‌تواند بهترین سرور را عوض کند.';
+
+  @override
+  String get showDisconnectMessage => 'نمایش پیام قطع اتصال';
+
+  @override
+  String get showDisconnectMessageDesc =>
+      'هنگام قطع اتصال برای خواب اطلاع می‌دهد.';
+
+  @override
+  String get switchedTitle => 'سرور عوض شد';
+
+  @override
+  String switchedBody(String server, String why) {
+    return '$why، پس Splitroute اکنون از $server استفاده می‌کند.';
+  }
+
+  @override
+  String get launchAtLoginDesc => 'پس از ورود، نماد نوار منو را نشان می‌دهد.';
+
+  @override
+  String get killSwitchArmed => 'فعال: ترافیک بیرون از اتصال مسدود است.';
+
+  @override
+  String get killSwitchNotArmed => 'فعال نیست.';
+
+  @override
+  String killSwitchError(String reason) {
+    return 'قطع‌کننده اضطراری تغییر نکرد: $reason';
+  }
+
+  @override
+  String get scopeNewList => 'فهرست جدید…';
+
+  @override
+  String get smartListNew => 'فهرست جدید';
+
+  @override
+  String get smartListEdit => 'ویرایش فهرست';
+
+  @override
+  String get smartListName => 'نام فهرست';
+
+  @override
+  String get smartListNameHint => 'سریع‌ها';
+
+  @override
+  String smartListChosen(int n) {
+    return '$n انتخاب شد. سرورهای OpenVPN در فهرست نیستند.';
+  }
+
+  @override
+  String get smartListEditTip => 'ویرایش این فهرست';
+
+  @override
+  String get smartListDeleteTip => 'حذف این فهرست';
+
+  @override
+  String get noProxyServers => 'سرور پروکسی‌ای نیست.';
+
+  @override
+  String get tabConnection => 'اتصال';
+
+  @override
+  String get tabTransport => 'انتقال';
+
+  @override
+  String get tabSecurity => 'امنیت';
+
+  @override
+  String get subUdpRelay => 'رله UDP';
+
+  @override
+  String get subAllowInsecure => 'پذیرفتن گواهی ناامن';
+
+  @override
+  String get subTcpFastOpen => 'TCP Fast Open';
+
+  @override
+  String get forcedDefault => 'پیش‌فرض';
+
+  @override
+  String get forcedOn => 'روشن';
+
+  @override
+  String get forcedOff => 'خاموش';
+
+  @override
+  String get subForcedNote =>
+      'در هر به‌روزرسانی روی همه سرورها اعمال می‌شود، جایی که پروتکل آن این تنظیم را دارد. «پیش‌فرض» آنچه ارائه‌دهنده فرستاده را می‌گذارد. پذیرفتن گواهی ناامن به هر کسی در مسیر اجازه می‌دهد ترافیک را بخواند.';
+
+  @override
+  String get addApplications => 'افزودن برنامه‌ها…';
+
+  @override
+  String get latencyNotTested => 'هنوز آزمون نشده';
+
+  @override
+  String get jsonNotValid => 'JSON معتبر نیست.';
 }

@@ -1,0 +1,121 @@
+import 'dart:convert';
+
+import '../store/database.dart';
+import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
+import 'releases.dart' show sha256Hex;
+
+/// What a subscription update changes. Computed from the stored servers and what the provider sent; applied in one transaction
+/// by the caller.
+class SubscriptionPlan {
+  SubscriptionPlan({required this.add, required this.update, required this.remove, required this.kept, this.note});
+
+  /// Nodes to add as new servers.
+  final List<pb.Node> add;
+
+  /// Stored server id → the provider's node, for a server whose options changed.
+  final Map<String, pb.Node> update;
+
+  /// Stored server ids the provider dropped.
+  final List<String> remove;
+
+  /// Servers the provider dropped but that stay, because something still needs them (the selected server, a rule or the default
+  /// route, a server that goes through it).
+  final List<String> kept;
+
+  /// A reason to tell the person (a filter that would have kept nothing).
+  final String? note;
+}
+
+String _key(String name) => name.trim().toLowerCase();
+
+/// A filter is a case-insensitive regular expression on names; one that doesn't compile keeps everything, and says so.
+RegExp? _re(String s) {
+  if (s.trim().isEmpty) return null;
+  try {
+    return RegExp(s, caseSensitive: false);
+  } catch (_) {
+    return null;
+  }
+}
+
+String hashOptions(String options) => sha256Hex(utf8.encode(options));
+
+SubscriptionPlan planSubscriptionSync({
+  required List<Server> stored,
+  required List<pb.Node> nodes,
+  String include = '',
+  String exclude = '',
+  int max = 0,
+  Set<String> needed = const {},
+}) {
+  final inc = _re(include), exc = _re(exclude);
+  var wanted = [
+    for (final n in nodes)
+      if ((inc == null || inc.hasMatch(n.name)) && (exc == null || !exc.hasMatch(n.name))) n
+  ];
+  String? note;
+  if (nodes.isNotEmpty && wanted.isEmpty) {
+    // A filter that would keep no server of a non-empty answer changes nothing, and says so.
+    return SubscriptionPlan(add: const [], update: const {}, remove: const [], kept: const [], note: 'The filters would keep no server, so nothing changed.');
+  }
+  if (max > 0 && wanted.length > max) wanted = wanted.sublist(0, max);
+
+  final byName = {for (final s in stored) _key(s.name): s};
+  final seen = <String>{};
+  final add = <pb.Node>[];
+  final update = <String, pb.Node>{};
+  for (final n in wanted) {
+    if (!seen.add(_key(n.name))) continue; // a duplicate name in one answer: the first wins, the schema allows one
+    final have = byName[_key(n.name)];
+    if (have == null) {
+      add.add(n);
+    } else if (hashOptions(utf8.decode(n.options)) != have.sourceSha && n.protocol == have.protocol) {
+      update[have.id] = n;
+    }
+  }
+  final dropped = [
+    for (final s in stored)
+      if (!seen.contains(_key(s.name))) s
+  ];
+  // A dropped server stays while something needs it; so does whatever it goes through.
+  final keep = <String>{...dropped.where((s) => needed.contains(s.id)).map((s) => s.id)};
+  for (var grew = true; grew;) {
+    grew = false;
+    for (final s in stored) {
+      final through = stored.where((o) => keep.contains(o.id) && o.via == s.id).isNotEmpty;
+      final dependsOn = keep.contains(s.id) && s.via != null && dropped.any((d) => d.id == s.via);
+      if ((through || dependsOn) && dropped.any((d) => d.id == s.id) && keep.add(s.id)) grew = true;
+      if (dependsOn && keep.add(s.via!)) grew = true;
+    }
+  }
+  // Servers that stay because a dropped server still goes through them.
+  for (final s in dropped.where((d) => keep.contains(d.id) && d.via != null)) {
+    keep.add(s.via!);
+  }
+  final remove = [
+    for (final s in dropped)
+      if (!keep.contains(s.id)) s.id
+  ];
+  if (keep.isNotEmpty) note = 'Some servers the provider dropped were kept because they are in use.';
+  return SubscriptionPlan(add: add, update: update, remove: remove, kept: keep.toList(), note: note);
+}
+
+/// The totals of a `Subscription-Userinfo` header (`upload=1; download=2; total=3; expire=4`).
+({int? used, int? total, DateTime? expires}) parseUserinfo(String? header) {
+  if (header == null) return (used: null, total: null, expires: null);
+  final m = <String, int>{};
+  for (final part in header.split(';')) {
+    final kv = part.trim().split('=');
+    if (kv.length == 2) {
+      final v = int.tryParse(kv[1].trim());
+      if (v != null) m[kv[0].trim().toLowerCase()] = v;
+    }
+  }
+  final used = (m['upload'] ?? 0) + (m['download'] ?? 0);
+  final exp = m['expire'];
+  return (
+    used: m.containsKey('upload') || m.containsKey('download') ? used : null,
+    total: m['total'],
+    expires: exp != null && exp > 0 ? DateTime.fromMillisecondsSinceEpoch(exp * 1000, isUtc: true) : null,
+  );
+}

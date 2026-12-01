@@ -49,7 +49,8 @@ class PingResult {
   final int? ms;
 }
 
-enum RuleAction { direct, block, tunnel }
+/// What a rule does with what it matches. `none` keeps the rule without applying it (the service never sees it).
+enum RuleAction { direct, block, tunnel, none }
 
 enum RuleKind { ready, url, file, custom }
 
@@ -79,6 +80,9 @@ class RoutingRule {
 
   /// A download in progress, 0 to 1.
   final double? progress;
+
+  RoutingRule withProgress(double p) => RoutingRule(
+      id: id, name: name, note: note, action: action, serverId: serverId, kind: kind, entries: entries, problem: problem, progress: p);
 
   RoutingRule copyWith({RuleAction? action, String? serverId, bool clearServer = false}) => RoutingRule(
         id: id,

@@ -1,0 +1,5967 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'database.dart';
+
+// ignore_for_file: type=lint
+class $SubscriptionsTable extends Subscriptions
+    with TableInfo<$SubscriptionsTable, Subscription> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SubscriptionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL COLLATE NOCASE UNIQUE CHECK (length(name) BETWEEN 1 AND 64)',
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _usedBytesMeta = const VerificationMeta(
+    'usedBytes',
+  );
+  @override
+  late final GeneratedColumn<int> usedBytes = GeneratedColumn<int>(
+    'used_bytes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _totalBytesMeta = const VerificationMeta(
+    'totalBytes',
+  );
+  @override
+  late final GeneratedColumn<int> totalBytes = GeneratedColumn<int>(
+    'total_bytes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _expiresAtMeta = const VerificationMeta(
+    'expiresAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> expiresAt = GeneratedColumn<DateTime>(
+    'expires_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _userAgentMeta = const VerificationMeta(
+    'userAgent',
+  );
+  @override
+  late final GeneratedColumn<String> userAgent = GeneratedColumn<String>(
+    'user_agent',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _maxServersMeta = const VerificationMeta(
+    'maxServers',
+  );
+  @override
+  late final GeneratedColumn<int> maxServers = GeneratedColumn<int>(
+    'max_servers',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _includeFilterMeta = const VerificationMeta(
+    'includeFilter',
+  );
+  @override
+  late final GeneratedColumn<String> includeFilter = GeneratedColumn<String>(
+    'include_filter',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _excludeFilterMeta = const VerificationMeta(
+    'excludeFilter',
+  );
+  @override
+  late final GeneratedColumn<String> excludeFilter = GeneratedColumn<String>(
+    'exclude_filter',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _udpRelayMeta = const VerificationMeta(
+    'udpRelay',
+  );
+  @override
+  late final GeneratedColumn<String> udpRelay = GeneratedColumn<String>(
+    'udp_relay',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _allowInsecureMeta = const VerificationMeta(
+    'allowInsecure',
+  );
+  @override
+  late final GeneratedColumn<String> allowInsecure = GeneratedColumn<String>(
+    'allow_insecure',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _tcpFastOpenMeta = const VerificationMeta(
+    'tcpFastOpen',
+  );
+  @override
+  late final GeneratedColumn<String> tcpFastOpen = GeneratedColumn<String>(
+    'tcp_fast_open',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    lastError,
+    updatedAt,
+    usedBytes,
+    totalBytes,
+    expiresAt,
+    userAgent,
+    maxServers,
+    includeFilter,
+    excludeFilter,
+    udpRelay,
+    allowInsecure,
+    tcpFastOpen,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'subscriptions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Subscription> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('used_bytes')) {
+      context.handle(
+        _usedBytesMeta,
+        usedBytes.isAcceptableOrUnknown(data['used_bytes']!, _usedBytesMeta),
+      );
+    }
+    if (data.containsKey('total_bytes')) {
+      context.handle(
+        _totalBytesMeta,
+        totalBytes.isAcceptableOrUnknown(data['total_bytes']!, _totalBytesMeta),
+      );
+    }
+    if (data.containsKey('expires_at')) {
+      context.handle(
+        _expiresAtMeta,
+        expiresAt.isAcceptableOrUnknown(data['expires_at']!, _expiresAtMeta),
+      );
+    }
+    if (data.containsKey('user_agent')) {
+      context.handle(
+        _userAgentMeta,
+        userAgent.isAcceptableOrUnknown(data['user_agent']!, _userAgentMeta),
+      );
+    }
+    if (data.containsKey('max_servers')) {
+      context.handle(
+        _maxServersMeta,
+        maxServers.isAcceptableOrUnknown(data['max_servers']!, _maxServersMeta),
+      );
+    }
+    if (data.containsKey('include_filter')) {
+      context.handle(
+        _includeFilterMeta,
+        includeFilter.isAcceptableOrUnknown(
+          data['include_filter']!,
+          _includeFilterMeta,
+        ),
+      );
+    }
+    if (data.containsKey('exclude_filter')) {
+      context.handle(
+        _excludeFilterMeta,
+        excludeFilter.isAcceptableOrUnknown(
+          data['exclude_filter']!,
+          _excludeFilterMeta,
+        ),
+      );
+    }
+    if (data.containsKey('udp_relay')) {
+      context.handle(
+        _udpRelayMeta,
+        udpRelay.isAcceptableOrUnknown(data['udp_relay']!, _udpRelayMeta),
+      );
+    }
+    if (data.containsKey('allow_insecure')) {
+      context.handle(
+        _allowInsecureMeta,
+        allowInsecure.isAcceptableOrUnknown(
+          data['allow_insecure']!,
+          _allowInsecureMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tcp_fast_open')) {
+      context.handle(
+        _tcpFastOpenMeta,
+        tcpFastOpen.isAcceptableOrUnknown(
+          data['tcp_fast_open']!,
+          _tcpFastOpenMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Subscription map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Subscription(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      ),
+      usedBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}used_bytes'],
+      ),
+      totalBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_bytes'],
+      ),
+      expiresAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}expires_at'],
+      ),
+      userAgent: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_agent'],
+      )!,
+      maxServers: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}max_servers'],
+      )!,
+      includeFilter: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}include_filter'],
+      )!,
+      excludeFilter: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exclude_filter'],
+      )!,
+      udpRelay: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}udp_relay'],
+      )!,
+      allowInsecure: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}allow_insecure'],
+      )!,
+      tcpFastOpen: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tcp_fast_open'],
+      )!,
+    );
+  }
+
+  @override
+  $SubscriptionsTable createAlias(String alias) {
+    return $SubscriptionsTable(attachedDatabase, alias);
+  }
+}
+
+class Subscription extends DataClass implements Insertable<Subscription> {
+  final String id;
+
+  /// Unique ignoring case, like the service's own check: a snapshot with two servers of one name is refused whole.
+  final String name;
+  final String lastError;
+  final DateTime? updatedAt;
+  final int? usedBytes;
+  final int? totalBytes;
+  final DateTime? expiresAt;
+  final String userAgent;
+  final int maxServers;
+  final String includeFilter;
+  final String excludeFilter;
+
+  /// Forced on every server at each update, where its protocol has the setting: '' leaves the provider's, 'on' or 'off' sets it.
+  final String udpRelay;
+  final String allowInsecure;
+  final String tcpFastOpen;
+  const Subscription({
+    required this.id,
+    required this.name,
+    required this.lastError,
+    this.updatedAt,
+    this.usedBytes,
+    this.totalBytes,
+    this.expiresAt,
+    required this.userAgent,
+    required this.maxServers,
+    required this.includeFilter,
+    required this.excludeFilter,
+    required this.udpRelay,
+    required this.allowInsecure,
+    required this.tcpFastOpen,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['last_error'] = Variable<String>(lastError);
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
+    if (!nullToAbsent || usedBytes != null) {
+      map['used_bytes'] = Variable<int>(usedBytes);
+    }
+    if (!nullToAbsent || totalBytes != null) {
+      map['total_bytes'] = Variable<int>(totalBytes);
+    }
+    if (!nullToAbsent || expiresAt != null) {
+      map['expires_at'] = Variable<DateTime>(expiresAt);
+    }
+    map['user_agent'] = Variable<String>(userAgent);
+    map['max_servers'] = Variable<int>(maxServers);
+    map['include_filter'] = Variable<String>(includeFilter);
+    map['exclude_filter'] = Variable<String>(excludeFilter);
+    map['udp_relay'] = Variable<String>(udpRelay);
+    map['allow_insecure'] = Variable<String>(allowInsecure);
+    map['tcp_fast_open'] = Variable<String>(tcpFastOpen);
+    return map;
+  }
+
+  SubscriptionsCompanion toCompanion(bool nullToAbsent) {
+    return SubscriptionsCompanion(
+      id: Value(id),
+      name: Value(name),
+      lastError: Value(lastError),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
+      usedBytes: usedBytes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(usedBytes),
+      totalBytes: totalBytes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(totalBytes),
+      expiresAt: expiresAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiresAt),
+      userAgent: Value(userAgent),
+      maxServers: Value(maxServers),
+      includeFilter: Value(includeFilter),
+      excludeFilter: Value(excludeFilter),
+      udpRelay: Value(udpRelay),
+      allowInsecure: Value(allowInsecure),
+      tcpFastOpen: Value(tcpFastOpen),
+    );
+  }
+
+  factory Subscription.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Subscription(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      lastError: serializer.fromJson<String>(json['lastError']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
+      usedBytes: serializer.fromJson<int?>(json['usedBytes']),
+      totalBytes: serializer.fromJson<int?>(json['totalBytes']),
+      expiresAt: serializer.fromJson<DateTime?>(json['expiresAt']),
+      userAgent: serializer.fromJson<String>(json['userAgent']),
+      maxServers: serializer.fromJson<int>(json['maxServers']),
+      includeFilter: serializer.fromJson<String>(json['includeFilter']),
+      excludeFilter: serializer.fromJson<String>(json['excludeFilter']),
+      udpRelay: serializer.fromJson<String>(json['udpRelay']),
+      allowInsecure: serializer.fromJson<String>(json['allowInsecure']),
+      tcpFastOpen: serializer.fromJson<String>(json['tcpFastOpen']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'lastError': serializer.toJson<String>(lastError),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
+      'usedBytes': serializer.toJson<int?>(usedBytes),
+      'totalBytes': serializer.toJson<int?>(totalBytes),
+      'expiresAt': serializer.toJson<DateTime?>(expiresAt),
+      'userAgent': serializer.toJson<String>(userAgent),
+      'maxServers': serializer.toJson<int>(maxServers),
+      'includeFilter': serializer.toJson<String>(includeFilter),
+      'excludeFilter': serializer.toJson<String>(excludeFilter),
+      'udpRelay': serializer.toJson<String>(udpRelay),
+      'allowInsecure': serializer.toJson<String>(allowInsecure),
+      'tcpFastOpen': serializer.toJson<String>(tcpFastOpen),
+    };
+  }
+
+  Subscription copyWith({
+    String? id,
+    String? name,
+    String? lastError,
+    Value<DateTime?> updatedAt = const Value.absent(),
+    Value<int?> usedBytes = const Value.absent(),
+    Value<int?> totalBytes = const Value.absent(),
+    Value<DateTime?> expiresAt = const Value.absent(),
+    String? userAgent,
+    int? maxServers,
+    String? includeFilter,
+    String? excludeFilter,
+    String? udpRelay,
+    String? allowInsecure,
+    String? tcpFastOpen,
+  }) => Subscription(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    lastError: lastError ?? this.lastError,
+    updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
+    usedBytes: usedBytes.present ? usedBytes.value : this.usedBytes,
+    totalBytes: totalBytes.present ? totalBytes.value : this.totalBytes,
+    expiresAt: expiresAt.present ? expiresAt.value : this.expiresAt,
+    userAgent: userAgent ?? this.userAgent,
+    maxServers: maxServers ?? this.maxServers,
+    includeFilter: includeFilter ?? this.includeFilter,
+    excludeFilter: excludeFilter ?? this.excludeFilter,
+    udpRelay: udpRelay ?? this.udpRelay,
+    allowInsecure: allowInsecure ?? this.allowInsecure,
+    tcpFastOpen: tcpFastOpen ?? this.tcpFastOpen,
+  );
+  Subscription copyWithCompanion(SubscriptionsCompanion data) {
+    return Subscription(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      usedBytes: data.usedBytes.present ? data.usedBytes.value : this.usedBytes,
+      totalBytes: data.totalBytes.present
+          ? data.totalBytes.value
+          : this.totalBytes,
+      expiresAt: data.expiresAt.present ? data.expiresAt.value : this.expiresAt,
+      userAgent: data.userAgent.present ? data.userAgent.value : this.userAgent,
+      maxServers: data.maxServers.present
+          ? data.maxServers.value
+          : this.maxServers,
+      includeFilter: data.includeFilter.present
+          ? data.includeFilter.value
+          : this.includeFilter,
+      excludeFilter: data.excludeFilter.present
+          ? data.excludeFilter.value
+          : this.excludeFilter,
+      udpRelay: data.udpRelay.present ? data.udpRelay.value : this.udpRelay,
+      allowInsecure: data.allowInsecure.present
+          ? data.allowInsecure.value
+          : this.allowInsecure,
+      tcpFastOpen: data.tcpFastOpen.present
+          ? data.tcpFastOpen.value
+          : this.tcpFastOpen,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Subscription(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('lastError: $lastError, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('usedBytes: $usedBytes, ')
+          ..write('totalBytes: $totalBytes, ')
+          ..write('expiresAt: $expiresAt, ')
+          ..write('userAgent: $userAgent, ')
+          ..write('maxServers: $maxServers, ')
+          ..write('includeFilter: $includeFilter, ')
+          ..write('excludeFilter: $excludeFilter, ')
+          ..write('udpRelay: $udpRelay, ')
+          ..write('allowInsecure: $allowInsecure, ')
+          ..write('tcpFastOpen: $tcpFastOpen')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    lastError,
+    updatedAt,
+    usedBytes,
+    totalBytes,
+    expiresAt,
+    userAgent,
+    maxServers,
+    includeFilter,
+    excludeFilter,
+    udpRelay,
+    allowInsecure,
+    tcpFastOpen,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Subscription &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.lastError == this.lastError &&
+          other.updatedAt == this.updatedAt &&
+          other.usedBytes == this.usedBytes &&
+          other.totalBytes == this.totalBytes &&
+          other.expiresAt == this.expiresAt &&
+          other.userAgent == this.userAgent &&
+          other.maxServers == this.maxServers &&
+          other.includeFilter == this.includeFilter &&
+          other.excludeFilter == this.excludeFilter &&
+          other.udpRelay == this.udpRelay &&
+          other.allowInsecure == this.allowInsecure &&
+          other.tcpFastOpen == this.tcpFastOpen);
+}
+
+class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> lastError;
+  final Value<DateTime?> updatedAt;
+  final Value<int?> usedBytes;
+  final Value<int?> totalBytes;
+  final Value<DateTime?> expiresAt;
+  final Value<String> userAgent;
+  final Value<int> maxServers;
+  final Value<String> includeFilter;
+  final Value<String> excludeFilter;
+  final Value<String> udpRelay;
+  final Value<String> allowInsecure;
+  final Value<String> tcpFastOpen;
+  final Value<int> rowid;
+  const SubscriptionsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.usedBytes = const Value.absent(),
+    this.totalBytes = const Value.absent(),
+    this.expiresAt = const Value.absent(),
+    this.userAgent = const Value.absent(),
+    this.maxServers = const Value.absent(),
+    this.includeFilter = const Value.absent(),
+    this.excludeFilter = const Value.absent(),
+    this.udpRelay = const Value.absent(),
+    this.allowInsecure = const Value.absent(),
+    this.tcpFastOpen = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SubscriptionsCompanion.insert({
+    required String id,
+    required String name,
+    this.lastError = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.usedBytes = const Value.absent(),
+    this.totalBytes = const Value.absent(),
+    this.expiresAt = const Value.absent(),
+    this.userAgent = const Value.absent(),
+    this.maxServers = const Value.absent(),
+    this.includeFilter = const Value.absent(),
+    this.excludeFilter = const Value.absent(),
+    this.udpRelay = const Value.absent(),
+    this.allowInsecure = const Value.absent(),
+    this.tcpFastOpen = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name);
+  static Insertable<Subscription> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? lastError,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? usedBytes,
+    Expression<int>? totalBytes,
+    Expression<DateTime>? expiresAt,
+    Expression<String>? userAgent,
+    Expression<int>? maxServers,
+    Expression<String>? includeFilter,
+    Expression<String>? excludeFilter,
+    Expression<String>? udpRelay,
+    Expression<String>? allowInsecure,
+    Expression<String>? tcpFastOpen,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (lastError != null) 'last_error': lastError,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (usedBytes != null) 'used_bytes': usedBytes,
+      if (totalBytes != null) 'total_bytes': totalBytes,
+      if (expiresAt != null) 'expires_at': expiresAt,
+      if (userAgent != null) 'user_agent': userAgent,
+      if (maxServers != null) 'max_servers': maxServers,
+      if (includeFilter != null) 'include_filter': includeFilter,
+      if (excludeFilter != null) 'exclude_filter': excludeFilter,
+      if (udpRelay != null) 'udp_relay': udpRelay,
+      if (allowInsecure != null) 'allow_insecure': allowInsecure,
+      if (tcpFastOpen != null) 'tcp_fast_open': tcpFastOpen,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SubscriptionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? lastError,
+    Value<DateTime?>? updatedAt,
+    Value<int?>? usedBytes,
+    Value<int?>? totalBytes,
+    Value<DateTime?>? expiresAt,
+    Value<String>? userAgent,
+    Value<int>? maxServers,
+    Value<String>? includeFilter,
+    Value<String>? excludeFilter,
+    Value<String>? udpRelay,
+    Value<String>? allowInsecure,
+    Value<String>? tcpFastOpen,
+    Value<int>? rowid,
+  }) {
+    return SubscriptionsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      lastError: lastError ?? this.lastError,
+      updatedAt: updatedAt ?? this.updatedAt,
+      usedBytes: usedBytes ?? this.usedBytes,
+      totalBytes: totalBytes ?? this.totalBytes,
+      expiresAt: expiresAt ?? this.expiresAt,
+      userAgent: userAgent ?? this.userAgent,
+      maxServers: maxServers ?? this.maxServers,
+      includeFilter: includeFilter ?? this.includeFilter,
+      excludeFilter: excludeFilter ?? this.excludeFilter,
+      udpRelay: udpRelay ?? this.udpRelay,
+      allowInsecure: allowInsecure ?? this.allowInsecure,
+      tcpFastOpen: tcpFastOpen ?? this.tcpFastOpen,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (usedBytes.present) {
+      map['used_bytes'] = Variable<int>(usedBytes.value);
+    }
+    if (totalBytes.present) {
+      map['total_bytes'] = Variable<int>(totalBytes.value);
+    }
+    if (expiresAt.present) {
+      map['expires_at'] = Variable<DateTime>(expiresAt.value);
+    }
+    if (userAgent.present) {
+      map['user_agent'] = Variable<String>(userAgent.value);
+    }
+    if (maxServers.present) {
+      map['max_servers'] = Variable<int>(maxServers.value);
+    }
+    if (includeFilter.present) {
+      map['include_filter'] = Variable<String>(includeFilter.value);
+    }
+    if (excludeFilter.present) {
+      map['exclude_filter'] = Variable<String>(excludeFilter.value);
+    }
+    if (udpRelay.present) {
+      map['udp_relay'] = Variable<String>(udpRelay.value);
+    }
+    if (allowInsecure.present) {
+      map['allow_insecure'] = Variable<String>(allowInsecure.value);
+    }
+    if (tcpFastOpen.present) {
+      map['tcp_fast_open'] = Variable<String>(tcpFastOpen.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SubscriptionsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('lastError: $lastError, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('usedBytes: $usedBytes, ')
+          ..write('totalBytes: $totalBytes, ')
+          ..write('expiresAt: $expiresAt, ')
+          ..write('userAgent: $userAgent, ')
+          ..write('maxServers: $maxServers, ')
+          ..write('includeFilter: $includeFilter, ')
+          ..write('excludeFilter: $excludeFilter, ')
+          ..write('udpRelay: $udpRelay, ')
+          ..write('allowInsecure: $allowInsecure, ')
+          ..write('tcpFastOpen: $tcpFastOpen, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ServersTable extends Servers with TableInfo<$ServersTable, Server> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ServersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(id) BETWEEN 1 AND 32 AND id GLOB \'[a-z0-9]*\' AND id NOT GLOB \'*[^a-z0-9_-]*\')',
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints:
+        'NOT NULL COLLATE NOCASE UNIQUE CHECK (length(name) BETWEEN 1 AND 64)',
+  );
+  static const VerificationMeta _protocolMeta = const VerificationMeta(
+    'protocol',
+  );
+  @override
+  late final GeneratedColumn<String> protocol = GeneratedColumn<String>(
+    'protocol',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 32,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _optionsMeta = const VerificationMeta(
+    'options',
+  );
+  @override
+  late final GeneratedColumn<String> options = GeneratedColumn<String>(
+    'options',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _needsAuthMeta = const VerificationMeta(
+    'needsAuth',
+  );
+  @override
+  late final GeneratedColumn<bool> needsAuth = GeneratedColumn<bool>(
+    'needs_auth',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("needs_auth" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _keyEncryptedMeta = const VerificationMeta(
+    'keyEncrypted',
+  );
+  @override
+  late final GeneratedColumn<bool> keyEncrypted = GeneratedColumn<bool>(
+    'key_encrypted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("key_encrypted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _subscriptionIdMeta = const VerificationMeta(
+    'subscriptionId',
+  );
+  @override
+  late final GeneratedColumn<String> subscriptionId = GeneratedColumn<String>(
+    'subscription_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES subscriptions (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _viaMeta = const VerificationMeta('via');
+  @override
+  late final GeneratedColumn<String> via = GeneratedColumn<String>(
+    'via',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _serverOverrideMeta = const VerificationMeta(
+    'serverOverride',
+  );
+  @override
+  late final GeneratedColumn<String> serverOverride = GeneratedColumn<String>(
+    'server_override',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _countryMeta = const VerificationMeta(
+    'country',
+  );
+  @override
+  late final GeneratedColumn<String> country = GeneratedColumn<String>(
+    'country',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _countryAtMeta = const VerificationMeta(
+    'countryAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> countryAt = GeneratedColumn<DateTime>(
+    'country_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _originShaMeta = const VerificationMeta(
+    'originSha',
+  );
+  @override
+  late final GeneratedColumn<String> originSha = GeneratedColumn<String>(
+    'origin_sha',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sourceShaMeta = const VerificationMeta(
+    'sourceSha',
+  );
+  @override
+  late final GeneratedColumn<String> sourceSha = GeneratedColumn<String>(
+    'source_sha',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _warningMeta = const VerificationMeta(
+    'warning',
+  );
+  @override
+  late final GeneratedColumn<String> warning = GeneratedColumn<String>(
+    'warning',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    protocol,
+    options,
+    needsAuth,
+    keyEncrypted,
+    subscriptionId,
+    via,
+    serverOverride,
+    country,
+    countryAt,
+    originSha,
+    sourceSha,
+    warning,
+    position,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'servers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Server> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('protocol')) {
+      context.handle(
+        _protocolMeta,
+        protocol.isAcceptableOrUnknown(data['protocol']!, _protocolMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_protocolMeta);
+    }
+    if (data.containsKey('options')) {
+      context.handle(
+        _optionsMeta,
+        options.isAcceptableOrUnknown(data['options']!, _optionsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_optionsMeta);
+    }
+    if (data.containsKey('needs_auth')) {
+      context.handle(
+        _needsAuthMeta,
+        needsAuth.isAcceptableOrUnknown(data['needs_auth']!, _needsAuthMeta),
+      );
+    }
+    if (data.containsKey('key_encrypted')) {
+      context.handle(
+        _keyEncryptedMeta,
+        keyEncrypted.isAcceptableOrUnknown(
+          data['key_encrypted']!,
+          _keyEncryptedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('subscription_id')) {
+      context.handle(
+        _subscriptionIdMeta,
+        subscriptionId.isAcceptableOrUnknown(
+          data['subscription_id']!,
+          _subscriptionIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('via')) {
+      context.handle(
+        _viaMeta,
+        via.isAcceptableOrUnknown(data['via']!, _viaMeta),
+      );
+    }
+    if (data.containsKey('server_override')) {
+      context.handle(
+        _serverOverrideMeta,
+        serverOverride.isAcceptableOrUnknown(
+          data['server_override']!,
+          _serverOverrideMeta,
+        ),
+      );
+    }
+    if (data.containsKey('country')) {
+      context.handle(
+        _countryMeta,
+        country.isAcceptableOrUnknown(data['country']!, _countryMeta),
+      );
+    }
+    if (data.containsKey('country_at')) {
+      context.handle(
+        _countryAtMeta,
+        countryAt.isAcceptableOrUnknown(data['country_at']!, _countryAtMeta),
+      );
+    }
+    if (data.containsKey('origin_sha')) {
+      context.handle(
+        _originShaMeta,
+        originSha.isAcceptableOrUnknown(data['origin_sha']!, _originShaMeta),
+      );
+    }
+    if (data.containsKey('source_sha')) {
+      context.handle(
+        _sourceShaMeta,
+        sourceSha.isAcceptableOrUnknown(data['source_sha']!, _sourceShaMeta),
+      );
+    }
+    if (data.containsKey('warning')) {
+      context.handle(
+        _warningMeta,
+        warning.isAcceptableOrUnknown(data['warning']!, _warningMeta),
+      );
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Server map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Server(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      protocol: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}protocol'],
+      )!,
+      options: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}options'],
+      )!,
+      needsAuth: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}needs_auth'],
+      )!,
+      keyEncrypted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}key_encrypted'],
+      )!,
+      subscriptionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subscription_id'],
+      ),
+      via: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}via'],
+      ),
+      serverOverride: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_override'],
+      )!,
+      country: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}country'],
+      )!,
+      countryAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}country_at'],
+      ),
+      originSha: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}origin_sha'],
+      ),
+      sourceSha: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_sha'],
+      )!,
+      warning: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}warning'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $ServersTable createAlias(String alias) {
+    return $ServersTable(attachedDatabase, alias);
+  }
+}
+
+class Server extends DataClass implements Insertable<Server> {
+  /// `t<counter>` from [Meta]: the service turns it into a tag and a file name, and never expects one to come back.
+  final String id;
+
+  /// Unique ignoring case: the core refuses a snapshot with two servers of one name, and a subscription often has duplicates.
+  final String name;
+  final String protocol;
+  final String options;
+  final bool needsAuth;
+  final bool keyEncrypted;
+  final String? subscriptionId;
+
+  /// The server this one connects through (a chain).
+  final String? via;
+
+  /// OpenVPN: replaces the profile's remote lines.
+  final String serverOverride;
+
+  /// The two-letter country of its address, `XC` for a CDN, '' for unknown.
+  final String country;
+  final DateTime? countryAt;
+
+  /// The provider's own hash of the options, kept when the user edits a subscription's server.
+  final String? originSha;
+  final String sourceSha;
+  final String warning;
+  final int position;
+  const Server({
+    required this.id,
+    required this.name,
+    required this.protocol,
+    required this.options,
+    required this.needsAuth,
+    required this.keyEncrypted,
+    this.subscriptionId,
+    this.via,
+    required this.serverOverride,
+    required this.country,
+    this.countryAt,
+    this.originSha,
+    required this.sourceSha,
+    required this.warning,
+    required this.position,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['protocol'] = Variable<String>(protocol);
+    map['options'] = Variable<String>(options);
+    map['needs_auth'] = Variable<bool>(needsAuth);
+    map['key_encrypted'] = Variable<bool>(keyEncrypted);
+    if (!nullToAbsent || subscriptionId != null) {
+      map['subscription_id'] = Variable<String>(subscriptionId);
+    }
+    if (!nullToAbsent || via != null) {
+      map['via'] = Variable<String>(via);
+    }
+    map['server_override'] = Variable<String>(serverOverride);
+    map['country'] = Variable<String>(country);
+    if (!nullToAbsent || countryAt != null) {
+      map['country_at'] = Variable<DateTime>(countryAt);
+    }
+    if (!nullToAbsent || originSha != null) {
+      map['origin_sha'] = Variable<String>(originSha);
+    }
+    map['source_sha'] = Variable<String>(sourceSha);
+    map['warning'] = Variable<String>(warning);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  ServersCompanion toCompanion(bool nullToAbsent) {
+    return ServersCompanion(
+      id: Value(id),
+      name: Value(name),
+      protocol: Value(protocol),
+      options: Value(options),
+      needsAuth: Value(needsAuth),
+      keyEncrypted: Value(keyEncrypted),
+      subscriptionId: subscriptionId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(subscriptionId),
+      via: via == null && nullToAbsent ? const Value.absent() : Value(via),
+      serverOverride: Value(serverOverride),
+      country: Value(country),
+      countryAt: countryAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(countryAt),
+      originSha: originSha == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originSha),
+      sourceSha: Value(sourceSha),
+      warning: Value(warning),
+      position: Value(position),
+    );
+  }
+
+  factory Server.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Server(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      protocol: serializer.fromJson<String>(json['protocol']),
+      options: serializer.fromJson<String>(json['options']),
+      needsAuth: serializer.fromJson<bool>(json['needsAuth']),
+      keyEncrypted: serializer.fromJson<bool>(json['keyEncrypted']),
+      subscriptionId: serializer.fromJson<String?>(json['subscriptionId']),
+      via: serializer.fromJson<String?>(json['via']),
+      serverOverride: serializer.fromJson<String>(json['serverOverride']),
+      country: serializer.fromJson<String>(json['country']),
+      countryAt: serializer.fromJson<DateTime?>(json['countryAt']),
+      originSha: serializer.fromJson<String?>(json['originSha']),
+      sourceSha: serializer.fromJson<String>(json['sourceSha']),
+      warning: serializer.fromJson<String>(json['warning']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'protocol': serializer.toJson<String>(protocol),
+      'options': serializer.toJson<String>(options),
+      'needsAuth': serializer.toJson<bool>(needsAuth),
+      'keyEncrypted': serializer.toJson<bool>(keyEncrypted),
+      'subscriptionId': serializer.toJson<String?>(subscriptionId),
+      'via': serializer.toJson<String?>(via),
+      'serverOverride': serializer.toJson<String>(serverOverride),
+      'country': serializer.toJson<String>(country),
+      'countryAt': serializer.toJson<DateTime?>(countryAt),
+      'originSha': serializer.toJson<String?>(originSha),
+      'sourceSha': serializer.toJson<String>(sourceSha),
+      'warning': serializer.toJson<String>(warning),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  Server copyWith({
+    String? id,
+    String? name,
+    String? protocol,
+    String? options,
+    bool? needsAuth,
+    bool? keyEncrypted,
+    Value<String?> subscriptionId = const Value.absent(),
+    Value<String?> via = const Value.absent(),
+    String? serverOverride,
+    String? country,
+    Value<DateTime?> countryAt = const Value.absent(),
+    Value<String?> originSha = const Value.absent(),
+    String? sourceSha,
+    String? warning,
+    int? position,
+  }) => Server(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    protocol: protocol ?? this.protocol,
+    options: options ?? this.options,
+    needsAuth: needsAuth ?? this.needsAuth,
+    keyEncrypted: keyEncrypted ?? this.keyEncrypted,
+    subscriptionId: subscriptionId.present
+        ? subscriptionId.value
+        : this.subscriptionId,
+    via: via.present ? via.value : this.via,
+    serverOverride: serverOverride ?? this.serverOverride,
+    country: country ?? this.country,
+    countryAt: countryAt.present ? countryAt.value : this.countryAt,
+    originSha: originSha.present ? originSha.value : this.originSha,
+    sourceSha: sourceSha ?? this.sourceSha,
+    warning: warning ?? this.warning,
+    position: position ?? this.position,
+  );
+  Server copyWithCompanion(ServersCompanion data) {
+    return Server(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      protocol: data.protocol.present ? data.protocol.value : this.protocol,
+      options: data.options.present ? data.options.value : this.options,
+      needsAuth: data.needsAuth.present ? data.needsAuth.value : this.needsAuth,
+      keyEncrypted: data.keyEncrypted.present
+          ? data.keyEncrypted.value
+          : this.keyEncrypted,
+      subscriptionId: data.subscriptionId.present
+          ? data.subscriptionId.value
+          : this.subscriptionId,
+      via: data.via.present ? data.via.value : this.via,
+      serverOverride: data.serverOverride.present
+          ? data.serverOverride.value
+          : this.serverOverride,
+      country: data.country.present ? data.country.value : this.country,
+      countryAt: data.countryAt.present ? data.countryAt.value : this.countryAt,
+      originSha: data.originSha.present ? data.originSha.value : this.originSha,
+      sourceSha: data.sourceSha.present ? data.sourceSha.value : this.sourceSha,
+      warning: data.warning.present ? data.warning.value : this.warning,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Server(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('protocol: $protocol, ')
+          ..write('options: $options, ')
+          ..write('needsAuth: $needsAuth, ')
+          ..write('keyEncrypted: $keyEncrypted, ')
+          ..write('subscriptionId: $subscriptionId, ')
+          ..write('via: $via, ')
+          ..write('serverOverride: $serverOverride, ')
+          ..write('country: $country, ')
+          ..write('countryAt: $countryAt, ')
+          ..write('originSha: $originSha, ')
+          ..write('sourceSha: $sourceSha, ')
+          ..write('warning: $warning, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    protocol,
+    options,
+    needsAuth,
+    keyEncrypted,
+    subscriptionId,
+    via,
+    serverOverride,
+    country,
+    countryAt,
+    originSha,
+    sourceSha,
+    warning,
+    position,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Server &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.protocol == this.protocol &&
+          other.options == this.options &&
+          other.needsAuth == this.needsAuth &&
+          other.keyEncrypted == this.keyEncrypted &&
+          other.subscriptionId == this.subscriptionId &&
+          other.via == this.via &&
+          other.serverOverride == this.serverOverride &&
+          other.country == this.country &&
+          other.countryAt == this.countryAt &&
+          other.originSha == this.originSha &&
+          other.sourceSha == this.sourceSha &&
+          other.warning == this.warning &&
+          other.position == this.position);
+}
+
+class ServersCompanion extends UpdateCompanion<Server> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> protocol;
+  final Value<String> options;
+  final Value<bool> needsAuth;
+  final Value<bool> keyEncrypted;
+  final Value<String?> subscriptionId;
+  final Value<String?> via;
+  final Value<String> serverOverride;
+  final Value<String> country;
+  final Value<DateTime?> countryAt;
+  final Value<String?> originSha;
+  final Value<String> sourceSha;
+  final Value<String> warning;
+  final Value<int> position;
+  final Value<int> rowid;
+  const ServersCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.protocol = const Value.absent(),
+    this.options = const Value.absent(),
+    this.needsAuth = const Value.absent(),
+    this.keyEncrypted = const Value.absent(),
+    this.subscriptionId = const Value.absent(),
+    this.via = const Value.absent(),
+    this.serverOverride = const Value.absent(),
+    this.country = const Value.absent(),
+    this.countryAt = const Value.absent(),
+    this.originSha = const Value.absent(),
+    this.sourceSha = const Value.absent(),
+    this.warning = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ServersCompanion.insert({
+    required String id,
+    required String name,
+    required String protocol,
+    required String options,
+    this.needsAuth = const Value.absent(),
+    this.keyEncrypted = const Value.absent(),
+    this.subscriptionId = const Value.absent(),
+    this.via = const Value.absent(),
+    this.serverOverride = const Value.absent(),
+    this.country = const Value.absent(),
+    this.countryAt = const Value.absent(),
+    this.originSha = const Value.absent(),
+    this.sourceSha = const Value.absent(),
+    this.warning = const Value.absent(),
+    required int position,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       protocol = Value(protocol),
+       options = Value(options),
+       position = Value(position);
+  static Insertable<Server> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? protocol,
+    Expression<String>? options,
+    Expression<bool>? needsAuth,
+    Expression<bool>? keyEncrypted,
+    Expression<String>? subscriptionId,
+    Expression<String>? via,
+    Expression<String>? serverOverride,
+    Expression<String>? country,
+    Expression<DateTime>? countryAt,
+    Expression<String>? originSha,
+    Expression<String>? sourceSha,
+    Expression<String>? warning,
+    Expression<int>? position,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (protocol != null) 'protocol': protocol,
+      if (options != null) 'options': options,
+      if (needsAuth != null) 'needs_auth': needsAuth,
+      if (keyEncrypted != null) 'key_encrypted': keyEncrypted,
+      if (subscriptionId != null) 'subscription_id': subscriptionId,
+      if (via != null) 'via': via,
+      if (serverOverride != null) 'server_override': serverOverride,
+      if (country != null) 'country': country,
+      if (countryAt != null) 'country_at': countryAt,
+      if (originSha != null) 'origin_sha': originSha,
+      if (sourceSha != null) 'source_sha': sourceSha,
+      if (warning != null) 'warning': warning,
+      if (position != null) 'position': position,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ServersCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? protocol,
+    Value<String>? options,
+    Value<bool>? needsAuth,
+    Value<bool>? keyEncrypted,
+    Value<String?>? subscriptionId,
+    Value<String?>? via,
+    Value<String>? serverOverride,
+    Value<String>? country,
+    Value<DateTime?>? countryAt,
+    Value<String?>? originSha,
+    Value<String>? sourceSha,
+    Value<String>? warning,
+    Value<int>? position,
+    Value<int>? rowid,
+  }) {
+    return ServersCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      protocol: protocol ?? this.protocol,
+      options: options ?? this.options,
+      needsAuth: needsAuth ?? this.needsAuth,
+      keyEncrypted: keyEncrypted ?? this.keyEncrypted,
+      subscriptionId: subscriptionId ?? this.subscriptionId,
+      via: via ?? this.via,
+      serverOverride: serverOverride ?? this.serverOverride,
+      country: country ?? this.country,
+      countryAt: countryAt ?? this.countryAt,
+      originSha: originSha ?? this.originSha,
+      sourceSha: sourceSha ?? this.sourceSha,
+      warning: warning ?? this.warning,
+      position: position ?? this.position,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (protocol.present) {
+      map['protocol'] = Variable<String>(protocol.value);
+    }
+    if (options.present) {
+      map['options'] = Variable<String>(options.value);
+    }
+    if (needsAuth.present) {
+      map['needs_auth'] = Variable<bool>(needsAuth.value);
+    }
+    if (keyEncrypted.present) {
+      map['key_encrypted'] = Variable<bool>(keyEncrypted.value);
+    }
+    if (subscriptionId.present) {
+      map['subscription_id'] = Variable<String>(subscriptionId.value);
+    }
+    if (via.present) {
+      map['via'] = Variable<String>(via.value);
+    }
+    if (serverOverride.present) {
+      map['server_override'] = Variable<String>(serverOverride.value);
+    }
+    if (country.present) {
+      map['country'] = Variable<String>(country.value);
+    }
+    if (countryAt.present) {
+      map['country_at'] = Variable<DateTime>(countryAt.value);
+    }
+    if (originSha.present) {
+      map['origin_sha'] = Variable<String>(originSha.value);
+    }
+    if (sourceSha.present) {
+      map['source_sha'] = Variable<String>(sourceSha.value);
+    }
+    if (warning.present) {
+      map['warning'] = Variable<String>(warning.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ServersCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('protocol: $protocol, ')
+          ..write('options: $options, ')
+          ..write('needsAuth: $needsAuth, ')
+          ..write('keyEncrypted: $keyEncrypted, ')
+          ..write('subscriptionId: $subscriptionId, ')
+          ..write('via: $via, ')
+          ..write('serverOverride: $serverOverride, ')
+          ..write('country: $country, ')
+          ..write('countryAt: $countryAt, ')
+          ..write('originSha: $originSha, ')
+          ..write('sourceSha: $sourceSha, ')
+          ..write('warning: $warning, ')
+          ..write('position: $position, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProfilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 64,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, position];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'profiles';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Profile> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Profile map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Profile(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $ProfilesTable createAlias(String alias) {
+    return $ProfilesTable(attachedDatabase, alias);
+  }
+}
+
+class Profile extends DataClass implements Insertable<Profile> {
+  final String id;
+  final String name;
+  final int position;
+  const Profile({required this.id, required this.name, required this.position});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  ProfilesCompanion toCompanion(bool nullToAbsent) {
+    return ProfilesCompanion(
+      id: Value(id),
+      name: Value(name),
+      position: Value(position),
+    );
+  }
+
+  factory Profile.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Profile(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  Profile copyWith({String? id, String? name, int? position}) => Profile(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    position: position ?? this.position,
+  );
+  Profile copyWithCompanion(ProfilesCompanion data) {
+    return Profile(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Profile(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, position);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Profile &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.position == this.position);
+}
+
+class ProfilesCompanion extends UpdateCompanion<Profile> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<int> position;
+  final Value<int> rowid;
+  const ProfilesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProfilesCompanion.insert({
+    required String id,
+    required String name,
+    required int position,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       position = Value(position);
+  static Insertable<Profile> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<int>? position,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (position != null) 'position': position,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProfilesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<int>? position,
+    Value<int>? rowid,
+  }) {
+    return ProfilesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      position: position ?? this.position,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProfilesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('position: $position, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RulesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _profileIdMeta = const VerificationMeta(
+    'profileId',
+  );
+  @override
+  late final GeneratedColumn<String> profileId = GeneratedColumn<String>(
+    'profile_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES profiles (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 64,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _sourceMeta = const VerificationMeta('source');
+  @override
+  late final GeneratedColumn<String> source = GeneratedColumn<String>(
+    'source',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actionMeta = const VerificationMeta('action');
+  @override
+  late final GeneratedColumn<String> action = GeneratedColumn<String>(
+    'action',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES servers (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _builderMeta = const VerificationMeta(
+    'builder',
+  );
+  @override
+  late final GeneratedColumn<String> builder = GeneratedColumn<String>(
+    'builder',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  @override
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _refreshHoursMeta = const VerificationMeta(
+    'refreshHours',
+  );
+  @override
+  late final GeneratedColumn<int> refreshHours = GeneratedColumn<int>(
+    'refresh_hours',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _etagMeta = const VerificationMeta('etag');
+  @override
+  late final GeneratedColumn<String> etag = GeneratedColumn<String>(
+    'etag',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
+  @override
+  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
+    'sha256',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
+    'fetchedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> fetchedAt = GeneratedColumn<DateTime>(
+    'fetched_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _checkedAtMeta = const VerificationMeta(
+    'checkedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> checkedAt = GeneratedColumn<DateTime>(
+    'checked_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _entriesMeta = const VerificationMeta(
+    'entries',
+  );
+  @override
+  late final GeneratedColumn<int> entries = GeneratedColumn<int>(
+    'entries',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    profileId,
+    name,
+    description,
+    source,
+    action,
+    serverId,
+    builder,
+    url,
+    refreshHours,
+    etag,
+    sha256,
+    fetchedAt,
+    checkedAt,
+    lastError,
+    entries,
+    position,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'rules';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Rule> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('profile_id')) {
+      context.handle(
+        _profileIdMeta,
+        profileId.isAcceptableOrUnknown(data['profile_id']!, _profileIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_profileIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('source')) {
+      context.handle(
+        _sourceMeta,
+        source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceMeta);
+    }
+    if (data.containsKey('action')) {
+      context.handle(
+        _actionMeta,
+        action.isAcceptableOrUnknown(data['action']!, _actionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actionMeta);
+    }
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    }
+    if (data.containsKey('builder')) {
+      context.handle(
+        _builderMeta,
+        builder.isAcceptableOrUnknown(data['builder']!, _builderMeta),
+      );
+    }
+    if (data.containsKey('url')) {
+      context.handle(
+        _urlMeta,
+        url.isAcceptableOrUnknown(data['url']!, _urlMeta),
+      );
+    }
+    if (data.containsKey('refresh_hours')) {
+      context.handle(
+        _refreshHoursMeta,
+        refreshHours.isAcceptableOrUnknown(
+          data['refresh_hours']!,
+          _refreshHoursMeta,
+        ),
+      );
+    }
+    if (data.containsKey('etag')) {
+      context.handle(
+        _etagMeta,
+        etag.isAcceptableOrUnknown(data['etag']!, _etagMeta),
+      );
+    }
+    if (data.containsKey('sha256')) {
+      context.handle(
+        _sha256Meta,
+        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
+      );
+    }
+    if (data.containsKey('fetched_at')) {
+      context.handle(
+        _fetchedAtMeta,
+        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
+      );
+    }
+    if (data.containsKey('checked_at')) {
+      context.handle(
+        _checkedAtMeta,
+        checkedAt.isAcceptableOrUnknown(data['checked_at']!, _checkedAtMeta),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('entries')) {
+      context.handle(
+        _entriesMeta,
+        entries.isAcceptableOrUnknown(data['entries']!, _entriesMeta),
+      );
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {profileId, name},
+  ];
+  @override
+  Rule map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Rule(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      profileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}profile_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      source: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source'],
+      )!,
+      action: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}action'],
+      )!,
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      ),
+      builder: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}builder'],
+      ),
+      url: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}url'],
+      ),
+      refreshHours: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}refresh_hours'],
+      )!,
+      etag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}etag'],
+      )!,
+      sha256: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sha256'],
+      )!,
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fetched_at'],
+      ),
+      checkedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}checked_at'],
+      ),
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      )!,
+      entries: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}entries'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $RulesTable createAlias(String alias) {
+    return $RulesTable(attachedDatabase, alias);
+  }
+}
+
+class Rule extends DataClass implements Insertable<Rule> {
+  final String id;
+  final String profileId;
+  final String name;
+
+  /// A line under the name; the person's own, or the catalog's.
+  final String description;
+
+  /// release | custom | import | ruleset | file
+  final String source;
+
+  /// none | direct | block | tunnel
+  final String action;
+
+  /// action == tunnel only: null is the active server.
+  final String? serverId;
+  final String? builder;
+  final String? url;
+  final int refreshHours;
+  final String etag;
+  final String sha256;
+  final DateTime? fetchedAt;
+  final DateTime? checkedAt;
+  final String lastError;
+  final int entries;
+  final int position;
+  const Rule({
+    required this.id,
+    required this.profileId,
+    required this.name,
+    required this.description,
+    required this.source,
+    required this.action,
+    this.serverId,
+    this.builder,
+    this.url,
+    required this.refreshHours,
+    required this.etag,
+    required this.sha256,
+    this.fetchedAt,
+    this.checkedAt,
+    required this.lastError,
+    required this.entries,
+    required this.position,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['profile_id'] = Variable<String>(profileId);
+    map['name'] = Variable<String>(name);
+    map['description'] = Variable<String>(description);
+    map['source'] = Variable<String>(source);
+    map['action'] = Variable<String>(action);
+    if (!nullToAbsent || serverId != null) {
+      map['server_id'] = Variable<String>(serverId);
+    }
+    if (!nullToAbsent || builder != null) {
+      map['builder'] = Variable<String>(builder);
+    }
+    if (!nullToAbsent || url != null) {
+      map['url'] = Variable<String>(url);
+    }
+    map['refresh_hours'] = Variable<int>(refreshHours);
+    map['etag'] = Variable<String>(etag);
+    map['sha256'] = Variable<String>(sha256);
+    if (!nullToAbsent || fetchedAt != null) {
+      map['fetched_at'] = Variable<DateTime>(fetchedAt);
+    }
+    if (!nullToAbsent || checkedAt != null) {
+      map['checked_at'] = Variable<DateTime>(checkedAt);
+    }
+    map['last_error'] = Variable<String>(lastError);
+    map['entries'] = Variable<int>(entries);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  RulesCompanion toCompanion(bool nullToAbsent) {
+    return RulesCompanion(
+      id: Value(id),
+      profileId: Value(profileId),
+      name: Value(name),
+      description: Value(description),
+      source: Value(source),
+      action: Value(action),
+      serverId: serverId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverId),
+      builder: builder == null && nullToAbsent
+          ? const Value.absent()
+          : Value(builder),
+      url: url == null && nullToAbsent ? const Value.absent() : Value(url),
+      refreshHours: Value(refreshHours),
+      etag: Value(etag),
+      sha256: Value(sha256),
+      fetchedAt: fetchedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fetchedAt),
+      checkedAt: checkedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checkedAt),
+      lastError: Value(lastError),
+      entries: Value(entries),
+      position: Value(position),
+    );
+  }
+
+  factory Rule.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Rule(
+      id: serializer.fromJson<String>(json['id']),
+      profileId: serializer.fromJson<String>(json['profileId']),
+      name: serializer.fromJson<String>(json['name']),
+      description: serializer.fromJson<String>(json['description']),
+      source: serializer.fromJson<String>(json['source']),
+      action: serializer.fromJson<String>(json['action']),
+      serverId: serializer.fromJson<String?>(json['serverId']),
+      builder: serializer.fromJson<String?>(json['builder']),
+      url: serializer.fromJson<String?>(json['url']),
+      refreshHours: serializer.fromJson<int>(json['refreshHours']),
+      etag: serializer.fromJson<String>(json['etag']),
+      sha256: serializer.fromJson<String>(json['sha256']),
+      fetchedAt: serializer.fromJson<DateTime?>(json['fetchedAt']),
+      checkedAt: serializer.fromJson<DateTime?>(json['checkedAt']),
+      lastError: serializer.fromJson<String>(json['lastError']),
+      entries: serializer.fromJson<int>(json['entries']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'profileId': serializer.toJson<String>(profileId),
+      'name': serializer.toJson<String>(name),
+      'description': serializer.toJson<String>(description),
+      'source': serializer.toJson<String>(source),
+      'action': serializer.toJson<String>(action),
+      'serverId': serializer.toJson<String?>(serverId),
+      'builder': serializer.toJson<String?>(builder),
+      'url': serializer.toJson<String?>(url),
+      'refreshHours': serializer.toJson<int>(refreshHours),
+      'etag': serializer.toJson<String>(etag),
+      'sha256': serializer.toJson<String>(sha256),
+      'fetchedAt': serializer.toJson<DateTime?>(fetchedAt),
+      'checkedAt': serializer.toJson<DateTime?>(checkedAt),
+      'lastError': serializer.toJson<String>(lastError),
+      'entries': serializer.toJson<int>(entries),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  Rule copyWith({
+    String? id,
+    String? profileId,
+    String? name,
+    String? description,
+    String? source,
+    String? action,
+    Value<String?> serverId = const Value.absent(),
+    Value<String?> builder = const Value.absent(),
+    Value<String?> url = const Value.absent(),
+    int? refreshHours,
+    String? etag,
+    String? sha256,
+    Value<DateTime?> fetchedAt = const Value.absent(),
+    Value<DateTime?> checkedAt = const Value.absent(),
+    String? lastError,
+    int? entries,
+    int? position,
+  }) => Rule(
+    id: id ?? this.id,
+    profileId: profileId ?? this.profileId,
+    name: name ?? this.name,
+    description: description ?? this.description,
+    source: source ?? this.source,
+    action: action ?? this.action,
+    serverId: serverId.present ? serverId.value : this.serverId,
+    builder: builder.present ? builder.value : this.builder,
+    url: url.present ? url.value : this.url,
+    refreshHours: refreshHours ?? this.refreshHours,
+    etag: etag ?? this.etag,
+    sha256: sha256 ?? this.sha256,
+    fetchedAt: fetchedAt.present ? fetchedAt.value : this.fetchedAt,
+    checkedAt: checkedAt.present ? checkedAt.value : this.checkedAt,
+    lastError: lastError ?? this.lastError,
+    entries: entries ?? this.entries,
+    position: position ?? this.position,
+  );
+  Rule copyWithCompanion(RulesCompanion data) {
+    return Rule(
+      id: data.id.present ? data.id.value : this.id,
+      profileId: data.profileId.present ? data.profileId.value : this.profileId,
+      name: data.name.present ? data.name.value : this.name,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      source: data.source.present ? data.source.value : this.source,
+      action: data.action.present ? data.action.value : this.action,
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      builder: data.builder.present ? data.builder.value : this.builder,
+      url: data.url.present ? data.url.value : this.url,
+      refreshHours: data.refreshHours.present
+          ? data.refreshHours.value
+          : this.refreshHours,
+      etag: data.etag.present ? data.etag.value : this.etag,
+      sha256: data.sha256.present ? data.sha256.value : this.sha256,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+      checkedAt: data.checkedAt.present ? data.checkedAt.value : this.checkedAt,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      entries: data.entries.present ? data.entries.value : this.entries,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Rule(')
+          ..write('id: $id, ')
+          ..write('profileId: $profileId, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('source: $source, ')
+          ..write('action: $action, ')
+          ..write('serverId: $serverId, ')
+          ..write('builder: $builder, ')
+          ..write('url: $url, ')
+          ..write('refreshHours: $refreshHours, ')
+          ..write('etag: $etag, ')
+          ..write('sha256: $sha256, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('checkedAt: $checkedAt, ')
+          ..write('lastError: $lastError, ')
+          ..write('entries: $entries, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    profileId,
+    name,
+    description,
+    source,
+    action,
+    serverId,
+    builder,
+    url,
+    refreshHours,
+    etag,
+    sha256,
+    fetchedAt,
+    checkedAt,
+    lastError,
+    entries,
+    position,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Rule &&
+          other.id == this.id &&
+          other.profileId == this.profileId &&
+          other.name == this.name &&
+          other.description == this.description &&
+          other.source == this.source &&
+          other.action == this.action &&
+          other.serverId == this.serverId &&
+          other.builder == this.builder &&
+          other.url == this.url &&
+          other.refreshHours == this.refreshHours &&
+          other.etag == this.etag &&
+          other.sha256 == this.sha256 &&
+          other.fetchedAt == this.fetchedAt &&
+          other.checkedAt == this.checkedAt &&
+          other.lastError == this.lastError &&
+          other.entries == this.entries &&
+          other.position == this.position);
+}
+
+class RulesCompanion extends UpdateCompanion<Rule> {
+  final Value<String> id;
+  final Value<String> profileId;
+  final Value<String> name;
+  final Value<String> description;
+  final Value<String> source;
+  final Value<String> action;
+  final Value<String?> serverId;
+  final Value<String?> builder;
+  final Value<String?> url;
+  final Value<int> refreshHours;
+  final Value<String> etag;
+  final Value<String> sha256;
+  final Value<DateTime?> fetchedAt;
+  final Value<DateTime?> checkedAt;
+  final Value<String> lastError;
+  final Value<int> entries;
+  final Value<int> position;
+  final Value<int> rowid;
+  const RulesCompanion({
+    this.id = const Value.absent(),
+    this.profileId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.description = const Value.absent(),
+    this.source = const Value.absent(),
+    this.action = const Value.absent(),
+    this.serverId = const Value.absent(),
+    this.builder = const Value.absent(),
+    this.url = const Value.absent(),
+    this.refreshHours = const Value.absent(),
+    this.etag = const Value.absent(),
+    this.sha256 = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.checkedAt = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.entries = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RulesCompanion.insert({
+    required String id,
+    required String profileId,
+    required String name,
+    this.description = const Value.absent(),
+    required String source,
+    required String action,
+    this.serverId = const Value.absent(),
+    this.builder = const Value.absent(),
+    this.url = const Value.absent(),
+    this.refreshHours = const Value.absent(),
+    this.etag = const Value.absent(),
+    this.sha256 = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.checkedAt = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.entries = const Value.absent(),
+    required int position,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       profileId = Value(profileId),
+       name = Value(name),
+       source = Value(source),
+       action = Value(action),
+       position = Value(position);
+  static Insertable<Rule> custom({
+    Expression<String>? id,
+    Expression<String>? profileId,
+    Expression<String>? name,
+    Expression<String>? description,
+    Expression<String>? source,
+    Expression<String>? action,
+    Expression<String>? serverId,
+    Expression<String>? builder,
+    Expression<String>? url,
+    Expression<int>? refreshHours,
+    Expression<String>? etag,
+    Expression<String>? sha256,
+    Expression<DateTime>? fetchedAt,
+    Expression<DateTime>? checkedAt,
+    Expression<String>? lastError,
+    Expression<int>? entries,
+    Expression<int>? position,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (profileId != null) 'profile_id': profileId,
+      if (name != null) 'name': name,
+      if (description != null) 'description': description,
+      if (source != null) 'source': source,
+      if (action != null) 'action': action,
+      if (serverId != null) 'server_id': serverId,
+      if (builder != null) 'builder': builder,
+      if (url != null) 'url': url,
+      if (refreshHours != null) 'refresh_hours': refreshHours,
+      if (etag != null) 'etag': etag,
+      if (sha256 != null) 'sha256': sha256,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (checkedAt != null) 'checked_at': checkedAt,
+      if (lastError != null) 'last_error': lastError,
+      if (entries != null) 'entries': entries,
+      if (position != null) 'position': position,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RulesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? profileId,
+    Value<String>? name,
+    Value<String>? description,
+    Value<String>? source,
+    Value<String>? action,
+    Value<String?>? serverId,
+    Value<String?>? builder,
+    Value<String?>? url,
+    Value<int>? refreshHours,
+    Value<String>? etag,
+    Value<String>? sha256,
+    Value<DateTime?>? fetchedAt,
+    Value<DateTime?>? checkedAt,
+    Value<String>? lastError,
+    Value<int>? entries,
+    Value<int>? position,
+    Value<int>? rowid,
+  }) {
+    return RulesCompanion(
+      id: id ?? this.id,
+      profileId: profileId ?? this.profileId,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      source: source ?? this.source,
+      action: action ?? this.action,
+      serverId: serverId ?? this.serverId,
+      builder: builder ?? this.builder,
+      url: url ?? this.url,
+      refreshHours: refreshHours ?? this.refreshHours,
+      etag: etag ?? this.etag,
+      sha256: sha256 ?? this.sha256,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      checkedAt: checkedAt ?? this.checkedAt,
+      lastError: lastError ?? this.lastError,
+      entries: entries ?? this.entries,
+      position: position ?? this.position,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (profileId.present) {
+      map['profile_id'] = Variable<String>(profileId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (source.present) {
+      map['source'] = Variable<String>(source.value);
+    }
+    if (action.present) {
+      map['action'] = Variable<String>(action.value);
+    }
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (builder.present) {
+      map['builder'] = Variable<String>(builder.value);
+    }
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (refreshHours.present) {
+      map['refresh_hours'] = Variable<int>(refreshHours.value);
+    }
+    if (etag.present) {
+      map['etag'] = Variable<String>(etag.value);
+    }
+    if (sha256.present) {
+      map['sha256'] = Variable<String>(sha256.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<DateTime>(fetchedAt.value);
+    }
+    if (checkedAt.present) {
+      map['checked_at'] = Variable<DateTime>(checkedAt.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (entries.present) {
+      map['entries'] = Variable<int>(entries.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RulesCompanion(')
+          ..write('id: $id, ')
+          ..write('profileId: $profileId, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('source: $source, ')
+          ..write('action: $action, ')
+          ..write('serverId: $serverId, ')
+          ..write('builder: $builder, ')
+          ..write('url: $url, ')
+          ..write('refreshHours: $refreshHours, ')
+          ..write('etag: $etag, ')
+          ..write('sha256: $sha256, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('checkedAt: $checkedAt, ')
+          ..write('lastError: $lastError, ')
+          ..write('entries: $entries, ')
+          ..write('position: $position, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TrafficBucketsTable extends TrafficBuckets
+    with TableInfo<$TrafficBucketsTable, TrafficBucket> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TrafficBucketsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _bucketMeta = const VerificationMeta('bucket');
+  @override
+  late final GeneratedColumn<int> bucket = GeneratedColumn<int>(
+    'bucket',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _directDownMeta = const VerificationMeta(
+    'directDown',
+  );
+  @override
+  late final GeneratedColumn<int> directDown = GeneratedColumn<int>(
+    'direct_down',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _directUpMeta = const VerificationMeta(
+    'directUp',
+  );
+  @override
+  late final GeneratedColumn<int> directUp = GeneratedColumn<int>(
+    'direct_up',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _proxyDownMeta = const VerificationMeta(
+    'proxyDown',
+  );
+  @override
+  late final GeneratedColumn<int> proxyDown = GeneratedColumn<int>(
+    'proxy_down',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _proxyUpMeta = const VerificationMeta(
+    'proxyUp',
+  );
+  @override
+  late final GeneratedColumn<int> proxyUp = GeneratedColumn<int>(
+    'proxy_up',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _peakDownMeta = const VerificationMeta(
+    'peakDown',
+  );
+  @override
+  late final GeneratedColumn<int> peakDown = GeneratedColumn<int>(
+    'peak_down',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _peakUpMeta = const VerificationMeta('peakUp');
+  @override
+  late final GeneratedColumn<int> peakUp = GeneratedColumn<int>(
+    'peak_up',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    bucket,
+    directDown,
+    directUp,
+    proxyDown,
+    proxyUp,
+    peakDown,
+    peakUp,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'traffic_buckets';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TrafficBucket> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('bucket')) {
+      context.handle(
+        _bucketMeta,
+        bucket.isAcceptableOrUnknown(data['bucket']!, _bucketMeta),
+      );
+    }
+    if (data.containsKey('direct_down')) {
+      context.handle(
+        _directDownMeta,
+        directDown.isAcceptableOrUnknown(data['direct_down']!, _directDownMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_directDownMeta);
+    }
+    if (data.containsKey('direct_up')) {
+      context.handle(
+        _directUpMeta,
+        directUp.isAcceptableOrUnknown(data['direct_up']!, _directUpMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_directUpMeta);
+    }
+    if (data.containsKey('proxy_down')) {
+      context.handle(
+        _proxyDownMeta,
+        proxyDown.isAcceptableOrUnknown(data['proxy_down']!, _proxyDownMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_proxyDownMeta);
+    }
+    if (data.containsKey('proxy_up')) {
+      context.handle(
+        _proxyUpMeta,
+        proxyUp.isAcceptableOrUnknown(data['proxy_up']!, _proxyUpMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_proxyUpMeta);
+    }
+    if (data.containsKey('peak_down')) {
+      context.handle(
+        _peakDownMeta,
+        peakDown.isAcceptableOrUnknown(data['peak_down']!, _peakDownMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_peakDownMeta);
+    }
+    if (data.containsKey('peak_up')) {
+      context.handle(
+        _peakUpMeta,
+        peakUp.isAcceptableOrUnknown(data['peak_up']!, _peakUpMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_peakUpMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {bucket};
+  @override
+  TrafficBucket map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TrafficBucket(
+      bucket: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}bucket'],
+      )!,
+      directDown: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}direct_down'],
+      )!,
+      directUp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}direct_up'],
+      )!,
+      proxyDown: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}proxy_down'],
+      )!,
+      proxyUp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}proxy_up'],
+      )!,
+      peakDown: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}peak_down'],
+      )!,
+      peakUp: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}peak_up'],
+      )!,
+    );
+  }
+
+  @override
+  $TrafficBucketsTable createAlias(String alias) {
+    return $TrafficBucketsTable(attachedDatabase, alias);
+  }
+}
+
+class TrafficBucket extends DataClass implements Insertable<TrafficBucket> {
+  final int bucket;
+  final int directDown;
+  final int directUp;
+  final int proxyDown;
+  final int proxyUp;
+  final int peakDown;
+  final int peakUp;
+  const TrafficBucket({
+    required this.bucket,
+    required this.directDown,
+    required this.directUp,
+    required this.proxyDown,
+    required this.proxyUp,
+    required this.peakDown,
+    required this.peakUp,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['bucket'] = Variable<int>(bucket);
+    map['direct_down'] = Variable<int>(directDown);
+    map['direct_up'] = Variable<int>(directUp);
+    map['proxy_down'] = Variable<int>(proxyDown);
+    map['proxy_up'] = Variable<int>(proxyUp);
+    map['peak_down'] = Variable<int>(peakDown);
+    map['peak_up'] = Variable<int>(peakUp);
+    return map;
+  }
+
+  TrafficBucketsCompanion toCompanion(bool nullToAbsent) {
+    return TrafficBucketsCompanion(
+      bucket: Value(bucket),
+      directDown: Value(directDown),
+      directUp: Value(directUp),
+      proxyDown: Value(proxyDown),
+      proxyUp: Value(proxyUp),
+      peakDown: Value(peakDown),
+      peakUp: Value(peakUp),
+    );
+  }
+
+  factory TrafficBucket.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TrafficBucket(
+      bucket: serializer.fromJson<int>(json['bucket']),
+      directDown: serializer.fromJson<int>(json['directDown']),
+      directUp: serializer.fromJson<int>(json['directUp']),
+      proxyDown: serializer.fromJson<int>(json['proxyDown']),
+      proxyUp: serializer.fromJson<int>(json['proxyUp']),
+      peakDown: serializer.fromJson<int>(json['peakDown']),
+      peakUp: serializer.fromJson<int>(json['peakUp']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'bucket': serializer.toJson<int>(bucket),
+      'directDown': serializer.toJson<int>(directDown),
+      'directUp': serializer.toJson<int>(directUp),
+      'proxyDown': serializer.toJson<int>(proxyDown),
+      'proxyUp': serializer.toJson<int>(proxyUp),
+      'peakDown': serializer.toJson<int>(peakDown),
+      'peakUp': serializer.toJson<int>(peakUp),
+    };
+  }
+
+  TrafficBucket copyWith({
+    int? bucket,
+    int? directDown,
+    int? directUp,
+    int? proxyDown,
+    int? proxyUp,
+    int? peakDown,
+    int? peakUp,
+  }) => TrafficBucket(
+    bucket: bucket ?? this.bucket,
+    directDown: directDown ?? this.directDown,
+    directUp: directUp ?? this.directUp,
+    proxyDown: proxyDown ?? this.proxyDown,
+    proxyUp: proxyUp ?? this.proxyUp,
+    peakDown: peakDown ?? this.peakDown,
+    peakUp: peakUp ?? this.peakUp,
+  );
+  TrafficBucket copyWithCompanion(TrafficBucketsCompanion data) {
+    return TrafficBucket(
+      bucket: data.bucket.present ? data.bucket.value : this.bucket,
+      directDown: data.directDown.present
+          ? data.directDown.value
+          : this.directDown,
+      directUp: data.directUp.present ? data.directUp.value : this.directUp,
+      proxyDown: data.proxyDown.present ? data.proxyDown.value : this.proxyDown,
+      proxyUp: data.proxyUp.present ? data.proxyUp.value : this.proxyUp,
+      peakDown: data.peakDown.present ? data.peakDown.value : this.peakDown,
+      peakUp: data.peakUp.present ? data.peakUp.value : this.peakUp,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TrafficBucket(')
+          ..write('bucket: $bucket, ')
+          ..write('directDown: $directDown, ')
+          ..write('directUp: $directUp, ')
+          ..write('proxyDown: $proxyDown, ')
+          ..write('proxyUp: $proxyUp, ')
+          ..write('peakDown: $peakDown, ')
+          ..write('peakUp: $peakUp')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    bucket,
+    directDown,
+    directUp,
+    proxyDown,
+    proxyUp,
+    peakDown,
+    peakUp,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TrafficBucket &&
+          other.bucket == this.bucket &&
+          other.directDown == this.directDown &&
+          other.directUp == this.directUp &&
+          other.proxyDown == this.proxyDown &&
+          other.proxyUp == this.proxyUp &&
+          other.peakDown == this.peakDown &&
+          other.peakUp == this.peakUp);
+}
+
+class TrafficBucketsCompanion extends UpdateCompanion<TrafficBucket> {
+  final Value<int> bucket;
+  final Value<int> directDown;
+  final Value<int> directUp;
+  final Value<int> proxyDown;
+  final Value<int> proxyUp;
+  final Value<int> peakDown;
+  final Value<int> peakUp;
+  const TrafficBucketsCompanion({
+    this.bucket = const Value.absent(),
+    this.directDown = const Value.absent(),
+    this.directUp = const Value.absent(),
+    this.proxyDown = const Value.absent(),
+    this.proxyUp = const Value.absent(),
+    this.peakDown = const Value.absent(),
+    this.peakUp = const Value.absent(),
+  });
+  TrafficBucketsCompanion.insert({
+    this.bucket = const Value.absent(),
+    required int directDown,
+    required int directUp,
+    required int proxyDown,
+    required int proxyUp,
+    required int peakDown,
+    required int peakUp,
+  }) : directDown = Value(directDown),
+       directUp = Value(directUp),
+       proxyDown = Value(proxyDown),
+       proxyUp = Value(proxyUp),
+       peakDown = Value(peakDown),
+       peakUp = Value(peakUp);
+  static Insertable<TrafficBucket> custom({
+    Expression<int>? bucket,
+    Expression<int>? directDown,
+    Expression<int>? directUp,
+    Expression<int>? proxyDown,
+    Expression<int>? proxyUp,
+    Expression<int>? peakDown,
+    Expression<int>? peakUp,
+  }) {
+    return RawValuesInsertable({
+      if (bucket != null) 'bucket': bucket,
+      if (directDown != null) 'direct_down': directDown,
+      if (directUp != null) 'direct_up': directUp,
+      if (proxyDown != null) 'proxy_down': proxyDown,
+      if (proxyUp != null) 'proxy_up': proxyUp,
+      if (peakDown != null) 'peak_down': peakDown,
+      if (peakUp != null) 'peak_up': peakUp,
+    });
+  }
+
+  TrafficBucketsCompanion copyWith({
+    Value<int>? bucket,
+    Value<int>? directDown,
+    Value<int>? directUp,
+    Value<int>? proxyDown,
+    Value<int>? proxyUp,
+    Value<int>? peakDown,
+    Value<int>? peakUp,
+  }) {
+    return TrafficBucketsCompanion(
+      bucket: bucket ?? this.bucket,
+      directDown: directDown ?? this.directDown,
+      directUp: directUp ?? this.directUp,
+      proxyDown: proxyDown ?? this.proxyDown,
+      proxyUp: proxyUp ?? this.proxyUp,
+      peakDown: peakDown ?? this.peakDown,
+      peakUp: peakUp ?? this.peakUp,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (bucket.present) {
+      map['bucket'] = Variable<int>(bucket.value);
+    }
+    if (directDown.present) {
+      map['direct_down'] = Variable<int>(directDown.value);
+    }
+    if (directUp.present) {
+      map['direct_up'] = Variable<int>(directUp.value);
+    }
+    if (proxyDown.present) {
+      map['proxy_down'] = Variable<int>(proxyDown.value);
+    }
+    if (proxyUp.present) {
+      map['proxy_up'] = Variable<int>(proxyUp.value);
+    }
+    if (peakDown.present) {
+      map['peak_down'] = Variable<int>(peakDown.value);
+    }
+    if (peakUp.present) {
+      map['peak_up'] = Variable<int>(peakUp.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TrafficBucketsCompanion(')
+          ..write('bucket: $bucket, ')
+          ..write('directDown: $directDown, ')
+          ..write('directUp: $directUp, ')
+          ..write('proxyDown: $proxyDown, ')
+          ..write('proxyUp: $proxyUp, ')
+          ..write('peakDown: $peakDown, ')
+          ..write('peakUp: $peakUp')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MetaTable extends Meta with TableInfo<$MetaTable, MetaData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MetaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<int> value = GeneratedColumn<int>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'meta';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MetaData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  MetaData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MetaData(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $MetaTable createAlias(String alias) {
+    return $MetaTable(attachedDatabase, alias);
+  }
+}
+
+class MetaData extends DataClass implements Insertable<MetaData> {
+  final String key;
+  final int value;
+  const MetaData({required this.key, required this.value});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<int>(value);
+    return map;
+  }
+
+  MetaCompanion toCompanion(bool nullToAbsent) {
+    return MetaCompanion(key: Value(key), value: Value(value));
+  }
+
+  factory MetaData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MetaData(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<int>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<int>(value),
+    };
+  }
+
+  MetaData copyWith({String? key, int? value}) =>
+      MetaData(key: key ?? this.key, value: value ?? this.value);
+  MetaData copyWithCompanion(MetaCompanion data) {
+    return MetaData(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MetaData(')
+          ..write('key: $key, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MetaData && other.key == this.key && other.value == this.value);
+}
+
+class MetaCompanion extends UpdateCompanion<MetaData> {
+  final Value<String> key;
+  final Value<int> value;
+  final Value<int> rowid;
+  const MetaCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MetaCompanion.insert({
+    required String key,
+    required int value,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value);
+  static Insertable<MetaData> custom({
+    Expression<String>? key,
+    Expression<int>? value,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MetaCompanion copyWith({
+    Value<String>? key,
+    Value<int>? value,
+    Value<int>? rowid,
+  }) {
+    return MetaCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<int>(value.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MetaCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+abstract class _$AppDatabase extends GeneratedDatabase {
+  _$AppDatabase(QueryExecutor e) : super(e);
+  $AppDatabaseManager get managers => $AppDatabaseManager(this);
+  late final $SubscriptionsTable subscriptions = $SubscriptionsTable(this);
+  late final $ServersTable servers = $ServersTable(this);
+  late final $ProfilesTable profiles = $ProfilesTable(this);
+  late final $RulesTable rules = $RulesTable(this);
+  late final $TrafficBucketsTable trafficBuckets = $TrafficBucketsTable(this);
+  late final $MetaTable meta = $MetaTable(this);
+  @override
+  Iterable<TableInfo<Table, Object?>> get allTables =>
+      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  @override
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    subscriptions,
+    servers,
+    profiles,
+    rules,
+    trafficBuckets,
+    meta,
+  ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'profiles',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('rules', kind: UpdateKind.delete)],
+    ),
+  ]);
+}
+
+typedef $$SubscriptionsTableCreateCompanionBuilder =
+    SubscriptionsCompanion Function({
+      required String id,
+      required String name,
+      Value<String> lastError,
+      Value<DateTime?> updatedAt,
+      Value<int?> usedBytes,
+      Value<int?> totalBytes,
+      Value<DateTime?> expiresAt,
+      Value<String> userAgent,
+      Value<int> maxServers,
+      Value<String> includeFilter,
+      Value<String> excludeFilter,
+      Value<String> udpRelay,
+      Value<String> allowInsecure,
+      Value<String> tcpFastOpen,
+      Value<int> rowid,
+    });
+typedef $$SubscriptionsTableUpdateCompanionBuilder =
+    SubscriptionsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> lastError,
+      Value<DateTime?> updatedAt,
+      Value<int?> usedBytes,
+      Value<int?> totalBytes,
+      Value<DateTime?> expiresAt,
+      Value<String> userAgent,
+      Value<int> maxServers,
+      Value<String> includeFilter,
+      Value<String> excludeFilter,
+      Value<String> udpRelay,
+      Value<String> allowInsecure,
+      Value<String> tcpFastOpen,
+      Value<int> rowid,
+    });
+
+final class $$SubscriptionsTableReferences
+    extends BaseReferences<_$AppDatabase, $SubscriptionsTable, Subscription> {
+  $$SubscriptionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$ServersTable, List<Server>> _serversRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.servers,
+    aliasName: 'subscriptions__id__servers__subscription_id',
+  );
+
+  $$ServersTableProcessedTableManager get serversRefs {
+    final manager = $$ServersTableTableManager(
+      $_db,
+      $_db.servers,
+    ).filter((f) => f.subscriptionId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_serversRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$SubscriptionsTableFilterComposer
+    extends Composer<_$AppDatabase, $SubscriptionsTable> {
+  $$SubscriptionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get usedBytes => $composableBuilder(
+    column: $table.usedBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalBytes => $composableBuilder(
+    column: $table.totalBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get expiresAt => $composableBuilder(
+    column: $table.expiresAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userAgent => $composableBuilder(
+    column: $table.userAgent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maxServers => $composableBuilder(
+    column: $table.maxServers,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get includeFilter => $composableBuilder(
+    column: $table.includeFilter,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get excludeFilter => $composableBuilder(
+    column: $table.excludeFilter,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get udpRelay => $composableBuilder(
+    column: $table.udpRelay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get allowInsecure => $composableBuilder(
+    column: $table.allowInsecure,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tcpFastOpen => $composableBuilder(
+    column: $table.tcpFastOpen,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> serversRefs(
+    Expression<bool> Function($$ServersTableFilterComposer f) f,
+  ) {
+    final $$ServersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.subscriptionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableFilterComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SubscriptionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SubscriptionsTable> {
+  $$SubscriptionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get usedBytes => $composableBuilder(
+    column: $table.usedBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get totalBytes => $composableBuilder(
+    column: $table.totalBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get expiresAt => $composableBuilder(
+    column: $table.expiresAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userAgent => $composableBuilder(
+    column: $table.userAgent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get maxServers => $composableBuilder(
+    column: $table.maxServers,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get includeFilter => $composableBuilder(
+    column: $table.includeFilter,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get excludeFilter => $composableBuilder(
+    column: $table.excludeFilter,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get udpRelay => $composableBuilder(
+    column: $table.udpRelay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get allowInsecure => $composableBuilder(
+    column: $table.allowInsecure,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tcpFastOpen => $composableBuilder(
+    column: $table.tcpFastOpen,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SubscriptionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SubscriptionsTable> {
+  $$SubscriptionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get usedBytes =>
+      $composableBuilder(column: $table.usedBytes, builder: (column) => column);
+
+  GeneratedColumn<int> get totalBytes => $composableBuilder(
+    column: $table.totalBytes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get expiresAt =>
+      $composableBuilder(column: $table.expiresAt, builder: (column) => column);
+
+  GeneratedColumn<String> get userAgent =>
+      $composableBuilder(column: $table.userAgent, builder: (column) => column);
+
+  GeneratedColumn<int> get maxServers => $composableBuilder(
+    column: $table.maxServers,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get includeFilter => $composableBuilder(
+    column: $table.includeFilter,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get excludeFilter => $composableBuilder(
+    column: $table.excludeFilter,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get udpRelay =>
+      $composableBuilder(column: $table.udpRelay, builder: (column) => column);
+
+  GeneratedColumn<String> get allowInsecure => $composableBuilder(
+    column: $table.allowInsecure,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get tcpFastOpen => $composableBuilder(
+    column: $table.tcpFastOpen,
+    builder: (column) => column,
+  );
+
+  Expression<T> serversRefs<T extends Object>(
+    Expression<T> Function($$ServersTableAnnotationComposer a) f,
+  ) {
+    final $$ServersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.subscriptionId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SubscriptionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SubscriptionsTable,
+          Subscription,
+          $$SubscriptionsTableFilterComposer,
+          $$SubscriptionsTableOrderingComposer,
+          $$SubscriptionsTableAnnotationComposer,
+          $$SubscriptionsTableCreateCompanionBuilder,
+          $$SubscriptionsTableUpdateCompanionBuilder,
+          (Subscription, $$SubscriptionsTableReferences),
+          Subscription,
+          PrefetchHooks Function({bool serversRefs})
+        > {
+  $$SubscriptionsTableTableManager(_$AppDatabase db, $SubscriptionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SubscriptionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SubscriptionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SubscriptionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> lastError = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
+                Value<int?> usedBytes = const Value.absent(),
+                Value<int?> totalBytes = const Value.absent(),
+                Value<DateTime?> expiresAt = const Value.absent(),
+                Value<String> userAgent = const Value.absent(),
+                Value<int> maxServers = const Value.absent(),
+                Value<String> includeFilter = const Value.absent(),
+                Value<String> excludeFilter = const Value.absent(),
+                Value<String> udpRelay = const Value.absent(),
+                Value<String> allowInsecure = const Value.absent(),
+                Value<String> tcpFastOpen = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SubscriptionsCompanion(
+                id: id,
+                name: name,
+                lastError: lastError,
+                updatedAt: updatedAt,
+                usedBytes: usedBytes,
+                totalBytes: totalBytes,
+                expiresAt: expiresAt,
+                userAgent: userAgent,
+                maxServers: maxServers,
+                includeFilter: includeFilter,
+                excludeFilter: excludeFilter,
+                udpRelay: udpRelay,
+                allowInsecure: allowInsecure,
+                tcpFastOpen: tcpFastOpen,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String> lastError = const Value.absent(),
+                Value<DateTime?> updatedAt = const Value.absent(),
+                Value<int?> usedBytes = const Value.absent(),
+                Value<int?> totalBytes = const Value.absent(),
+                Value<DateTime?> expiresAt = const Value.absent(),
+                Value<String> userAgent = const Value.absent(),
+                Value<int> maxServers = const Value.absent(),
+                Value<String> includeFilter = const Value.absent(),
+                Value<String> excludeFilter = const Value.absent(),
+                Value<String> udpRelay = const Value.absent(),
+                Value<String> allowInsecure = const Value.absent(),
+                Value<String> tcpFastOpen = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SubscriptionsCompanion.insert(
+                id: id,
+                name: name,
+                lastError: lastError,
+                updatedAt: updatedAt,
+                usedBytes: usedBytes,
+                totalBytes: totalBytes,
+                expiresAt: expiresAt,
+                userAgent: userAgent,
+                maxServers: maxServers,
+                includeFilter: includeFilter,
+                excludeFilter: excludeFilter,
+                udpRelay: udpRelay,
+                allowInsecure: allowInsecure,
+                tcpFastOpen: tcpFastOpen,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SubscriptionsTable, Subscription>(table),
+                  $$SubscriptionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({serversRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (serversRefs) db.servers],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (serversRefs)
+                    await $_getPrefetchedDataByColumns<
+                      Subscription,
+                      $SubscriptionsTable,
+                      Server,
+                      $ServersTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$SubscriptionsTableReferences
+                          ._serversRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$SubscriptionsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).serversRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'subscription_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SubscriptionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SubscriptionsTable,
+      Subscription,
+      $$SubscriptionsTableFilterComposer,
+      $$SubscriptionsTableOrderingComposer,
+      $$SubscriptionsTableAnnotationComposer,
+      $$SubscriptionsTableCreateCompanionBuilder,
+      $$SubscriptionsTableUpdateCompanionBuilder,
+      (Subscription, $$SubscriptionsTableReferences),
+      Subscription,
+      PrefetchHooks Function({bool serversRefs})
+    >;
+typedef $$ServersTableCreateCompanionBuilder = ServersCompanion Function({
+  required String id,
+  required String name,
+  required String protocol,
+  required String options,
+  Value<bool> needsAuth,
+  Value<bool> keyEncrypted,
+  Value<String?> subscriptionId,
+  Value<String?> via,
+  Value<String> serverOverride,
+  Value<String> country,
+  Value<DateTime?> countryAt,
+  Value<String?> originSha,
+  Value<String> sourceSha,
+  Value<String> warning,
+  required int position,
+  Value<int> rowid,
+});
+typedef $$ServersTableUpdateCompanionBuilder = ServersCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<String> protocol,
+  Value<String> options,
+  Value<bool> needsAuth,
+  Value<bool> keyEncrypted,
+  Value<String?> subscriptionId,
+  Value<String?> via,
+  Value<String> serverOverride,
+  Value<String> country,
+  Value<DateTime?> countryAt,
+  Value<String?> originSha,
+  Value<String> sourceSha,
+  Value<String> warning,
+  Value<int> position,
+  Value<int> rowid,
+});
+
+final class $$ServersTableReferences
+    extends BaseReferences<_$AppDatabase, $ServersTable, Server> {
+  $$ServersTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $SubscriptionsTable _subscriptionIdTable(_$AppDatabase db) => db
+      .subscriptions
+      .createAlias('servers__subscription_id__subscriptions__id');
+
+  $$SubscriptionsTableProcessedTableManager? get subscriptionId {
+    final $_column = $_itemColumn<String>('subscription_id');
+    if ($_column == null) return null;
+    final manager = $$SubscriptionsTableTableManager(
+      $_db,
+      $_db.subscriptions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_subscriptionIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$RulesTable, List<Rule>> _rulesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.rules,
+    aliasName: 'servers__id__rules__server_id',
+  );
+
+  $$RulesTableProcessedTableManager get rulesRefs {
+    final manager = $$RulesTableTableManager(
+      $_db,
+      $_db.rules,
+    ).filter((f) => f.serverId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_rulesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ServersTableFilterComposer
+    extends Composer<_$AppDatabase, $ServersTable> {
+  $$ServersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get protocol => $composableBuilder(
+    column: $table.protocol,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get options => $composableBuilder(
+    column: $table.options,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get needsAuth => $composableBuilder(
+    column: $table.needsAuth,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get keyEncrypted => $composableBuilder(
+    column: $table.keyEncrypted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get via => $composableBuilder(
+    column: $table.via,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get serverOverride => $composableBuilder(
+    column: $table.serverOverride,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get country => $composableBuilder(
+    column: $table.country,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get countryAt => $composableBuilder(
+    column: $table.countryAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originSha => $composableBuilder(
+    column: $table.originSha,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceSha => $composableBuilder(
+    column: $table.sourceSha,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get warning => $composableBuilder(
+    column: $table.warning,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SubscriptionsTableFilterComposer get subscriptionId {
+    final $$SubscriptionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.subscriptionId,
+      referencedTable: $db.subscriptions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubscriptionsTableFilterComposer(
+            $db: $db,
+            $table: $db.subscriptions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> rulesRefs(
+    Expression<bool> Function($$RulesTableFilterComposer f) f,
+  ) {
+    final $$RulesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.rules,
+      getReferencedColumn: (t) => t.serverId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RulesTableFilterComposer(
+            $db: $db,
+            $table: $db.rules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ServersTableOrderingComposer
+    extends Composer<_$AppDatabase, $ServersTable> {
+  $$ServersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get protocol => $composableBuilder(
+    column: $table.protocol,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get options => $composableBuilder(
+    column: $table.options,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get needsAuth => $composableBuilder(
+    column: $table.needsAuth,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get keyEncrypted => $composableBuilder(
+    column: $table.keyEncrypted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get via => $composableBuilder(
+    column: $table.via,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get serverOverride => $composableBuilder(
+    column: $table.serverOverride,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get country => $composableBuilder(
+    column: $table.country,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get countryAt => $composableBuilder(
+    column: $table.countryAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originSha => $composableBuilder(
+    column: $table.originSha,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceSha => $composableBuilder(
+    column: $table.sourceSha,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get warning => $composableBuilder(
+    column: $table.warning,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SubscriptionsTableOrderingComposer get subscriptionId {
+    final $$SubscriptionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.subscriptionId,
+      referencedTable: $db.subscriptions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubscriptionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.subscriptions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ServersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ServersTable> {
+  $$ServersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get protocol =>
+      $composableBuilder(column: $table.protocol, builder: (column) => column);
+
+  GeneratedColumn<String> get options =>
+      $composableBuilder(column: $table.options, builder: (column) => column);
+
+  GeneratedColumn<bool> get needsAuth =>
+      $composableBuilder(column: $table.needsAuth, builder: (column) => column);
+
+  GeneratedColumn<bool> get keyEncrypted => $composableBuilder(
+    column: $table.keyEncrypted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get via =>
+      $composableBuilder(column: $table.via, builder: (column) => column);
+
+  GeneratedColumn<String> get serverOverride => $composableBuilder(
+    column: $table.serverOverride,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get country =>
+      $composableBuilder(column: $table.country, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get countryAt =>
+      $composableBuilder(column: $table.countryAt, builder: (column) => column);
+
+  GeneratedColumn<String> get originSha =>
+      $composableBuilder(column: $table.originSha, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceSha =>
+      $composableBuilder(column: $table.sourceSha, builder: (column) => column);
+
+  GeneratedColumn<String> get warning =>
+      $composableBuilder(column: $table.warning, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  $$SubscriptionsTableAnnotationComposer get subscriptionId {
+    final $$SubscriptionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.subscriptionId,
+      referencedTable: $db.subscriptions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubscriptionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.subscriptions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> rulesRefs<T extends Object>(
+    Expression<T> Function($$RulesTableAnnotationComposer a) f,
+  ) {
+    final $$RulesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.rules,
+      getReferencedColumn: (t) => t.serverId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RulesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.rules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ServersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ServersTable,
+          Server,
+          $$ServersTableFilterComposer,
+          $$ServersTableOrderingComposer,
+          $$ServersTableAnnotationComposer,
+          $$ServersTableCreateCompanionBuilder,
+          $$ServersTableUpdateCompanionBuilder,
+          (Server, $$ServersTableReferences),
+          Server,
+          PrefetchHooks Function({bool subscriptionId, bool rulesRefs})
+        > {
+  $$ServersTableTableManager(_$AppDatabase db, $ServersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ServersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ServersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ServersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> protocol = const Value.absent(),
+                Value<String> options = const Value.absent(),
+                Value<bool> needsAuth = const Value.absent(),
+                Value<bool> keyEncrypted = const Value.absent(),
+                Value<String?> subscriptionId = const Value.absent(),
+                Value<String?> via = const Value.absent(),
+                Value<String> serverOverride = const Value.absent(),
+                Value<String> country = const Value.absent(),
+                Value<DateTime?> countryAt = const Value.absent(),
+                Value<String?> originSha = const Value.absent(),
+                Value<String> sourceSha = const Value.absent(),
+                Value<String> warning = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ServersCompanion(
+                id: id,
+                name: name,
+                protocol: protocol,
+                options: options,
+                needsAuth: needsAuth,
+                keyEncrypted: keyEncrypted,
+                subscriptionId: subscriptionId,
+                via: via,
+                serverOverride: serverOverride,
+                country: country,
+                countryAt: countryAt,
+                originSha: originSha,
+                sourceSha: sourceSha,
+                warning: warning,
+                position: position,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required String protocol,
+                required String options,
+                Value<bool> needsAuth = const Value.absent(),
+                Value<bool> keyEncrypted = const Value.absent(),
+                Value<String?> subscriptionId = const Value.absent(),
+                Value<String?> via = const Value.absent(),
+                Value<String> serverOverride = const Value.absent(),
+                Value<String> country = const Value.absent(),
+                Value<DateTime?> countryAt = const Value.absent(),
+                Value<String?> originSha = const Value.absent(),
+                Value<String> sourceSha = const Value.absent(),
+                Value<String> warning = const Value.absent(),
+                required int position,
+                Value<int> rowid = const Value.absent(),
+              }) => ServersCompanion.insert(
+                id: id,
+                name: name,
+                protocol: protocol,
+                options: options,
+                needsAuth: needsAuth,
+                keyEncrypted: keyEncrypted,
+                subscriptionId: subscriptionId,
+                via: via,
+                serverOverride: serverOverride,
+                country: country,
+                countryAt: countryAt,
+                originSha: originSha,
+                sourceSha: sourceSha,
+                warning: warning,
+                position: position,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ServersTable, Server>(table),
+                  $$ServersTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({subscriptionId = false, rulesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (rulesRefs) db.rules],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (subscriptionId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.subscriptionId,
+                        referencedTable: $$ServersTableReferences
+                            ._subscriptionIdTable(db),
+                        referencedColumn: $$ServersTableReferences
+                            ._subscriptionIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (rulesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      Server,
+                      $ServersTable,
+                      Rule,
+                      $RulesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ServersTableReferences._rulesRefsTable(
+                        db,
+                      ),
+                      managerFromTypedResult: (p0) =>
+                          $$ServersTableReferences(db, table, p0).rulesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'server_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ServersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ServersTable,
+      Server,
+      $$ServersTableFilterComposer,
+      $$ServersTableOrderingComposer,
+      $$ServersTableAnnotationComposer,
+      $$ServersTableCreateCompanionBuilder,
+      $$ServersTableUpdateCompanionBuilder,
+      (Server, $$ServersTableReferences),
+      Server,
+      PrefetchHooks Function({bool subscriptionId, bool rulesRefs})
+    >;
+typedef $$ProfilesTableCreateCompanionBuilder = ProfilesCompanion Function({
+  required String id,
+  required String name,
+  required int position,
+  Value<int> rowid,
+});
+typedef $$ProfilesTableUpdateCompanionBuilder = ProfilesCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<int> position,
+  Value<int> rowid,
+});
+
+final class $$ProfilesTableReferences
+    extends BaseReferences<_$AppDatabase, $ProfilesTable, Profile> {
+  $$ProfilesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$RulesTable, List<Rule>> _rulesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.rules,
+    aliasName: 'profiles__id__rules__profile_id',
+  );
+
+  $$RulesTableProcessedTableManager get rulesRefs {
+    final manager = $$RulesTableTableManager(
+      $_db,
+      $_db.rules,
+    ).filter((f) => f.profileId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_rulesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ProfilesTableFilterComposer
+    extends Composer<_$AppDatabase, $ProfilesTable> {
+  $$ProfilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> rulesRefs(
+    Expression<bool> Function($$RulesTableFilterComposer f) f,
+  ) {
+    final $$RulesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.rules,
+      getReferencedColumn: (t) => t.profileId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RulesTableFilterComposer(
+            $db: $db,
+            $table: $db.rules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ProfilesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProfilesTable> {
+  $$ProfilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ProfilesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProfilesTable> {
+  $$ProfilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  Expression<T> rulesRefs<T extends Object>(
+    Expression<T> Function($$RulesTableAnnotationComposer a) f,
+  ) {
+    final $$RulesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.rules,
+      getReferencedColumn: (t) => t.profileId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RulesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.rules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ProfilesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProfilesTable,
+          Profile,
+          $$ProfilesTableFilterComposer,
+          $$ProfilesTableOrderingComposer,
+          $$ProfilesTableAnnotationComposer,
+          $$ProfilesTableCreateCompanionBuilder,
+          $$ProfilesTableUpdateCompanionBuilder,
+          (Profile, $$ProfilesTableReferences),
+          Profile,
+          PrefetchHooks Function({bool rulesRefs})
+        > {
+  $$ProfilesTableTableManager(_$AppDatabase db, $ProfilesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProfilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProfilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProfilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProfilesCompanion(
+                id: id,
+                name: name,
+                position: position,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required int position,
+                Value<int> rowid = const Value.absent(),
+              }) => ProfilesCompanion.insert(
+                id: id,
+                name: name,
+                position: position,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProfilesTable, Profile>(table),
+                  $$ProfilesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({rulesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (rulesRefs) db.rules],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (rulesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      Profile,
+                      $ProfilesTable,
+                      Rule,
+                      $RulesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ProfilesTableReferences
+                          ._rulesRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$ProfilesTableReferences(db, table, p0).rulesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'profile_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ProfilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProfilesTable,
+      Profile,
+      $$ProfilesTableFilterComposer,
+      $$ProfilesTableOrderingComposer,
+      $$ProfilesTableAnnotationComposer,
+      $$ProfilesTableCreateCompanionBuilder,
+      $$ProfilesTableUpdateCompanionBuilder,
+      (Profile, $$ProfilesTableReferences),
+      Profile,
+      PrefetchHooks Function({bool rulesRefs})
+    >;
+typedef $$RulesTableCreateCompanionBuilder = RulesCompanion Function({
+  required String id,
+  required String profileId,
+  required String name,
+  Value<String> description,
+  required String source,
+  required String action,
+  Value<String?> serverId,
+  Value<String?> builder,
+  Value<String?> url,
+  Value<int> refreshHours,
+  Value<String> etag,
+  Value<String> sha256,
+  Value<DateTime?> fetchedAt,
+  Value<DateTime?> checkedAt,
+  Value<String> lastError,
+  Value<int> entries,
+  required int position,
+  Value<int> rowid,
+});
+typedef $$RulesTableUpdateCompanionBuilder = RulesCompanion Function({
+  Value<String> id,
+  Value<String> profileId,
+  Value<String> name,
+  Value<String> description,
+  Value<String> source,
+  Value<String> action,
+  Value<String?> serverId,
+  Value<String?> builder,
+  Value<String?> url,
+  Value<int> refreshHours,
+  Value<String> etag,
+  Value<String> sha256,
+  Value<DateTime?> fetchedAt,
+  Value<DateTime?> checkedAt,
+  Value<String> lastError,
+  Value<int> entries,
+  Value<int> position,
+  Value<int> rowid,
+});
+
+final class $$RulesTableReferences
+    extends BaseReferences<_$AppDatabase, $RulesTable, Rule> {
+  $$RulesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ProfilesTable _profileIdTable(_$AppDatabase db) =>
+      db.profiles.createAlias('rules__profile_id__profiles__id');
+
+  $$ProfilesTableProcessedTableManager get profileId {
+    final $_column = $_itemColumn<String>('profile_id')!;
+
+    final manager = $$ProfilesTableTableManager(
+      $_db,
+      $_db.profiles,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_profileIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ServersTable _serverIdTable(_$AppDatabase db) =>
+      db.servers.createAlias('rules__server_id__servers__id');
+
+  $$ServersTableProcessedTableManager? get serverId {
+    final $_column = $_itemColumn<String>('server_id');
+    if ($_column == null) return null;
+    final manager = $$ServersTableTableManager(
+      $_db,
+      $_db.servers,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_serverIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$RulesTableFilterComposer extends Composer<_$AppDatabase, $RulesTable> {
+  $$RulesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get builder => $composableBuilder(
+    column: $table.builder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get refreshHours => $composableBuilder(
+    column: $table.refreshHours,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get etag => $composableBuilder(
+    column: $table.etag,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get checkedAt => $composableBuilder(
+    column: $table.checkedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get entries => $composableBuilder(
+    column: $table.entries,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProfilesTableFilterComposer get profileId {
+    final $$ProfilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.profileId,
+      referencedTable: $db.profiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfilesTableFilterComposer(
+            $db: $db,
+            $table: $db.profiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ServersTableFilterComposer get serverId {
+    final $$ServersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serverId,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableFilterComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RulesTableOrderingComposer
+    extends Composer<_$AppDatabase, $RulesTable> {
+  $$RulesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get source => $composableBuilder(
+    column: $table.source,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get builder => $composableBuilder(
+    column: $table.builder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get refreshHours => $composableBuilder(
+    column: $table.refreshHours,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get etag => $composableBuilder(
+    column: $table.etag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sha256 => $composableBuilder(
+    column: $table.sha256,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get checkedAt => $composableBuilder(
+    column: $table.checkedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get entries => $composableBuilder(
+    column: $table.entries,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProfilesTableOrderingComposer get profileId {
+    final $$ProfilesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.profileId,
+      referencedTable: $db.profiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfilesTableOrderingComposer(
+            $db: $db,
+            $table: $db.profiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ServersTableOrderingComposer get serverId {
+    final $$ServersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serverId,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableOrderingComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RulesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $RulesTable> {
+  $$RulesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get source =>
+      $composableBuilder(column: $table.source, builder: (column) => column);
+
+  GeneratedColumn<String> get action =>
+      $composableBuilder(column: $table.action, builder: (column) => column);
+
+  GeneratedColumn<String> get builder =>
+      $composableBuilder(column: $table.builder, builder: (column) => column);
+
+  GeneratedColumn<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<int> get refreshHours => $composableBuilder(
+    column: $table.refreshHours,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get etag =>
+      $composableBuilder(column: $table.etag, builder: (column) => column);
+
+  GeneratedColumn<String> get sha256 =>
+      $composableBuilder(column: $table.sha256, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get checkedAt =>
+      $composableBuilder(column: $table.checkedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<int> get entries =>
+      $composableBuilder(column: $table.entries, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  $$ProfilesTableAnnotationComposer get profileId {
+    final $$ProfilesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.profileId,
+      referencedTable: $db.profiles,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.profiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ServersTableAnnotationComposer get serverId {
+    final $$ServersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serverId,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RulesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $RulesTable,
+          Rule,
+          $$RulesTableFilterComposer,
+          $$RulesTableOrderingComposer,
+          $$RulesTableAnnotationComposer,
+          $$RulesTableCreateCompanionBuilder,
+          $$RulesTableUpdateCompanionBuilder,
+          (Rule, $$RulesTableReferences),
+          Rule,
+          PrefetchHooks Function({bool profileId, bool serverId})
+        > {
+  $$RulesTableTableManager(_$AppDatabase db, $RulesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RulesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RulesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RulesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> profileId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String> source = const Value.absent(),
+                Value<String> action = const Value.absent(),
+                Value<String?> serverId = const Value.absent(),
+                Value<String?> builder = const Value.absent(),
+                Value<String?> url = const Value.absent(),
+                Value<int> refreshHours = const Value.absent(),
+                Value<String> etag = const Value.absent(),
+                Value<String> sha256 = const Value.absent(),
+                Value<DateTime?> fetchedAt = const Value.absent(),
+                Value<DateTime?> checkedAt = const Value.absent(),
+                Value<String> lastError = const Value.absent(),
+                Value<int> entries = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RulesCompanion(
+                id: id,
+                profileId: profileId,
+                name: name,
+                description: description,
+                source: source,
+                action: action,
+                serverId: serverId,
+                builder: builder,
+                url: url,
+                refreshHours: refreshHours,
+                etag: etag,
+                sha256: sha256,
+                fetchedAt: fetchedAt,
+                checkedAt: checkedAt,
+                lastError: lastError,
+                entries: entries,
+                position: position,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String profileId,
+                required String name,
+                Value<String> description = const Value.absent(),
+                required String source,
+                required String action,
+                Value<String?> serverId = const Value.absent(),
+                Value<String?> builder = const Value.absent(),
+                Value<String?> url = const Value.absent(),
+                Value<int> refreshHours = const Value.absent(),
+                Value<String> etag = const Value.absent(),
+                Value<String> sha256 = const Value.absent(),
+                Value<DateTime?> fetchedAt = const Value.absent(),
+                Value<DateTime?> checkedAt = const Value.absent(),
+                Value<String> lastError = const Value.absent(),
+                Value<int> entries = const Value.absent(),
+                required int position,
+                Value<int> rowid = const Value.absent(),
+              }) => RulesCompanion.insert(
+                id: id,
+                profileId: profileId,
+                name: name,
+                description: description,
+                source: source,
+                action: action,
+                serverId: serverId,
+                builder: builder,
+                url: url,
+                refreshHours: refreshHours,
+                etag: etag,
+                sha256: sha256,
+                fetchedAt: fetchedAt,
+                checkedAt: checkedAt,
+                lastError: lastError,
+                entries: entries,
+                position: position,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RulesTable, Rule>(table),
+                  $$RulesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({profileId = false, serverId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (profileId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.profileId,
+                        referencedTable: $$RulesTableReferences._profileIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$RulesTableReferences
+                            ._profileIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (serverId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.serverId,
+                        referencedTable: $$RulesTableReferences._serverIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$RulesTableReferences
+                            ._serverIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$RulesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $RulesTable,
+      Rule,
+      $$RulesTableFilterComposer,
+      $$RulesTableOrderingComposer,
+      $$RulesTableAnnotationComposer,
+      $$RulesTableCreateCompanionBuilder,
+      $$RulesTableUpdateCompanionBuilder,
+      (Rule, $$RulesTableReferences),
+      Rule,
+      PrefetchHooks Function({bool profileId, bool serverId})
+    >;
+typedef $$TrafficBucketsTableCreateCompanionBuilder =
+    TrafficBucketsCompanion Function({
+      Value<int> bucket,
+      required int directDown,
+      required int directUp,
+      required int proxyDown,
+      required int proxyUp,
+      required int peakDown,
+      required int peakUp,
+    });
+typedef $$TrafficBucketsTableUpdateCompanionBuilder =
+    TrafficBucketsCompanion Function({
+      Value<int> bucket,
+      Value<int> directDown,
+      Value<int> directUp,
+      Value<int> proxyDown,
+      Value<int> proxyUp,
+      Value<int> peakDown,
+      Value<int> peakUp,
+    });
+
+class $$TrafficBucketsTableFilterComposer
+    extends Composer<_$AppDatabase, $TrafficBucketsTable> {
+  $$TrafficBucketsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get bucket => $composableBuilder(
+    column: $table.bucket,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get directDown => $composableBuilder(
+    column: $table.directDown,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get directUp => $composableBuilder(
+    column: $table.directUp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get proxyDown => $composableBuilder(
+    column: $table.proxyDown,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get proxyUp => $composableBuilder(
+    column: $table.proxyUp,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get peakDown => $composableBuilder(
+    column: $table.peakDown,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get peakUp => $composableBuilder(
+    column: $table.peakUp,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TrafficBucketsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TrafficBucketsTable> {
+  $$TrafficBucketsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get bucket => $composableBuilder(
+    column: $table.bucket,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get directDown => $composableBuilder(
+    column: $table.directDown,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get directUp => $composableBuilder(
+    column: $table.directUp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get proxyDown => $composableBuilder(
+    column: $table.proxyDown,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get proxyUp => $composableBuilder(
+    column: $table.proxyUp,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get peakDown => $composableBuilder(
+    column: $table.peakDown,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get peakUp => $composableBuilder(
+    column: $table.peakUp,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TrafficBucketsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TrafficBucketsTable> {
+  $$TrafficBucketsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get bucket =>
+      $composableBuilder(column: $table.bucket, builder: (column) => column);
+
+  GeneratedColumn<int> get directDown => $composableBuilder(
+    column: $table.directDown,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get directUp =>
+      $composableBuilder(column: $table.directUp, builder: (column) => column);
+
+  GeneratedColumn<int> get proxyDown =>
+      $composableBuilder(column: $table.proxyDown, builder: (column) => column);
+
+  GeneratedColumn<int> get proxyUp =>
+      $composableBuilder(column: $table.proxyUp, builder: (column) => column);
+
+  GeneratedColumn<int> get peakDown =>
+      $composableBuilder(column: $table.peakDown, builder: (column) => column);
+
+  GeneratedColumn<int> get peakUp =>
+      $composableBuilder(column: $table.peakUp, builder: (column) => column);
+}
+
+class $$TrafficBucketsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TrafficBucketsTable,
+          TrafficBucket,
+          $$TrafficBucketsTableFilterComposer,
+          $$TrafficBucketsTableOrderingComposer,
+          $$TrafficBucketsTableAnnotationComposer,
+          $$TrafficBucketsTableCreateCompanionBuilder,
+          $$TrafficBucketsTableUpdateCompanionBuilder,
+          (
+            TrafficBucket,
+            BaseReferences<_$AppDatabase, $TrafficBucketsTable, TrafficBucket>,
+          ),
+          TrafficBucket,
+          PrefetchHooks Function()
+        > {
+  $$TrafficBucketsTableTableManager(
+    _$AppDatabase db,
+    $TrafficBucketsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TrafficBucketsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TrafficBucketsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TrafficBucketsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> bucket = const Value.absent(),
+                Value<int> directDown = const Value.absent(),
+                Value<int> directUp = const Value.absent(),
+                Value<int> proxyDown = const Value.absent(),
+                Value<int> proxyUp = const Value.absent(),
+                Value<int> peakDown = const Value.absent(),
+                Value<int> peakUp = const Value.absent(),
+              }) => TrafficBucketsCompanion(
+                bucket: bucket,
+                directDown: directDown,
+                directUp: directUp,
+                proxyDown: proxyDown,
+                proxyUp: proxyUp,
+                peakDown: peakDown,
+                peakUp: peakUp,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> bucket = const Value.absent(),
+                required int directDown,
+                required int directUp,
+                required int proxyDown,
+                required int proxyUp,
+                required int peakDown,
+                required int peakUp,
+              }) => TrafficBucketsCompanion.insert(
+                bucket: bucket,
+                directDown: directDown,
+                directUp: directUp,
+                proxyDown: proxyDown,
+                proxyUp: proxyUp,
+                peakDown: peakDown,
+                peakUp: peakUp,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TrafficBucketsTable, TrafficBucket>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $TrafficBucketsTable,
+                    TrafficBucket
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TrafficBucketsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TrafficBucketsTable,
+      TrafficBucket,
+      $$TrafficBucketsTableFilterComposer,
+      $$TrafficBucketsTableOrderingComposer,
+      $$TrafficBucketsTableAnnotationComposer,
+      $$TrafficBucketsTableCreateCompanionBuilder,
+      $$TrafficBucketsTableUpdateCompanionBuilder,
+      (
+        TrafficBucket,
+        BaseReferences<_$AppDatabase, $TrafficBucketsTable, TrafficBucket>,
+      ),
+      TrafficBucket,
+      PrefetchHooks Function()
+    >;
+typedef $$MetaTableCreateCompanionBuilder = MetaCompanion Function({
+  required String key,
+  required int value,
+  Value<int> rowid,
+});
+typedef $$MetaTableUpdateCompanionBuilder = MetaCompanion Function({
+  Value<String> key,
+  Value<int> value,
+  Value<int> rowid,
+});
+
+class $$MetaTableFilterComposer extends Composer<_$AppDatabase, $MetaTable> {
+  $$MetaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MetaTableOrderingComposer extends Composer<_$AppDatabase, $MetaTable> {
+  $$MetaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MetaTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MetaTable> {
+  $$MetaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<int> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+}
+
+class $$MetaTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MetaTable,
+          MetaData,
+          $$MetaTableFilterComposer,
+          $$MetaTableOrderingComposer,
+          $$MetaTableAnnotationComposer,
+          $$MetaTableCreateCompanionBuilder,
+          $$MetaTableUpdateCompanionBuilder,
+          (MetaData, BaseReferences<_$AppDatabase, $MetaTable, MetaData>),
+          MetaData,
+          PrefetchHooks Function()
+        > {
+  $$MetaTableTableManager(_$AppDatabase db, $MetaTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MetaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MetaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MetaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> key = const Value.absent(),
+            Value<int> value = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) => MetaCompanion(key: key, value: value, rowid: rowid),
+          createCompanionCallback: ({
+            required String key,
+            required int value,
+            Value<int> rowid = const Value.absent(),
+          }) => MetaCompanion.insert(key: key, value: value, rowid: rowid),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MetaTable, MetaData>(table),
+                  BaseReferences<_$AppDatabase, $MetaTable, MetaData>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MetaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MetaTable,
+      MetaData,
+      $$MetaTableFilterComposer,
+      $$MetaTableOrderingComposer,
+      $$MetaTableAnnotationComposer,
+      $$MetaTableCreateCompanionBuilder,
+      $$MetaTableUpdateCompanionBuilder,
+      (MetaData, BaseReferences<_$AppDatabase, $MetaTable, MetaData>),
+      MetaData,
+      PrefetchHooks Function()
+    >;
+
+class $AppDatabaseManager {
+  final _$AppDatabase _db;
+  $AppDatabaseManager(this._db);
+  $$SubscriptionsTableTableManager get subscriptions =>
+      $$SubscriptionsTableTableManager(_db, _db.subscriptions);
+  $$ServersTableTableManager get servers =>
+      $$ServersTableTableManager(_db, _db.servers);
+  $$ProfilesTableTableManager get profiles =>
+      $$ProfilesTableTableManager(_db, _db.profiles);
+  $$RulesTableTableManager get rules =>
+      $$RulesTableTableManager(_db, _db.rules);
+  $$TrafficBucketsTableTableManager get trafficBuckets =>
+      $$TrafficBucketsTableTableManager(_db, _db.trafficBuckets);
+  $$MetaTableTableManager get meta => $$MetaTableTableManager(_db, _db.meta);
+}

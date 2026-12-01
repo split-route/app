@@ -1,0 +1,244 @@
+import 'dart:async';
+import 'dart:ui' show Locale, PlatformDispatcher;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../l10n/app_localizations.dart';
+import '../link/daemon_link.dart';
+import '../models/models.dart';
+import '../native/native_api.dart';
+import 'app_state.dart';
+import '../domain/server_groups.dart';
+import 'prefs.dart';
+import 'services.dart';
+
+/// Whether the Mac is going to sleep with "disconnect on sleep": the snapshot says off, the saved switch is untouched, and it comes
+/// back on wake.
+class SuspendedNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+  void set(bool v) => state = v;
+}
+
+final suspendedProvider = NotifierProvider<SuspendedNotifier, bool>(SuspendedNotifier.new);
+
+/// When the network last changed, for Auto Select (it waits a few seconds for the change to settle).
+class NetworkChangeNotifier extends Notifier<DateTime?> {
+  @override
+  DateTime? build() => null;
+  void changed() => state = DateTime.now();
+  void clear() => state = null;
+}
+
+final networkChangeProvider = NotifierProvider<NetworkChangeNotifier, DateTime?>(NetworkChangeNotifier.new);
+
+/// Counts the times the quit question was asked; the shell shows the dialog on each.
+class QuitAskNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+  void ask() => state++;
+}
+
+final quitAskProvider = NotifierProvider<QuitAskNotifier, int>(QuitAskNotifier.new);
+
+enum QuitChoice { cancel, keepOn, turnOff }
+
+/// Launch at login, from the operating system (the one place that knows).
+class LaunchAtLoginNotifier extends AsyncNotifier<bool> {
+  @override
+  Future<bool> build() => ref.read(nativeProvider).launchAtLogin();
+
+  /// Null when it worked, else why not.
+  Future<String?> set(bool on) async {
+    final why = await ref.read(nativeProvider).setLaunchAtLogin(on);
+    state = AsyncData(await ref.read(nativeProvider).launchAtLogin());
+    return why;
+  }
+}
+
+final launchAtLoginProvider = AsyncNotifierProvider<LaunchAtLoginNotifier, bool>(LaunchAtLoginNotifier.new);
+
+AppL10n _l10n(String pref) {
+  final code = pref == 'system' ? PlatformDispatcher.instance.locale.languageCode : pref;
+  return lookupAppL10n(Locale(code == 'fa' ? 'fa' : 'en'));
+}
+
+/// Everything the operating system tells the app and the app tells it: the menu bar item and its menu, the quit question, sleep and
+/// wake, a change of network. Watched at the root so it lives as long as the app.
+class NativeEventsNotifier extends Notifier<void> {
+  final _subs = <StreamSubscription<Object?>>[];
+  Timer? _trayTimer;
+
+  NativeApi get _native => ref.read(nativeProvider);
+
+  @override
+  void build() {
+    ref.onDispose(() {
+      for (final s in _subs) {
+        s.cancel();
+      }
+      _trayTimer?.cancel();
+    });
+    _subs.addAll([
+      _native.trayActions.listen((id) => unawaited(_trayAction(id))),
+      _native.quitRequests.listen((_) => unawaited(_quitRequested())),
+      _native.power.listen((e) => unawaited(_power(e))),
+      _native.network.listen((_) {
+        if (ref.read(prefsProvider).get(K.smartOnNetwork)) ref.read(networkChangeProvider.notifier).changed();
+      }),
+    ]);
+    // The menu follows the connection, the servers and the few switches it holds.
+    void refresh<T>(T? a, T b) => _scheduleTray();
+    ref.listen(connectionProvider, refresh);
+    ref.listen(serversProvider.select((s) => (s.servers.length, s.selectedId)), refresh);
+    ref.listen(prefsProvider.select((p) => (p.get(D.routingOn), p.get(K.smartSelect), p.get(K.locale), p.get(D.vpnOn))), refresh);
+    _scheduleTray();
+  }
+
+  void _scheduleTray() {
+    _trayTimer?.cancel();
+    _trayTimer = Timer(const Duration(milliseconds: 120), _updateTray);
+  }
+
+  void _updateTray() {
+    final p = ref.read(prefsProvider);
+    final l = _l10n(p.get(K.locale));
+    final conn = ref.read(connectionProvider);
+    final servers = ref.read(serversProvider);
+    final sel = servers.selected;
+    final status = switch (conn.phase) {
+      Phase.on => l.trayConnectedTo(sel?.name ?? ''),
+      Phase.connecting => l.trayConnecting,
+      _ => l.trayNotConnected,
+    };
+    _native.setTray(
+      icon: switch (conn.phase) {
+        Phase.on => 'on',
+        Phase.connecting => 'busy',
+        Phase.failed => conn.error == 'service_down' ? 'down' : 'problem',
+        Phase.off => ref.read(syncProvider).link == LinkState.up ? 'off' : 'down',
+      },
+      tooltip: status,
+      items: [
+        TrayItem('status', status, enabled: false),
+        const TrayItem.separator(),
+        TrayItem('toggle', conn.phase == Phase.off || conn.phase == Phase.failed ? l.connect : l.disconnect, enabled: servers.servers.isNotEmpty),
+        const TrayItem.separator(),
+        TrayItem('servers', l.trayServer, enabled: servers.servers.isNotEmpty, submenu: [
+          // A title over each group, like the Servers page; the menu holds at most 60 servers.
+          ..._trayServers(servers, l),
+        ]),
+        TrayItem('routing', l.routing, checked: p.get(D.routingOn)),
+        TrayItem('smart', l.autoSelect, checked: p.get(K.smartSelect)),
+        const TrayItem.separator(),
+        TrayItem('open', l.trayOpen),
+        TrayItem('quit', l.trayQuit, key: 'q'),
+      ],
+    );
+  }
+
+  Future<void> _trayAction(String id) async {
+    final prefs = ref.read(prefsProvider.notifier);
+    switch (id) {
+      case 'toggle':
+        ref.read(connectionProvider.notifier).toggle();
+      case 'routing':
+        await prefs.set(D.routingOn, !ref.read(prefsProvider).get(D.routingOn));
+      case 'smart':
+        await prefs.set(K.smartSelect, !ref.read(prefsProvider).get(K.smartSelect));
+      case 'open':
+        await _native.showWindow();
+      case 'quit':
+        // Through the system, like ⌘Q: it asks back (quitRequests) and the answer below ends the app. Replying with no request in
+        // flight does nothing, which is why the menu's Quit used to do nothing.
+        await _native.terminateApp();
+      default:
+        if (id.startsWith('server:')) ref.read(serversProvider.notifier).select(id.substring(7));
+    }
+  }
+
+  // ───────────── quitting
+
+  /// Quitting only closes the app; the service keeps its tunnels up. While the connection is on, the person decides (or the saved
+  /// answer does). "Turn off" waits for the service to accept the change before the app goes: never quit over a failure, or the VPN
+  /// would stay on with no icon.
+  Future<void> _quitRequested({bool fromMenu = false}) async {
+    final p = ref.read(prefsProvider);
+    if (!p.get(D.vpnOn) || ref.read(syncProvider).link != LinkState.up) return _exit(true, fromMenu);
+    switch (p.get(K.quitAction)) {
+      case 'keep':
+        return _exit(true, fromMenu);
+      case 'disconnect':
+        return answerQuit(QuitChoice.turnOff, fromMenu: fromMenu);
+      default:
+        await _native.showWindow();
+        ref.read(quitAskProvider.notifier).ask();
+    }
+  }
+
+  /// A quit from the menu is the app's own to end; one from the system (⌘Q) is answered to the system.
+  Future<void> _exit(bool allow, bool fromMenu) async {
+    await _native.replyQuit(allow);
+  }
+
+  Future<void> answerQuit(QuitChoice c, {bool fromMenu = false}) async {
+    switch (c) {
+      case QuitChoice.cancel:
+        return _exit(false, fromMenu);
+      case QuitChoice.keepOn:
+        return _exit(true, fromMenu);
+      case QuitChoice.turnOff:
+        await ref.read(prefsProvider.notifier).set(D.vpnOn, false);
+        final before = ref.read(syncProvider).pushes;
+        ref.read(syncProvider.notifier).sync.markDirty();
+        final end = DateTime.now().add(const Duration(seconds: 8));
+        while (DateTime.now().isBefore(end)) {
+          final s = ref.read(syncProvider);
+          if (s.pushes > before && s.error == null) return _exit(true, fromMenu);
+          await Future<void>.delayed(const Duration(milliseconds: 100));
+        }
+        await _native.showWindow();
+        await _exit(false, fromMenu);
+    }
+  }
+
+  // ───────────── sleep and wake
+
+  Future<void> _power(String event) async {
+    final p = ref.read(prefsProvider);
+    final suspended = ref.read(suspendedProvider.notifier);
+    if (event == 'sleep') {
+      // Not while the kill switch is on: the service removes its rules when the VPN is off, and the Mac would wake with no network.
+      if (p.get(K.disconnectOnSleep) && !p.get(K.killSwitch) && p.get(D.vpnOn)) {
+        suspended.set(true);
+        ref.read(syncProvider.notifier).sync.markDirty();
+        if (p.get(K.showDisconnectMessage)) await _native.notify('Splitroute', _l10n(p.get(K.locale)).trayNotConnected);
+      }
+    } else if (event == 'wake') {
+      if (ref.read(suspendedProvider)) {
+        suspended.set(false);
+        ref.read(syncProvider.notifier).sync.markDirty();
+      } else if (p.get(K.alwaysOn) && !p.get(D.vpnOn) && p.get(D.selectedServer).isNotEmpty) {
+        // Always on connects when the Mac wakes. Never adds a retry: a failed server stays failed.
+        await ref.read(prefsProvider.notifier).set(D.vpnOn, true);
+      }
+    }
+  }
+}
+
+final nativeEventsProvider = NotifierProvider<NativeEventsNotifier, void>(NativeEventsNotifier.new);
+
+/// The servers of the tray's submenu: a header per group and the servers under it, 60 in all.
+List<TrayItem> _trayServers(ServersState st, AppL10n l) {
+  var left = 60;
+  final out = <TrayItem>[];
+  for (final g in groupServers(st.servers, st.subscriptions)) {
+    if (left <= 0) break;
+    out.add(TrayItem.header(g.title ?? l.addedServers));
+    for (final s in g.servers.take(left)) {
+      out.add(TrayItem('server:${s.id}', s.name, checked: s.id == st.selectedId));
+    }
+    left -= g.servers.length;
+  }
+  return out;
+}
