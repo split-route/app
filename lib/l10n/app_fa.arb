@@ -1,6 +1,7 @@
 {
   "@@locale": "fa",
   "appName": "اسپلیت روت",
+  "appTagline": "مسیریابی هوشمند",
   "home": "خانه",
   "servers": "سرورها",
   "routing": "مسیریابی",
@@ -33,7 +34,7 @@
   "homeConnected": "متصل",
   "pillProtected": "محافظت‌شده",
   "pillUnprotected": "محافظت‌نشده",
-  "pillEstablishing": "در حال برقراری اتصال",
+  "pillEstablishing": "برقراری اتصال",
   "pillFailed": "اتصال ناموفق",
   "pillNeedsSignIn": "نیاز به ورود",
   "addServerFirst": "ابتدا یک سرور اضافه کنید",

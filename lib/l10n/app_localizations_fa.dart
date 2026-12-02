@@ -13,6 +13,9 @@ class AppL10nFa extends AppL10n {
   String get appName => 'اسپلیت روت';
 
   @override
+  String get appTagline => 'مسیریابی هوشمند';
+
+  @override
   String get home => 'خانه';
 
   @override
@@ -113,7 +116,7 @@ class AppL10nFa extends AppL10n {
   String get pillUnprotected => 'محافظت‌نشده';
 
   @override
-  String get pillEstablishing => 'در حال برقراری اتصال';
+  String get pillEstablishing => 'برقراری اتصال';
 
   @override
   String get pillFailed => 'اتصال ناموفق';

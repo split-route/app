@@ -103,6 +103,12 @@ abstract class AppL10n {
   /// **'Split Route'**
   String get appName;
 
+  /// No description provided for @appTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Smart Routing · Secure VPN'**
+  String get appTagline;
+
   /// No description provided for @home.
   ///
   /// In en, this message translates to:
@@ -268,7 +274,7 @@ abstract class AppL10n {
   /// No description provided for @homeNotConnected.
   ///
   /// In en, this message translates to:
-  /// **'Not connected'**
+  /// **'Not connectedg'**
   String get homeNotConnected;
 
   /// No description provided for @homeConnecting.
@@ -298,7 +304,7 @@ abstract class AppL10n {
   /// No description provided for @pillEstablishing.
   ///
   /// In en, this message translates to:
-  /// **'Establishing connection'**
+  /// **'Establishing'**
   String get pillEstablishing;
 
   /// No description provided for @pillFailed.

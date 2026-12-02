@@ -1,6 +1,7 @@
 {
   "@@locale": "en",
   "appName": "Split Route",
+  "appTagline": "Smart Routing · Secure VPN",
   "home": "Home",
   "servers": "Servers",
   "routing": "Routing",
@@ -42,12 +43,12 @@
     }
   },
   "pageSoon": "Coming with the logic layer",
-  "homeNotConnected": "Not connected",
+  "homeNotConnected": "Not connectedg",
   "homeConnecting": "Connecting…",
   "homeConnected": "Connected",
   "pillProtected": "Protected",
   "pillUnprotected": "Unprotected",
-  "pillEstablishing": "Establishing connection",
+  "pillEstablishing": "Establishing",
   "pillFailed": "Connection failed",
   "pillNeedsSignIn": "Needs sign-in",
   "addServerFirst": "Add a server first",

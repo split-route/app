@@ -13,6 +13,9 @@ class AppL10nEn extends AppL10n {
   String get appName => 'Split Route';
 
   @override
+  String get appTagline => 'Smart Routing · Secure VPN';
+
+  @override
   String get home => 'Home';
 
   @override
@@ -98,7 +101,7 @@ class AppL10nEn extends AppL10n {
   String get pageSoon => 'Coming with the logic layer';
 
   @override
-  String get homeNotConnected => 'Not connected';
+  String get homeNotConnected => 'Not connectedg';
 
   @override
   String get homeConnecting => 'Connecting…';
@@ -113,7 +116,7 @@ class AppL10nEn extends AppL10n {
   String get pillUnprotected => 'Unprotected';
 
   @override
-  String get pillEstablishing => 'Establishing connection';
+  String get pillEstablishing => 'Establishing';
 
   @override
   String get pillFailed => 'Connection failed';

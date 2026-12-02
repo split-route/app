@@ -1,7 +1,11 @@
+
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rolling_text/rolling_text.dart';
 
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -16,42 +20,56 @@ import '../servers/sign_in.dart';
 import '../shared/actions.dart';
 import 'home_widgets.dart';
 
-/// The address the world sees through the selected server, asked of the service (which asks a fixed address through the
-/// tunnel and returns only an address and a country). Looked up when the connection comes up or the server changes, with a few
-/// tries, never on every poll.
+const _metadataDuration = Duration(milliseconds: 280);
+const _titleDuration = Duration(milliseconds: 200);
+const _copyDuration = Duration(milliseconds: 1500);
+
+/// The address the world sees through the selected server.
+///
+/// Looked up when the connection comes up or the server changes.
+/// Retries a few times, never on every connection poll.
 final exitIpProvider = FutureProvider.autoDispose<String?>((ref) async {
   final phase = ref.watch(connectionProvider.select((c) => c.phase));
   ref.watch(prefsProvider.select((p) => p.get(D.selectedServer)));
+
   if (phase != Phase.on) return null;
+
   for (var i = 0; i < 4; i++) {
     try {
-      final r = await ref.read(apiProvider).exitIp();
-      if (r.ip.isNotEmpty) return r.ip;
-    } catch (_) {}
-    await Future<void>.delayed(Duration(seconds: 1 + i));
+      final result = await ref.read(apiProvider).exitIp();
+      if (result.ip.isNotEmpty) return result.ip;
+    } catch (_) {
+      // Retry transient service or network failures.
+    }
+
+    await Future<void>.delayed(Duration(seconds: i + 1));
   }
+
   return null;
 });
 
-/// The first page: the connection, the speed now, the Routing and Auto Select switches and a latency test.
+/// The first page: connection status, traffic, routing controls and latency.
 class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
+
   @override
   ConsumerState<HomePage> createState() => _HomePageState();
 }
 
 class _HomePageState extends ConsumerState<HomePage> {
   bool _copied = false;
+  Timer? _copyResetTimer;
 
-  /// What the failed state's link does: install the service when it is missing, ask for the sign-in when that is what is wanted,
-  /// try again otherwise.
+  /// Handles the failed connection action.
   void _retry(BuildContext context) {
     switch (ref.read(connectionProvider).error) {
       case 'service_down':
         ref.read(installerProvider).install();
+
       case 'needs_auth':
         final id = ref.read(prefsProvider).get(D.selectedServer);
         if (id.isNotEmpty) showSignIn(context, id);
+
       default:
         ref.read(connectionProvider.notifier).retry();
     }
@@ -59,45 +77,93 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   Future<void> _copy(String ip) async {
     await Clipboard.setData(ClipboardData(text: ip));
+
+    if (!mounted) return;
+
+    _copyResetTimer?.cancel();
+
     setState(() => _copied = true);
-    await Future<void>.delayed(const Duration(milliseconds: 1500));
-    if (mounted) setState(() => _copied = false);
+
+    _copyResetTimer = Timer(_copyDuration, () {
+      if (mounted) {
+        setState(() => _copied = false);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _copyResetTimer?.cancel();
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final l = AppL10n.of(context);
+
     final conn = ref.watch(connectionProvider);
     final servers = ref.watch(serversProvider);
     final server = servers.selected;
     final rules = ref.watch(rulesProvider);
     final smartWanted = ref.pref(K.smartSelect);
+
     final phase = conn.phase;
     final on = phase == Phase.on;
     final ip = ref.watch(exitIpProvider);
 
-    final title = switch (phase) { Phase.on => l.homeConnected, Phase.connecting => l.homeConnecting, _ => l.homeNotConnected };
+    final title = switch (phase) {
+      Phase.on => l.homeConnected,
+      Phase.connecting => l.homeConnecting,
+      _ => l.homeNotConnected,
+    };
+
     final needsAuth = conn.error == 'needs_auth';
+
     final pill = switch (phase) {
       Phase.on => (l.pillProtected, c.success),
       Phase.connecting => (l.pillEstablishing, c.accent),
       Phase.off => (l.pillUnprotected, c.warning),
-      Phase.failed => (needsAuth ? l.pillNeedsSignIn : l.pillFailed, c.danger),
+      Phase.failed => (
+      needsAuth ? l.pillNeedsSignIn : l.pillFailed,
+      c.danger,
+      ),
     };
+
     final subtitle = switch (phase) {
       Phase.on => server?.protocol ?? l.secured,
       Phase.off => servers.servers.isEmpty ? l.addServerFirst : null,
-      Phase.failed => switch (conn.error) { 'needs_auth' => l.pillNeedsSignIn, 'service_down' => l.serviceStopped, 'service_old' => l.serviceOld, 'no_server' => l.addServerFirst, final String other => other, _ => l.pillFailed },
+      Phase.failed => switch (conn.error) {
+        'needs_auth' => l.pillNeedsSignIn,
+        'service_down' => l.serviceStopped,
+        'service_old' => l.serviceOld,
+        'no_server' => l.addServerFirst,
+        final String other => other,
+        _ => l.pillFailed,
+      },
       Phase.connecting => null,
     };
+
     final defaultText = switch (rules.defaultAction) {
       RuleAction.direct => l.actionDirect,
       RuleAction.block => l.actionBlock,
-      RuleAction.tunnel => servers.servers.where((s) => s.id == rules.defaultServerId).map((s) => s.name).firstOrNull ?? l.activeServer,
-      RuleAction.none => l.activeServer, // the default route has no "no action": it goes through the active server
+      RuleAction.tunnel =>
+      servers.servers
+          .where((s) => s.id == rules.defaultServerId)
+          .map((s) => s.name)
+          .firstOrNull ??
+          l.activeServer,
+      RuleAction.none => l.activeServer,
     };
-    final ipText = !on ? '—' : ip.when(data: (v) => v ?? l.lookingUp, loading: () => l.lookingUp, error: (_, _) => '—');
+
+    final ipText = !on
+        ? '—'
+        : ip.when(
+      data: (value) => value ?? l.lookingUp,
+      loading: () => l.lookingUp,
+      error: (_, _) => '—',
+    );
+
     final canCopy = on && ip.hasValue && ip.value != null;
 
     return HomeIdle(
@@ -105,170 +171,294 @@ class _HomePageState extends ConsumerState<HomePage> {
       child: PageScaffold(
         centerVertically: true,
         children: [
-          LayoutBuilder(builder: (context, box) {
-            final wide = box.maxWidth >= 630;
-            // A phone: the server box goes under the connection instead of beside it.
-            final stacked = box.maxWidth < 540;
-            final hero = _hero(context, wide: wide, stacked: stacked, phase: phase, title: title, pill: pill, subtitle: subtitle, since: conn.since, server: server, ipText: ipText, canCopy: canCopy, ip: ip.value, defaultText: defaultText);
-            final speed = Row(children: [
-              Expanded(child: SpeedCard(download: true, live: on)),
-              const SizedBox(width: 12),
-              Expanded(child: SpeedCard(download: false, live: on)),
-            ]);
-            final switches = IntrinsicHeight(
-              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Expanded(
-                  child: StatusTile(title: l.routing, icon: LucideIcons.gitBranch, tone: c.violet, value: rules.routingOn, idle: !on, onChanged: () => setRoutingConfirmed(context, ref, !rules.routingOn)),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: StatusTile(
-                    title: l.autoSelect,
-                    icon: LucideIcons.zap,
-                    tone: c.coral,
-                    value: smartWanted && on,
-                    idle: !on,
-                    enabled: servers.servers.isNotEmpty,
-                    tooltip: l.autoSelectHint,
-                    onChanged: () => setAutoSelect(ref, !(smartWanted && on)),
+          LayoutBuilder(
+            builder: (context, box) {
+              final wide = box.maxWidth >= 630;
+              final stacked = box.maxWidth < 540;
+
+              final hero = _hero(
+                context,
+                wide: wide,
+                stacked: stacked,
+                phase: phase,
+                title: title,
+                pill: pill,
+                subtitle: subtitle,
+                error: conn.error,
+                since: conn.since,
+                server: server,
+                ipText: ipText,
+                canCopy: canCopy,
+                ip: ip.value,
+                defaultText: defaultText,
+              );
+
+              final speed = Row(
+                children: [
+                  Expanded(
+                    child: SpeedCard(download: true, live: on),
                   ),
-                ),
-              ]),
-            );
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-              hero,
-              const SizedBox(height: 14),
-              if (wide)
-                IntrinsicHeight(
-                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Expanded(child: Column(children: [speed, const SizedBox(height: 12), switches])),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: SpeedCard(download: false, live: on),
+                  ),
+                ],
+              );
+
+              final switches = IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: StatusTile(
+                        title: l.routing,
+                        icon: LucideIcons.gitBranch,
+                        tone: c.violet,
+                        value: rules.routingOn,
+                        idle: !on,
+                        onChanged: () => setRoutingConfirmed(
+                          context,
+                          ref,
+                          !rules.routingOn,
+                        ),
+                      ),
+                    ),
                     const SizedBox(width: 12),
-                    SizedBox(width: 230, child: LatencyCard(connected: on, fill: true)),
-                  ]),
-                )
-              else ...[
-                speed,
-                const SizedBox(height: 14),
-                switches,
-                const SizedBox(height: 14),
-                LatencyCard(connected: on, compact: true),
-              ],
-            ]);
-          }),
+                    Expanded(
+                      child: StatusTile(
+                        title: l.autoSelect,
+                        icon: LucideIcons.zap,
+                        tone: c.coral,
+                        value: smartWanted && on,
+                        idle: !on,
+                        enabled: servers.servers.isNotEmpty,
+                        tooltip: l.autoSelectHint,
+                        onChanged: () => setAutoSelect(
+                          ref,
+                          !(smartWanted && on),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  hero,
+                  const SizedBox(height: 14),
+                  if (wide)
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              children: [
+                                speed,
+                                const SizedBox(height: 12),
+                                switches,
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          SizedBox(
+                            width: 230,
+                            child: LatencyCard(
+                              connected: on,
+                              fill: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else ...[
+                    speed,
+                    const SizedBox(height: 14),
+                    switches,
+                    const SizedBox(height: 14),
+                    LatencyCard(
+                      connected: on,
+                      compact: true,
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
         ],
       ),
     );
   }
 
   Widget _hero(
-    BuildContext context, {
-    required bool wide,
-    required bool stacked,
-    required Phase phase,
-    required String title,
-    required (String, Color) pill,
-    required String? subtitle,
-    required DateTime? since,
-    required Server? server,
-    required String ipText,
-    required bool canCopy,
-    required String? ip,
-    required String defaultText,
-  }) {
+      BuildContext context, {
+        required bool wide,
+        required bool stacked,
+        required Phase phase,
+        required String title,
+        required (String, Color) pill,
+        required String? subtitle,
+        required String? error,
+        required DateTime? since,
+        required Server? server,
+        required String ipText,
+        required bool canCopy,
+        required String? ip,
+        required String defaultText,
+      }) {
     final c = context.c;
     final l = AppL10n.of(context);
     final on = phase == Phase.on;
-    final chevron = Icon(LucideIcons.chevronRight, size: 14, color: c.inkSecondary.withValues(alpha: 0.6));
 
-    final status = Row(children: [
-      PowerButton(
-        phase: phase,
-        size: wide ? 88 : 84,
-        onPressed: ref.read(serversProvider).servers.isEmpty ? null : () => toggleConnection(context, ref),
-      ),
-      SizedBox(width: wide ? 6 : 0),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          StatusPill(text: pill.$1, tone: pill.$2, blink: phase == Phase.connecting),
-          const SizedBox(height: 10),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 200),
-            child: FittedBox(
-              key: ValueKey(title),
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(title, maxLines: 1, style: fontStyle(wide ? 30 : 28, 700, c.ink, -1)),
-            ),
-          ),
-          const SizedBox(height: 10),
-          // Off or connecting: nothing here. Connected: the clock and the protocol slide in; failed: the reason and Retry.
-          SizedBox(
-            height: 22,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              transitionBuilder: (child, a) => FadeTransition(opacity: a, child: SlideTransition(position: Tween(begin: const Offset(-0.1, 0), end: Offset.zero).animate(a), child: child)),
-              child: Align(
-                key: ValueKey('$phase$subtitle'),
-                alignment: AlignmentDirectional.centerStart,
-                child: on
-                    ? Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(LucideIcons.clock, size: 14, color: c.inkSecondary),
-                        const SizedBox(width: 8),
-                        SessionClock(since: since),
-                        if (subtitle != null) ...[
-                          const SizedBox(width: 8),
-                          Text('·', style: AppText.body.copyWith(color: c.inkSecondary)),
-                          const SizedBox(width: 8),
-                          Flexible(child: Text(subtitle, style: fontStyle(14, 400, c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                        ],
-                      ])
-                    : subtitle == null
-                        ? const SizedBox.shrink()
-                        : Row(mainAxisSize: MainAxisSize.min, children: [
-                            Flexible(child: Text(subtitle, style: fontStyle(14, 400, c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                            if (phase == Phase.failed) ...[
-                              const SizedBox(width: 10),
-                              Pressable(
-                                onTap: () => _retry(context),
-                                semanticLabel: ref.read(connectionProvider).error == 'service_down' ? l.serviceInstall : l.retry,
-                                builder: (_, hover, _, _) => Text(ref.read(connectionProvider).error == 'service_down' ? l.serviceInstall : l.retry, style: fontStyle(14, 600, c.accent).copyWith(decoration: hover ? TextDecoration.underline : null)),
-                              ),
-                            ],
-                          ]),
+    final chevron = Icon(
+      LucideIcons.chevronRight,
+      size: 14,
+      color: c.inkSecondary.withValues(alpha: 0.6),
+    );
+
+    final powerSize = wide ? 88.0 : 84.0;
+
+    final status = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        PowerButton(
+          phase: phase,
+          size: powerSize,
+          onPressed: ref.read(serversProvider).servers.isEmpty
+              ? null
+              : () => toggleConnection(context, ref),
+        ),
+        SizedBox(width: wide ? 6 : 0),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Keep the status header exactly as tall as the power button.
+              SizedBox(
+                height: powerSize,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      StatusPill(
+                        text: pill.$1,
+                        tone: pill.$2,
+                        blink: phase == Phase.connecting,
+                      ),
+                      const SizedBox(height: 6),
+                      _buildTitle(title, wide, c),
+                    ],
+                  ),
+                ),
               ),
-            ),
+
+              // Metadata stays below the centered header.
+              const SizedBox(height: 4),
+
+              SizedBox(
+                height: 20,
+                child: _metadataSwitcher(
+                  child: on
+                      ? Row(
+                    key: const ValueKey('clock-visible'),
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        LucideIcons.clock,
+                        size: 14,
+                        color: c.inkSecondary,
+                      ),
+                      const SizedBox(width: 8),
+                      SessionClock(since: since),
+                    ],
+                  )
+                      : const SizedBox.shrink(
+                    key: ValueKey('clock-hidden'),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 4),
+
+              SizedBox(
+                height: 20,
+                child: _metadataSwitcher(
+                  child: subtitle == null
+                      ? const SizedBox.shrink(
+                    key: ValueKey('subtitle-hidden'),
+                  )
+                      : _buildSubtitle(
+                    subtitle: subtitle,
+                    phase: phase,
+                    error: error,
+                    context: context,
+                    l: l,
+                    c: c,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ]),
-      ),
-    ]);
+        ),
+      ],
+    );
 
     final details = Container(
       width: stacked ? null : 250,
-      decoration: BoxDecoration(color: c.inset, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.hairline)),
+      decoration: BoxDecoration(
+        color: c.inset,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: c.hairline),
+      ),
       clipBehavior: Clip.antiAlias,
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        _hoverRow(
-          onTap: () => ref.read(navProvider.notifier).go(Destination.servers),
-          child: DetailRow(label: l.homeServer, value: server?.name ?? l.noneSelected, badge: server?.flag, tone: c.success, trailing: chevron),
-        ),
-        const Hairline(),
-        _hoverRow(
-          onTap: canCopy ? () => _copy(ip!) : null,
-          child: DetailRow(
-            label: _copied ? l.copied : l.exitIp,
-            value: ipText,
-            mono: on && canCopy,
-            badge: on ? server?.flag : null,
-            tone: c.accent,
-            skeleton: !on,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _hoverRow(
+            onTap: () {
+              ref.read(navProvider.notifier).go(Destination.servers);
+            },
+            child: DetailRow(
+              label: l.homeServer,
+              value: server?.name ?? l.noneSelected,
+              badge: server?.flag,
+              tone: c.success,
+              trailing: chevron,
+            ),
           ),
-        ),
-        const Hairline(),
-        _hoverRow(
-          onTap: () => ref.read(navProvider.notifier).go(Destination.routing),
-          child: DetailRow(label: l.defaultRoute, value: defaultText, icon: LucideIcons.gitBranch, tone: c.violet, trailing: chevron),
-        ),
-      ]),
+          const Hairline(),
+          _hoverRow(
+            onTap: canCopy ? () => _copy(ip!) : null,
+            child: DetailRow(
+              label: _copied ? l.copied : l.exitIp,
+              value: ipText,
+              mono: on && canCopy,
+              badge: on ? server?.flag : null,
+              tone: c.accent,
+              skeleton: !on,
+            ),
+          ),
+          const Hairline(),
+          _hoverRow(
+            onTap: () {
+              ref.read(navProvider.notifier).go(Destination.routing);
+            },
+            child: DetailRow(
+              label: l.defaultRoute,
+              value: defaultText,
+              icon: LucideIcons.gitBranch,
+              tone: c.violet,
+              trailing: chevron,
+            ),
+          ),
+        ],
+      ),
     );
 
     return AnimatedContainer(
@@ -276,22 +466,143 @@ class _HomePageState extends ConsumerState<HomePage> {
       curve: Curves.easeOut,
       padding: EdgeInsets.all(wide ? 20 : 16),
       decoration: BoxDecoration(
-        color: Color.alphaBlend(c.success.withValues(alpha: on ? 0.07 : 0), c.surface),
+        color: Color.alphaBlend(
+          c.success.withValues(alpha: on ? 0.07 : 0),
+          c.surface,
+        ),
         borderRadius: BorderRadius.circular(Radii.hero),
-        border: Border.all(color: on ? c.success.withValues(alpha: 0.3) : c.hairline),
+        border: Border.all(
+          color: on ? c.success.withValues(alpha: 0.3) : c.hairline,
+        ),
       ),
       child: stacked
-          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [status, const SizedBox(height: 16), details])
-          : Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              Expanded(child: status),
-              SizedBox(width: wide ? 22 : 12),
-              details,
-            ]),
+          ? Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          status,
+          const SizedBox(height: 16),
+          details,
+        ],
+      )
+          : Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(child: status),
+          const SizedBox(width: 20),
+          details,
+        ],
+      ),
     );
   }
 
-  Widget _hoverRow({required VoidCallback? onTap, required Widget child}) => Pressable(
-        onTap: onTap,
-        builder: (context, hover, _, focused) => AnimatedContainer(duration: kMed, color: hover ? context.c.hover : Colors.transparent, child: child),
-      );
+  Widget _buildTitle(String title, bool wide, dynamic c) {
+    return FittedBox(
+      child: RollingText(
+        text: title,
+        style: fontStyle(
+          wide ? 30 : 28,
+          700,
+          c.ink,
+        ),
+        options: RollingTextOptions(
+          direction: RollingDirection.up,
+          duration: _titleDuration,
+          stagger: Duration(milliseconds: 40),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSubtitle({
+    required String subtitle,
+    required Phase phase,
+    required String? error,
+    required BuildContext context,
+    required AppL10n l,
+    required dynamic c,
+  }) {
+    final failed = phase == Phase.failed;
+    final retryLabel =
+    error == 'service_down' ? l.serviceInstall : l.retry;
+
+    return Row(
+      key: ValueKey((subtitle, failed, error)),
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: Text(
+            subtitle,
+            style: fontStyle(14, 400, c.inkSecondary),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        if (failed) ...[
+          const SizedBox(width: 10),
+          Pressable(
+            onTap: () => _retry(context),
+            semanticLabel: retryLabel,
+            builder: (_, hover, _, _) => Text(
+              retryLabel,
+              style: fontStyle(14, 600, c.accent).copyWith(
+                decoration: hover ? TextDecoration.underline : null,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _metadataSwitcher({required Widget child}) {
+    return ClipRect(
+      child: AnimatedSwitcher(
+        duration: _metadataDuration,
+        reverseDuration: const Duration(milliseconds: 220),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: _fadeSlideTransition,
+        layoutBuilder: (currentChild, previousChildren) {
+          return Stack(
+            alignment: AlignmentDirectional.centerStart,
+            clipBehavior: Clip.none,
+            children: [
+              ...previousChildren,
+              if (currentChild != null) currentChild,
+            ],
+          );
+        },
+        child: child,
+      ),
+    );
+  }
+
+  Widget _fadeSlideTransition(Widget child, Animation<double> animation) {
+    final slide = Tween<Offset>(
+      begin: const Offset(0, 0.25),
+      end: Offset.zero,
+    ).animate(animation);
+
+    return FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: slide,
+        child: child,
+      ),
+    );
+  }
+
+  Widget _hoverRow({
+    required VoidCallback? onTap,
+    required Widget child,
+  }) {
+    return Pressable(
+      onTap: onTap,
+      builder: (context, hover, _, _) => AnimatedContainer(
+        duration: kMed,
+        color: hover ? context.c.hover : Colors.transparent,
+        child: child,
+      ),
+    );
+  }
 }
