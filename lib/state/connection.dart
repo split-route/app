@@ -102,6 +102,13 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
   /// A failed connection tried again (the Retry button).
   void retry() {
     if (!ref.read(prefsProvider).get(D.vpnOn)) return _turnOn();
+    // Android: a failure may be the missing VPN permission (the system took it back, or the engine was restarted without it): ask again.
+    if (isAndroid) {
+      ServiceInstaller.startEngine().then((ok) {
+        if (ok) _sync.retry(const ['*']);
+      }, onError: (_) {});
+      return;
+    }
     _sync.retry(const ['*']);
   }
 }

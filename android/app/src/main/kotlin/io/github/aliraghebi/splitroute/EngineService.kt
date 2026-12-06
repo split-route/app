@@ -42,6 +42,14 @@ class EngineService : VpnService() {
         override fun interfaces(): String = this@EngineService.interfaces()
     }
 
+    private val nm by lazy { getSystemService(NotificationManager::class.java) }
+    private var foreground = false
+
+    override fun onCreate() {
+        super.onCreate()
+        instance = this
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // First, whatever follows: a service started with startForegroundService has five seconds to become a foreground one. The
         // API-only start (no VPN permission yet: the app only needs the control API to add and test servers) is a plain service with
@@ -67,6 +75,7 @@ class EngineService : VpnService() {
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         try {
             Mobile.stop()
         } catch (t: Throwable) {
@@ -78,7 +87,34 @@ class EngineService : VpnService() {
 
     /** The ongoing notification that keeps the VPN's process alive in the background. */
     private fun showForeground() {
-        val nm = getSystemService(NotificationManager::class.java)
+        val n = notification(getString(R.string.notif_text), "", 0)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                startForeground(NOTIFICATION_ID, n)
+            }
+            foreground = true
+        } catch (t: Throwable) {
+            // The system refused (a policy, a missing permission): the engine still runs as a plain service, and the app must not die of it.
+            Log.e(TAG, "the foreground notification was refused", t)
+        }
+    }
+
+    /** Connected: the title, the speeds and the system's clock counting from [since]. Ended: the notification goes (the service stays, as a plain one). */
+    fun update(phase: String, title: String, text: String, since: Long) {
+        if (phase == "off") {
+            if (foreground) {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                foreground = false
+            }
+            return
+        }
+        if (!foreground) return
+        nm.notify(NOTIFICATION_ID, notification(title, text, if (phase == "on") since else 0))
+    }
+
+    private fun notification(title: String, text: String, since: Long): Notification {
         val open = PendingIntent.getActivity(
             this,
             0,
@@ -92,19 +128,15 @@ class EngineService : VpnService() {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
         }
-        val n = builder
+        builder
             .setSmallIcon(R.drawable.ic_stat_vpn)
-            .setContentTitle(getString(R.string.notif_title))
-            .setContentText(getString(R.string.notif_text))
+            .setContentTitle(title)
             .setContentIntent(open)
             .setOngoing(true)
-            .setShowWhen(false)
-            .build()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED)
-        } else {
-            startForeground(NOTIFICATION_ID, n)
-        }
+            .setOnlyAlertOnce(true)
+        if (text.isNotEmpty()) builder.setContentText(text)
+        if (since > 0) builder.setShowWhen(true).setWhen(since).setUsesChronometer(true) else builder.setShowWhen(false)
+        return builder.build()
     }
 
     /** The user revoked the VPN (or another VPN took over): bring the engine down with it. */
@@ -239,6 +271,10 @@ class EngineService : VpnService() {
     }
 
     companion object {
+        /** The running service, for the app to update its notification. */
+        @Volatile
+        var instance: EngineService? = null
+
         private const val TAG = "SplitRoute"
         private const val CHANNEL = "vpn"
         private const val NOTIFICATION_ID = 1

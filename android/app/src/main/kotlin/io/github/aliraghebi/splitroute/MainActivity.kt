@@ -28,16 +28,26 @@ class MainActivity : FlutterActivity() {
                     val ask = call.argument<Boolean>("ask") ?: true
                     val consent = VpnService.prepare(this)
                     when {
-                        consent == null -> result.success(launch(call, apiOnly = false))
+                        consent == null -> result.success(launch(call, apiOnly = call.argument<Boolean>("api_only") ?: false))
                         // No permission yet and none to ask for: the engine still runs its control API (no tunnel), so servers can be
                         // added and tested before the first connection.
-                        !ask -> result.success(launch(call, apiOnly = true))
+                        !ask -> result.success(launch(call, apiOnly = call.argument<Boolean>("api_only") ?: true))
                         else -> {
                             pending = result
                             pendingCall = call
                             startActivityForResult(consent, REQUEST_VPN)
                         }
                     }
+                }
+                // The VPN notification follows the connection: its title, the speeds, the time connected, or gone when it ends.
+                "notify" -> {
+                    EngineService.instance?.update(
+                        call.argument<String>("phase") ?: "off",
+                        call.argument<String>("title") ?: "",
+                        call.argument<String>("text") ?: "",
+                        (call.argument<Number>("since") ?: 0).toLong(),
+                    )
+                    result.success(null)
                 }
                 "stop" -> {
                     stopService(Intent(this, EngineService::class.java))

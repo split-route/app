@@ -58,7 +58,7 @@ class LaunchAtLoginNotifier extends AsyncNotifier<bool> {
 
 final launchAtLoginProvider = AsyncNotifierProvider<LaunchAtLoginNotifier, bool>(LaunchAtLoginNotifier.new);
 
-AppL10n _l10n(String pref) {
+AppL10n l10nFor(String pref) {
   final code = pref == 'system' ? PlatformDispatcher.instance.locale.languageCode : pref;
   return lookupAppL10n(Locale(code == 'fa' ? 'fa' : 'en'));
 }
@@ -103,7 +103,7 @@ class NativeEventsNotifier extends Notifier<void> {
 
   void _updateTray() {
     final p = ref.read(prefsProvider);
-    final l = _l10n(p.get(K.locale));
+    final l = l10nFor(p.get(K.locale));
     final conn = ref.read(connectionProvider);
     final servers = ref.read(serversProvider);
     final sel = servers.selected;
@@ -214,7 +214,7 @@ class NativeEventsNotifier extends Notifier<void> {
       if (p.get(K.disconnectOnSleep) && !p.get(K.killSwitch) && p.get(D.vpnOn)) {
         suspended.set(true);
         ref.read(syncProvider.notifier).sync.markDirty();
-        if (p.get(K.showDisconnectMessage)) await _native.notify('Splitroute', _l10n(p.get(K.locale)).trayNotConnected);
+        if (p.get(K.showDisconnectMessage)) await _native.notify('Splitroute', l10nFor(p.get(K.locale)).trayNotConnected);
       }
     } else if (event == 'wake') {
       if (ref.read(suspendedProvider)) {

@@ -62,15 +62,26 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
     const slot = BoxConstraints(minWidth: 44);
     return Row(
       children: [
-        ConstrainedBox(constraints: slot, child: Align(alignment: AlignmentDirectional.centerStart, child: widget.leading)),
+        ConstrainedBox(
+          constraints: slot,
+          child: Align(alignment: AlignmentDirectional.centerStart, child: widget.leading),
+        ),
         Expanded(
           child: Center(
             child: widget.title == null
                 ? null
-                : Text(widget.title!, style: AppText.title.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+                : Text(
+                    widget.title!,
+                    style: AppText.title.copyWith(color: c.ink),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
           ),
         ),
-        ConstrainedBox(constraints: slot, child: Align(alignment: AlignmentDirectional.centerEnd, child: widget.actions)),
+        ConstrainedBox(
+          constraints: slot,
+          child: Align(alignment: AlignmentDirectional.centerEnd, child: widget.actions),
+        ),
       ],
     );
   }
@@ -97,29 +108,33 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
             // Only the title's side drags the window: the buttons on the other side must stay buttons.
             child:
                 widget.header ??
-                (compact ? _centeredHeader(c) : Row(
-                  children: [
-                    Expanded(
-                      child: Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: widget.title == null
-                            ? const SizedBox.expand()
-                            : Text(
-                                widget.title!,
-                                style: AppText.title.copyWith(color: c.ink),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                      ),
-                    ),
-                    if (widget.actions != null) widget.actions!,
-                  ],
-                )),
+                (compact
+                    ? _centeredHeader(c)
+                    : Row(
+                        children: [
+                          Expanded(
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: widget.title == null
+                                  ? const SizedBox.expand()
+                                  : Text(
+                                      widget.title!,
+                                      style: AppText.title.copyWith(color: c.ink),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                            ),
+                          ),
+                          if (widget.actions != null) widget.actions!,
+                        ],
+                      )),
           ),
         Expanded(
           child: LayoutBuilder(
             builder: (context, box) {
               final side = ((box.maxWidth - widget.maxWidth) / 2).clamp(gutter, double.infinity);
+              // The bar sits above the system navigation bar (or gesture area), so the room is that much taller.
+              final bottomRoom = kBottomBarRoom + MediaQuery.viewPaddingOf(context).bottom;
               return CustomScrollView(
                 controller: _scroll,
                 slivers: [
@@ -132,7 +147,7 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
                           child: Padding(
                             // On a wide window the content starts level with the sidebar panel's top (the 10 px strip above is the panel's margin) and ends level
                             // with its bottom (10 px), so when it scrolls its first card lines up with the panel.
-                            padding: EdgeInsets.fromLTRB(side, compact ? 16 : 10, side, compact ? kBottomBarRoom : 10),
+                            padding: EdgeInsets.fromLTRB(side, compact ? 16 : 10, side, compact ? bottomRoom : 10),
                             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.children),
                           ),
                         ),
@@ -140,7 +155,7 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
                     )
                   else
                     SliverPadding(
-                      padding: EdgeInsets.fromLTRB(side, 8, side, compact ? kBottomBarRoom : 32),
+                      padding: EdgeInsets.fromLTRB(side, 8, side, compact ? bottomRoom : 32),
                       sliver: SliverList.list(children: widget.children),
                     ),
                 ],

@@ -34,14 +34,9 @@ class ServiceInstaller {
   static const _engine = MethodChannel('splitroute/engine');
 
   /// Android: starts the engine inside the app (asking for the VPN permission when `ask`). Whether it started.
-  static Future<bool> startEngine({bool ask = true}) async {
+  static Future<bool> startEngine({bool ask = true, bool apiOnly = false}) async {
     if (androidSocketDir == null) return false;
-    return await _engine.invokeMethod<bool>('start', {
-          'ask': ask,
-          'socket': defaultSocketPath(),
-          'version': kAppVersion,
-        }) ??
-        false;
+    return await _engine.invokeMethod<bool>('start', {'ask': ask, 'api_only': apiOnly, 'socket': defaultSocketPath(), 'version': kAppVersion}) ?? false;
   }
 
   /// Runs `splitrouted <verb>` as root, after the OS asks the person. Returns why it failed, or null.
@@ -53,10 +48,7 @@ class ServiceInstaller {
       if (isMacOS) {
         // AppleScript's own quoting: the path is ours and only a backslash or a quote needs escaping.
         String q(String s) => s.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
-        r = await Process.run('/usr/bin/osascript', [
-          '-e',
-          'do shell script "\\"${q(bin)}\\" $verb" with administrator privileges',
-        ]);
+        r = await Process.run('/usr/bin/osascript', ['-e', 'do shell script "\\"${q(bin)}\\" $verb" with administrator privileges']);
       } else if (isLinux) {
         r = await Process.run('pkexec', [bin, verb]);
       } else {
@@ -64,8 +56,7 @@ class ServiceInstaller {
       }
       if (r.exitCode == 0) return null;
       final err = '${r.stderr}'.trim();
-      if (err.contains('User canceled') || err.contains('-128'))
-        return 'canceled';
+      if (err.contains('User canceled') || err.contains('-128')) return 'canceled';
       return err.isEmpty ? 'exit ${r.exitCode}' : err.split('\n').last;
     } on ProcessException catch (e) {
       return e.message;
