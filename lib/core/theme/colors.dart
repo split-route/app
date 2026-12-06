@@ -75,7 +75,7 @@ class AppColors extends ThemeExtension<AppColors> {
     hairline: Color(0xFFDCE1E7),
     danger: Color(0xFFC62F2F),
     success: Color(0xFF1B7A3D),
-    warning: Color(0xFF8F5600),
+    warning: Color(0xFFC2570C),
     violet: Color(0xFF6D3FD1),
     coral: Color(0xFFB8432F),
     onSuccess: Color(0xFFFFFFFF),

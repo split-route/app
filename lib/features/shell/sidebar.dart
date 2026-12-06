@@ -1,4 +1,3 @@
-import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,6 +8,7 @@ import '../../core/widgets/basics.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import 'destination_meta.dart';
+import '../../core/platform.dart';
 
 const double kSidebarWidth = 256;
 const double kRailWidth = 90;
@@ -41,7 +41,7 @@ class Sidebar extends ConsumerWidget {
     final l = AppL10n.of(context);
     final nav = ref.watch(navProvider);
 
-    final topInset = Platform.isMacOS && !rail ? 48.0 : 16.0;
+    final topInset = isMacOS && !rail ? 48.0 : 16.0;
 
     void open(Destination d) {
       if (nav.page == d) {
@@ -110,38 +110,6 @@ class Sidebar extends ConsumerWidget {
             ),
           ),
         ),
-      );
-    }
-
-    Widget navigationItems() {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final d in mainPages) item(d),
-          SizedBox(
-            height: _sectionHeight,
-            child: rail
-                ? Center(
-                    child: Container(width: 24, height: 1, color: c.hairline),
-                  )
-                : Align(
-                    alignment: AlignmentDirectional.bottomStart,
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                        start: 12,
-                        bottom: 6,
-                      ),
-                      child: Text(
-                        l.settingsGroup,
-                        style: AppText.secondary.copyWith(
-                          color: c.inkSecondary,
-                        ),
-                      ),
-                    ),
-                  ),
-          ),
-          for (final d in settingsPages) item(d),
-        ],
       );
     }
 

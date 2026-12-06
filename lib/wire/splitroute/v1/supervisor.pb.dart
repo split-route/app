@@ -443,10 +443,18 @@ class DnsSpec extends $pb.GeneratedMessage {
   factory DnsSpec({
     $core.String? type,
     $core.String? server,
+    $core.String? fakeIpRange,
+    $core.bool? fakeIp,
+    $core.int? port,
+    $core.String? path,
   }) {
     final result = DnsSpec._();
     if (type != null) result.type = type;
     if (server != null) result.server = server;
+    if (fakeIpRange != null) result.fakeIpRange = fakeIpRange;
+    if (fakeIp != null) result.fakeIp = fakeIp;
+    if (port != null) result.port = port;
+    if (path != null) result.path = path;
     return result;
   }
 
@@ -465,6 +473,10 @@ class DnsSpec extends $pb.GeneratedMessage {
       createEmptyInstance: DnsSpec.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'type')
     ..aOS(2, _omitFieldNames ? '' : 'server')
+    ..aOS(3, _omitFieldNames ? '' : 'fakeIpRange')
+    ..aOB(4, _omitFieldNames ? '' : 'fakeIp')
+    ..aI(5, _omitFieldNames ? '' : 'port', fieldType: $pb.PbFieldType.OU3)
+    ..aOS(6, _omitFieldNames ? '' : 'path')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -504,6 +516,42 @@ class DnsSpec extends $pb.GeneratedMessage {
   $core.bool hasServer() => $_has(1);
   @$pb.TagNumber(2)
   void clearServer() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get fakeIpRange => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set fakeIpRange($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasFakeIpRange() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearFakeIpRange() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.bool get fakeIp => $_getBF(3);
+  @$pb.TagNumber(4)
+  set fakeIp($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasFakeIp() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearFakeIp() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.int get port => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set port($core.int value) => $_setUnsignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasPort() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearPort() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get path => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set path($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasPath() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearPath() => $_clearField(6);
 }
 
 class TunSpec extends $pb.GeneratedMessage {
@@ -585,6 +633,7 @@ class TunnelSpec extends $pb.GeneratedMessage {
     $core.String? password,
     $core.String? via,
     $core.String? keyPassword,
+    $core.bool? noServerDns,
   }) {
     final result = TunnelSpec._();
     if (id != null) result.id = id;
@@ -597,6 +646,7 @@ class TunnelSpec extends $pb.GeneratedMessage {
     if (password != null) result.password = password;
     if (via != null) result.via = via;
     if (keyPassword != null) result.keyPassword = keyPassword;
+    if (noServerDns != null) result.noServerDns = noServerDns;
     return result;
   }
 
@@ -624,6 +674,7 @@ class TunnelSpec extends $pb.GeneratedMessage {
     ..aOS(8, _omitFieldNames ? '' : 'password')
     ..aOS(9, _omitFieldNames ? '' : 'via')
     ..aOS(10, _omitFieldNames ? '' : 'keyPassword')
+    ..aOB(11, _omitFieldNames ? '' : 'noServerDns')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -735,6 +786,15 @@ class TunnelSpec extends $pb.GeneratedMessage {
   $core.bool hasKeyPassword() => $_has(9);
   @$pb.TagNumber(10)
   void clearKeyPassword() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.bool get noServerDns => $_getBF(10);
+  @$pb.TagNumber(11)
+  set noServerDns($core.bool value) => $_setBool(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasNoServerDns() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearNoServerDns() => $_clearField(11);
 }
 
 class ListSpec extends $pb.GeneratedMessage {

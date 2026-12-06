@@ -12,7 +12,21 @@ const double kMediumMax = 880;
 
 SizeClass sizeClassOf(double width) => width < kCompactMax ? SizeClass.compact : (width < kMediumMax ? SizeClass.medium : SizeClass.expanded);
 
+/// What a widget needs to know about the screen it is on. Each getter reads `MediaQuery`, so a widget that uses one is rebuilt when
+/// the window is resized, turned or its text direction changes.
 extension ResponsiveContext on BuildContext {
-  SizeClass get sizeClass => sizeClassOf(MediaQuery.sizeOf(this).width);
+  /// The window's size in logical pixels.
+  Size get screenSize => MediaQuery.sizeOf(this);
+  double get screenWidth => screenSize.width;
+  double get screenHeight => screenSize.height;
+
+  SizeClass get sizeClass => sizeClassOf(screenWidth);
   bool get isCompact => sizeClass == SizeClass.compact;
+  bool get isMedium => sizeClass == SizeClass.medium;
+  bool get isExpanded => sizeClass == SizeClass.expanded;
+
+  bool get isLandscape => MediaQuery.orientationOf(this) == Orientation.landscape;
+
+  /// Right-to-left text (Persian): what sits at the start goes right.
+  bool get isRtl => Directionality.of(this) == TextDirection.rtl;
 }

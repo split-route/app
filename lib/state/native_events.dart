@@ -91,7 +91,8 @@ class NativeEventsNotifier extends Notifier<void> {
     void refresh<T>(T? a, T b) => _scheduleTray();
     ref.listen(connectionProvider, refresh);
     ref.listen(serversProvider.select((s) => (s.servers.length, s.selectedId)), refresh);
-    ref.listen(prefsProvider.select((p) => (p.get(D.routingOn), p.get(K.smartSelect), p.get(K.locale), p.get(D.vpnOn))), refresh);
+    ref.listen(prefsProvider.select((p) => (p.get(D.profile), p.get(K.smartSelect), p.get(K.locale), p.get(D.vpnOn))), refresh);
+    ref.listen(rulesProvider.select((s) => [for (final x in s.profiles) x.name].join('\u0000')), refresh);
     _scheduleTray();
   }
 
@@ -128,8 +129,10 @@ class NativeEventsNotifier extends Notifier<void> {
           // A title over each group, like the Servers page; the menu holds at most 60 servers.
           ..._trayServers(servers, l),
         ]),
-        TrayItem('routing', l.routing, checked: p.get(D.routingOn)),
         TrayItem('smart', l.autoSelect, checked: p.get(K.smartSelect)),
+        TrayItem('profiles', l.trayProfile, submenu: [
+          for (final x in ref.read(rulesProvider).profiles) TrayItem('profile:${x.id}', x.name, checked: x.id == p.get(D.profile)),
+        ]),
         const TrayItem.separator(),
         TrayItem('open', l.trayOpen),
         TrayItem('quit', l.trayQuit, key: 'q'),
@@ -142,8 +145,6 @@ class NativeEventsNotifier extends Notifier<void> {
     switch (id) {
       case 'toggle':
         ref.read(connectionProvider.notifier).toggle();
-      case 'routing':
-        await prefs.set(D.routingOn, !ref.read(prefsProvider).get(D.routingOn));
       case 'smart':
         await prefs.set(K.smartSelect, !ref.read(prefsProvider).get(K.smartSelect));
       case 'open':
@@ -154,6 +155,7 @@ class NativeEventsNotifier extends Notifier<void> {
         await _native.terminateApp();
       default:
         if (id.startsWith('server:')) ref.read(serversProvider.notifier).select(id.substring(7));
+        if (id.startsWith('profile:')) ref.read(rulesProvider.notifier).setProfile(id.substring(8));
     }
   }
 

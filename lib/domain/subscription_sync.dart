@@ -119,3 +119,60 @@ SubscriptionPlan planSubscriptionSync({
     expires: exp != null && exp > 0 ? DateTime.fromMillisecondsSinceEpoch(exp * 1000, isUtc: true) : null,
   );
 }
+
+/// A link a provider put in a response header (`profile-web-page-url`, `support-url`): kept only when it is an http or https address,
+/// since the app opens it in the browser. Empty when the header is missing or anything else. [headers] has lowercase keys.
+String providerLink(Map<String, String> headers, String name) {
+  final v = (headers[name] ?? '').trim();
+  final u = Uri.tryParse(v);
+  return u != null && const {'http', 'https'}.contains(u.scheme) && u.host.isNotEmpty && v.length <= 2048 ? v : '';
+}
+
+/// The name a provider gives its subscription in the response headers: `profile-title` (plain, percent-encoded, or `base64:` and the
+/// name in base64), else the file name of `content-disposition`. Null when it says none. [headers] has lowercase keys.
+String? subscriptionTitle(Map<String, String> headers) {
+  String? clean(String? s) {
+    final t = s?.trim();
+    return t == null || t.isEmpty ? null : t;
+  }
+
+  var title = clean(headers['profile-title']);
+  if (title != null) {
+    if (title.toLowerCase().startsWith('base64:')) {
+      final b = title.substring(7).trim();
+      try {
+        return clean(utf8.decode(base64.decode(base64.normalize(b))));
+      } catch (_) {
+        return null; // a bad encoding is no name, not garbage
+      }
+    }
+    try {
+      title = Uri.decodeComponent(title);
+    } catch (_) {}
+    return clean(title);
+  }
+
+  String? name;
+  for (final raw in (headers['content-disposition'] ?? '').split(';')) {
+    final part = raw.trim();
+    final lower = part.toLowerCase();
+    final eq = part.indexOf('=');
+    if (eq < 0) continue;
+    final v = part.substring(eq + 1);
+    if (lower.startsWith('filename*=')) {
+      // RFC 5987: charset'language'percent-encoded
+      final pieces = v.split("'");
+      try {
+        name = Uri.decodeComponent(pieces.length >= 3 ? pieces.sublist(2).join("'") : v);
+      } catch (_) {
+        name = null;
+      }
+      break;
+    }
+    if (lower.startsWith('filename=')) name = v.trim().replaceAll(RegExp('^["\' ]+|["\' ]+\$'), '');
+  }
+  final n = clean(name);
+  if (n == null) return null;
+  final dot = n.lastIndexOf('.');
+  return clean(dot > 0 ? n.substring(0, dot) : n);
+}

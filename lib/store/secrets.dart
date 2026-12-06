@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../domain/snapshot_builder.dart';
+import '../core/platform.dart';
 
 /// Sign-ins and subscription addresses. Never in the database and never in shared preferences: a 0600 file in the app's
 /// support directory, like the Swift app's files. A Keychain, DPAPI or libsecret backend replaces this class when the app has a
@@ -16,12 +17,19 @@ class Secrets {
         final j = jsonDecode(_file.readAsStringSync()) as Map<String, dynamic>;
         for (final e in (j['servers'] as Map<String, dynamic>? ?? {}).entries) {
           final v = e.value as Map<String, dynamic>;
-          _servers[e.key] = Secret(username: v['u'] as String? ?? '', password: v['p'] as String? ?? '', keyPassword: v['k'] as String? ?? '');
+          _servers[e.key] = Secret(
+            username: v['u'] as String? ?? '',
+            password: v['p'] as String? ?? '',
+            keyPassword: v['k'] as String? ?? '',
+          );
         }
-        for (final e in (j['subscriptions'] as Map<String, dynamic>? ?? {}).entries) {
+        for (final e
+            in (j['subscriptions'] as Map<String, dynamic>? ?? {}).entries) {
           _subs[e.key] = e.value as String;
         }
-        _refused.addAll([for (final v in (j['refused'] as List? ?? const [])) '$v']);
+        _refused.addAll([
+          for (final v in (j['refused'] as List? ?? const [])) '$v',
+        ]);
       } catch (_) {
         // An unreadable file is treated as empty: the person is asked again, nothing is sent.
       }
@@ -40,9 +48,9 @@ class Secrets {
 
   /// What goes into a snapshot: the sign-ins not marked refused.
   Map<String, Secret> get forSnapshot => {
-        for (final e in {..._servers, ..._session}.entries)
-          if (!_refused.contains(e.key)) e.key: e.value
-      };
+    for (final e in {..._servers, ..._session}.entries)
+      if (!_refused.contains(e.key)) e.key: e.value,
+  };
 
   Secret? serverSecret(String id) => _session[id] ?? _servers[id];
   bool isRefused(String id) => _refused.contains(id);
@@ -86,12 +94,23 @@ class Secrets {
     _changes.add(null);
     await _file.parent.create(recursive: true);
     final tmp = File('${_file.path}.tmp');
-    await tmp.writeAsString(jsonEncode({
-      'servers': {for (final e in _servers.entries) e.key: {'u': e.value.username, 'p': e.value.password, 'k': e.value.keyPassword}},
-      'subscriptions': _subs,
-      'refused': _refused.toList(),
-    }));
-    if (!Platform.isWindows) await Process.run('chmod', ['600', tmp.path]);
+    // Restricted before anything is written: the other order leaves the passwords readable for as long as the write takes.
+    await tmp.writeAsBytes(const [], flush: true);
+    if (!isWindows) await Process.run('chmod', ['600', tmp.path]);
+    await tmp.writeAsString(
+      jsonEncode({
+        'servers': {
+          for (final e in _servers.entries)
+            e.key: {
+              'u': e.value.username,
+              'p': e.value.password,
+              'k': e.value.keyPassword,
+            },
+        },
+        'subscriptions': _subs,
+        'refused': _refused.toList(),
+      }),
+    );
     await tmp.rename(_file.path);
   }
 }

@@ -106,8 +106,15 @@ void main() {
     native.tray.add('toggle');
     await until(() => native.icon == 'on', ms: 6000);
     expect(native.items.firstWhere((i) => i.id == 'status').title, contains('Frankfurt 01'));
-    native.tray.add('routing');
-    await until(() => !c.read(prefsProvider).get(D.routingOn));
+    // Auto Select under Servers, the routing profile under it; routing itself has no switch.
+    final ids = [for (final i in native.items) i.id];
+    expect(ids.indexOf('smart'), ids.indexOf('servers') + 1);
+    expect(ids.indexOf('profiles'), ids.indexOf('smart') + 1);
+    expect(ids, isNot(contains('routing')));
+    final profiles = native.items.firstWhere((i) => i.id == 'profiles').submenu!;
+    expect(profiles.where((i) => i.checked).length, 1);
+    native.tray.add('${profiles.firstWhere((i) => !i.checked).id}');
+    await until(() => native.items.firstWhere((i) => i.id == 'profiles').submenu!.firstWhere((i) => i.checked).id == profiles.firstWhere((i) => !i.checked).id);
     native.tray.add('server:s2');
     await until(() => c.read(prefsProvider).get(D.selectedServer) == 's2');
   });

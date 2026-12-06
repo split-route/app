@@ -5,30 +5,35 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rolling_text/rolling_text.dart';
+import 'package:text_roller/text_roller.dart';
 
+import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/page_scaffold.dart';
+import '../../domain/describe.dart' show flagOf;
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/prefs.dart';
 import '../../state/services.dart' show apiProvider, installerProvider;
+import '../servers/add_flow.dart' show canScanQr, scanQrAndImport, showAddServers;
 import '../servers/sign_in.dart';
 import '../shared/actions.dart';
 import 'home_widgets.dart';
 
 const _metadataDuration = Duration(milliseconds: 280);
-const _titleDuration = Duration(milliseconds: 200);
+const _titleDuration = Duration(milliseconds: 300);
 const _copyDuration = Duration(milliseconds: 1500);
 
-/// The address the world sees through the selected server.
+/// The address the world sees through the selected server, with the country of that address (not of the server: the two can differ, for
+/// example behind a CDN or a gateway that exits elsewhere).
 ///
 /// Looked up when the connection comes up or the server changes.
 /// Retries a few times, never on every connection poll.
-final exitIpProvider = FutureProvider.autoDispose<String?>((ref) async {
+/// Kept alive (not auto-disposed): leaving Home and coming back shows the address at once instead of looking it up again.
+final exitIpProvider = FutureProvider<({String ip, String country})?>((ref) async {
   final phase = ref.watch(connectionProvider.select((c) => c.phase));
   ref.watch(prefsProvider.select((p) => p.get(D.selectedServer)));
 
@@ -37,7 +42,7 @@ final exitIpProvider = FutureProvider.autoDispose<String?>((ref) async {
   for (var i = 0; i < 4; i++) {
     try {
       final result = await ref.read(apiProvider).exitIp();
-      if (result.ip.isNotEmpty) return result.ip;
+      if (result.ip.isNotEmpty) return (ip: result.ip, country: result.country);
     } catch (_) {
       // Retry transient service or network failures.
     }
@@ -132,12 +137,12 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     final subtitle = switch (phase) {
       Phase.on => server?.protocol ?? l.secured,
-      Phase.off => servers.servers.isEmpty ? l.addServerFirst : null,
+      Phase.off => null,
       Phase.failed => switch (conn.error) {
         'needs_auth' => l.pillNeedsSignIn,
         'service_down' => l.serviceStopped,
         'service_old' => l.serviceOld,
-        'no_server' => l.addServerFirst,
+        'no_server' => null,
         final String other => other,
         _ => l.pillFailed,
       },
@@ -159,7 +164,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     final ipText = !on
         ? '—'
         : ip.when(
-      data: (value) => value ?? l.lookingUp,
+      // Null after the retries all failed: the lookup is not repeated on every visit, so say so instead of looking forever.
+      data: (value) => value?.ip ?? '—',
       loading: () => l.lookingUp,
       error: (_, _) => '—',
     );
@@ -170,6 +176,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       idle: !on,
       child: PageScaffold(
         centerVertically: true,
+        header: context.isCompact ? _phoneHeader(context, l) : null,
         children: [
           LayoutBuilder(
             builder: (context, box) {
@@ -189,7 +196,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                 server: server,
                 ipText: ipText,
                 canCopy: canCopy,
-                ip: ip.value,
+                ip: ip.value?.ip,
+                exitFlag: flagOf(ip.value?.country ?? ''),
                 defaultText: defaultText,
               );
 
@@ -209,26 +217,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: StatusTile(
-                        title: l.routing,
-                        icon: LucideIcons.gitBranch,
-                        tone: c.violet,
-                        value: rules.routingOn,
-                        idle: !on,
-                        onChanged: () => setRoutingConfirmed(
-                          context,
-                          ref,
-                          !rules.routingOn,
-                        ),
-                      ),
-                    ),
+                    Expanded(child: ProfileTile(idle: !on)),
                     const SizedBox(width: 12),
                     Expanded(
                       child: StatusTile(
                         title: l.autoSelect,
                         icon: LucideIcons.zap,
-                        tone: c.coral,
+                        tone: c.accent,
                         value: smartWanted && on,
                         idle: !on,
                         enabled: servers.servers.isNotEmpty,
@@ -293,6 +288,33 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
+  /// A phone's title bar: Scan QR on the left (phones only), the app's icon and name in the middle, Add on the right (phones only; a window that is
+  /// merely narrow keeps an empty slot so the title stays centered).
+  Widget _phoneHeader(BuildContext context, AppL10n l) {
+    final c = context.c;
+    // Physical sides in every language: Scan on the left, Add on the right (a right-to-left layout would swap them).
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Row(
+      children: [
+        canScanQr
+            ? RoundButton(icon: LucideIcons.scanLine, tooltip: l.addScanQr, onPressed: () => scanQrAndImport(context, ref))
+            : const SizedBox(width: 34),
+        Expanded(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ClipRRect(borderRadius: BorderRadius.circular(7), child: Image.asset('assets/app_icon.png', width: 26, height: 26)),
+              const SizedBox(width: 8),
+              Flexible(child: Text(l.appName, style: AppText.title.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            ],
+          ),
+        ),
+        RoundButton(icon: LucideIcons.plus, tooltip: l.addServers, onPressed: () => showAddServers(context, ref)),
+      ],
+    ));
+  }
+
   Widget _hero(
       BuildContext context, {
         required bool wide,
@@ -307,6 +329,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         required String ipText,
         required bool canCopy,
         required String? ip,
+        required String exitFlag,
         required String defaultText,
       }) {
     final c = context.c;
@@ -327,17 +350,17 @@ class _HomePageState extends ConsumerState<HomePage> {
         PowerButton(
           phase: phase,
           size: powerSize,
-          onPressed: ref.read(serversProvider).servers.isEmpty
-              ? null
-              : () => toggleConnection(context, ref),
+          onPressed: () => toggleConnection(context, ref),
         ),
         SizedBox(width: wide ? 6 : 0),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Keep the status header exactly as tall as the power button.
-              SizedBox(
+              // As tall as the power button's circle, and level with it: the button's box has 14 px of room for its ring around the circle.
+              Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: SizedBox(
                 height: powerSize,
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
@@ -356,6 +379,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                     ],
                   ),
                 ),
+              ),
               ),
 
               // Metadata stays below the centered header.
@@ -409,10 +433,12 @@ class _HomePageState extends ConsumerState<HomePage> {
       ],
     );
 
-    final details = Container(
+    final details = AnimatedContainer(
+      duration: const Duration(milliseconds: 400),
       width: stacked ? null : 250,
       decoration: BoxDecoration(
-        color: c.inset,
+        // Over the green connected tint the translucent inset reads muddy gray-green: a clean surface reads better.
+        color: on ? c.surface.withValues(alpha: 0.7) : c.inset,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: c.hairline),
       ),
@@ -435,28 +461,31 @@ class _HomePageState extends ConsumerState<HomePage> {
           const Hairline(),
           _hoverRow(
             onTap: canCopy ? () => _copy(ip!) : null,
-            child: DetailRow(
-              label: _copied ? l.copied : l.exitIp,
+            childFor: (hover) => DetailRow(
+              label: _copied ? l.copied : (hover && canCopy ? l.clickToCopy : l.exitIp),
               value: ipText,
               mono: on && canCopy,
-              badge: on ? server?.flag : null,
+              badge: on && exitFlag.isNotEmpty ? exitFlag : null,
               tone: c.accent,
               skeleton: !on,
             ),
           ),
-          const Hairline(),
-          _hoverRow(
-            onTap: () {
-              ref.read(navProvider.notifier).go(Destination.routing);
-            },
-            child: DetailRow(
-              label: l.defaultRoute,
-              value: defaultText,
-              icon: LucideIcons.gitBranch,
-              tone: c.violet,
-              trailing: chevron,
+          // A phone shows the default route on the Routing page, one tap away in the bar; here it is only a row too many.
+          if (!context.isCompact) ...[
+            const Hairline(),
+            _hoverRow(
+              onTap: () {
+                ref.read(navProvider.notifier).go(Destination.routing);
+              },
+              child: DetailRow(
+                label: l.defaultRoute,
+                value: defaultText,
+                icon: LucideIcons.gitBranch,
+                tone: c.violet,
+                trailing: chevron,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -497,17 +526,12 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   Widget _buildTitle(String title, bool wide, dynamic c) {
     return FittedBox(
-      child: RollingText(
-        text: title,
-        style: fontStyle(
-          wide ? 30 : 28,
-          700,
-          c.ink,
-        ),
-        options: RollingTextOptions(
-          direction: RollingDirection.up,
-          duration: _titleDuration,
-          stagger: Duration(milliseconds: 40),
+      child: TextRoller(
+        title,
+        style: fontStyle(wide ? 30 : 28, 700, c.ink),
+        options: TextRollerOptions(
+          motion: CurveMotion(time: _titleDuration),
+          stagger: const Duration(milliseconds: 40),
         ),
       ),
     );
@@ -594,14 +618,15 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   Widget _hoverRow({
     required VoidCallback? onTap,
-    required Widget child,
+    Widget? child,
+    Widget Function(bool hover)? childFor,
   }) {
     return Pressable(
       onTap: onTap,
       builder: (context, hover, _, _) => AnimatedContainer(
         duration: kMed,
         color: hover ? context.c.hover : Colors.transparent,
-        child: child,
+        child: childFor?.call(hover) ?? child,
       ),
     );
   }

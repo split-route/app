@@ -125,7 +125,14 @@ class AppL10nFa extends AppL10n {
   String get pillNeedsSignIn => 'نیاز به ورود';
 
   @override
-  String get addServerFirst => 'ابتدا یک سرور اضافه کنید';
+  String get noServerTitle => 'سروری نیست';
+
+  @override
+  String get noServerMsg =>
+      'هنوز سروری انتخاب یا اضافه نشده است. برای اتصال یک سرور اضافه کنید.';
+
+  @override
+  String get goToServers => 'رفتن به سرورها';
 
   @override
   String get secured => 'ایمن';
@@ -153,6 +160,9 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get lookingUp => 'در حال جستجو…';
+
+  @override
+  String get routingProfileSub => 'پروفایل مسیریابی را انتخاب کنید';
 
   @override
   String get defaultRoute => 'مسیر پیش‌فرض';
@@ -277,10 +287,19 @@ class AppL10nFa extends AppL10n {
   String get updateSubscription => 'به‌روزرسانی اشتراک';
 
   @override
+  String get webPage => 'صفحه وب';
+
+  @override
+  String get supportLink => 'پشتیبانی';
+
+  @override
   String get subscriptionInfo => 'جزئیات اشتراک';
 
   @override
   String get editServer => 'ویرایش سرور';
+
+  @override
+  String get testFailed => 'ناموفق';
 
   @override
   String get timeout => 'زمان تمام شد';
@@ -310,6 +329,39 @@ class AppL10nFa extends AppL10n {
   }
 
   @override
+  String daysLeft(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count روز',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expiredLabel => 'منقضی شد';
+
+  @override
+  String hoursLeft(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ساعت',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String minutesLeft(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count دقیقه',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get needsSignInLabel => 'نیاز به ورود';
 
   @override
@@ -322,10 +374,29 @@ class AppL10nFa extends AppL10n {
   String get behindCloudflare => 'پشت کلودفلر';
 
   @override
-  String get removeServerTitle => 'این سرور حذف شود؟';
+  String get removeServerMsg => 'همراه با تنظیماتش حذف می‌شود.';
 
   @override
-  String get removeServerMsg => 'همراه با تنظیماتش حذف می‌شود.';
+  String get deleteServerTitle => 'این سرور حذف شود؟';
+
+  @override
+  String get deleteAll => 'حذف همه';
+
+  @override
+  String get deleteSubscription => 'حذف اشتراک';
+
+  @override
+  String get deleteAllTitle => 'همه سرورهای اضافه‌شده حذف شوند؟';
+
+  @override
+  String get deleteAllMsg =>
+      'سرورهایی که خودتان اضافه کرده‌اید همراه با تنظیماتشان حذف می‌شوند. سرورهای اشتراک‌ها تغییری نمی‌کنند.';
+
+  @override
+  String get deleteSubscriptionTitle => 'این اشتراک حذف شود؟';
+
+  @override
+  String get deleteSubscriptionMsg => 'همراه با همه سرورهایش حذف می‌شود.';
 
   @override
   String get tabPaste => 'جای‌گذاری';
@@ -334,10 +405,38 @@ class AppL10nFa extends AppL10n {
   String get tabSubscription => 'اشتراک';
 
   @override
-  String get tabImportFile => 'وارد کردن فایل';
+  String get tabManual => 'دستی';
 
   @override
-  String get tabManual => 'دستی';
+  String get addHow => 'چگونه می‌خواهید اضافه کنید؟';
+
+  @override
+  String get addFromClipboard => 'وارد کردن از کلیپ‌بورد';
+
+  @override
+  String get addScanQr => 'اسکن کد QR';
+
+  @override
+  String get addImportFile => 'وارد کردن فایل';
+
+  @override
+  String get addSubscription => 'افزودن اشتراک';
+
+  @override
+  String get addManually => 'افزودن دستی';
+
+  @override
+  String get qrHint => 'دوربین را روی کد QR حاوی لینک سرور یا اشتراک بگیرید.';
+
+  @override
+  String get qrFailed => 'دوربین راه‌اندازی نشد.';
+
+  @override
+  String get clipboardEmpty => 'کلیپ‌بورد خالی است.';
+
+  @override
+  String get nothingToImport =>
+      'چیزی شبیه سرور، پیکربندی یا لینک اشتراک پیدا نشد.';
 
   @override
   String get pasteHint =>
@@ -406,9 +505,6 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get noRulesMatch => 'هیچ قانونی مطابقت ندارد.';
-
-  @override
-  String get routingSwitchSub => 'قوانین مسیر هر اتصال را تعیین می‌کنند';
 
   @override
   String get profile => 'پروفایل';
@@ -677,9 +773,6 @@ class AppL10nFa extends AppL10n {
   String get sortByPing => 'مرتب‌سازی بر اساس پینگ';
 
   @override
-  String get sortByPingDesc => 'پس از آزمون، سریع‌ترین سرورها اول می‌آیند';
-
-  @override
   String get subUpdates => 'به‌روزرسانی اشتراک‌ها';
 
   @override
@@ -704,9 +797,6 @@ class AppL10nFa extends AppL10n {
   String get confirmKillSwitchRow => 'پیش از خاموش کردن کلید قطع اضطراری';
 
   @override
-  String get confirmRoutingRow => 'پیش از خاموش کردن مسیریابی';
-
-  @override
   String get confirmProfileRow => 'پیش از تغییر پروفایل مسیریابی';
 
   @override
@@ -726,13 +816,6 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get confirmDisconnectMsg => 'ترافیک به اتصال عادی بازمی‌گردد.';
-
-  @override
-  String get confirmRoutingOffTitle => 'مسیریابی خاموش شود؟';
-
-  @override
-  String get confirmRoutingOffMsg =>
-      'همه قوانین متوقف می‌شوند و فقط مسیر پیش‌فرض اعمال می‌شود.';
 
   @override
   String get confirmKillSwitchTitle => 'کلید قطع اضطراری خاموش شود؟';
@@ -758,9 +841,6 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get blockIpv6 => 'مسدود کردن IPv6';
-
-  @override
-  String get blockIpv6Desc => 'از نشت آدرس واقعی از راه IPv6 جلوگیری می‌کند';
 
   @override
   String get blockStun => 'مسدود کردن STUN';
@@ -805,12 +885,6 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get dnsDefault => '1.1.1.1 (پیش‌فرض)';
-
-  @override
-  String get tunStack => 'پشته شبکه';
-
-  @override
-  String get stackSystem => 'سیستم';
 
   @override
   String get mtu => 'MTU';
@@ -967,27 +1041,31 @@ class AppL10nFa extends AppL10n {
   String get openReleasePage => 'باز کردن صفحه نسخه';
 
   @override
-  String get pickFileHint =>
-      'یک فایل انتخاب کنید: لینک اشتراک، فایل WireGuard یا sing-box یا پروفایل OpenVPN';
+  String get downloadUpdate => 'دانلود';
+
+  @override
+  String get installUpdate => 'نصب و راه‌اندازی مجدد';
+
+  @override
+  String updateDownloading(String version, int percent) {
+    return 'در حال دانلود نسخه $version… $percent٪';
+  }
+
+  @override
+  String updateReady(String version) {
+    return 'نسخه $version دانلود شد و آماده نصب است';
+  }
+
+  @override
+  String updateFailed(String reason) {
+    return 'به‌روزرسانی ناموفق بود: $reason';
+  }
 
   @override
   String get latencyConnectToTest => 'برای آزمون متصل شوید';
 
   @override
-  String get speedLive => 'زنده';
-
-  @override
-  String get speedIdle => 'آماده';
-
-  @override
   String get warnings => 'هشدارها';
-
-  @override
-  String get themeDesc => 'روشن، تاریک یا مطابق سیستم.';
-
-  @override
-  String get speedUnitDesc =>
-      'مگابیت بر ثانیه (Mbps) یا مگابایت بر ثانیه (MB/s). حجم‌ها همیشه بر حسب بایت‌اند.';
 
   @override
   String get killSwitchRowTitle => 'مسدود کردن ترافیک در صورت قطع اتصال';
@@ -1024,20 +1102,6 @@ class AppL10nFa extends AppL10n {
   String get afterTestDesc => 'پس از آزمون، به سریع‌ترین سرور می‌رود.';
 
   @override
-  String get subAutoDesc =>
-      'تا وقتی برنامه باز است به‌روز می‌کند. پس از بستن برنامه چیزی به‌روز نمی‌شود.';
-
-  @override
-  String get subOnOpenDesc => 'با باز شدن برنامه همه را به‌روز می‌کند.';
-
-  @override
-  String get ruleAutoDesc =>
-      'قواعد آماده را زمان‌بندی‌شده تازه می‌کند. قواعد واردشده زمان‌بندی خودشان را دارند.';
-
-  @override
-  String get ruleOnOpenDesc => 'با باز شدن برنامه دوباره بارگیری می‌کند.';
-
-  @override
   String get lastAttempt => 'آخرین تلاش برای به‌روزرسانی';
 
   @override
@@ -1047,23 +1111,16 @@ class AppL10nFa extends AppL10n {
   String get off => 'خاموش';
 
   @override
+  String get more => 'بیشتر';
+
+  @override
+  String get on => 'روشن';
+
+  @override
+  String get editSubscription => 'ویرایش اشتراک';
+
+  @override
   String get soon => 'به‌زودی';
-
-  @override
-  String get confirmDisconnectDesc => 'پیش از قطع اتصال می‌پرسد.';
-
-  @override
-  String get confirmProfileDesc =>
-      'پیش از استفاده از نمایه مسیریابی دیگر می‌پرسد.';
-
-  @override
-  String get confirmRoutingDesc => 'پیش از غیرفعال شدن قواعد می‌پرسد.';
-
-  @override
-  String get confirmKillSwitchDesc => 'پیش از توقف مسدودسازی ترافیک می‌پرسد.';
-
-  @override
-  String get quitActionDesc => '«روشن بماند» سرویس را در حال اجرا نگه می‌دارد.';
 
   @override
   String get bootstrapDesc =>
@@ -1094,42 +1151,15 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get dnsDesc =>
-      'تونل برای یافتن نام‌ها از این سرور می‌پرسد. TLS، HTTPS و QUIC به سرور DNS‌ای نیاز دارند که گواهی آن نشانی‌اش را نام ببرد؛ Cloudflare، Google و Quad9 چنین گواهی دارند.';
-
-  @override
-  String get dnsTypeUdp => 'UDP';
-
-  @override
-  String get dnsTypeTcp => 'TCP';
-
-  @override
-  String get dnsTypeTls => 'TLS (DoT)';
-
-  @override
-  String get dnsTypeHttps => 'HTTPS (DoH)';
-
-  @override
-  String get dnsTypeQuic => 'QUIC (DoQ)';
+      'تونل برای یافتن نام‌ها از این سرور می‌پرسد. TLS، HTTPS و QUIC گواهی سرور را بررسی می‌کنند؛ پس سرور دلخواه باید گواهی‌ای داشته باشد که نشانی یا نام میزبانش را نام ببرد.';
 
   @override
   String get dnsValueNote =>
-      'یک نشانی IP، مانند 1.1.1.1 یا 2606:4700:4700::1111. نه یک نام.';
+      'یک نشانی IP، یا یک نشانی با پروتکل: udp://، tcp://، tls://، https:// یا quic:// (مثلاً https://dns.example.com/dns-query).';
 
   @override
-  String get dnsValueError => 'یک نشانی IP وارد کنید، مانند 1.1.1.1.';
-
-  @override
-  String get stackTitle => 'پشته شبکه';
-
-  @override
-  String get stackDesc =>
-      'بسته‌ها چگونه حمل شوند. gVisor و Mixed بیش از System پردازنده مصرف می‌کنند. MTU بزرگ‌ترین بسته است؛ مگر اینکه شبکه‌ای لازم داشته باشد روی پیش‌فرض بماند.';
-
-  @override
-  String get stackGvisor => 'gVisor';
-
-  @override
-  String get stackMixed => 'Mixed';
+  String get dnsValueError =>
+      'نشانی‌ای مانند 1.1.1.1 یا https://dns.example.com/dns-query وارد کنید.';
 
   @override
   String mtuChoice(String value) {
@@ -1155,9 +1185,6 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get methodConnectDesc => 'یک درخواست از طریق سرور.';
-
-  @override
-  String get timeoutDesc => 'پس از این مدت منصرف می‌شود.';
 
   @override
   String get testUrlPreset => 'نشانی آزمون';
@@ -1449,6 +1476,21 @@ class AppL10nFa extends AppL10n {
   String get trayServer => 'سرور';
 
   @override
+  String get rulesAction => 'عمل';
+
+  @override
+  String get renameProfile => 'تغییر نام پروفایل…';
+
+  @override
+  String get deleteProfileTitle => 'این پروفایل حذف شود؟';
+
+  @override
+  String get deleteProfileMsg => 'قوانین آن هم حذف می‌شوند.';
+
+  @override
+  String get trayProfile => 'پروفایل مسیریابی';
+
+  @override
   String trayConnectedTo(String server) {
     return 'متصل · $server';
   }
@@ -1488,19 +1530,12 @@ class AppL10nFa extends AppL10n {
   String get showDisconnectMessage => 'نمایش پیام قطع اتصال';
 
   @override
-  String get showDisconnectMessageDesc =>
-      'هنگام قطع اتصال برای خواب اطلاع می‌دهد.';
-
-  @override
   String get switchedTitle => 'سرور عوض شد';
 
   @override
   String switchedBody(String server, String why) {
     return '$why، پس Splitroute اکنون از $server استفاده می‌کند.';
   }
-
-  @override
-  String get launchAtLoginDesc => 'پس از ورود، نماد نوار منو را نشان می‌دهد.';
 
   @override
   String get killSwitchArmed => 'فعال: ترافیک بیرون از اتصال مسدود است.';
@@ -1581,4 +1616,34 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get jsonNotValid => 'JSON معتبر نیست.';
+
+  @override
+  String get preferServerDns => 'ترجیح DNS سرور';
+
+  @override
+  String get preferServerDnsDesc =>
+      'پروفایل‌های OpenVPN از DNSهایی که سرور VPN می‌فرستد، از داخل تونل، می‌پرسند؛ تا زمانی که چیزی نفرستد از سرور DNS بالا استفاده می‌شود. برای استفادهٔ همیشگی از سرور DNS بالا خاموش کنید.';
+
+  @override
+  String get fakeIpRange => 'محدودهٔ Fake IP';
+
+  @override
+  String fakeIpRangeDefault(String range) {
+    return '$range (پیش‌فرض)';
+  }
+
+  @override
+  String get fakeIpRangeNote =>
+      'یک محدودهٔ IPv4 مانند 198.18.0.0/15 با پیشوند از /8 تا /16 که هیچ‌کدام از شبکه‌های شما از آن استفاده نمی‌کند: نه محدودهٔ خصوصی، نه loopback و نه link-local.';
+
+  @override
+  String get fakeIpRangeError =>
+      'محدوده‌ای نیست که سرویس بپذیرد (یک CIDR نسخهٔ ۴ از /8 تا /16، بدون بیت میزبان، خارج از محدوده‌های خصوصی).';
+
+  @override
+  String get fakeIp => 'Fake IP';
+
+  @override
+  String get fakeIpDesc =>
+      'برای نام‌هایی که از تونل می‌گذرند بلافاصله نشانی جعلی برمی‌گرداند و نشانی واقعی را سمت تونل پیدا می‌کند. به‌صورت پیش‌فرض خاموش است: ابزارها نشانی جعلی نشان می‌دهند و قوانینی که با نشانی IP کار می‌کنند دیگر با این نام‌ها جور نمی‌شوند.';
 }

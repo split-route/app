@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:text_roller/text_roller.dart';
 
 import '../../core/format.dart';
 import '../../core/responsive.dart';
@@ -28,13 +29,19 @@ class StatisticsPage extends ConsumerStatefulWidget {
 class _StatisticsPageState extends ConsumerState<StatisticsPage> {
   bool _cleared = false;
 
+  /// What was on screen before a range's data finished loading: shown meanwhile, so the numbers and charts change once, not through zero.
+  List<StatBucket> _last = const [];
+
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
     final range = StatsRange.values.firstWhere((r) => r.name == ref.pref(K.statsRange), orElse: () => StatsRange.today);
     final unit = ref.pref(K.speedUnit) == 'bytes' ? SpeedUnit.bytes : SpeedUnit.bits;
-    final data = _cleared ? const <StatBucket>[] : ref.watch(statsProvider(range));
+    final loading = !ref.watch(statsRowsProvider(range)).hasValue;
+    final fresh = _cleared ? const <StatBucket>[] : ref.watch(statsProvider(range));
+    final data = loading ? _last : fresh;
+    if (!loading) _last = fresh;
     final hasData = data.any((b) => b.down + b.up > 0);
 
     int sum(int Function(StatBucket) f) => data.fold(0, (a, b) => a + f(b));
@@ -90,13 +97,15 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
           );
         }),
         const SizedBox(height: 4),
-        if (!hasData)
+        if (loading && !hasData)
+          const SizedBox(height: 280)
+        else if (!hasData)
           Panel(child: Padding(padding: const EdgeInsets.symmetric(vertical: 56), child: Center(child: Text(l.nothingRecorded, style: AppText.body.copyWith(color: c.inkSecondary)))))
         else ...[
           const SizedBox(height: 12),
-          _ChartCard(title: l.trafficChart, legend: [(l.viaServer, c.success), (l.viaDirect, c.accent)], child: _TrafficChart(data: data, range: range)),
+          _ChartCard(title: l.trafficChart, legend: [(l.viaServer, c.success), (l.viaDirect, c.accent)], child: _Rise(builder: (grow) => _TrafficChart(data: data, range: range, grow: grow))),
           const SizedBox(height: 16),
-          _ChartCard(title: l.speedChart, hint: l.speedChartHint, legend: [(l.download, c.success), (l.upload, c.warning)], child: _SpeedChart(data: data, range: range, unit: unit)),
+          _ChartCard(title: l.speedChart, hint: l.speedChartHint, legend: [(l.download, c.accent), (l.upload, c.violet)], child: _Rise(builder: (grow) => _SpeedChart(data: data, range: range, unit: unit, grow: grow))),
         ],
       ],
     );
@@ -122,16 +131,30 @@ class _TotalCard extends StatelessWidget {
         Row(children: [IconTile(icon: icon, tone: tone), const SizedBox(width: 10), Text(title, style: AppText.bodyStrong.copyWith(color: c.inkSecondary))]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          AnimatedSwitcher(duration: kMed, child: Text(p[0], key: ValueKey(p[0]), style: fontStyle(28, 700, c.ink, -0.8))),
+          TextRoller(p[0], style: fontStyle(28, 700, c.ink, -0.8)),
           const SizedBox(width: 6),
-          Text(p[1], style: AppText.body.copyWith(color: c.inkSecondary)),
+          TextRoller(p[1], style: AppText.body.copyWith(color: c.inkSecondary)),
         ]),
         const SizedBox(height: 10),
-        Text('${l.viaServer}: ${bytesText(proxy)}', style: AppText.secondary.copyWith(color: c.inkSecondary)),
+        _LabeledLine(l.viaServer, bytesText(proxy)),
         const SizedBox(height: 2),
-        Text('${l.viaDirect}: ${bytesText(direct)}', style: AppText.secondary.copyWith(color: c.inkSecondary)),
+        _LabeledLine(l.viaDirect, bytesText(direct)),
       ]),
     );
+  }
+}
+
+/// "Label: value" with the label bold.
+class _LabeledLine extends StatelessWidget {
+  const _LabeledLine(this.label, this.value);
+  final String label, value;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppText.secondary.copyWith(color: context.c.inkSecondary);
+    // The font's weight is its variable axis, so the bold label is a style of its own, not `fontWeight`.
+    final bold = fontStyle(12, 700, context.c.inkSecondary);
+    return Text.rich(TextSpan(children: [TextSpan(text: '$label: ', style: bold), TextSpan(text: value)]), style: style);
   }
 }
 
@@ -152,17 +175,41 @@ class _PeakCard extends StatelessWidget {
         Row(children: [IconTile(icon: LucideIcons.gauge, tone: c.accent), const SizedBox(width: 10), Text(l.peakSpeed, style: AppText.bodyStrong.copyWith(color: c.inkSecondary))]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          Text(d.value, style: fontStyle(28, 700, c.ink, -0.8)),
+          TextRoller(d.value, style: fontStyle(28, 700, c.ink, -0.8)),
           const SizedBox(width: 6),
-          Text(d.unit, style: AppText.body.copyWith(color: c.inkSecondary)),
+          TextRoller(d.unit, style: AppText.body.copyWith(color: c.inkSecondary)),
         ]),
         const SizedBox(height: 12),
-        Text('${l.download}: ${speedText(down, unit)}', style: AppText.secondary.copyWith(color: c.inkSecondary)),
+        _LabeledLine(l.download, speedText(down, unit)),
         const SizedBox(height: 2),
-        Text('${l.upload}: ${speedText(up, unit)}', style: AppText.secondary.copyWith(color: c.inkSecondary)),
+        _LabeledLine(l.upload, speedText(up, unit)),
       ]),
     );
   }
+}
+
+/// Builds its chart with `grow` 0 on the first frame and 1 on the next, so the chart's own implicit animation draws it rising when it
+/// first appears. Later data changes animate from what is shown.
+class _Rise extends StatefulWidget {
+  const _Rise({required this.builder});
+  final Widget Function(double grow) builder;
+  @override
+  State<_Rise> createState() => _RiseState();
+}
+
+class _RiseState extends State<_Rise> {
+  double _grow = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() => _grow = 1);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_grow);
 }
 
 class _ChartCard extends StatelessWidget {
@@ -244,9 +291,10 @@ FlTitlesData _titles(BuildContext context, List<StatBucket> data, StatsRange ran
 }
 
 class _TrafficChart extends StatelessWidget {
-  const _TrafficChart({required this.data, required this.range});
+  const _TrafficChart({required this.data, required this.range, required this.grow});
   final List<StatBucket> data;
   final StatsRange range;
+  final double grow;
 
   @override
   Widget build(BuildContext context) {
@@ -268,6 +316,7 @@ class _TrafficChart extends StatelessWidget {
             getTooltipColor: (_) => c.ink.withValues(alpha: 0.94),
             tooltipBorderRadius: BorderRadius.circular(10),
             tooltipPadding: const EdgeInsets.all(10),
+            maxContentWidth: 260,
             fitInsideHorizontally: true,
             fitInsideVertically: true,
             getTooltipItem: (group, gi, rod, ri) {
@@ -279,10 +328,12 @@ class _TrafficChart extends StatelessWidget {
                 bold,
                 textAlign: TextAlign.start,
                 children: [
+                  _tipGap,
                   ..._tipLine('${l.download}: ${bytesText(b.down)}', s, bold),
                   ..._tipLine('${l.upload}: ${bytesText(b.up)}', s, bold),
-                  ..._tipLine('${l.viaDirect}: ↓${bytesText(b.directDown)} / ↑${bytesText(b.directUp)}', s, bold, soft: true),
-                  ..._tipLine('${l.viaServer}: ↓${bytesText(b.proxyDown)} / ↑${bytesText(b.proxyUp)}', s, bold, soft: true, last: true),
+                  _tipGap,
+                  ..._tipLine('${l.viaServer}: ↓${bytesText(b.proxyDown)} / ↑${bytesText(b.proxyUp)}', s, bold, soft: true),
+                  ..._tipLine('${l.viaDirect}: ↓${bytesText(b.directDown)} / ↑${bytesText(b.directUp)}', s, bold, soft: true, last: true),
                 ],
               );
             },
@@ -298,10 +349,10 @@ class _TrafficChart extends StatelessWidget {
               final secondColor = proxyFirst ? c.accent : c.success;
               return BarChartGroupData(x: i, barRods: [
                 BarChartRodData(
-                  toY: proxy + direct,
+                  toY: (proxy + direct) * grow,
                   width: data.length > 20 ? 7 : 12,
                   borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
-                  rodStackItems: [BarChartRodStackItem(0, first, firstColor), BarChartRodStackItem(first, proxy + direct, secondColor)],
+                  rodStackItems: [BarChartRodStackItem(0, first * grow, firstColor), BarChartRodStackItem(first * grow, (proxy + direct) * grow, secondColor)],
                 ),
               ]);
             }(),
@@ -313,10 +364,11 @@ class _TrafficChart extends StatelessWidget {
 
 /// Average (dots) on peak (line), per direction, on a square-root scale because peaks are far above averages.
 class _SpeedChart extends StatelessWidget {
-  const _SpeedChart({required this.data, required this.range, required this.unit});
+  const _SpeedChart({required this.data, required this.range, required this.unit, required this.grow});
   final List<StatBucket> data;
   final StatsRange range;
   final SpeedUnit unit;
+  final double grow;
 
   @override
   Widget build(BuildContext context) {
@@ -327,7 +379,7 @@ class _SpeedChart extends StatelessWidget {
     final maxY = data.fold<double>(1, (a, b) => math.max(a, math.max(sq(b.peakDown), sq(b.peakUp)))) * 1.1;
 
     LineChartBarData peak(List<double> ys, Color color) => LineChartBarData(
-          spots: [for (var i = 0; i < ys.length; i++) FlSpot(i.toDouble(), ys[i])],
+          spots: [for (var i = 0; i < ys.length; i++) FlSpot(i.toDouble(), ys[i] * grow)],
           isCurved: true,
           curveSmoothness: 0.22,
           color: color,
@@ -336,7 +388,7 @@ class _SpeedChart extends StatelessWidget {
           belowBarData: BarAreaData(show: true, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [color.withValues(alpha: 0.22), color.withValues(alpha: 0)])),
         );
     LineChartBarData avg(List<double> ys, Color color) => LineChartBarData(
-          spots: [for (var i = 0; i < ys.length; i++) FlSpot(i.toDouble(), ys[i])],
+          spots: [for (var i = 0; i < ys.length; i++) FlSpot(i.toDouble(), ys[i] * grow)],
           color: Colors.transparent,
           barWidth: 0,
           dotData: FlDotData(getDotPainter: (_, _, _, _) => FlDotCirclePainter(radius: 3, color: color, strokeWidth: 1.5, strokeColor: c.surface)),
@@ -366,6 +418,7 @@ class _SpeedChart extends StatelessWidget {
             getTooltipColor: (_) => c.ink.withValues(alpha: 0.94),
             tooltipBorderRadius: BorderRadius.circular(10),
             tooltipPadding: const EdgeInsets.all(10),
+            maxContentWidth: 260,
             fitInsideHorizontally: true,
             fitInsideVertically: true,
             getTooltipItems: (spots) {
@@ -378,8 +431,10 @@ class _SpeedChart extends StatelessWidget {
                 for (var i = 0; i < spots.length; i++)
                   i == 0
                       ? LineTooltipItem('${_tipRange(b, range, locale)}\n', bold, textAlign: TextAlign.start, children: [
+                          _tipGap,
                           ..._tipLine('${l.download}: ${l.tipAvg(speedText(b.avgDown, unit))}', s, bold),
                           ..._tipLine(l.tipPeak(speedText(b.peakDown.toDouble(), unit)), s, bold),
+                          _tipGap,
                           ..._tipLine('${l.upload}: ${l.tipAvg(speedText(b.avgUp, unit))}', s, bold),
                           ..._tipLine(l.tipPeak(speedText(b.peakUp.toDouble(), unit)), s, bold, last: true),
                         ])
@@ -392,6 +447,9 @@ class _SpeedChart extends StatelessWidget {
     );
   }
 }
+
+/// A short empty line between the sections of a tooltip: a line break set in a small type is a small gap.
+const _tipGap = TextSpan(text: '\n', style: TextStyle(fontSize: 6, height: 1));
 
 /// One tooltip line: what comes before the first ": " (the label) is bold, the value regular; [soft] dims the line.
 List<TextSpan> _tipLine(String text, TextStyle regular, TextStyle bold, {bool soft = false, bool last = false}) {

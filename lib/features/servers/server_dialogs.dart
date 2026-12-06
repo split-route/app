@@ -1,9 +1,9 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_version.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
@@ -11,14 +11,15 @@ import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
+
 import 'package:grpc/grpc.dart' show GrpcError;
 
 import '../../domain/server_form.dart' as form;
+
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
+
 import '../../store/database.dart' show SubscriptionsCompanion;
 
 import '../../state/app_state.dart';
@@ -26,7 +27,10 @@ import 'server_form_view.dart';
 import '../../state/services.dart' show repoProvider, secretsProvider;
 import '../../store/repository.dart' show StoreError;
 
-Future<void> showAddServers(BuildContext context) => showAppDialog<void>(context, (_) => const _AddServersDialog());
+/// The add dialog for one way of adding: a subscription, or a pasted text and a hand-made server (the two tabs).
+/// [url] and [text] fill the form when an import that could not finish hands over to it.
+Future<void> showAddSubscription(BuildContext context, {String url = ''}) => showAppDialog<void>(context, (_) => _AddServersDialog(tabs: const [_Tab.subscription], url: url));
+Future<void> showAddManually(BuildContext context, {String text = ''}) => showAppDialog<void>(context, (_) => _AddServersDialog(tabs: const [_Tab.paste, _Tab.manual], text: text));
 Future<void> showSubscriptionDialog(BuildContext context, Subscription s) => showAppDialog<void>(context, (_) => _SubscriptionDialog(sub: s));
 
 /// A caption over a field.
@@ -37,24 +41,35 @@ class Labeled extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(label, style: AppText.secondary.copyWith(color: context.c.inkSecondary, fontWeight: FontWeight.w600))),
-          child,
-        ]),
-      );
+    padding: const EdgeInsets.only(bottom: 14),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Text(
+            label,
+            style: AppText.secondary.copyWith(color: context.c.inkSecondary, fontWeight: FontWeight.w600),
+          ),
+        ),
+        child,
+      ],
+    ),
+  );
 }
 
-enum _Tab { paste, subscription, file, manual }
+enum _Tab { paste, subscription, manual }
 
 class _AddServersDialog extends ConsumerStatefulWidget {
-  const _AddServersDialog();
+  const _AddServersDialog({required this.tabs, this.url = '', this.text = ''});
+  final List<_Tab> tabs;
+  final String url, text;
   @override
   ConsumerState<_AddServersDialog> createState() => _AddServersDialogState();
 }
 
 class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
-  _Tab _tab = _Tab.paste;
+  late _Tab _tab = widget.tabs.first;
   final _paste = TextEditingController();
   final _subName = TextEditingController();
   final _subUrl = TextEditingController();
@@ -69,6 +84,31 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
   bool _advanced = false;
 
   @override
+  void initState() {
+    super.initState();
+    _subUrl.text = widget.url;
+    _paste.text = widget.text;
+    _urlChanged(widget.url);
+  }
+
+  /// The name the address itself gives (the text after #), put in the name field while the person has not typed one of their own.
+  String _autoName = '';
+
+  void _urlChanged(String url) {
+    final frag = Uri.tryParse(url.trim())?.fragment ?? '';
+    var name = frag;
+    try {
+      name = Uri.decodeComponent(frag);
+    } catch (_) {}
+    name = name.trim();
+    if (_subName.text.trim().isEmpty || _subName.text == _autoName) {
+      _subName.text = name;
+    }
+    _autoName = name;
+    setState(() {});
+  }
+
+  @override
   void dispose() {
     for (final c in [_paste, _subName, _subUrl, _ua, _max, _include, _exclude, _name, _address, _port, _secret]) {
       c.dispose();
@@ -77,44 +117,15 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
   }
 
   bool get _canAdd => switch (_tab) {
-        _Tab.paste => _paste.text.trim().isNotEmpty,
-        _Tab.subscription => _subUrl.text.trim().startsWith('https://'),
-        _Tab.file => _fileText != null,
-        _Tab.manual => true,
-      };
+    _Tab.paste => _paste.text.trim().isNotEmpty,
+    _Tab.subscription => _subUrl.text.trim().startsWith(RegExp('https?://', caseSensitive: false)),
+    _Tab.manual => true,
+  };
 
   String _udp = '', _insecure = '', _tfo = '';
   final _manual = ServerFormController('vless', form.blank('vless'));
   String? _error;
   bool _busy = false;
-  String? _fileName;
-  String? _fileText;
-
-  /// Reads a picked or dropped file: text only, and no more than a subscription's size.
-  Future<void> _load(String path) async {
-    final name = path.split(RegExp(r'[\\/]')).last;
-    try {
-      final f = File(path);
-      if (await f.length() > 8 << 20) throw const StoreError('The file is larger than 8 MB.');
-      final text = utf8.decode(await f.readAsBytes(), allowMalformed: true);
-      if (!mounted) return;
-      setState(() {
-        _fileName = name;
-        _fileText = text;
-        _error = null;
-      });
-    } on StoreError catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } on FileSystemException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    }
-  }
-
-  Future<void> _choose() async {
-    final r = await FilePicker.pickFiles(type: FileType.any);
-    final path = r.firstOrNull?.path;
-    if (path != null) await _load(path);
-  }
 
   Future<void> _add() async {
     final n = ref.read(serversProvider.notifier);
@@ -130,7 +141,9 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
           if (!_manual.flush()) throw StoreError(l0.jsonNotValid);
           final why = form.problem(_manual.kind, _manual.opts);
           if (why != null) throw StoreError(why);
-          final tag = _name.text.trim().isEmpty ? (form.string(_manual.opts, ['server']).isEmpty ? form.string(_manual.opts, ['peers', '0', 'address']) : form.string(_manual.opts, ['server'])) : _name.text.trim();
+          final tag = _name.text.trim().isEmpty
+              ? (form.string(_manual.opts, ['server']).isEmpty ? form.string(_manual.opts, ['peers', '0', 'address']) : form.string(_manual.opts, ['server']))
+              : _name.text.trim();
           final r = await n.addFromText(form.wrapped(form.normalized(_manual.opts), tag: tag));
           if (r.added == 0) throw StoreError(r.skipped.isEmpty ? 'Nothing was added.' : r.skipped.join('\n'));
         case _Tab.paste:
@@ -149,16 +162,6 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
             tcpFastOpen: _tfo,
           );
           if (sub == null) throw StoreError(ref.read(serversProvider).message ?? 'The subscription could not be added.');
-        case _Tab.file:
-          final text = _fileText!;
-          final base = _fileName!.replaceFirst(RegExp(r'\.[^.]*$'), '');
-          // An OpenVPN profile has its own steps; everything else (share links, a WireGuard file, sing-box JSON) is read like pasted text.
-          if (_fileName!.toLowerCase().endsWith('.ovpn')) {
-            await n.addOpenVpn(base, text);
-          } else {
-            final r = await n.addFromText(text);
-            if (r.added == 0) throw StoreError(r.skipped.isEmpty ? 'No server found in the file.' : r.skipped.join('\n'));
-          }
       }
       if (mounted) Navigator.pop(context);
     } on StoreError catch (e) {
@@ -174,127 +177,118 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
-    String tabLabel(_Tab t) => switch (t) { _Tab.paste => l.tabPaste, _Tab.subscription => l.tabSubscription, _Tab.file => l.tabImportFile, _Tab.manual => l.tabManual };
+    String tabLabel(_Tab t) => switch (t) {
+      _Tab.paste => l.tabPaste,
+      _Tab.subscription => l.tabSubscription,
+      _Tab.manual => l.tabManual,
+    };
     return AppDialog(
-      title: l.addServers,
+      title: switch (widget.tabs) { [_Tab.subscription] => l.addSubscription, [_Tab.paste, _Tab.manual] => l.addManually, _ => l.addServers },
       width: 560,
       actions: [
         AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(l.add, kind: ButtonKind.solid, onPressed: _canAdd && !_busy ? _add : null),
+        AppButton(l.add, kind: ButtonKind.solid, busy: _busy, onPressed: _canAdd ? _add : null),
       ],
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SegmentTabs<_Tab>(options: _Tab.values, selected: _tab, label: tabLabel, onChanged: (t) => setState(() => _tab = t), expand: true),
-        const SizedBox(height: 18),
-        AnimatedSize(
-          duration: kMed,
-          curve: Curves.easeOutCubic,
-          alignment: Alignment.topCenter,
-          child: AnimatedSwitcher(
-            duration: kFast,
-            child: KeyedSubtree(
-              key: ValueKey(_tab),
-              child: switch (_tab) {
-                _Tab.paste => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    AppField(controller: _paste, hint: l.pasteHint, mono: true, minLines: 7, maxLines: 7, onChanged: (_) => setState(() {})),
-                    const SizedBox(height: 10),
-                    Row(children: [
-                      AppButton(l.tabPaste, icon: LucideIcons.clipboard, compact: true, onPressed: () async {
-                        final d = await Clipboard.getData(Clipboard.kTextPlain);
-                        if (d?.text != null) setState(() => _paste.text = d!.text!);
-                      }),
-                    ]),
-                  ]),
-                _Tab.subscription => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Labeled(l.subscriptionName, AppField(controller: _subName)),
-                    Labeled(l.subscriptionUrl, AppField(controller: _subUrl, hint: 'https://', mono: true, onChanged: (_) => setState(() {}))),
-                    Pressable(
-                      onTap: () => setState(() => _advanced = !_advanced),
-                      builder: (_, _, _, _) => Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Row(children: [
-                          AnimatedRotation(turns: _advanced ? 0.25 : 0, duration: kFast, child: Icon(LucideIcons.chevronRight, size: 14, color: c.inkSecondary)),
-                          const SizedBox(width: 6),
-                          Text(l.advancedOptions, style: AppText.bodyStrong.copyWith(color: c.inkSecondary)),
-                        ]),
-                      ),
-                    ),
-                    if (_advanced) ...[
-                      Labeled(l.userAgent, AppField(controller: _ua, hint: 'Splitroute')),
-                      Labeled(l.maxServers, AppField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
-                      Labeled(l.includeFilter, AppField(controller: _include, mono: true, hint: '^(DE|NL)')),
-                      Labeled(l.excludeFilter, AppField(controller: _exclude, mono: true, hint: 'test|expired')),
-                      _forcedRow(l.subUdpRelay, _udp, (v) => setState(() => _udp = v), l),
-                      _forcedRow(l.subAllowInsecure, _insecure, (v) => setState(() => _insecure = v), l),
-                      _forcedRow(l.subTcpFastOpen, _tfo, (v) => setState(() => _tfo = v), l),
-                      Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(l.subForcedNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
-                    ],
-                  ]),
-                _Tab.file => _DropZone(label: _fileName ?? l.pickFileHint, button: l.chooseFile, onChoose: _choose, picked: _fileName != null),
-                _Tab.manual => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Labeled(l.name, AppField(controller: _name)),
-                    ServerFormView(controller: _manual),
-                  ]),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (widget.tabs.length > 1) ...[
+            SegmentTabs<_Tab>(
+              options: widget.tabs,
+              selected: _tab,
+              label: tabLabel,
+              onChanged: (t) => setState(() => _tab = t),
+              expand: true,
+              iconOf: (t) => switch (t) {
+                _Tab.paste => LucideIcons.clipboard,
+                _Tab.subscription => LucideIcons.link,
+                _Tab.manual => LucideIcons.pencil,
               },
             ),
+            const SizedBox(height: 18),
+          ],
+          AnimatedSize(
+            duration: kMed,
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: AnimatedSwitcher(
+              duration: kFast,
+              child: KeyedSubtree(
+                key: ValueKey(_tab),
+                child: switch (_tab) {
+                  _Tab.paste => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AppField(controller: _paste, hint: l.pasteHint, mono: true, minLines: 7, maxLines: 7, onChanged: (_) => setState(() {})),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          AppButton(
+                            l.tabPaste,
+                            icon: LucideIcons.clipboard,
+                            compact: true,
+                            onPressed: () async {
+                              final d = await Clipboard.getData(Clipboard.kTextPlain);
+                              if (d?.text != null) setState(() => _paste.text = d!.text!);
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  _Tab.subscription => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Labeled(l.subscriptionName, AppField(controller: _subName)),
+                      Labeled(l.subscriptionUrl, AppField(controller: _subUrl, hint: 'https://', onChanged: _urlChanged)),
+                      Pressable(
+                        onTap: () => setState(() => _advanced = !_advanced),
+                        builder: (_, _, _, _) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Row(
+                            children: [
+                              AnimatedRotation(
+                                turns: _advanced ? 0.25 : 0,
+                                duration: kFast,
+                                child: Icon(LucideIcons.chevronRight, size: 14, color: c.inkSecondary),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(l.advancedOptions, style: AppText.bodyStrong.copyWith(color: c.inkSecondary)),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (_advanced) ...[
+                        Labeled(l.userAgent, AppField(controller: _ua, hint: defaultUserAgent)),
+                        Labeled(l.maxServers, AppField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
+                        Labeled(l.includeFilter, AppField(controller: _include, mono: true, hint: '^(DE|NL)')),
+                        Labeled(l.excludeFilter, AppField(controller: _exclude, mono: true, hint: 'test|expired')),
+                        _forcedRow(l.subUdpRelay, _udp, (v) => setState(() => _udp = v), l),
+                        _forcedRow(l.subAllowInsecure, _insecure, (v) => setState(() => _insecure = v), l),
+                        _forcedRow(l.subTcpFastOpen, _tfo, (v) => setState(() => _tfo = v), l),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(l.subForcedNote, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+                        ),
+                      ],
+                    ],
+                  ),
+                  _Tab.manual => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Labeled(l.name, AppField(controller: _name)),
+                      ServerFormView(controller: _manual),
+                    ],
+                  ),
+                },
+              ),
+            ),
           ),
-        ),
-        if (_error != null) ...[
-          const SizedBox(height: 12),
-          Text(_error!, style: AppText.secondary.copyWith(color: c.danger)),
+          if (_error != null) ...[const SizedBox(height: 12), Text(_error!, style: AppText.secondary.copyWith(color: c.danger))],
         ],
-      ]),
-    );
-  }
-}
-
-class _DropZone extends StatelessWidget {
-  const _DropZone({required this.label, required this.button, required this.onChoose, this.picked = false});
-  final String label, button;
-  final VoidCallback onChoose;
-  final bool picked;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return CustomPaint(
-      foregroundPainter: _DashedBorder(c.inkSecondary.withValues(alpha: 0.5)),
-      child: Container(
-        height: 170,
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        decoration: BoxDecoration(color: c.inset, borderRadius: BorderRadius.circular(12)),
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(picked ? LucideIcons.fileCheck : LucideIcons.fileUp, size: 28, color: picked ? c.success : c.inkSecondary),
-          const SizedBox(height: 10),
-          Text(label, textAlign: TextAlign.center, style: AppText.body.copyWith(color: picked ? c.ink : c.inkSecondary)),
-          const SizedBox(height: 12),
-          AppButton(button, compact: true, onPressed: onChoose),
-        ]),
       ),
     );
   }
-}
-
-class _DashedBorder extends CustomPainter {
-  _DashedBorder(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(12)));
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-    for (final m in path.computeMetrics()) {
-      for (var d = 0.0; d < m.length; d += 9) {
-        canvas.drawPath(m.extractPath(d, (d + 5).clamp(0, m.length)), paint);
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_DashedBorder old) => old.color != color;
 }
 
 class _SubscriptionDialog extends ConsumerStatefulWidget {
@@ -312,7 +306,6 @@ class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
   final _include = TextEditingController();
   final _exclude = TextEditingController();
   String _udp = '', _insecure = '', _tfo = '';
-  bool _show = false;
   String? _error;
 
   @override
@@ -343,8 +336,8 @@ class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
 
   Future<void> _save() async {
     final url = Uri.tryParse(_url.text.trim());
-    if (url == null || url.scheme != 'https' || url.host.isEmpty) {
-      setState(() => _error = 'A subscription address must be an https address.');
+    if (url == null || !const {'http', 'https'}.contains(url.scheme) || url.host.isEmpty) {
+      setState(() => _error = 'A subscription address must be an http or https address.');
       return;
     }
     final repo = ref.read(repoProvider);
@@ -376,57 +369,72 @@ class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
       title: widget.sub.name,
       subtitle: l.subscriptionInfo,
       actions: [
-        AppButton(l.remove, kind: ButtonKind.danger, onPressed: () async {
-          final r = await showConfirm(context, title: l.removeServerTitle, message: l.removeServerMsg, confirmLabel: l.remove, destructive: true);
-          if (!r.ok || !context.mounted) return;
-          final why = await ref.read(serversProvider.notifier).removeSubscription(widget.sub.id);
-          if (!context.mounted) return;
-          if (why == null) {
-            Navigator.pop(context);
-          } else {
-            setState(() => _error = why);
-          }
-        }),
+        AppButton(
+          l.delete,
+          kind: ButtonKind.danger,
+          onPressed: () async {
+            final r = await showConfirm(context, title: l.deleteSubscriptionTitle, message: l.deleteSubscriptionMsg, confirmLabel: l.delete, destructive: true);
+            if (!r.ok || !context.mounted) return;
+            final why = await ref.read(serversProvider.notifier).removeSubscription(widget.sub.id);
+            if (!context.mounted) return;
+            if (why == null) {
+              Navigator.pop(context);
+            } else {
+              setState(() => _error = why);
+            }
+          },
+        ),
         const Spacer(),
         AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
         AppButton(l.save, kind: ButtonKind.solid, onPressed: _save),
       ],
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Labeled(l.name, AppField(controller: _name)),
-        Labeled(
-          l.subscriptionUrl,
-          AppField(
-            controller: _url,
-            mono: true,
-            obscure: !_show,
-            suffix: IconButton(onPressed: () => setState(() => _show = !_show), padding: EdgeInsets.zero, constraints: const BoxConstraints.tightFor(width: 30, height: 30), icon: Icon(_show ? LucideIcons.eyeOff : LucideIcons.eye, size: 16, color: c.inkSecondary)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Labeled(l.name, AppField(controller: _name)),
+          Labeled(
+            l.subscriptionUrl,
+            AppField(controller: _url),
           ),
-        ),
-        Labeled(l.userAgent, AppField(controller: _ua, hint: 'Splitroute')),
-        Labeled(l.maxServers, AppField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
-        Labeled(l.includeFilter, AppField(controller: _include, mono: true)),
-        Labeled(l.excludeFilter, AppField(controller: _exclude, mono: true)),
-        _forcedRow(l.subUdpRelay, _udp, (v) => setState(() => _udp = v), l),
-        _forcedRow(l.subAllowInsecure, _insecure, (v) => setState(() => _insecure = v), l),
-        _forcedRow(l.subTcpFastOpen, _tfo, (v) => setState(() => _tfo = v), l),
-        Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(l.subForcedNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
-        if (_error != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(_error!, style: AppText.secondary.copyWith(color: c.danger))),
-      ]),
+          Labeled(l.userAgent, AppField(controller: _ua, hint: defaultUserAgent)),
+          Labeled(l.maxServers, AppField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
+          Labeled(l.includeFilter, AppField(controller: _include, mono: true, hint: '^(DE|NL)')),
+          Labeled(l.excludeFilter, AppField(controller: _exclude, mono: true, hint: 'test|expired')),
+          _forcedRow(l.subUdpRelay, _udp, (v) => setState(() => _udp = v), l),
+          _forcedRow(l.subAllowInsecure, _insecure, (v) => setState(() => _insecure = v), l),
+          _forcedRow(l.subTcpFastOpen, _tfo, (v) => setState(() => _tfo = v), l),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(l.subForcedNote, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(_error!, style: AppText.secondary.copyWith(color: c.danger)),
+            ),
+        ],
+      ),
     );
   }
 }
 
 /// One forced setting of a subscription: leave the provider's, or set it on or off.
 Widget _forcedRow(String title, String value, ValueChanged<String> onChanged, AppL10n l) => Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(children: [
-        Expanded(child: Text(title)),
-        SelectMenu<String>(
-          options: const ['', 'on', 'off'],
-          selected: value,
-          label: (v) => switch (v) { 'on' => l.forcedOn, 'off' => l.forcedOff, _ => l.forcedDefault },
-          onChanged: onChanged,
-          width: 130,
-        ),
-      ]),
-    );
+  padding: const EdgeInsets.only(bottom: 10),
+  child: Row(
+    children: [
+      Expanded(child: Text(title)),
+      SelectMenu<String>(
+        options: const ['', 'on', 'off'],
+        selected: value,
+        label: (v) => switch (v) {
+          'on' => l.forcedOn,
+          'off' => l.forcedOff,
+          _ => l.forcedDefault,
+        },
+        onChanged: onChanged,
+        width: 130,
+      ),
+    ],
+  ),
+);

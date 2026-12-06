@@ -139,12 +139,18 @@ const DnsSpec$json = {
   '2': [
     {'1': 'type', '3': 1, '4': 1, '5': 9, '10': 'type'},
     {'1': 'server', '3': 2, '4': 1, '5': 9, '10': 'server'},
+    {'1': 'fake_ip_range', '3': 3, '4': 1, '5': 9, '10': 'fakeIpRange'},
+    {'1': 'fake_ip', '3': 4, '4': 1, '5': 8, '10': 'fakeIp'},
+    {'1': 'port', '3': 5, '4': 1, '5': 13, '10': 'port'},
+    {'1': 'path', '3': 6, '4': 1, '5': 9, '10': 'path'},
   ],
 };
 
 /// Descriptor for `DnsSpec`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List dnsSpecDescriptor = $convert.base64Decode(
-    'CgdEbnNTcGVjEhIKBHR5cGUYASABKAlSBHR5cGUSFgoGc2VydmVyGAIgASgJUgZzZXJ2ZXI=');
+    'CgdEbnNTcGVjEhIKBHR5cGUYASABKAlSBHR5cGUSFgoGc2VydmVyGAIgASgJUgZzZXJ2ZXISIg'
+    'oNZmFrZV9pcF9yYW5nZRgDIAEoCVILZmFrZUlwUmFuZ2USFwoHZmFrZV9pcBgEIAEoCFIGZmFr'
+    'ZUlwEhIKBHBvcnQYBSABKA1SBHBvcnQSEgoEcGF0aBgGIAEoCVIEcGF0aA==');
 
 @$core.Deprecated('Use tunSpecDescriptor instead')
 const TunSpec$json = {
@@ -173,6 +179,7 @@ const TunnelSpec$json = {
     {'1': 'password', '3': 8, '4': 1, '5': 9, '10': 'password'},
     {'1': 'via', '3': 9, '4': 1, '5': 9, '10': 'via'},
     {'1': 'key_password', '3': 10, '4': 1, '5': 9, '10': 'keyPassword'},
+    {'1': 'no_server_dns', '3': 11, '4': 1, '5': 8, '10': 'noServerDns'},
   ],
 };
 
@@ -182,7 +189,8 @@ final $typed_data.Uint8List tunnelSpecDescriptor = $convert.base64Decode(
     'RvY29sGAMgASgJUghwcm90b2NvbBIYCgdwcm9maWxlGAQgASgJUgdwcm9maWxlEhgKB29wdGlv'
     'bnMYBSABKAxSB29wdGlvbnMSHQoKbmVlZHNfYXV0aBgGIAEoCFIJbmVlZHNBdXRoEhoKCHVzZX'
     'JuYW1lGAcgASgJUgh1c2VybmFtZRIaCghwYXNzd29yZBgIIAEoCVIIcGFzc3dvcmQSEAoDdmlh'
-    'GAkgASgJUgN2aWESIQoMa2V5X3Bhc3N3b3JkGAogASgJUgtrZXlQYXNzd29yZA==');
+    'GAkgASgJUgN2aWESIQoMa2V5X3Bhc3N3b3JkGAogASgJUgtrZXlQYXNzd29yZBIiCg1ub19zZX'
+    'J2ZXJfZG5zGAsgASgIUgtub1NlcnZlckRucw==');
 
 @$core.Deprecated('Use listSpecDescriptor instead')
 const ListSpec$json = {

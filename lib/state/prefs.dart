@@ -37,7 +37,6 @@ abstract final class K {
   static const ruleLast = PrefKey<int>('ruleLast', 0);
   static const confirmDisconnect = PrefKey<bool>('confirmDisconnect', true);
   static const confirmKillSwitch = PrefKey<bool>('confirmKillSwitch', true);
-  static const confirmRoutingOff = PrefKey<bool>('confirmRoutingOff', true);
   static const confirmProfile = PrefKey<bool>('confirmProfile', true);
   static const quitAction = PrefKey<String>('quitAction', 'ask'); // ask | keep | disconnect
   static const blockIpv6 = PrefKey<bool>('blockIpv6', true);
@@ -47,7 +46,9 @@ abstract final class K {
   static const tlsFingerprint = PrefKey<String>('tlsFingerprint', '');
   static const dnsType = PrefKey<String>('dnsType', 'udp');
   static const dnsServer = PrefKey<String>('dnsServer', '');
-  static const tunStack = PrefKey<String>('tunStack', 'system');
+  static const fakeIp = PrefKey<bool>('fakeIp', false); // answer names that go through a tunnel with fake addresses
+  static const fakeIpRange = PrefKey<String>('fakeIpRange', ''); // '' is the default range
+  static const preferServerDns = PrefKey<bool>('preferServerDns', true); // OpenVPN: ask the resolvers the server pushes
   static const tunMtu = PrefKey<int>('tunMtu', 0);
   static const testMethod = PrefKey<String>('testMethod', 'connect'); // connect | tcp | icmp
   static const testTimeout = PrefKey<int>('testTimeout', 5);
@@ -113,9 +114,6 @@ const testUrlPresets = <(String, String)>[
 abstract final class D {
   static const vpnOn = PrefKey<bool>('vpnOn', false);
   static const selectedServer = PrefKey<String>('selectedServer', '');
-  static const routingOn = PrefKey<bool>('routingOn', true);
-  static const finalAction = PrefKey<String>('finalAction', 'tunnel'); // direct | block | tunnel
-  static const finalServer = PrefKey<String>('finalServer', ''); // '' is the selected server
   static const profile = PrefKey<String>('profile', 'p1');
 
   /// The Swift app's data was brought over, or the person said no: the app does not ask again.

@@ -9,7 +9,7 @@ import 'basics.dart';
 
 /// A sheet in the look of the app: a title, a body and buttons at the end.
 class AppDialog extends StatelessWidget {
-  const AppDialog({super.key, required this.title, this.subtitle, required this.child, this.actions = const [], this.width = 520, this.leading, this.scrollable = true});
+  const AppDialog({super.key, required this.title, this.subtitle, required this.child, this.actions = const [], this.width = 520, this.leading, this.scrollable = true, this.bodyPadding = const EdgeInsets.fromLTRB(24, 4, 24, 20)});
   final String title;
   final String? subtitle;
   final Widget child;
@@ -18,10 +18,13 @@ class AppDialog extends StatelessWidget {
   final Widget? leading;
   final bool scrollable;
 
+  /// Around the content; a list of rows that have their own inner padding takes less at the sides.
+  final EdgeInsetsGeometry bodyPadding;
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final body = Padding(padding: const EdgeInsets.fromLTRB(24, 4, 24, 20), child: child);
+    final body = Padding(padding: bodyPadding, child: child);
     // A phone: a sheet from the bottom, full width, instead of a floating box.
     final sheet = context.isCompact;
     final maxHeight = sheet ? MediaQuery.sizeOf(context).height * 0.92 : 640.0;
@@ -56,14 +59,34 @@ class AppDialog extends StatelessWidget {
               ]),
             ),
           ],
+          // A sheet reaches the screen's bottom edge, where a phone has its navigation bar or gesture strip: the buttons keep clear of it,
+          // with a little room besides (the keyboard, when open, has already taken that inset).
+          if (sheet) SizedBox(height: MediaQuery.paddingOf(context).bottom + 8),
         ]),
       ),
     );
   }
 }
 
-Future<T?> showAppDialog<T>(BuildContext context, WidgetBuilder builder) =>
-    showDialog<T>(context: context, barrierColor: Colors.black.withValues(alpha: 0.45), builder: builder);
+Future<T?> showAppDialog<T>(BuildContext context, WidgetBuilder builder) {
+  const barrier = Color(0x73000000);
+  // A phone's dialog is a sheet: it slides up from the bottom edge (a fade would leave it hanging in the air), and slides back down.
+  if (context.isCompact) {
+    return showGeneralDialog<T>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: barrier,
+      transitionDuration: const Duration(milliseconds: 280),
+      pageBuilder: (context, _, _) => builder(context),
+      transitionBuilder: (context, animation, _, child) => SlideTransition(
+        position: Tween(begin: const Offset(0, 1), end: Offset.zero).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic)),
+        child: child,
+      ),
+    );
+  }
+  return showDialog<T>(context: context, barrierColor: barrier, builder: builder);
+}
 
 typedef ConfirmResult = ({bool ok, bool dontAskAgain});
 

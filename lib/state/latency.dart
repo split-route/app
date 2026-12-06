@@ -10,6 +10,9 @@ import 'connection.dart';
 
 // ───────────────────────── Latency card
 
+/// The least time between two updates of the card while a test runs.
+const _gap = Duration(seconds: 1);
+
 class LatencyState {
   const LatencyState({this.running = false, this.progress = 0, this.result});
   final bool running;
@@ -19,7 +22,7 @@ class LatencyState {
   final LatencyResult? result;
 }
 
-/// Ten requests through the active server, 100 ms apart, the way Settings says to test (method, address, timeout). Ping is the
+/// Ten requests through the active server, sent back to back, the card updated at most once per `_gap`, the way Settings says to test (method, address, timeout). Ping is the
 /// median, jitter the mean difference between consecutive answers, loss the share without an answer. The first three all failing
 /// stops it.
 class LatencyNotifier extends Notifier<LatencyState> {
@@ -53,6 +56,7 @@ class LatencyNotifier extends Notifier<LatencyState> {
     final api = ref.read(apiProvider);
     state = LatencyState(running: true, result: state.result);
     final times = <int?>[];
+    var shown = DateTime.fromMillisecondsSinceEpoch(0);
     for (var i = 1; i <= 10; i++) {
       if (mine != _run || ref.read(connectionProvider).phase != Phase.on) return;
       int? ms;
@@ -63,27 +67,35 @@ class LatencyNotifier extends Notifier<LatencyState> {
       } catch (_) {}
       times.add(ms);
       if (mine != _run) return;
-      state = LatencyState(running: true, progress: i, result: state.result);
       if (times.length == 3 && times.every((t) => t == null)) {
         state = LatencyState(result: state.result);
         return;
       }
-      await Future<void>.delayed(const Duration(milliseconds: 100));
+      // Requests go back to back and the progress follows each answer; the numbers are updated at most once per `_gap` (and always
+      // at the end), so a fast network doesn't make their animation race.
+      final last = i == 10;
+      var result = state.result;
+      if (last || DateTime.now().difference(shown) >= _gap) {
+        shown = DateTime.now();
+        result = _summary(times, id) ?? result;
+      }
+      state = LatencyState(running: !last, progress: i, result: result);
     }
-    final ok = [for (final t in times) ?t]..sort();
-    if (mine != _run) return;
-    if (ok.isEmpty) {
-      state = LatencyState(result: state.result);
-      return;
-    }
+  }
+
+  /// Ping is the median of the answers so far, jitter the mean difference between consecutive answers, loss the share without one;
+  /// null when nothing has answered yet.
+  LatencyResult? _summary(List<int?> times, String id) {
     final seq = [for (final t in times) ?t];
+    if (seq.isEmpty) return null;
+    final ok = [...seq]..sort();
     var jitter = 0.0;
     for (var i = 1; i < seq.length; i++) {
       jitter += (seq[i] - seq[i - 1]).abs();
     }
     jitter = seq.length > 1 ? jitter / (seq.length - 1) : 0;
     final median = ok.length.isOdd ? ok[ok.length ~/ 2] : ((ok[ok.length ~/ 2 - 1] + ok[ok.length ~/ 2]) / 2).round();
-    state = LatencyState(result: LatencyResult(pingMs: median, jitterMs: jitter.round(), loss: 1 - ok.length / times.length, serverId: id));
+    return LatencyResult(pingMs: median, jitterMs: jitter.round(), loss: 1 - ok.length / times.length, serverId: id);
   }
 }
 

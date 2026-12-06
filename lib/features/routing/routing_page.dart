@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
@@ -11,9 +12,7 @@ import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
-import '../../state/prefs.dart';
 import '../../core/widgets/app_menu.dart';
-import '../shared/actions.dart';
 import '../../domain/server_groups.dart';
 import 'rule_dialogs.dart';
 
@@ -33,107 +32,43 @@ class RoutingPage extends ConsumerWidget {
     final st = ref.watch(rulesProvider);
     final q = st.query.trim().toLowerCase();
     final rules = st.rules.where((r) => q.isEmpty || r.name.toLowerCase().contains(q) || r.note.toLowerCase().contains(q)).toList();
+    // A phone: the search is an input above the rules (when there are any), not an icon in the top bar.
+    final phone = context.isCompact;
 
     return PageScaffold(
       title: l.routing,
+      // A phone's title is centered: the route test is on its left, Add on its right.
+      leading: phone ? RoundButton(icon: LucideIcons.waypoints, tooltip: l.testRoute, onPressed: () => showRouteTest(context)) : null,
       actions: ToolbarGroup(children: [
-        SearchToolbar(value: st.query, onChanged: ref.read(rulesProvider.notifier).setQuery, hint: l.searchRules),
-        RoundButton(icon: LucideIcons.waypoints, tooltip: l.testRoute, onPressed: () => showRouteTest(context)),
+        if (!phone) SearchToolbar(value: st.query, onChanged: ref.read(rulesProvider.notifier).setQuery, hint: l.searchRules),
+        if (!phone) RoundButton(icon: LucideIcons.waypoints, tooltip: l.testRoute, onPressed: () => showRouteTest(context)),
         RoundButton(icon: LucideIcons.plus, tooltip: l.addRule, solid: true, onPressed: () => showAddRule(context)),
       ]),
       children: [
-        const _SwitchCard(),
+        const _RoutingCard(),
         const SizedBox(height: 16),
-        const _DefaultRouteCard(),
-        const SizedBox(height: 16),
+        if (phone && st.rules.isNotEmpty) ...[
+          SearchField(value: st.query, onChanged: ref.read(rulesProvider.notifier).setQuery, hint: l.searchRules),
+          const SizedBox(height: 16),
+        ],
         if (st.rules.isEmpty)
           Panel(child: EmptyState(icon: LucideIcons.gitBranch, title: l.routingEmptyTitle, message: l.routingEmptyMsg, action: l.addRule, onAction: () => showAddRule(context)))
         else if (rules.isEmpty)
           Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.noRulesMatch, style: AppText.body.copyWith(color: c.inkSecondary))))
         else
-          AnimatedOpacity(
-            duration: kMed,
-            opacity: st.routingOn ? 1 : 0.45,
-            child: IgnorePointer(
-              ignoring: !st.routingOn,
-              child: Panel(
-                child: Column(children: [
-                  for (var i = 0; i < rules.length; i++) ...[if (i > 0) const Hairline(indent: 60), _RuleRow(rule: rules[i])],
-                ]),
-              ),
-            ),
+          Panel(
+            child: Column(children: [
+              for (var i = 0; i < rules.length; i++) ...[if (i > 0) const Hairline(indent: 60), _RuleRow(rule: rules[i])],
+            ]),
           ),
       ],
     );
   }
 }
 
-/// The Routing switch with the profile menu.
-class _SwitchCard extends ConsumerWidget {
-  const _SwitchCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.c;
-    final l = AppL10n.of(context);
-    final st = ref.watch(rulesProvider);
-    final on = st.routingOn;
-    final profile = st.profiles.firstWhere((p) => p.id == st.profileId);
-    return Panel(
-      child: Pressable(
-        onTap: () => setRoutingConfirmed(context, ref, !on),
-        builder: (_, _, _, _) => Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            AnimatedContainer(
-              duration: kMed,
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                gradient: on ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(c.violet, Colors.white, 0.18)!, c.violet]) : null,
-                color: on ? null : c.control,
-                boxShadow: on ? [BoxShadow(color: c.violet.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 2))] : null,
-              ),
-              child: Icon(LucideIcons.gitBranch, size: 20, color: on ? Colors.white : c.inkSecondary),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(l.routing, style: AppText.heading.copyWith(color: c.ink)),
-                Text(l.routingSwitchSub, style: AppText.secondary.copyWith(color: c.inkSecondary)),
-              ]),
-            ),
-            SelectMenu<String>(
-              options: [for (final p in st.profiles) p.id],
-              selected: profile.id,
-              label: (id) => st.profiles.firstWhere((p) => p.id == id).name,
-              leading: Icon(LucideIcons.layers, size: 14, color: c.inkSecondary),
-              onChanged: (id) async {
-                if (id == st.profileId) return;
-                if (ref.read(prefsProvider).get(K.confirmProfile)) {
-                  final r = await showConfirm(context, title: l.confirmProfileTitle, message: l.confirmProfileMsg, confirmLabel: l.change, offerDontAsk: true);
-                  if (!r.ok || !context.mounted) return;
-                  if (r.dontAskAgain) ref.setPref(K.confirmProfile, false);
-                }
-                ref.read(rulesProvider.notifier).setProfile(id);
-              },
-              footer: [
-                const MenuDivider<String>(),
-                MenuOption<String>(null, l.newProfile, icon: LucideIcons.plus, tone: c.accent, onTap: () => showNewProfile(context, ref)),
-              ],
-            ),
-            const SizedBox(width: 12),
-            AppSwitch(value: on, label: l.routing, onChanged: (v) => setRoutingConfirmed(context, ref, v)),
-          ]),
-        ),
-      ),
-    );
-  }
-}
-
-class _DefaultRouteCard extends ConsumerWidget {
-  const _DefaultRouteCard();
+/// The profile and its default route, one card: the profile menu on top, the default route under it (a row like Auto Select's).
+class _RoutingCard extends ConsumerWidget {
+  const _RoutingCard();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -141,32 +76,55 @@ class _DefaultRouteCard extends ConsumerWidget {
     final l = AppL10n.of(context);
     final st = ref.watch(rulesProvider);
     final n = ref.read(rulesProvider.notifier);
-    final menu = _ActionMenu(action: st.defaultAction, serverId: st.defaultServerId, allowNone: false, onPick: (a, id) => n.setDefault(a, serverId: id));
-    final head = Row(children: [
-      IconTile(icon: LucideIcons.signpost, tone: c.violet, size: 40),
-      const SizedBox(width: 16),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(l.defaultRoute, style: AppText.heading.copyWith(color: c.ink)),
-          Text(l.defaultRouteSub, style: AppText.secondary.copyWith(color: c.inkSecondary)),
-        ]),
-      ),
-    ]);
+    final phone = context.isCompact;
+    // Empty while the rows load, and stale if the saved profile was removed.
+    final profile = st.profiles.where((p) => p.id == st.profileId).firstOrNull ?? st.profiles.firstOrNull;
     return Panel(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: LayoutBuilder(builder: (context, box) {
-          // A phone: the choice goes under the title, full width.
-          if (box.maxWidth < 560) {
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              head,
-              const SizedBox(height: 12),
-              Align(alignment: AlignmentDirectional.centerStart, child: menu),
-            ]);
-          }
-          return Row(children: [Expanded(child: head), const SizedBox(width: 12), menu]);
-        }),
-      ),
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(children: [
+            IconTile(icon: LucideIcons.gitBranch, tone: c.violet, size: 40),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.routing, style: AppText.heading.copyWith(color: c.ink)),
+                if (!phone) Text(l.routingProfileSub, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+              ]),
+            ),
+            if (profile != null)
+              SelectMenu<String>(
+                title: l.trayProfile,
+                options: [for (final p in st.profiles) p.id],
+                selected: profile.id,
+                label: (id) => st.profiles.firstWhere((p) => p.id == id).name,
+                leading: Icon(LucideIcons.layers, size: 14, color: c.inkSecondary),
+                onChanged: (id) => switchProfile(context, ref, id),
+                footer: profileMenuFooter(context, ref, l, c, st, profile),
+              ),
+          ]),
+        ),
+        const Hairline(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(children: [
+            IconTile(icon: LucideIcons.signpost, tone: c.violet, size: 26),
+            const SizedBox(width: 14),
+            // The title keeps its line; the server's name is what gives way (cut with dots) when there is no room.
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l.defaultRoute, style: AppText.body.copyWith(color: c.ink), maxLines: 1, softWrap: false),
+              if (!phone) Text(l.defaultRouteSub, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+            ]),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: _ActionMenu(action: st.defaultAction, serverId: st.defaultServerId, allowNone: false, onPick: (a, id) => n.setDefault(a, serverId: id)),
+              ),
+            ),
+          ]),
+        ),
+      ]),
     );
   }
 }
@@ -200,6 +158,7 @@ class _RuleRow extends ConsumerWidget {
             final menu = _ActionMenu(action: rule.action, serverId: rule.serverId, onPick: (a, id) => n.setAction(rule.id, a, serverId: id));
             final more = AppMenuButton<String>(
               minWidth: 170,
+              title: rule.name,
               onSelected: (v) {
                 switch (v) {
                   case 'edit':
@@ -277,6 +236,7 @@ class _ActionMenu extends ConsumerWidget {
     final text = action == RuleAction.tunnel ? (serverName ?? l.activeServer) : actionLabel(l, action);
     return AppMenuButton<String>(
       minWidth: 220,
+      title: allowNone ? l.rulesAction : l.defaultRoute,
       onSelected: (v) {
         if (v == 'none') onPick(RuleAction.none, null);
         if (v == 'direct') onPick(RuleAction.direct, null);

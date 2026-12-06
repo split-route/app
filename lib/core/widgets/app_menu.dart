@@ -3,9 +3,21 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../responsive.dart';
 import '../theme/colors.dart';
 import '../theme/text_styles.dart';
 import 'basics.dart';
+
+/// The name a menu below it gets as the title of its phone sheet unless it is given one (a settings row gives its own title).
+class MenuTitle extends InheritedWidget {
+  const MenuTitle({super.key, required this.title, required super.child});
+  final String title;
+
+  static String? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<MenuTitle>()?.title;
+
+  @override
+  bool updateShouldNotify(MenuTitle old) => title != old.title;
+}
 
 /// One line of an [AppMenuButton]'s menu.
 sealed class MenuEntry<T> {
@@ -14,9 +26,12 @@ sealed class MenuEntry<T> {
 
 /// A choice. With [onTap] it is an action (it does not report [value]); [selected] shows the check.
 class MenuOption<T> extends MenuEntry<T> {
-  const MenuOption(this.value, this.label, {this.icon, this.tone, this.leading, this.selected = false, this.tintLabel = false, this.onTap});
+  const MenuOption(this.value, this.label, {this.subtitle, this.icon, this.tone, this.leading, this.selected = false, this.tintLabel = false, this.onTap});
   final T? value;
   final String label;
+
+  /// A smaller line under the name (an address).
+  final String? subtitle;
   final IconData? icon;
   final Color? tone;
   final Widget? leading;
@@ -40,12 +55,15 @@ class MenuDivider<T> extends MenuEntry<T> {
 /// A menu that opens under (or over, when there is no room below) its button: hover and hand cursor on every choice, headers, a
 /// search field when the list is long, and a short fade. Replaces Material's popup menu, which has none of these.
 class AppMenuButton<T> extends StatefulWidget {
-  const AppMenuButton({super.key, required this.entries, required this.onSelected, required this.builder, this.enabled = true, this.minWidth = 190});
+  const AppMenuButton({super.key, required this.entries, required this.onSelected, required this.builder, this.enabled = true, this.minWidth = 190, this.title});
   final List<MenuEntry<T>> entries;
   final ValueChanged<T> onSelected;
   final Widget Function(BuildContext context, bool open, bool hover) builder;
   final bool enabled;
   final double minWidth;
+
+  /// The heading of the phone sheet; without one, the settings row the menu sits in gives its title.
+  final String? title;
 
   /// Lists with more choices than this get a search field.
   static const searchFrom = 8;
@@ -74,8 +92,60 @@ class _AppMenuButtonState<T> extends State<AppMenuButton<T>> {
     if (mounted) setState(() {});
   }
 
+  /// A phone: the choices are a sheet from the bottom, not a menu hanging off a small button.
+  Future<void> _showSheet() async {
+    final screen = MediaQuery.sizeOf(context);
+    final c = context.c;
+    final title = widget.title ?? MenuTitle.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: c.surface,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      shape: RoundedRectangleBorder(borderRadius: const BorderRadius.vertical(top: Radius.circular(22)), side: BorderSide(color: c.hairline)),
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          // The keyboard of the search field pushes the sheet up.
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 36, height: 4, margin: const EdgeInsets.only(top: 8, bottom: 4), decoration: BoxDecoration(color: c.hairline, borderRadius: BorderRadius.circular(2))),
+            if (title != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 10),
+                child: Align(alignment: AlignmentDirectional.centerStart, child: Text(title, style: AppText.heading.copyWith(fontSize: 17, color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              ),
+            Flexible(
+              child: _Panel<T>(
+                entries: widget.entries,
+                width: double.infinity,
+                maxHeight: screen.height * 0.7,
+                up: false,
+                alignEnd: false,
+                sheet: true,
+                onClose: () => Navigator.pop(sheet),
+                onPick: (o) {
+                  Navigator.pop(sheet);
+                  if (o.onTap != null) {
+                    o.onTap!();
+                  } else {
+                    widget.onSelected(o.value as T);
+                  }
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+          ]),
+        ),
+      ),
+    );
+  }
+
   void _show() {
     if (!widget.enabled || _open) return;
+    if (context.isCompact) {
+      _showSheet();
+      return;
+    }
     final box = context.findRenderObject()! as RenderBox;
     final at = box.localToGlobal(Offset.zero), size = box.size, screen = MediaQuery.sizeOf(context);
     final below = screen.height - (at.dy + size.height) - 16, above = at.dy - 16;
@@ -137,10 +207,13 @@ class _AppMenuButtonState<T> extends State<AppMenuButton<T>> {
 }
 
 class _Panel<T> extends StatefulWidget {
-  const _Panel({required this.entries, required this.width, required this.maxHeight, required this.up, required this.alignEnd, required this.onClose, required this.onPick});
+  const _Panel({required this.entries, required this.width, required this.maxHeight, required this.up, required this.alignEnd, required this.onClose, required this.onPick, this.sheet = false});
   final List<MenuEntry<T>> entries;
   final double width, maxHeight;
   final bool up, alignEnd;
+
+  /// In a bottom sheet: no frame of its own, full width, taller rows.
+  final bool sheet;
   final VoidCallback onClose;
   final ValueChanged<MenuOption<T>> onPick;
 
@@ -211,23 +284,25 @@ class _PanelState<T> extends State<_Panel<T>> {
         },
         child: Container(
           width: widget.width,
-          constraints: BoxConstraints(maxHeight: widget.maxHeight, maxWidth: 340),
-          decoration: BoxDecoration(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: c.hairline),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 8))],
-          ),
+          constraints: BoxConstraints(maxHeight: widget.maxHeight, maxWidth: widget.sheet ? double.infinity : 340),
+          decoration: widget.sheet
+              ? null
+              : BoxDecoration(
+                  color: c.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: c.hairline),
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 8))],
+                ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               if (_searchable)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
+                  padding: widget.sheet ? const EdgeInsets.fromLTRB(14, 8, 14, 4) : const EdgeInsets.fromLTRB(8, 8, 8, 4),
                   child: AppField(
                     controller: _query,
                     hint: l.search,
-                    autofocus: true,
+                    autofocus: !widget.sheet,
                     onChanged: (v) => setState(() => _q = v.trim()),
                     onSubmitted: (_) {
                       if (firstMatch != null) widget.onPick(firstMatch);
@@ -237,7 +312,7 @@ class _PanelState<T> extends State<_Panel<T>> {
               Flexible(
                 child: shown.isEmpty
                     ? Padding(padding: const EdgeInsets.all(16), child: Text(l.nothingFound, style: AppText.secondary.copyWith(color: c.inkSecondary)))
-                    : ListView(shrinkWrap: true, padding: const EdgeInsets.all(6), children: [
+                    : ListView(shrinkWrap: true, padding: widget.sheet ? const EdgeInsets.all(14).copyWith(top: 6, bottom: 6) : const EdgeInsets.all(6), children: [
                         for (final e in shown)
                           switch (e) {
                             MenuHeader<T>() => Padding(
@@ -245,7 +320,7 @@ class _PanelState<T> extends State<_Panel<T>> {
                                 child: Text(e.text, style: AppText.caption.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                               ),
                             MenuDivider<T>() => Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Container(height: 1, color: c.hairline)),
-                            MenuOption<T>() => _Row<T>(option: e, onTap: () => widget.onPick(e)),
+                            MenuOption<T>() => _Row<T>(option: e, tall: widget.sheet, tick: widget.entries.any((x) => x is MenuOption<T> && x.selected), onTap: () => widget.onPick(e)),
                           },
                       ]),
               ),
@@ -255,6 +330,7 @@ class _PanelState<T> extends State<_Panel<T>> {
       ),
     );
     // A short fade and a small grow from the corner the menu hangs on.
+    if (widget.sheet) return panel;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: MediaQuery.of(context).disableAnimations ? Duration.zero : const Duration(milliseconds: 110),
@@ -273,8 +349,12 @@ class _PanelState<T> extends State<_Panel<T>> {
 }
 
 class _Row<T> extends StatelessWidget {
-  const _Row({required this.option, required this.onTap});
+  const _Row({required this.option, required this.onTap, this.tall = false, this.tick = true});
   final MenuOption<T> option;
+  final bool tall;
+
+  /// Room at the start for the check mark: only a menu that has a chosen option (not one of plain actions) keeps it.
+  final bool tick;
   final VoidCallback onTap;
 
   @override
@@ -286,13 +366,20 @@ class _Row<T> extends StatelessWidget {
       onTap: onTap,
       semanticLabel: o.label,
       builder: (context, hover, pressed, focused) => Container(
-        height: 36,
+        height: o.subtitle == null ? (tall ? 48 : 36) : (tall ? 58 : 50),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(color: pressed ? c.control : (hover || focused ? c.hover : Colors.transparent), borderRadius: BorderRadius.circular(8)),
         child: Row(children: [
-          SizedBox(width: 20, child: o.selected ? Icon(LucideIcons.check, size: 14, color: c.accent) : null),
-          if (o.leading != null) ...[o.leading!, const SizedBox(width: 8)] else if (o.icon != null) ...[Icon(o.icon, size: 15, color: o.tone ?? c.inkSecondary), const SizedBox(width: 8)],
-          Expanded(child: Text(o.label, style: AppText.body.copyWith(color: o.tintLabel ? tone : c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          if (tick) SizedBox(width: 28, child: o.selected ? Icon(LucideIcons.check, size: 14, color: c.accent) : null),
+          if (o.leading != null) ...[o.leading!, SizedBox(width: tall ? 14 : 8)] else if (o.icon != null) ...[Icon(o.icon, size: 16, color: o.tone ?? c.inkSecondary), SizedBox(width: tall ? 14 : 8)],
+          Expanded(
+            child: o.subtitle == null
+                ? Text(o.label, style: AppText.body.copyWith(color: o.tintLabel ? tone : c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)
+                : Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(o.label, style: AppText.body.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(o.subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ]),
+          ),
         ]),
       ),
     );

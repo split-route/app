@@ -80,11 +80,17 @@ void main() {
     expect(c.read(rulesProvider).rules.firstWhere((r) => r.id == 'r5').problem, isNotNull);
   });
 
-  test('a server a rule uses cannot be removed, and the reason is shown', () async {
+  test('a server a rule uses can be removed; the rule goes to the active server', () async {
     c.listen(serverRowsProvider, (_, _) {});
     await until(() => c.read(serverRowsProvider).hasValue);
-    final why = await c.read(serversProvider.notifier).remove('s1'); // rule "Streaming" tunnels through it
-    expect(why, contains('Streaming'));
+    final n = c.read(serversProvider.notifier);
+    n.select('s1');
+    expect(await n.remove('s1'), contains('active server')); // the active server is never deleted
     expect(c.read(serversProvider).servers.any((s) => s.id == 's1'), isTrue);
+    n.select('s2');
+    final why = await n.remove('s1'); // rule "Streaming" tunnels through it
+    expect(why, isNull);
+    expect(c.read(serversProvider).servers.any((s) => s.id == 's1'), isFalse);
+    expect((await c.read(repoProvider).rules('p1')).where((r) => r.name == 'Streaming').single.serverId, isNull);
   });
 }

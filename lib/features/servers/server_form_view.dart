@@ -292,7 +292,20 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
           width: 220,
         ),
       ),
-      SegmentTabs<form.Tab>(options: tabs, selected: _tab, label: tabLabel, onChanged: _goTab, expand: true),
+      SegmentTabs<form.Tab>(
+        options: tabs,
+        selected: _tab,
+        label: tabLabel,
+        onChanged: _goTab,
+        expand: true,
+        collapse: true,
+        iconOf: (t) => switch (t) {
+          form.Tab.connection => LucideIcons.plug,
+          form.Tab.transport => LucideIcons.route,
+          form.Tab.security => LucideIcons.shield,
+          form.Tab.json => LucideIcons.braces,
+        },
+      ),
       const SizedBox(height: 16),
       if (_tab == form.Tab.json)
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

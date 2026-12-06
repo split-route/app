@@ -15,7 +15,7 @@ import 'services.dart';
 
 // ───────────────────────── Statistics
 
-/// Keeps the traffic table up to date: asks the service for the 5-minute buckets after its newest one every 30 s while the
+/// Keeps the traffic table up to date: asks the service for the 5-minute buckets after its newest one every minute while the
 /// service is reachable, and merges them (each field takes the larger value). Recording is always on; nothing about where the
 /// traffic went is kept.
 class TrafficLogNotifier extends Notifier<int> {
@@ -27,7 +27,7 @@ class TrafficLogNotifier extends Notifier<int> {
     final up = ref.watch(syncProvider.select((s) => s.link == LinkState.up));
     _timer?.cancel();
     if (up) {
-      _timer = Timer.periodic(const Duration(seconds: 30), (_) => unawaited(pull()));
+      _timer = Timer.periodic(const Duration(minutes: 1), (_) => unawaited(pull()));
       unawaited(pull());
     }
     return 0;

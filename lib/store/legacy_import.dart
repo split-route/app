@@ -319,12 +319,11 @@ class LegacyImporter {
       final s = st.first;
       final sel = s['selected_tunnel_id'] as int?;
       if (sel != null && serverMap[sel] != null) await setPref(D.selectedServer, serverMap[sel]!);
-      await setPref(D.routingOn, (s['routing_on'] as int? ?? 1) == 1);
       final prof = profileMap[s['active_profile_id'] as int? ?? 1];
       if (prof != null) await setPref(D.profile, prof);
-      await setPref(D.finalAction, s['final_action'] as String? ?? 'tunnel');
+      // The old app kept one default route; each profile gets it.
       final ft = s['final_tunnel_id'] as int?;
-      await setPref(D.finalServer, ft == null ? '' : (serverMap[ft] ?? ''));
+      await repo.setProfileDefaultForAll(s['final_action'] as String? ?? 'tunnel', ft == null ? '' : (serverMap[ft] ?? ''));
       await setPref(K.killSwitch, (s['kill_switch'] as int? ?? 0) == 1);
       await setPref(K.killSwitchLan, (s['kill_switch_lan'] as int? ?? 1) == 1);
       final b = s['bootstrap'] as String? ?? '';
@@ -336,8 +335,6 @@ class LegacyImporter {
       final dt = s['dns_type'] as String? ?? '';
       await setPref(K.dnsType, dt.isEmpty ? 'udp' : dt);
       await setPref(K.dnsServer, s['dns_server'] as String? ?? '');
-      final ts = s['tun_stack'] as String? ?? '';
-      await setPref(K.tunStack, ts.isEmpty ? 'system' : ts);
       await setPref(K.tunMtu, s['tun_mtu'] as int? ?? 0);
     }
     await _importPrefs();
@@ -366,7 +363,6 @@ class LegacyImporter {
     await setB(K.alwaysOn, 'alwaysOn');
     await setB(K.disconnectOnSleep, 'disconnectOnSleep');
     await setB(K.confirmDisconnect, 'confirmDisconnect');
-    await setB(K.confirmRoutingOff, 'confirmRouting');
     await setB(K.confirmKillSwitch, 'confirmKillSwitch');
     await setB(K.confirmProfile, 'confirmProfile');
     await setB(K.smartSelect, 'autoSwitch');

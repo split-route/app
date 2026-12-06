@@ -47,3 +47,24 @@ String flagOf(String country) {
   final up = country.toUpperCase();
   return String.fromCharCodes([for (final c in up.codeUnits) 0x1F1E6 + c - 0x41]);
 }
+
+/// A name that starts with a flag emoji names its own country: a country flag (two regional indicator letters) or a regional one
+/// (England, Scotland, Wales: a black flag, tag letters and a cancel tag). Gives the flag as it is and the name without it and the space
+/// after it. Null when the name has no leading flag, or is only a flag (it keeps its name).
+({String flag, String name})? leadingFlag(String name) {
+  final r = name.trimLeft().runes.toList();
+  var n = 0;
+  if (r.length >= 2 && r.take(2).every((c) => c >= 0x1F1E6 && c <= 0x1F1FF)) {
+    n = 2;
+  } else if (r.isNotEmpty && r[0] == 0x1F3F4) {
+    // Tag letters (U+E0020..U+E007E) up to the cancel tag U+E007F.
+    var i = 1;
+    while (i < r.length && r[i] >= 0xE0020 && r[i] <= 0xE007E) {
+      i++;
+    }
+    if (i > 1 && i < r.length && r[i] == 0xE007F) n = i + 1;
+  }
+  if (n == 0) return null;
+  final rest = String.fromCharCodes(r.skip(n)).trim();
+  return rest.isEmpty ? null : (flag: String.fromCharCodes(r.take(n)), name: rest);
+}

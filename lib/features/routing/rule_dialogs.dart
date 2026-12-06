@@ -4,10 +4,12 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
+import '../../core/widgets/app_menu.dart' show MenuDivider, MenuEntry, MenuOption;
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
@@ -23,6 +25,7 @@ import '../../state/services.dart' show apiProvider, fetcherProvider, repoProvid
 import '../../store/repository.dart' show StoreError;
 import '../servers/server_dialogs.dart' show Labeled;
 import 'routing_page.dart' show actionLabel;
+import '../../core/platform.dart';
 
 Future<void> showAddRule(BuildContext context, {RoutingRule? editing}) => showAppDialog<void>(context, (_) => _RuleDialog(editing: editing));
 Future<void> showRouteTest(BuildContext context) => showAppDialog<void>(context, (_) => const _RouteTestDialog());
@@ -31,6 +34,39 @@ Future<void> showNewProfile(BuildContext context, WidgetRef ref) async {
   final l = AppL10n.of(context);
   final name = await showValueDialog(context, title: l.newProfile.replaceAll('…', ''), hint: l.name, mono: false);
   if (name != null && name.isNotEmpty) ref.read(rulesProvider.notifier).addProfile(name);
+}
+
+/// Makes [id] the routing profile, asking first unless the person turned the question off.
+Future<void> switchProfile(BuildContext context, WidgetRef ref, String id) async {
+  final l = AppL10n.of(context);
+  if (id == ref.read(rulesProvider).profileId) return;
+  if (ref.read(prefsProvider).get(K.confirmProfile)) {
+    final r = await showConfirm(context, title: l.confirmProfileTitle, message: l.confirmProfileMsg, confirmLabel: l.change, offerDontAsk: true);
+    if (!r.ok || !context.mounted) return;
+    if (r.dontAskAgain) ref.read(prefsProvider.notifier).set(K.confirmProfile, false);
+  }
+  ref.read(rulesProvider.notifier).setProfile(id);
+}
+
+/// What follows the profiles in their menu: a new profile, and rename and delete for the one in use.
+List<MenuEntry<String>> profileMenuFooter(BuildContext context, WidgetRef ref, AppL10n l, AppColors c, RulesState st, RoutingProfile profile) => [
+      const MenuDivider<String>(),
+      MenuOption<String>(null, l.newProfile, icon: LucideIcons.plus, tone: c.accent, onTap: () => showNewProfile(context, ref)),
+      MenuOption<String>(null, l.renameProfile, icon: LucideIcons.pencil, onTap: () => showRenameProfile(context, ref, profile.id, profile.name)),
+      // The last profile can't go.
+      if (st.profiles.length > 1) MenuOption<String>(null, l.deleteProfile, icon: LucideIcons.trash2, tone: c.danger, tintLabel: true, onTap: () => showDeleteProfile(context, ref, profile.id)),
+    ];
+
+Future<void> showRenameProfile(BuildContext context, WidgetRef ref, String id, String current) async {
+  final l = AppL10n.of(context);
+  final name = await showValueDialog(context, title: l.renameProfile.replaceAll('…', ''), hint: l.name, current: current, mono: false);
+  if (name != null && name.isNotEmpty && name != current) await ref.read(rulesProvider.notifier).renameProfile(id, name);
+}
+
+Future<void> showDeleteProfile(BuildContext context, WidgetRef ref, String id) async {
+  final l = AppL10n.of(context);
+  final r = await showConfirm(context, title: l.deleteProfileTitle, message: l.deleteProfileMsg, confirmLabel: l.delete, destructive: true);
+  if (r.ok) await ref.read(rulesProvider.notifier).removeProfile(id);
 }
 
 enum _Kind { ready, url, file, custom }
@@ -194,7 +230,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     if (_editing) return _nameProblem(l) == null;
     return switch (_kind) {
       _Kind.ready => false,
-      _Kind.url => _nameProblem(l) == null && _url.text.trim().startsWith('https://'),
+      _Kind.url => _nameProblem(l) == null && _url.text.trim().startsWith(RegExp('https?://', caseSensitive: false)),
       _Kind.file => _fileBytes != null && _nameProblem(l) == null,
       _Kind.custom => _nameProblem(l) == null && _spec().keys.any((k) => !const {'mode', 'invert'}.contains(k)),
     };
@@ -331,7 +367,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               AppField(controller: _ctl(f.key), mono: true, hint: f.example.split('\n').first, minLines: 1, maxLines: 4, onChanged: (_) => setState(() {})),
               Padding(padding: const EdgeInsets.only(top: 4), child: Text(f.hint, style: AppText.caption.copyWith(color: c.inkSecondary))),
-              if (f.key == 'applications' && Platform.isMacOS) Padding(padding: const EdgeInsets.only(top: 6), child: AppButton(l.addApplications, compact: true, onPressed: _pickApplications)),
+              if (f.key == 'applications' && isMacOS) Padding(padding: const EdgeInsets.only(top: 6), child: AppButton(l.addApplications, compact: true, onPressed: _pickApplications)),
             ]),
           ),
       ],

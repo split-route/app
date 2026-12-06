@@ -6,15 +6,7 @@ import 'package:flutter/foundation.dart';
 enum Phase { off, connecting, on, failed }
 
 class Server {
-  const Server({
-    required this.id,
-    required this.name,
-    required this.protocol,
-    required this.flag,
-    this.groupId,
-    this.cdn = false,
-    this.needsAuth = false,
-  });
+  const Server({required this.id, required this.name, required this.protocol, required this.flag, this.groupId, this.cdn = false, this.needsAuth = false});
 
   final String id;
   final String name;
@@ -30,14 +22,21 @@ class Server {
 }
 
 class Subscription {
-  const Subscription({required this.id, required this.name, this.usedGb, this.totalGb, this.expiresInDays, this.updatedMinutesAgo = 0});
+  const Subscription({required this.id, required this.name, this.usedGb, this.totalGb, this.expiresInDays, this.expiresAt, this.updatedMinutesAgo = 0, this.webPageUrl = '', this.supportUrl = ''});
 
   final String id;
   final String name;
   final double? usedGb;
   final double? totalGb;
   final int? expiresInDays;
+
+  /// When it ends, for what a day count is too coarse for (the last day).
+  final DateTime? expiresAt;
   final int updatedMinutesAgo;
+
+  /// What the provider's headers named (http or https), or empty.
+  final String webPageUrl;
+  final String supportUrl;
 
   double? get leftShare => (usedGb == null || totalGb == null || totalGb == 0) ? null : ((totalGb! - usedGb!) / totalGb!).clamp(0, 1);
 }
@@ -55,17 +54,7 @@ enum RuleAction { direct, block, tunnel, none }
 enum RuleKind { ready, url, file, custom }
 
 class RoutingRule {
-  const RoutingRule({
-    required this.id,
-    required this.name,
-    required this.note,
-    required this.action,
-    this.serverId,
-    this.kind = RuleKind.ready,
-    this.entries = 0,
-    this.problem,
-    this.progress,
-  });
+  const RoutingRule({required this.id, required this.name, required this.note, required this.action, this.serverId, this.kind = RuleKind.ready, this.entries = 0, this.problem, this.progress});
 
   final String id;
   final String name;
@@ -81,20 +70,19 @@ class RoutingRule {
   /// A download in progress, 0 to 1.
   final double? progress;
 
-  RoutingRule withProgress(double p) => RoutingRule(
-      id: id, name: name, note: note, action: action, serverId: serverId, kind: kind, entries: entries, problem: problem, progress: p);
+  RoutingRule withProgress(double p) => RoutingRule(id: id, name: name, note: note, action: action, serverId: serverId, kind: kind, entries: entries, problem: problem, progress: p);
 
   RoutingRule copyWith({RuleAction? action, String? serverId, bool clearServer = false}) => RoutingRule(
-        id: id,
-        name: name,
-        note: note,
-        action: action ?? this.action,
-        serverId: clearServer ? null : (serverId ?? this.serverId),
-        kind: kind,
-        entries: entries,
-        problem: problem,
-        progress: progress,
-      );
+    id: id,
+    name: name,
+    note: note,
+    action: action ?? this.action,
+    serverId: clearServer ? null : (serverId ?? this.serverId),
+    kind: kind,
+    entries: entries,
+    problem: problem,
+    progress: progress,
+  );
 }
 
 class RoutingProfile {

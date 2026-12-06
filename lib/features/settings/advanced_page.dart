@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform.dart';
 import '../../core/theme/colors.dart';
+import '../../core/widgets/app_menu.dart' show MenuDivider, MenuOption;
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
+import '../../domain/fake_ip_range.dart';
 import '../../l10n/app_localizations.dart';
 import '../../link/daemon_link.dart' show LinkState;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -60,13 +63,6 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
 
   String _tlsLabel(AppL10n l, String f) => switch (f) { '' => l.fpAutomatic, 'ios' => 'iOS', 'android' => 'Android', _ => f[0].toUpperCase() + f.substring(1) };
 
-  String _resolverLabel(AppL10n l, String ip) => switch (ip) {
-        '' => l.resolverCloudflare,
-        '8.8.8.8' => l.resolverGoogle,
-        '9.9.9.9' => l.resolverQuad9,
-        _ => ip,
-      };
-
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
@@ -76,18 +72,41 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
     final sync = ref.watch(syncProvider);
     final up = sync.link == LinkState.up;
 
-    // DNS: the protocol and the resolver. The resolver is one of three presets or an address the person typed, kept only in the one
-    // text the service accepts.
+    // DNS: one choice of provider and protocol, or an address the person typed (kept only in the one text the service accepts) that
+    // keeps the protocol chosen last.
     final dnsType = p.get(K.dnsType);
     final dnsServer = p.get(K.dnsServer);
-    const resolverPresets = ['', '8.8.8.8', '9.9.9.9'];
-    final custom = !resolverPresets.contains(dnsServer);
+    const providers = [('Cloudflare', ''), ('Google', '8.8.8.8'), ('Quad9', '9.9.9.9'), ('AdGuard', '94.140.14.14'), ('AliDNS', '223.5.5.5')];
+    const protocols = [('udp', 'UDP', 'UDP'), ('tcp', 'TCP', 'TCP'), ('tls', 'TLS (DoT)', 'DoT'), ('https', 'HTTPS (DoH)', 'DoH'), ('quic', 'QUIC (DoQ)', 'DoQ')];
+    // A choice is "protocol|address", grouped by protocol in the menu.
+    final choices = [for (final (t, _, _) in protocols) for (final (_, ip) in providers) '$t|$ip'];
+    final choice = '$dnsType|$dnsServer';
+    final custom = !choices.contains(choice);
     const customChoice = '\u0000custom';
-    String dnsTypeLabel(String v) => switch (v) { 'tcp' => l.dnsTypeTcp, 'tls' => l.dnsTypeTls, 'https' => l.dnsTypeHttps, 'quic' => l.dnsTypeQuic, _ => l.dnsTypeUdp };
+    String providerOf(String v) => providers.firstWhere((x) => x.$2 == v.split('|').last).$1;
+    String dnsAddress(String t, String ip) {
+      if (ip.contains('://')) return ip; // a custom resolver the person typed as a URL
+      final a = ip.isEmpty ? '1.1.1.1' : ip;
+      final host = a.contains(':') ? '[$a]' : a;
+      return switch (t) { 'tcp' => 'tcp://$host', 'tls' => 'tls://$host', 'https' => 'https://$host/dns-query', 'quic' => 'quic://$host', _ => a };
+    }
     Future<void> editResolver() async {
-      final v = await showValueDialog(context, title: l.dnsServer, hint: '1.1.1.1', note: l.dnsValueNote, current: dnsServer, check: (v) => canonicalResolver(v) == null ? l.dnsValueError : null);
-      final canon = v == null ? null : canonicalResolver(v);
-      if (canon != null) set(K.dnsServer, canon);
+      final v = await showValueDialog(context, title: l.dnsServer, hint: 'https://dns.example.com/dns-query', note: l.dnsValueNote, current: dnsServer, check: (v) => parseResolverEndpoint(v, type: dnsType) == null ? l.dnsValueError : null);
+      final ep = v == null ? null : parseResolverEndpoint(v, type: dnsType);
+      if (ep != null) {
+        set(K.dnsType, ep.type);
+        set(K.dnsServer, ep.text);
+      }
+    }
+
+    // Fake IP: the default range, or one the person typed, kept only in the one text the service accepts.
+    final fakeRange = p.get(K.fakeIpRange);
+    final fakeCustom = fakeRange.isNotEmpty && fakeRange != defaultFakeIpRange;
+    const fakeCustomChoice = '\u0000custom';
+    Future<void> editFakeRange() async {
+      final v = await showValueDialog(context, title: l.fakeIpRange, hint: defaultFakeIpRange, note: l.fakeIpRangeNote, current: fakeRange, check: (v) => canonicalFakeIpRange(v) == null ? l.fakeIpRangeError : null);
+      final canon = v == null ? null : canonicalFakeIpRange(v);
+      if (canon != null) set(K.fakeIpRange, canon == defaultFakeIpRange ? '' : canon);
     }
 
     // The MTU: the usual sizes, or a number from 1280 to 9000.
@@ -129,7 +148,7 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
         if (!up && !outdated) SettingsSection(children: [FormRow(title: l.serviceUnavailableNote, icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning))]),
         if (up) ...[
           SettingsSection(title: l.traffic, children: [
-            ToggleRow(title: l.blockIpv6, subtitle: l.blockIpv6Desc, value: p.get(K.blockIpv6), onChanged: (v) => set(K.blockIpv6, v)),
+            ToggleRow(title: l.blockIpv6, value: p.get(K.blockIpv6), onChanged: (v) => set(K.blockIpv6, v)),
             ToggleRow(title: l.blockStun, subtitle: l.blockStunDesc, value: p.get(K.blockStun), onChanged: (v) => set(K.blockStun, v)),
             ToggleRow(title: l.blockQuic, subtitle: l.blockQuicDesc, value: p.get(K.blockQuic), onChanged: (v) => set(K.blockQuic, v)),
           ]),
@@ -159,38 +178,43 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
             FormRow(
               title: l.dnsServer,
               subtitle: l.dnsDesc,
-              trailing: Wrap(spacing: 8, runSpacing: 8, children: [
-                SelectMenu<String>(
-                  options: const ['udp', 'tcp', 'tls', 'https', 'quic'],
-                  selected: dnsType,
-                  label: dnsTypeLabel,
-                  onChanged: (v) => set(K.dnsType, v),
-                ),
-                SelectMenu<String>(
-                  options: [...resolverPresets, customChoice],
-                  selected: custom ? customChoice : dnsServer,
-                  label: (v) => v == customChoice ? (custom ? l.resolverCustomValue(dnsServer) : l.resolverCustom) : _resolverLabel(l, v),
-                  onChanged: (v) => v == customChoice ? editResolver() : set(K.dnsServer, v),
-                ),
-              ]),
+              trailing: SelectMenu<String>(
+                options: choices,
+                selected: custom ? customChoice : choice,
+                groupOf: (v) => protocols.firstWhere((x) => x.$1 == v.split('|').first).$2,
+                label: providerOf,
+                selectedLabel: (v) => v == customChoice ? l.resolverCustomValue(dnsServer) : '${providerOf(v)} ${protocols.firstWhere((x) => x.$1 == v.split('|').first).$3}',
+                subtitleOf: (v) => dnsAddress(v.split('|').first, v.split('|').last),
+                onChanged: (v) {
+                  set(K.dnsType, v.split('|').first);
+                  set(K.dnsServer, v.split('|').last);
+                },
+                footer: [
+                  const MenuDivider<String>(),
+                  MenuOption<String>(null, custom ? l.resolverCustomValue(dnsServer) : l.resolverCustom, icon: LucideIcons.pencil, selected: custom, subtitle: custom ? dnsAddress(dnsType, dnsServer) : null, onTap: editResolver),
+                ],
+              ),
             ),
+            ToggleRow(title: l.preferServerDns, subtitle: l.preferServerDnsDesc, value: p.get(K.preferServerDns), onChanged: (v) => set(K.preferServerDns, v)),
             FormRow(
-              title: l.stackTitle,
-              subtitle: l.stackDesc,
-              trailing: Wrap(spacing: 8, runSpacing: 8, children: [
-                SelectMenu<String>(
-                  options: const ['system', 'gvisor', 'mixed'],
-                  selected: p.get(K.tunStack),
-                  label: (v) => switch (v) { 'gvisor' => l.stackGvisor, 'mixed' => l.stackMixed, _ => l.stackSystem },
-                  onChanged: (v) => set(K.tunStack, v),
-                ),
-                SelectMenu<int>(
-                  options: [...mtuPresets, customMtu],
-                  selected: mtuPresets.contains(mtu) ? mtu : customMtu,
-                  label: (v) => v == customMtu ? l.mtuCustom : (v == 0 ? l.mtuChoice(l.mtuDefault) : l.mtuChoice('$v')),
-                  onChanged: (v) => v == customMtu ? editMtu() : set(K.tunMtu, v),
-                ),
-              ]),
+              title: l.mtu,
+              trailing: SelectMenu<int>(
+                options: [...mtuPresets, customMtu],
+                selected: mtuPresets.contains(mtu) ? mtu : customMtu,
+                label: (v) => v == customMtu ? l.mtuCustom : (v == 0 ? l.mtuChoice(l.mtuDefault) : l.mtuChoice('$v')),
+                onChanged: (v) => v == customMtu ? editMtu() : set(K.tunMtu, v),
+              ),
+            ),
+            ToggleRow(title: l.fakeIp, subtitle: l.fakeIpDesc, value: p.get(K.fakeIp), onChanged: (v) => set(K.fakeIp, v)),
+            if (p.get(K.fakeIp))
+            FormRow(
+              title: l.fakeIpRange,
+              trailing: SelectMenu<String>(
+                options: const ['', fakeCustomChoice],
+                selected: fakeCustom ? fakeCustomChoice : '',
+                label: (v) => v == fakeCustomChoice ? (fakeCustom ? fakeRange : l.resolverCustom) : l.fakeIpRangeDefault(defaultFakeIpRange),
+                onChanged: (v) => v == fakeCustomChoice ? editFakeRange() : set(K.fakeIpRange, ''),
+              ),
             ),
           ]),
           SettingsSection(title: l.testSection, children: [
@@ -206,7 +230,6 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
             ),
             FormRow(
               title: l.testTimeout,
-              subtitle: l.timeoutDesc,
               trailing: SelectMenu<int>(
                 options: const [1, 2, 3, 5, 10, 15, 30],
                 selected: p.get(K.testTimeout),
@@ -236,6 +259,8 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
               ),
           ]),
         ],
+        // Android has no separate service: the tunnel runs inside the app.
+        if (!isAndroid)
         SettingsSection(title: l.systemService, children: [
           if (outdated)
             FormRow(

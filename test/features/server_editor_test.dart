@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
 import 'package:splitroute/features/servers/server_editor.dart';
@@ -40,10 +41,11 @@ void main() {
     }
 
     // The tabs of a VLESS server, and its fields.
+    // Only the chosen tab shows its name; the others are icons.
     expect(find.text('Connection'), findsWidgets);
-    expect(find.text('Transport'), findsOneWidget);
-    expect(find.text('Security'), findsOneWidget);
-    expect(find.text('JSON'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.route), findsOneWidget);
+    expect(find.byIcon(LucideIcons.shield), findsWidgets);
+    expect(find.byIcon(LucideIcons.braces), findsOneWidget);
     expect(find.text('UUID'), findsOneWidget);
     expect(find.text('Address'), findsOneWidget);
 

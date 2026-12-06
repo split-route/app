@@ -30,7 +30,10 @@ class TrafficState {
   final double peakDown, peakUp;
 }
 
-/// The engine's own per-second rates, asked of the service once a second while connected and Home is on screen: the tun's byte
+/// How often the cards refresh; each answer carries every per-second sample since the last one.
+const _every = Duration(seconds: 2);
+
+/// The engine's own per-second rates, asked of the service every 2 seconds while connected and Home is on screen: the tun's byte
 /// counters count a proxied byte twice, so they read about double.
 class TrafficNotifier extends Notifier<TrafficState> {
   Timer? _timer;
@@ -45,7 +48,7 @@ class TrafficNotifier extends Notifier<TrafficState> {
     _timer?.cancel();
     _timer = null;
     if (on && home) {
-      _timer = Timer.periodic(const Duration(seconds: 1), (_) => unawaited(_poll()));
+      _timer = Timer.periodic(_every, (_) => unawaited(_poll()));
       unawaited(_poll());
     } else if (!on) {
       _since = 0;
@@ -65,8 +68,8 @@ class TrafficNotifier extends Notifier<TrafficState> {
       final ups = [for (final s in r.speeds) s.up.toDouble()];
       final session = r.hasSession() ? r.session : null;
       state = _last = TrafficState(
-        down: downs.last,
-        up: ups.last,
+        down: downs.reduce((a, b) => a + b) / downs.length,
+        up: ups.reduce((a, b) => a + b) / ups.length,
         downHistory: push(state.downHistory, downs),
         upHistory: push(state.upHistory, ups),
         sessionDown: session?.down.toInt() ?? state.sessionDown,

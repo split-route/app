@@ -1,4 +1,5 @@
-
+import '../core/platform.dart' show isAndroid;
+import '../link/service_installer.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,8 +22,27 @@ class ConnectionState {
 
 /// What the person asked for (the VPN switch and the selected server, in the preferences) read against what the service says.
 class ConnectionNotifier extends Notifier<ConnectionState> {
+  // The last state shown, and the server it was confirmed for: another server being chosen while connected is not a new connection.
+  ConnectionState? _last;
+  String? _confirmedSel;
+
   @override
   ConnectionState build() {
+    final r = _compute();
+    final prefs = ref.read(prefsProvider);
+    final sel = prefs.get(D.selectedServer);
+    if (r.phase == Phase.on) {
+      _confirmedSel = sel;
+    } else if (r.phase == Phase.connecting && _last?.phase == Phase.on && sel != _confirmedSel) {
+      // Right after another server is chosen the service has not yet moved the selection, so the new server still reads as idle
+      // for a moment (its tunnel is loaded but not selected). That is the switch under way, not a connection coming up.
+      final s = ref.read(syncProvider).status;
+      if (s != null && s.running && s.tunnels[sel]?.state == 'disconnected') return _last!;
+    }
+    return _last = r;
+  }
+
+  ConnectionState _compute() {
     final prefs = ref.watch(prefsProvider);
     final sync = ref.watch(syncProvider);
     if (!prefs.get(D.vpnOn)) return const ConnectionState();
@@ -39,10 +59,7 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     final t = status.tunnels[sel];
     if (t == null) return status.error.isNotEmpty && !status.running ? failed(status.error) : const ConnectionState(phase: Phase.connecting);
     return switch (t.state) {
-      'connected' || 'ready' => ConnectionState(
-          phase: Phase.on,
-          since: status.connectedSinceMs > 0 ? DateTime.fromMillisecondsSinceEpoch(status.connectedSinceMs.toInt()) : DateTime.now(),
-        ),
+      'connected' || 'ready' => ConnectionState(phase: Phase.on, since: status.connectedSinceMs > 0 ? DateTime.fromMillisecondsSinceEpoch(status.connectedSinceMs.toInt()) : DateTime.now()),
       'needs_auth' => failed('needs_auth'),
       'failed' => failed(t.error.isEmpty ? 'failed' : t.error),
       _ => const ConnectionState(phase: Phase.connecting),
@@ -64,6 +81,15 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
   }
 
   void _turnOn() {
+    if (!isAndroid) return _start();
+    // Android: the engine already runs its control API without the VPN permission; connecting is where it is asked (a refusal leaves
+    // the connection off).
+    ServiceInstaller.startEngine().then((ok) {
+      if (ok) _start();
+    }, onError: (_) {});
+  }
+
+  void _start() {
     final prefs = ref.read(prefsProvider);
     if (prefs.get(D.selectedServer).isEmpty) {
       final first = ref.read(serverRowsProvider).value?.firstOrNull;
@@ -81,4 +107,3 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
 }
 
 final connectionProvider = NotifierProvider<ConnectionNotifier, ConnectionState>(ConnectionNotifier.new);
-

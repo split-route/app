@@ -9,7 +9,7 @@ class FakeFetcher implements Fetcher {
   final Map<String, FetchResult> answers = {};
   final calls = <String>[];
   @override
-  Future<FetchResult> get(Uri url, {int limit = 8 << 20, String? userAgent, Map<String, String> headers = const {}, void Function(double?)? progress}) async {
+  Future<FetchResult> get(Uri url, {int limit = 8 << 20, String? userAgent, Map<String, String> headers = const {}, void Function(double?)? progress, bool allowHttp = false}) async {
     calls.add(url.toString());
     final a = answers[url.toString()];
     if (a == null) throw const FetchError('Could not reach example.');

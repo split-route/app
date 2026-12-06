@@ -274,7 +274,7 @@ abstract class AppL10n {
   /// No description provided for @homeNotConnected.
   ///
   /// In en, this message translates to:
-  /// **'Not connectedg'**
+  /// **'Not connected'**
   String get homeNotConnected;
 
   /// No description provided for @homeConnecting.
@@ -319,11 +319,23 @@ abstract class AppL10n {
   /// **'Needs sign-in'**
   String get pillNeedsSignIn;
 
-  /// No description provided for @addServerFirst.
+  /// No description provided for @noServerTitle.
   ///
   /// In en, this message translates to:
-  /// **'Add a server first'**
-  String get addServerFirst;
+  /// **'No server'**
+  String get noServerTitle;
+
+  /// No description provided for @noServerMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'No server is selected or added yet. Add one to connect.'**
+  String get noServerMsg;
+
+  /// No description provided for @goToServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to Servers'**
+  String get goToServers;
 
   /// No description provided for @secured.
   ///
@@ -379,10 +391,16 @@ abstract class AppL10n {
   /// **'Looking up…'**
   String get lookingUp;
 
+  /// No description provided for @routingProfileSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Select the routing profile'**
+  String get routingProfileSub;
+
   /// No description provided for @defaultRoute.
   ///
   /// In en, this message translates to:
-  /// **'Default route'**
+  /// **'Default Route'**
   String get defaultRoute;
 
   /// No description provided for @activeServer.
@@ -607,6 +625,18 @@ abstract class AppL10n {
   /// **'Update subscription'**
   String get updateSubscription;
 
+  /// No description provided for @webPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Web Page'**
+  String get webPage;
+
+  /// No description provided for @supportLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get supportLink;
+
   /// No description provided for @subscriptionInfo.
   ///
   /// In en, this message translates to:
@@ -618,6 +648,12 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Edit server'**
   String get editServer;
+
+  /// No description provided for @testFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed'**
+  String get testFailed;
 
   /// No description provided for @timeout.
   ///
@@ -661,6 +697,30 @@ abstract class AppL10n {
   /// **'Expires in {days} d'**
   String expiresIn(int days);
 
+  /// No description provided for @daysLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  String daysLeft(num count);
+
+  /// No description provided for @expiredLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get expiredLabel;
+
+  /// No description provided for @hoursLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  String hoursLeft(num count);
+
+  /// No description provided for @minutesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  String minutesLeft(num count);
+
   /// No description provided for @needsSignInLabel.
   ///
   /// In en, this message translates to:
@@ -685,17 +745,53 @@ abstract class AppL10n {
   /// **'Behind Cloudflare'**
   String get behindCloudflare;
 
-  /// No description provided for @removeServerTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove this server?'**
-  String get removeServerTitle;
-
   /// No description provided for @removeServerMsg.
   ///
   /// In en, this message translates to:
   /// **'It is deleted with its saved settings.'**
   String get removeServerMsg;
+
+  /// No description provided for @deleteServerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this server?'**
+  String get deleteServerTitle;
+
+  /// No description provided for @deleteAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all'**
+  String get deleteAll;
+
+  /// No description provided for @deleteSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete subscription'**
+  String get deleteSubscription;
+
+  /// No description provided for @deleteAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all added servers?'**
+  String get deleteAllTitle;
+
+  /// No description provided for @deleteAllMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'The servers you added yourself are deleted with their saved settings. Servers that come from subscriptions are not affected.'**
+  String get deleteAllMsg;
+
+  /// No description provided for @deleteSubscriptionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this subscription?'**
+  String get deleteSubscriptionTitle;
+
+  /// No description provided for @deleteSubscriptionMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted with all of its servers.'**
+  String get deleteSubscriptionMsg;
 
   /// No description provided for @tabPaste.
   ///
@@ -709,17 +805,71 @@ abstract class AppL10n {
   /// **'Subscription'**
   String get tabSubscription;
 
-  /// No description provided for @tabImportFile.
-  ///
-  /// In en, this message translates to:
-  /// **'Import file'**
-  String get tabImportFile;
-
   /// No description provided for @tabManual.
   ///
   /// In en, this message translates to:
   /// **'Manual'**
   String get tabManual;
+
+  /// No description provided for @addHow.
+  ///
+  /// In en, this message translates to:
+  /// **'How do you want to add?'**
+  String get addHow;
+
+  /// No description provided for @addFromClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from clipboard'**
+  String get addFromClipboard;
+
+  /// No description provided for @addScanQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get addScanQr;
+
+  /// No description provided for @addImportFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Import file'**
+  String get addImportFile;
+
+  /// No description provided for @addSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Add subscription'**
+  String get addSubscription;
+
+  /// No description provided for @addManually.
+  ///
+  /// In en, this message translates to:
+  /// **'Add manually'**
+  String get addManually;
+
+  /// No description provided for @qrHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at a QR code with a server or subscription link.'**
+  String get qrHint;
+
+  /// No description provided for @qrFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera could not start.'**
+  String get qrFailed;
+
+  /// No description provided for @clipboardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The clipboard is empty.'**
+  String get clipboardEmpty;
+
+  /// No description provided for @nothingToImport.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here looks like a server, a configuration or a subscription link.'**
+  String get nothingToImport;
 
   /// No description provided for @pasteHint.
   ///
@@ -852,12 +1002,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'No rules match.'**
   String get noRulesMatch;
-
-  /// No description provided for @routingSwitchSub.
-  ///
-  /// In en, this message translates to:
-  /// **'Rules decide where each connection goes'**
-  String get routingSwitchSub;
 
   /// No description provided for @profile.
   ///
@@ -1108,7 +1252,7 @@ abstract class AppL10n {
   /// No description provided for @viaServer.
   ///
   /// In en, this message translates to:
-  /// **'Server'**
+  /// **'Tunnel'**
   String get viaServer;
 
   /// No description provided for @viaDirect.
@@ -1339,12 +1483,6 @@ abstract class AppL10n {
   /// **'Sort by ping'**
   String get sortByPing;
 
-  /// No description provided for @sortByPingDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'After a test, the fastest servers come first'**
-  String get sortByPingDesc;
-
   /// No description provided for @subUpdates.
   ///
   /// In en, this message translates to:
@@ -1393,12 +1531,6 @@ abstract class AppL10n {
   /// **'Before turning the kill switch off'**
   String get confirmKillSwitchRow;
 
-  /// No description provided for @confirmRoutingRow.
-  ///
-  /// In en, this message translates to:
-  /// **'Before turning routing off'**
-  String get confirmRoutingRow;
-
   /// No description provided for @confirmProfileRow.
   ///
   /// In en, this message translates to:
@@ -1440,18 +1572,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Traffic goes back to your normal connection.'**
   String get confirmDisconnectMsg;
-
-  /// No description provided for @confirmRoutingOffTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Turn routing off?'**
-  String get confirmRoutingOffTitle;
-
-  /// No description provided for @confirmRoutingOffMsg.
-  ///
-  /// In en, this message translates to:
-  /// **'Every rule stops. Only the default route applies.'**
-  String get confirmRoutingOffMsg;
 
   /// No description provided for @confirmKillSwitchTitle.
   ///
@@ -1500,12 +1620,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Block IPv6'**
   String get blockIpv6;
-
-  /// No description provided for @blockIpv6Desc.
-  ///
-  /// In en, this message translates to:
-  /// **'Keeps your real address from leaking over IPv6'**
-  String get blockIpv6Desc;
 
   /// No description provided for @blockStun.
   ///
@@ -1590,18 +1704,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'1.1.1.1 (default)'**
   String get dnsDefault;
-
-  /// No description provided for @tunStack.
-  ///
-  /// In en, this message translates to:
-  /// **'Network stack'**
-  String get tunStack;
-
-  /// No description provided for @stackSystem.
-  ///
-  /// In en, this message translates to:
-  /// **'System'**
-  String get stackSystem;
 
   /// No description provided for @mtu.
   ///
@@ -1879,11 +1981,35 @@ abstract class AppL10n {
   /// **'Open the release page'**
   String get openReleasePage;
 
-  /// No description provided for @pickFileHint.
+  /// No description provided for @downloadUpdate.
   ///
   /// In en, this message translates to:
-  /// **'Choose a file: share links, a WireGuard or sing-box file, or an OpenVPN profile'**
-  String get pickFileHint;
+  /// **'Download'**
+  String get downloadUpdate;
+
+  /// No description provided for @installUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Install and restart'**
+  String get installUpdate;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading version {version}… {percent}%'**
+  String updateDownloading(String version, int percent);
+
+  /// No description provided for @updateReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} is downloaded and ready to install'**
+  String updateReady(String version);
+
+  /// No description provided for @updateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The update failed: {reason}'**
+  String updateFailed(String reason);
 
   /// No description provided for @latencyConnectToTest.
   ///
@@ -1891,35 +2017,11 @@ abstract class AppL10n {
   /// **'Connect to test'**
   String get latencyConnectToTest;
 
-  /// No description provided for @speedLive.
-  ///
-  /// In en, this message translates to:
-  /// **'LIVE'**
-  String get speedLive;
-
-  /// No description provided for @speedIdle.
-  ///
-  /// In en, this message translates to:
-  /// **'IDLE'**
-  String get speedIdle;
-
   /// No description provided for @warnings.
   ///
   /// In en, this message translates to:
   /// **'Warnings'**
   String get warnings;
-
-  /// No description provided for @themeDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Light, dark or system.'**
-  String get themeDesc;
-
-  /// No description provided for @speedUnitDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Megabits a second (Mbps) or megabytes a second (MB/s). Sizes are always bytes.'**
-  String get speedUnitDesc;
 
   /// No description provided for @killSwitchRowTitle.
   ///
@@ -1981,30 +2083,6 @@ abstract class AppL10n {
   /// **'After Test, move to the fastest server.'**
   String get afterTestDesc;
 
-  /// No description provided for @subAutoDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Update while the app runs. Nothing updates after you quit.'**
-  String get subAutoDesc;
-
-  /// No description provided for @subOnOpenDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Update all when the app opens.'**
-  String get subOnOpenDesc;
-
-  /// No description provided for @ruleAutoDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Refresh ready-made rules on a schedule. Imported rules use their own.'**
-  String get ruleAutoDesc;
-
-  /// No description provided for @ruleOnOpenDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Download again when the app opens.'**
-  String get ruleOnOpenDesc;
-
   /// No description provided for @lastAttempt.
   ///
   /// In en, this message translates to:
@@ -2023,41 +2101,29 @@ abstract class AppL10n {
   /// **'Off'**
   String get off;
 
+  /// No description provided for @more.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get more;
+
+  /// No description provided for @on.
+  ///
+  /// In en, this message translates to:
+  /// **'On'**
+  String get on;
+
+  /// No description provided for @editSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit subscription'**
+  String get editSubscription;
+
   /// No description provided for @soon.
   ///
   /// In en, this message translates to:
   /// **'Soon'**
   String get soon;
-
-  /// No description provided for @confirmDisconnectDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask before the connection is turned off.'**
-  String get confirmDisconnectDesc;
-
-  /// No description provided for @confirmProfileDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask before another routing profile is used.'**
-  String get confirmProfileDesc;
-
-  /// No description provided for @confirmRoutingDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask before the rules stop applying.'**
-  String get confirmRoutingDesc;
-
-  /// No description provided for @confirmKillSwitchDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Ask before it stops blocking traffic.'**
-  String get confirmKillSwitchDesc;
-
-  /// No description provided for @quitActionDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Keep it on leaves the service running.'**
-  String get quitActionDesc;
 
   /// No description provided for @bootstrapDesc.
   ///
@@ -2110,74 +2176,20 @@ abstract class AppL10n {
   /// No description provided for @dnsDesc.
   ///
   /// In en, this message translates to:
-  /// **'What the tunnel asks to look up names. TLS, HTTPS and QUIC need a resolver whose certificate names its address; Cloudflare, Google and Quad9 have one.'**
+  /// **'What the tunnel asks to look up names. TLS, HTTPS and QUIC check the resolver\'s certificate, so a custom resolver needs one that names its address or its hostname.'**
   String get dnsDesc;
-
-  /// No description provided for @dnsTypeUdp.
-  ///
-  /// In en, this message translates to:
-  /// **'UDP'**
-  String get dnsTypeUdp;
-
-  /// No description provided for @dnsTypeTcp.
-  ///
-  /// In en, this message translates to:
-  /// **'TCP'**
-  String get dnsTypeTcp;
-
-  /// No description provided for @dnsTypeTls.
-  ///
-  /// In en, this message translates to:
-  /// **'TLS (DoT)'**
-  String get dnsTypeTls;
-
-  /// No description provided for @dnsTypeHttps.
-  ///
-  /// In en, this message translates to:
-  /// **'HTTPS (DoH)'**
-  String get dnsTypeHttps;
-
-  /// No description provided for @dnsTypeQuic.
-  ///
-  /// In en, this message translates to:
-  /// **'QUIC (DoQ)'**
-  String get dnsTypeQuic;
 
   /// No description provided for @dnsValueNote.
   ///
   /// In en, this message translates to:
-  /// **'An IP address, like 1.1.1.1 or 2606:4700:4700::1111. Not a name.'**
+  /// **'An IP address, or a URL with a protocol: udp://, tcp://, tls://, https:// or quic:// (for example https://dns.example.com/dns-query).'**
   String get dnsValueNote;
 
   /// No description provided for @dnsValueError.
   ///
   /// In en, this message translates to:
-  /// **'Enter an IP address, like 1.1.1.1.'**
+  /// **'Enter an address like 1.1.1.1, or a URL like https://dns.example.com/dns-query.'**
   String get dnsValueError;
-
-  /// No description provided for @stackTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Network stack'**
-  String get stackTitle;
-
-  /// No description provided for @stackDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'How packets are carried. gVisor and Mixed use more CPU than System. The MTU is the largest packet; leave it on Default unless a network needs it.'**
-  String get stackDesc;
-
-  /// No description provided for @stackGvisor.
-  ///
-  /// In en, this message translates to:
-  /// **'gVisor'**
-  String get stackGvisor;
-
-  /// No description provided for @stackMixed.
-  ///
-  /// In en, this message translates to:
-  /// **'Mixed'**
-  String get stackMixed;
 
   /// No description provided for @mtuChoice.
   ///
@@ -2220,12 +2232,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'A request through the server.'**
   String get methodConnectDesc;
-
-  /// No description provided for @timeoutDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Give up after this long.'**
-  String get timeoutDesc;
 
   /// No description provided for @testUrlPreset.
   ///
@@ -2743,6 +2749,36 @@ abstract class AppL10n {
   /// **'Server'**
   String get trayServer;
 
+  /// No description provided for @rulesAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Action'**
+  String get rulesAction;
+
+  /// No description provided for @renameProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename profile…'**
+  String get renameProfile;
+
+  /// No description provided for @deleteProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this profile?'**
+  String get deleteProfileTitle;
+
+  /// No description provided for @deleteProfileMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Its rules are deleted with it.'**
+  String get deleteProfileMsg;
+
+  /// No description provided for @trayProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Routing profile'**
+  String get trayProfile;
+
   /// No description provided for @trayConnectedTo.
   ///
   /// In en, this message translates to:
@@ -2809,12 +2845,6 @@ abstract class AppL10n {
   /// **'Show disconnect message'**
   String get showDisconnectMessage;
 
-  /// No description provided for @showDisconnectMessageDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Notify when it disconnects for sleep.'**
-  String get showDisconnectMessageDesc;
-
   /// No description provided for @switchedTitle.
   ///
   /// In en, this message translates to:
@@ -2826,12 +2856,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'{why}, so Splitroute is now using {server}.'**
   String switchedBody(String server, String why);
-
-  /// No description provided for @launchAtLoginDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Show the menu bar icon after you log in.'**
-  String get launchAtLoginDesc;
 
   /// No description provided for @killSwitchArmed.
   ///
@@ -2982,6 +3006,54 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'The JSON is not valid.'**
   String get jsonNotValid;
+
+  /// No description provided for @preferServerDns.
+  ///
+  /// In en, this message translates to:
+  /// **'Prefer server DNS'**
+  String get preferServerDns;
+
+  /// No description provided for @preferServerDnsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenVPN profiles ask the DNS servers their VPN server pushes, through the tunnel; the DNS server above is used while it pushes none. Turn off to always use the DNS server above.'**
+  String get preferServerDnsDesc;
+
+  /// No description provided for @fakeIpRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Fake IP range'**
+  String get fakeIpRange;
+
+  /// No description provided for @fakeIpRangeDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'{range} (default)'**
+  String fakeIpRangeDefault(String range);
+
+  /// No description provided for @fakeIpRangeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'An IPv4 range like 198.18.0.0/15, with a prefix from /8 to /16, that no network of yours uses: not a private, loopback or link-local range.'**
+  String get fakeIpRangeNote;
+
+  /// No description provided for @fakeIpRangeError.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a range the service accepts (an IPv4 CIDR from /8 to /16, with no host bits, outside private ranges).'**
+  String get fakeIpRangeError;
+
+  /// No description provided for @fakeIp.
+  ///
+  /// In en, this message translates to:
+  /// **'Fake IP'**
+  String get fakeIp;
+
+  /// No description provided for @fakeIpDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Answer names that go through a tunnel with fake addresses at once, and let the tunnel\'s side look the real address up. Off by default: tools show fake addresses, and rules that match IP addresses no longer match these names.'**
+  String get fakeIpDesc;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

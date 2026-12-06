@@ -24,7 +24,6 @@ class RulesState {
     required this.rules,
     required this.profiles,
     this.profileId = 'p1',
-    this.routingOn = true,
     this.defaultAction = RuleAction.tunnel,
     this.defaultServerId,
     this.query = '',
@@ -34,7 +33,6 @@ class RulesState {
   final List<RoutingRule> rules;
   final List<RoutingProfile> profiles;
   final String profileId;
-  final bool routingOn;
   final RuleAction defaultAction;
 
   /// The server of the default route when the action is `tunnel`; null is the active server.
@@ -62,7 +60,8 @@ class RulesNotifier extends Notifier<RulesState> {
     final rows = ref.watch(ruleRowsProvider).value ?? const <db.Rule>[];
     final profiles = ref.watch(profileRowsProvider).value ?? const <db.Profile>[];
     final p = ref.watch(prefsProvider);
-    final finalServer = p.get(D.finalServer);
+    final active = profiles.where((x) => x.id == p.get(D.profile)).firstOrNull ?? profiles.firstOrNull;
+    final finalServer = active?.finalServerId ?? '';
     return RulesState(
       rules: [
         for (final r in rows)
@@ -80,8 +79,7 @@ class RulesNotifier extends Notifier<RulesState> {
       ],
       profiles: [for (final x in profiles) RoutingProfile(x.id, x.name)],
       profileId: p.get(D.profile),
-      routingOn: p.get(D.routingOn),
-      defaultAction: _actionOf(p.get(D.finalAction)),
+      defaultAction: _actionOf(active?.finalAction ?? 'tunnel'),
       defaultServerId: finalServer.isEmpty ? null : finalServer,
       query: _query,
       message: _message,
@@ -102,14 +100,12 @@ class RulesNotifier extends Notifier<RulesState> {
   Repository get _repo => ref.read(repoProvider);
   PrefsNotifier get _prefs => ref.read(prefsProvider.notifier);
 
-  void setRouting(bool on) => _prefs.set(D.routingOn, on);
   void setQuery(String q) {
     _query = q;
     state = RulesState(
       rules: state.rules,
       profiles: state.profiles,
       profileId: state.profileId,
-      routingOn: state.routingOn,
       defaultAction: state.defaultAction,
       defaultServerId: state.defaultServerId,
       query: q,
@@ -120,8 +116,10 @@ class RulesNotifier extends Notifier<RulesState> {
   void setProfile(String id) => _prefs.set(D.profile, id);
 
   void setDefault(RuleAction a, {String? serverId}) {
-    _prefs.set(D.finalAction, a.name);
-    _prefs.set(D.finalServer, a == RuleAction.tunnel ? (serverId ?? '') : '');
+    // The profile shown (the saved id can name one that is gone; the first one stands in for it, as when the snapshot is built).
+    final id = state.profiles.any((p) => p.id == state.profileId) ? state.profileId : state.profiles.firstOrNull?.id;
+    if (id == null) return;
+    _repo.setProfileDefault(id, a.name, a == RuleAction.tunnel ? (serverId ?? '') : '');
   }
 
   Future<void> setAction(String ruleId, RuleAction a, {String? serverId}) =>
@@ -152,7 +150,7 @@ class RulesNotifier extends Notifier<RulesState> {
     }
   }
 
-  /// Adds a list kept at an https address and downloads it.
+  /// Adds a list kept at an http or https address and downloads it.
   Future<String?> addUrl(String name, String url, {required RuleAction action, String? serverId, String description = ''}) async {
     try {
       final r = await _repo.addRule(
@@ -281,7 +279,6 @@ class RulesNotifier extends Notifier<RulesState> {
           rules: [for (final r in state.rules) r.id == id ? r.withProgress(f ?? 0) : r],
           profiles: state.profiles,
           profileId: state.profileId,
-          routingOn: state.routingOn,
           defaultAction: state.defaultAction,
           defaultServerId: state.defaultServerId,
           query: state.query,
@@ -295,7 +292,7 @@ class RulesNotifier extends Notifier<RulesState> {
         if (r.text == null) throw FetchError(r.error!);
         text = r.text!;
       } else {
-        final r = await fetcher.get(Uri.parse(rule.url!), limit: maxListBytes, progress: report);
+        final r = await fetcher.get(Uri.parse(rule.url!), limit: maxListBytes, progress: report, allowHttp: true);
         if (r.status != 200) throw FetchError('${Uri.parse(rule.url!).host} answered HTTP ${r.status}.');
         text = r.text;
       }

@@ -55,3 +55,92 @@ String? _v6(String s) {
   if (bestLen < 2) return hex(g);
   return '${hex(g.sublist(0, bestStart))}::${hex(g.sublist(bestStart + bestLen))}';
 }
+
+/// A resolver as the settings keep it: how it is asked, where, and the one text that holds all of it.
+class ResolverEndpoint {
+  const ResolverEndpoint({required this.type, required this.host, required this.port, required this.path, required this.text});
+
+  /// udp, tcp, tls, https or quic (never empty).
+  final String type;
+
+  /// An IP address in its canonical text, or a lower-case name.
+  final String host;
+
+  /// 0 is the protocol's own port.
+  final int port;
+
+  /// The DoH path; empty is /dns-query, and only https has one.
+  final String path;
+
+  /// What is stored: the bare address when the port and path are the defaults and the host is an address (the shape of the presets),
+  /// else `scheme://host[:port][path]`.
+  final String text;
+}
+
+const _resolverSchemes = {'udp': 53, 'tcp': 53, 'tls': 853, 'https': 443, 'quic': 853};
+final _resolverName = RegExp(r'^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$');
+final _resolverPath = RegExp(r'^/[A-Za-z0-9/_.~%-]{0,127}$');
+
+/// The host of a resolver: an address (see [canonicalResolver]) or a lower-case name of at least two labels whose last label is not
+/// all digits, as core's ValidResolverHost has it.
+String? _resolverHost(String s) {
+  final ip = canonicalResolver(s);
+  if (ip != null) return ip;
+  final n = s.toLowerCase();
+  if (n.length > 253 || !_resolverName.hasMatch(n) || n.endsWith('.localhost')) return null;
+  return RegExp(r'^[0-9]+$').hasMatch(n.substring(n.lastIndexOf('.') + 1)) ? null : n;
+}
+
+/// Reads what a person typed as a resolver: an address (asked with [type]) or `scheme://host[:port][/path]` with a scheme of udp, tcp,
+/// tls, https or quic, a host that is an address or a name, and a path for https only. Null when it is none of those.
+ResolverEndpoint? parseResolverEndpoint(String input, {String type = 'udp'}) {
+  final s = input.trim();
+  if (s.isEmpty || s.contains(RegExp(r'[\s?#@\\]'))) return null;
+  final at = s.indexOf('://');
+  if (at < 0) {
+    final ip = canonicalResolver(s);
+    return ip == null ? null : ResolverEndpoint(type: type, host: ip, port: 0, path: '', text: ip);
+  }
+  final scheme = s.substring(0, at).toLowerCase();
+  final own = _resolverSchemes[scheme];
+  if (own == null) return null;
+  var rest = s.substring(at + 3);
+  var path = '';
+  final slash = rest.indexOf('/');
+  if (slash >= 0) {
+    path = rest.substring(slash);
+    rest = rest.substring(0, slash);
+  }
+  String host;
+  String? portText;
+  if (rest.startsWith('[')) {
+    final end = rest.indexOf(']');
+    if (end < 0) return null;
+    host = rest.substring(1, end);
+    final tail = rest.substring(end + 1);
+    if (tail.isNotEmpty) {
+      if (!tail.startsWith(':')) return null;
+      portText = tail.substring(1);
+    }
+    if (!host.contains(':')) return null; // brackets are for IPv6 only
+  } else {
+    final parts = rest.split(':');
+    if (parts.length > 2) return null;
+    host = parts[0];
+    if (parts.length == 2) portText = parts[1];
+  }
+  final h = _resolverHost(host);
+  if (h == null) return null;
+  var port = 0;
+  if (portText != null) {
+    final p = RegExp(r'^[0-9]{1,5}$').hasMatch(portText) ? int.parse(portText) : 0;
+    if (p < 1 || p > 65535 || portText.startsWith('0')) return null;
+    port = p == own ? 0 : p;
+  }
+  if (scheme == 'https' ? (path == '/dns-query' ? false : (path.isNotEmpty && !_resolverPath.hasMatch(path))) : path.isNotEmpty) return null;
+  if (path == '/dns-query') path = '';
+  final isIp = canonicalResolver(h) != null;
+  if (isIp && port == 0 && path.isEmpty) return ResolverEndpoint(type: scheme, host: h, port: 0, path: '', text: h);
+  final shown = h.contains(':') ? '[$h]' : h;
+  return ResolverEndpoint(type: scheme, host: h, port: port, path: path, text: '$scheme://$shown${port == 0 ? '' : ':$port'}$path');
+}

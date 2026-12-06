@@ -26,6 +26,25 @@ void main() {
     }
   });
 
+  test('the default route is one per profile, tunnel at first', () async {
+    final b = await repo.addProfile('Work');
+    expect([for (final p in await repo.profiles()) p.finalAction], ['tunnel', 'tunnel']);
+    await repo.setProfileDefault(b.id, 'direct', 't9');
+    final rows = {for (final p in await repo.profiles()) p.id: (p.finalAction, p.finalServerId)};
+    expect(rows[b.id], ('direct', 't9'));
+    expect(rows['p1'], ('tunnel', ''));
+    final srv = await add('Exit');
+    await repo.setProfileDefault(b.id, 'tunnel', srv.id);
+    final rule = await repo.addRule(profileId: 'p1', name: 'R', source: 'custom', action: 'tunnel', serverId: srv.id);
+    await repo.removeServer(srv.id);
+    // What used the server goes to the active one.
+    expect((await repo.rules('p1')).single.serverId, isNull);
+    expect({for (final p in await repo.profiles()) p.id: p.finalServerId}[b.id], '');
+    expect(rule.id, isNotEmpty);
+    await repo.setProfileDefaultForAll('block', '');
+    expect([for (final p in await repo.profiles()) p.finalAction], ['block', 'block']);
+  });
+
   test('names are unique ignoring case: a duplicate gets a number', () async {
     expect((await add('Frankfurt')).name, 'Frankfurt');
     expect((await add('frankfurt')).name, 'frankfurt 2');
@@ -50,24 +69,24 @@ void main() {
     }
   });
 
-  test('a server a rule uses, or another goes through, cannot be removed', () async {
+  test('a server another goes through cannot be removed; one a rule uses can, and the rule goes to the active server', () async {
     final a = await add('A');
     final b = await add('B', via: a.id);
     await repo.addRule(profileId: 'p1', name: 'R', source: 'release', action: 'tunnel', serverId: b.id);
     await expectLater(repo.removeServer(a.id), throwsA(isA<StoreError>().having((e) => e.message, 'message', contains('"B" goes through'))));
-    await expectLater(repo.removeServer(b.id), throwsA(isA<StoreError>().having((e) => e.message, 'message', contains('rule "R"'))));
+    await repo.removeServer(b.id);
+    expect((await repo.rules('p1')).single.serverId, isNull);
   });
 
-  test('removing a subscription removes its servers unless a rule uses one', () async {
+  test('removing a subscription removes its servers, and a rule that used one goes to the active server', () async {
     final sub = await repo.addSubscription('Nord');
     final s1 = await add('N1', sub: sub.id);
     await add('N2', sub: sub.id);
     final keep = await add('Mine');
     final rule = await repo.addRule(profileId: 'p1', name: 'R', source: 'release', action: 'tunnel', serverId: s1.id);
-    await expectLater(repo.removeSubscription(sub.id), throwsA(isA<StoreError>()));
-    expect(await repo.servers(), hasLength(3), reason: 'a refused removal leaves everything');
-    await repo.removeRule(rule.id);
     await repo.removeSubscription(sub.id);
+    expect((await repo.rules('p1')).single.serverId, isNull);
+    expect(rule.id, isNotEmpty);
     expect((await repo.servers()).map((s) => s.id), [keep.id]);
     expect(await repo.subscriptions(), isEmpty);
   });

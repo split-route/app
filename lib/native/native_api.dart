@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/services.dart';
+import '../core/platform.dart';
 
 /// One item of the menu bar item's menu, or a separator. [id] comes back when it is chosen.
 class TrayItem {
@@ -152,4 +152,4 @@ class NoNative implements NativeApi {
   Future<void> requestNotifications() async {}
 }
 
-NativeApi defaultNative() => Platform.isMacOS ? MethodChannelNative() : NoNative();
+NativeApi defaultNative() => isMacOS ? MethodChannelNative() : NoNative();

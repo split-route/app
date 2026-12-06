@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:grpc/grpc.dart';
 
 import '../wire/splitroute/v1/supervisor.pbgrpc.dart';
+import '../core/platform.dart';
 
 /// The control API revision this app needs (`APIRevision` in core's supervisor/api). A service older than it would drop fields
 /// silently (proto3 ignores what it doesn't know), so the app refuses to send it a snapshot.
@@ -15,7 +16,13 @@ const maxMessage = 64 << 20;
 /// Where the desktop service listens. `splitroute-next` is the new service's name, kept apart from the Swift app's
 /// (`splitroute`) until the release that replaces it.
 const serviceName = 'splitroute-next';
-String defaultSocketPath() => Platform.isMacOS ? '/var/run/$serviceName.sock' : '/run/$serviceName.sock';
+/// Android: the engine runs inside the app and listens on a socket in the app's private directory (`main` sets it). Never an
+/// abstract socket or a localhost port: any app on the phone could connect to those, and this API drives the VPN.
+String? androidSocketDir;
+
+String defaultSocketPath() => isAndroid
+    ? '${androidSocketDir ?? ''}/splitroute.sock'
+    : (isMacOS ? '/var/run/$serviceName.sock' : '/run/$serviceName.sock');
 
 enum LinkState { down, up, tooOld }
 

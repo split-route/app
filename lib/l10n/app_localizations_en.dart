@@ -101,7 +101,7 @@ class AppL10nEn extends AppL10n {
   String get pageSoon => 'Coming with the logic layer';
 
   @override
-  String get homeNotConnected => 'Not connectedg';
+  String get homeNotConnected => 'Not connected';
 
   @override
   String get homeConnecting => 'Connecting…';
@@ -125,7 +125,14 @@ class AppL10nEn extends AppL10n {
   String get pillNeedsSignIn => 'Needs sign-in';
 
   @override
-  String get addServerFirst => 'Add a server first';
+  String get noServerTitle => 'No server';
+
+  @override
+  String get noServerMsg =>
+      'No server is selected or added yet. Add one to connect.';
+
+  @override
+  String get goToServers => 'Go to Servers';
 
   @override
   String get secured => 'Secured';
@@ -155,7 +162,10 @@ class AppL10nEn extends AppL10n {
   String get lookingUp => 'Looking up…';
 
   @override
-  String get defaultRoute => 'Default route';
+  String get routingProfileSub => 'Select the routing profile';
+
+  @override
+  String get defaultRoute => 'Default Route';
 
   @override
   String get activeServer => 'Active server';
@@ -278,10 +288,19 @@ class AppL10nEn extends AppL10n {
   String get updateSubscription => 'Update subscription';
 
   @override
+  String get webPage => 'Web Page';
+
+  @override
+  String get supportLink => 'Support';
+
+  @override
   String get subscriptionInfo => 'Subscription details';
 
   @override
   String get editServer => 'Edit server';
+
+  @override
+  String get testFailed => 'Failed';
 
   @override
   String get timeout => 'Timeout';
@@ -311,6 +330,42 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
+  String daysLeft(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get expiredLabel => 'Expired';
+
+  @override
+  String hoursLeft(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count hours',
+      one: '1 hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String minutesLeft(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get needsSignInLabel => 'Needs sign-in';
 
   @override
@@ -323,10 +378,29 @@ class AppL10nEn extends AppL10n {
   String get behindCloudflare => 'Behind Cloudflare';
 
   @override
-  String get removeServerTitle => 'Remove this server?';
+  String get removeServerMsg => 'It is deleted with its saved settings.';
 
   @override
-  String get removeServerMsg => 'It is deleted with its saved settings.';
+  String get deleteServerTitle => 'Delete this server?';
+
+  @override
+  String get deleteAll => 'Delete all';
+
+  @override
+  String get deleteSubscription => 'Delete subscription';
+
+  @override
+  String get deleteAllTitle => 'Delete all added servers?';
+
+  @override
+  String get deleteAllMsg =>
+      'The servers you added yourself are deleted with their saved settings. Servers that come from subscriptions are not affected.';
+
+  @override
+  String get deleteSubscriptionTitle => 'Delete this subscription?';
+
+  @override
+  String get deleteSubscriptionMsg => 'It is deleted with all of its servers.';
 
   @override
   String get tabPaste => 'Paste';
@@ -335,10 +409,39 @@ class AppL10nEn extends AppL10n {
   String get tabSubscription => 'Subscription';
 
   @override
-  String get tabImportFile => 'Import file';
+  String get tabManual => 'Manual';
 
   @override
-  String get tabManual => 'Manual';
+  String get addHow => 'How do you want to add?';
+
+  @override
+  String get addFromClipboard => 'Import from clipboard';
+
+  @override
+  String get addScanQr => 'Scan QR code';
+
+  @override
+  String get addImportFile => 'Import file';
+
+  @override
+  String get addSubscription => 'Add subscription';
+
+  @override
+  String get addManually => 'Add manually';
+
+  @override
+  String get qrHint =>
+      'Point the camera at a QR code with a server or subscription link.';
+
+  @override
+  String get qrFailed => 'The camera could not start.';
+
+  @override
+  String get clipboardEmpty => 'The clipboard is empty.';
+
+  @override
+  String get nothingToImport =>
+      'Nothing here looks like a server, a configuration or a subscription link.';
 
   @override
   String get pasteHint =>
@@ -407,9 +510,6 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get noRulesMatch => 'No rules match.';
-
-  @override
-  String get routingSwitchSub => 'Rules decide where each connection goes';
 
   @override
   String get profile => 'Profile';
@@ -547,7 +647,7 @@ class AppL10nEn extends AppL10n {
   String get peakSpeed => 'Peak speed';
 
   @override
-  String get viaServer => 'Server';
+  String get viaServer => 'Tunnel';
 
   @override
   String get viaDirect => 'Direct';
@@ -680,9 +780,6 @@ class AppL10nEn extends AppL10n {
   String get sortByPing => 'Sort by ping';
 
   @override
-  String get sortByPingDesc => 'After a test, the fastest servers come first';
-
-  @override
   String get subUpdates => 'Subscription updates';
 
   @override
@@ -707,9 +804,6 @@ class AppL10nEn extends AppL10n {
   String get confirmKillSwitchRow => 'Before turning the kill switch off';
 
   @override
-  String get confirmRoutingRow => 'Before turning routing off';
-
-  @override
   String get confirmProfileRow => 'Before changing the routing profile';
 
   @override
@@ -730,13 +824,6 @@ class AppL10nEn extends AppL10n {
   @override
   String get confirmDisconnectMsg =>
       'Traffic goes back to your normal connection.';
-
-  @override
-  String get confirmRoutingOffTitle => 'Turn routing off?';
-
-  @override
-  String get confirmRoutingOffMsg =>
-      'Every rule stops. Only the default route applies.';
 
   @override
   String get confirmKillSwitchTitle => 'Turn the kill switch off?';
@@ -763,9 +850,6 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get blockIpv6 => 'Block IPv6';
-
-  @override
-  String get blockIpv6Desc => 'Keeps your real address from leaking over IPv6';
 
   @override
   String get blockStun => 'Block STUN';
@@ -810,12 +894,6 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get dnsDefault => '1.1.1.1 (default)';
-
-  @override
-  String get tunStack => 'Network stack';
-
-  @override
-  String get stackSystem => 'System';
 
   @override
   String get mtu => 'MTU';
@@ -972,27 +1050,31 @@ class AppL10nEn extends AppL10n {
   String get openReleasePage => 'Open the release page';
 
   @override
-  String get pickFileHint =>
-      'Choose a file: share links, a WireGuard or sing-box file, or an OpenVPN profile';
+  String get downloadUpdate => 'Download';
+
+  @override
+  String get installUpdate => 'Install and restart';
+
+  @override
+  String updateDownloading(String version, int percent) {
+    return 'Downloading version $version… $percent%';
+  }
+
+  @override
+  String updateReady(String version) {
+    return 'Version $version is downloaded and ready to install';
+  }
+
+  @override
+  String updateFailed(String reason) {
+    return 'The update failed: $reason';
+  }
 
   @override
   String get latencyConnectToTest => 'Connect to test';
 
   @override
-  String get speedLive => 'LIVE';
-
-  @override
-  String get speedIdle => 'IDLE';
-
-  @override
   String get warnings => 'Warnings';
-
-  @override
-  String get themeDesc => 'Light, dark or system.';
-
-  @override
-  String get speedUnitDesc =>
-      'Megabits a second (Mbps) or megabytes a second (MB/s). Sizes are always bytes.';
 
   @override
   String get killSwitchRowTitle => 'Block traffic if the connection drops';
@@ -1029,20 +1111,6 @@ class AppL10nEn extends AppL10n {
   String get afterTestDesc => 'After Test, move to the fastest server.';
 
   @override
-  String get subAutoDesc =>
-      'Update while the app runs. Nothing updates after you quit.';
-
-  @override
-  String get subOnOpenDesc => 'Update all when the app opens.';
-
-  @override
-  String get ruleAutoDesc =>
-      'Refresh ready-made rules on a schedule. Imported rules use their own.';
-
-  @override
-  String get ruleOnOpenDesc => 'Download again when the app opens.';
-
-  @override
   String get lastAttempt => 'Last update attempt';
 
   @override
@@ -1052,24 +1120,16 @@ class AppL10nEn extends AppL10n {
   String get off => 'Off';
 
   @override
+  String get more => 'More';
+
+  @override
+  String get on => 'On';
+
+  @override
+  String get editSubscription => 'Edit subscription';
+
+  @override
   String get soon => 'Soon';
-
-  @override
-  String get confirmDisconnectDesc =>
-      'Ask before the connection is turned off.';
-
-  @override
-  String get confirmProfileDesc =>
-      'Ask before another routing profile is used.';
-
-  @override
-  String get confirmRoutingDesc => 'Ask before the rules stop applying.';
-
-  @override
-  String get confirmKillSwitchDesc => 'Ask before it stops blocking traffic.';
-
-  @override
-  String get quitActionDesc => 'Keep it on leaves the service running.';
 
   @override
   String get bootstrapDesc =>
@@ -1100,42 +1160,15 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get dnsDesc =>
-      'What the tunnel asks to look up names. TLS, HTTPS and QUIC need a resolver whose certificate names its address; Cloudflare, Google and Quad9 have one.';
-
-  @override
-  String get dnsTypeUdp => 'UDP';
-
-  @override
-  String get dnsTypeTcp => 'TCP';
-
-  @override
-  String get dnsTypeTls => 'TLS (DoT)';
-
-  @override
-  String get dnsTypeHttps => 'HTTPS (DoH)';
-
-  @override
-  String get dnsTypeQuic => 'QUIC (DoQ)';
+      'What the tunnel asks to look up names. TLS, HTTPS and QUIC check the resolver\'s certificate, so a custom resolver needs one that names its address or its hostname.';
 
   @override
   String get dnsValueNote =>
-      'An IP address, like 1.1.1.1 or 2606:4700:4700::1111. Not a name.';
+      'An IP address, or a URL with a protocol: udp://, tcp://, tls://, https:// or quic:// (for example https://dns.example.com/dns-query).';
 
   @override
-  String get dnsValueError => 'Enter an IP address, like 1.1.1.1.';
-
-  @override
-  String get stackTitle => 'Network stack';
-
-  @override
-  String get stackDesc =>
-      'How packets are carried. gVisor and Mixed use more CPU than System. The MTU is the largest packet; leave it on Default unless a network needs it.';
-
-  @override
-  String get stackGvisor => 'gVisor';
-
-  @override
-  String get stackMixed => 'Mixed';
+  String get dnsValueError =>
+      'Enter an address like 1.1.1.1, or a URL like https://dns.example.com/dns-query.';
 
   @override
   String mtuChoice(String value) {
@@ -1161,9 +1194,6 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get methodConnectDesc => 'A request through the server.';
-
-  @override
-  String get timeoutDesc => 'Give up after this long.';
 
   @override
   String get testUrlPreset => 'Test address';
@@ -1456,6 +1486,21 @@ class AppL10nEn extends AppL10n {
   String get trayServer => 'Server';
 
   @override
+  String get rulesAction => 'Action';
+
+  @override
+  String get renameProfile => 'Rename profile…';
+
+  @override
+  String get deleteProfileTitle => 'Delete this profile?';
+
+  @override
+  String get deleteProfileMsg => 'Its rules are deleted with it.';
+
+  @override
+  String get trayProfile => 'Routing profile';
+
+  @override
   String trayConnectedTo(String server) {
     return 'Connected · $server';
   }
@@ -1495,19 +1540,12 @@ class AppL10nEn extends AppL10n {
   String get showDisconnectMessage => 'Show disconnect message';
 
   @override
-  String get showDisconnectMessageDesc =>
-      'Notify when it disconnects for sleep.';
-
-  @override
   String get switchedTitle => 'Server switched';
 
   @override
   String switchedBody(String server, String why) {
     return '$why, so Splitroute is now using $server.';
   }
-
-  @override
-  String get launchAtLoginDesc => 'Show the menu bar icon after you log in.';
 
   @override
   String get killSwitchArmed =>
@@ -1589,4 +1627,34 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get jsonNotValid => 'The JSON is not valid.';
+
+  @override
+  String get preferServerDns => 'Prefer server DNS';
+
+  @override
+  String get preferServerDnsDesc =>
+      'OpenVPN profiles ask the DNS servers their VPN server pushes, through the tunnel; the DNS server above is used while it pushes none. Turn off to always use the DNS server above.';
+
+  @override
+  String get fakeIpRange => 'Fake IP range';
+
+  @override
+  String fakeIpRangeDefault(String range) {
+    return '$range (default)';
+  }
+
+  @override
+  String get fakeIpRangeNote =>
+      'An IPv4 range like 198.18.0.0/15, with a prefix from /8 to /16, that no network of yours uses: not a private, loopback or link-local range.';
+
+  @override
+  String get fakeIpRangeError =>
+      'Not a range the service accepts (an IPv4 CIDR from /8 to /16, with no host bits, outside private ranges).';
+
+  @override
+  String get fakeIp => 'Fake IP';
+
+  @override
+  String get fakeIpDesc =>
+      'Answer names that go through a tunnel with fake addresses at once, and let the tunnel\'s side look the real address up. Off by default: tools show fake addresses, and rules that match IP addresses no longer match these names.';
 }

@@ -153,13 +153,16 @@ class AppSwitch extends StatelessWidget {
 enum ButtonKind { solid, outline, danger, plain }
 
 class AppButton extends StatelessWidget {
-  const AppButton(this.label, {super.key, this.onPressed, this.kind = ButtonKind.outline, this.icon, this.busy = false, this.compact = false});
+  const AppButton(this.label, {super.key, this.onPressed, this.kind = ButtonKind.outline, this.icon, this.busy = false, this.compact = false, this.height});
   final String label;
   final VoidCallback? onPressed;
   final ButtonKind kind;
   final IconData? icon;
   final bool busy;
   final bool compact;
+
+  /// Taller (or shorter) than the usual 32 (28 when [compact]).
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
@@ -187,7 +190,7 @@ class AppButton extends StatelessWidget {
             focused,
             AnimatedContainer(
               duration: kFast,
-              height: compact ? 28 : 32,
+              height: height ?? (compact ? 28 : 32),
               padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
               decoration: BoxDecoration(
                 color: bg,

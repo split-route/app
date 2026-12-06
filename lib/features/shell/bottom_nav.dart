@@ -8,9 +8,9 @@ import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import 'destination_meta.dart';
 
-/// Navigation on a phone: Home, Servers, Routing, Statistics and Settings (which opens General; Advanced and About are
+/// Navigation on a phone: Routing, Servers, Home (in the middle), Statistics and Settings (which opens General; Advanced and About are
 /// tabs at the top of the settings pages).
-const bottomNavPages = [Destination.home, Destination.servers, Destination.routing, Destination.statistics, Destination.general];
+const bottomNavPages = [Destination.routing, Destination.servers, Destination.home, Destination.statistics, Destination.general];
 
 class BottomNav extends ConsumerWidget {
   const BottomNav({super.key});

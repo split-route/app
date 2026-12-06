@@ -17,6 +17,7 @@ import '../store/database.dart' as db;
 import '../store/database.dart' show ServersCompanion, SubscriptionsCompanion;
 import '../store/repository.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
+import 'connection.dart';
 import 'prefs.dart';
 import 'services.dart';
 import 'smart_select.dart';
@@ -118,9 +119,10 @@ class ServersNotifier extends Notifier<ServersState> {
         for (final r in rows)
           Server(
             id: r.id,
-            name: r.name,
+            // A provider's name that starts with a flag says the country itself: it is shown without the flag, and the flag is used as is.
+            name: leadingFlag(r.name)?.name ?? r.name,
             protocol: describeProtocol(r.protocol, r.options),
-            flag: flagOf(r.country),
+            flag: leadingFlag(r.name)?.flag ?? flagOf(r.country),
             groupId: r.subscriptionId,
             cdn: r.country == 'XC',
             needsAuth: r.needsAuth && (secrets.isRefused(r.id) || secrets.serverSecret(r.id) == null),
@@ -134,6 +136,9 @@ class ServersNotifier extends Notifier<ServersState> {
             usedGb: s.usedBytes == null ? null : s.usedBytes! / 1e9,
             totalGb: s.totalBytes == null ? null : s.totalBytes! / 1e9,
             expiresInDays: s.expiresAt?.difference(DateTime.now()).inDays,
+            expiresAt: s.expiresAt,
+            webPageUrl: s.webPageUrl,
+            supportUrl: s.supportUrl,
             updatedMinutesAgo: s.updatedAt == null ? 0 : DateTime.now().difference(s.updatedAt!).inMinutes,
           ),
       ],
@@ -160,6 +165,13 @@ class ServersNotifier extends Notifier<ServersState> {
 
   Repository get _repo => ref.read(repoProvider);
 
+  /// With servers present one is always selected: when none is (or the selected one is gone), the first becomes the active server.
+  Future<void> _ensureSelected() async {
+    final rows = await _repo.servers();
+    final active = ref.read(prefsProvider).get(D.selectedServer);
+    if (rows.isNotEmpty && !rows.any((x) => x.id == active)) select(rows.first.id);
+  }
+
   void select(String id) => ref.read(prefsProvider.notifier).set(D.selectedServer, id);
   void setQuery(String q) {
     _query = q;
@@ -177,7 +189,20 @@ class ServersNotifier extends Notifier<ServersState> {
   void recordPings(Map<String, int?> results) => _set(pings: {..._pings, ...results});
 
   /// Removes a server. Returns why it can't be, or null.
+  /// Why these servers can't be deleted: the active (selected) server is never removed, the connection would be left with none.
+  String? _activeBlock(Iterable<String> ids) {
+    final active = ref.read(prefsProvider).get(D.selectedServer);
+    if (active.isEmpty || !ids.contains(active)) return null;
+    final name = state.servers.where((x) => x.id == active).firstOrNull?.name;
+    return '${name == null ? 'The active server' : '"$name" is the active server'}; choose another server first.';
+  }
+
   Future<String?> remove(String id) async {
+    final block = _activeBlock([id]);
+    if (block != null) {
+      _set(message: block);
+      return block;
+    }
     try {
       await _repo.removeServer(id);
     } on StoreError catch (e) {
@@ -188,6 +213,29 @@ class ServersNotifier extends Notifier<ServersState> {
     await _pruneSmartLists();
     if (ref.read(prefsProvider).get(D.selectedServer) == id) ref.read(prefsProvider.notifier).set(D.selectedServer, '');
     return null;
+  }
+
+  /// Removes several servers. A server another one goes through can only go after that one, so what is refused is tried again while
+  /// anything still goes; null when all are gone, else why the rest could not.
+  Future<String?> removeAll(Iterable<String> ids) async {
+    final block = _activeBlock(ids);
+    if (block != null) {
+      _set(message: block);
+      return block;
+    }
+    final left = [...ids];
+    String? why;
+    for (var progress = true; left.isNotEmpty && progress;) {
+      progress = false;
+      for (final id in [...left]) {
+        why = await remove(id);
+        if (why == null) {
+          left.remove(id);
+          progress = true;
+        }
+      }
+    }
+    return left.isEmpty ? null : why;
   }
 
   /// A removed server leaves every custom list; a list left empty that was in use sends Auto Select back to every server.
@@ -211,6 +259,12 @@ class ServersNotifier extends Notifier<ServersState> {
     final p = ref.read(prefsProvider);
     final method = p.get(K.testMethod);
     final api = ref.read(apiProvider);
+    // A "connect" test goes through the engine: with the connection off it is turned on first (and left on), instead of every server
+    // showing Failed.
+    if (method == 'connect' && !await _connected()) {
+      _set(testing: {..._testing}..remove(key), message: 'Could not connect, so the servers were not tested.');
+      return;
+    }
     var next = 0;
     Future<void> worker() async {
       while (next < targets.length) {
@@ -239,6 +293,21 @@ class ServersNotifier extends Notifier<ServersState> {
     if (all) unawaited(ref.read(smartSelectProvider.notifier).applyAfterTest());
   }
 
+  /// True when the connection is on, turning it on and waiting (up to 30 s) when it is off.
+  Future<bool> _connected() async {
+    final conn = ref.read(connectionProvider.notifier);
+    if (ref.read(connectionProvider).phase == Phase.on) return true;
+    if (ref.read(connectionProvider).phase != Phase.connecting) conn.toggle();
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    for (var i = 0; i < 150; i++) {
+      final phase = ref.read(connectionProvider).phase;
+      if (phase == Phase.on) return true;
+      if (phase == Phase.failed || phase == Phase.off && i > 5) return false;
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    return false;
+  }
+
   // ───── adding
 
   /// Adds the servers in pasted text (share links, a sing-box or WireGuard configuration). Returns how many were added and
@@ -257,10 +326,7 @@ class ServersNotifier extends Notifier<ServersState> {
       );
       added++;
     }
-    if (added > 0 && ref.read(prefsProvider).get(D.selectedServer).isEmpty) {
-      final first = (await _repo.servers()).first;
-      select(first.id);
-    }
+    if (added > 0) await _ensureSelected();
     return (added: added, skipped: [for (final s in nodes.skipped) '${s.label}: ${s.reason}']);
   }
 
@@ -288,7 +354,7 @@ class ServersNotifier extends Notifier<ServersState> {
     try {
       final now = DateTime.now();
       final servers = (await _repo.servers())
-          .where((s) => (s.country.isEmpty || s.countryAt == null) && now.difference(_locateTried[s.id] ?? DateTime.fromMillisecondsSinceEpoch(0)) > const Duration(hours: 1))
+          .where((s) => leadingFlag(s.name) == null && (s.country.isEmpty || s.countryAt == null) && now.difference(_locateTried[s.id] ?? DateTime.fromMillisecondsSinceEpoch(0)) > const Duration(hours: 1))
           .toList();
       for (final s in servers) {
         _locateTried[s.id] = now;
@@ -310,33 +376,68 @@ class ServersNotifier extends Notifier<ServersState> {
 
   Future<Subscription?> addSubscription(String name, String url, {String userAgent = '', int max = 0, String include = '', String exclude = '', String udpRelay = '', String allowInsecure = '', String tcpFastOpen = ''}) async {
     final uri = Uri.tryParse(url.trim());
-    if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
-      _set(message: 'A subscription address must be an https address.');
+    if (uri == null || !const {'http', 'https'}.contains(uri.scheme) || uri.host.isEmpty) {
+      _set(message: 'A subscription address must be an http or https address.');
       return null;
     }
-    final row = await _repo.addSubscription(name.trim().isEmpty ? uri.host : name.trim());
+    // The name: what was typed, else the one after # in the address, else what the provider says (set after the first fetch), else its host.
+    var fragment = uri.fragment;
+    try {
+      fragment = Uri.decodeComponent(fragment);
+    } catch (_) {}
+    fragment = fragment.trim();
+    final typed = name.trim().isNotEmpty ? name.trim() : fragment;
+    // Nothing is created until the provider has answered with servers: a failed try leaves no empty group behind, and the caller keeps the
+    // address to fix.
+    final ({FetchResult res, pb.Nodes parsed}) first;
+    try {
+      final res = await ref.read(fetcherProvider).get(uri, userAgent: userAgent.isEmpty ? null : userAgent, allowHttp: true);
+      if (res.status != 200) throw StoreError('${uri.host} answered HTTP ${res.status}.');
+      final parsed = await ref.read(apiProvider).parseLinks(res.text);
+      if (parsed.nodes.isEmpty) throw const StoreError('No servers in the answer.');
+      first = (res: res, parsed: parsed);
+    } on FetchError catch (e) {
+      _set(message: e.message);
+      return null;
+    } on StoreError catch (e) {
+      _set(message: e.message);
+      return null;
+    } catch (e) {
+      _set(message: e is GrpcError ? e.message ?? 'The service refused it.' : 'Could not read the subscription.');
+      return null;
+    }
+    final row = await _repo.addSubscription(typed.isEmpty ? uri.host : typed);
     await ref.read(secretsProvider).saveSubscriptionUrl(row.id, url.trim());
     await _repo.updateSubscription(row.id, SubscriptionsCompanion(userAgent: Value(userAgent), maxServers: Value(max), includeFilter: Value(include), excludeFilter: Value(exclude), udpRelay: Value(udpRelay), allowInsecure: Value(allowInsecure), tcpFastOpen: Value(tcpFastOpen)));
-    await updateSubscription(row.id);
+    await updateSubscription(row.id, nameFromHeaders: typed.isEmpty, first: first);
+    // A group with no server is never left behind: whatever stopped the servers from being saved (it was kept on the group only) is
+    // shown, and the caller keeps the address.
+    if (!(await _repo.servers()).any((x) => x.subscriptionId == row.id)) {
+      final saved = (await _repo.subscriptions()).where((x) => x.id == row.id).firstOrNull;
+      final why = saved == null || saved.lastError.isEmpty ? 'No server could be added from this subscription.' : saved.lastError;
+      await removeSubscription(row.id);
+      _set(message: why);
+      return null;
+    }
     return Subscription(id: row.id, name: row.name);
   }
 
-  Future<void> updateSubscription(String id) async {
+  /// [first] is the answer a new subscription was checked with, so the first fill does not ask the provider twice.
+  Future<void> updateSubscription(String id, {bool nameFromHeaders = false, ({FetchResult res, pb.Nodes parsed})? first}) async {
     if (_updating.contains(id)) return;
     _set(updating: {..._updating, id});
     try {
       final url = ref.read(secretsProvider).subscriptionUrl(id);
       final sub = (await _repo.subscriptions()).firstWhere((s) => s.id == id);
       if (url == null) throw const StoreError('This subscription has no saved address.');
-      final res = await ref.read(fetcherProvider).get(Uri.parse(url), userAgent: sub.userAgent.isEmpty ? null : sub.userAgent);
+      final res = first?.res ?? await ref.read(fetcherProvider).get(Uri.parse(url), userAgent: sub.userAgent.isEmpty ? null : sub.userAgent, allowHttp: true);
       if (res.status != 200) throw StoreError('${Uri.parse(url).host} answered HTTP ${res.status}.');
-      final parsed = await ref.read(apiProvider).parseLinks(res.text);
+      final parsed = first?.parsed ?? await ref.read(apiProvider).parseLinks(res.text);
       if (parsed.nodes.isEmpty) throw const StoreError('No servers in the answer.');
       // What the subscription forces on every server (UDP relay, insecure certificates, TCP Fast Open) is applied before the hash,
       // so an answer that did not change is no change.
       final nodes = pb.Nodes(skipped: parsed.skipped, nodes: [for (final n in parsed.nodes) _forced(sub, n)]);
       final all = await _repo.servers();
-      final rules = await _repo.rules(ref.read(prefsProvider).get(D.profile));
       final p = ref.read(prefsProvider);
       final plan = planSubscriptionSync(
         stored: [for (final s in all) if (s.subscriptionId == id) s],
@@ -346,8 +447,6 @@ class ServersNotifier extends Notifier<ServersState> {
         max: sub.maxServers,
         needed: {
           if (p.get(D.selectedServer).isNotEmpty) p.get(D.selectedServer),
-          if (p.get(D.finalServer).isNotEmpty) p.get(D.finalServer),
-          for (final r in rules) ?r.serverId,
           for (final s in all) ?s.via,
         },
       );
@@ -360,7 +459,10 @@ class ServersNotifier extends Notifier<ServersState> {
       for (final r in plan.remove) {
         await _repo.removeServer(r);
       }
+      await _ensureSelected();
       final u = parseUserinfo(res.headers['subscription-userinfo']);
+      final title = nameFromHeaders ? subscriptionTitle(res.headers) : null;
+      if (title != null) await _repo.renameSubscription(id, title);
       await _repo.updateSubscription(
         id,
         SubscriptionsCompanion(
@@ -369,6 +471,8 @@ class ServersNotifier extends Notifier<ServersState> {
           usedBytes: Value(u.used),
           totalBytes: Value(u.total),
           expiresAt: Value(u.expires),
+          webPageUrl: Value(providerLink(res.headers, 'profile-web-page-url')),
+          supportUrl: Value(providerLink(res.headers, 'support-url')),
         ),
       );
     } on FetchError catch (e) {
@@ -398,6 +502,11 @@ class ServersNotifier extends Notifier<ServersState> {
   }
 
   Future<String?> removeSubscription(String id) async {
+    final block = _activeBlock([for (final x in state.servers) if (x.groupId == id) x.id]);
+    if (block != null) {
+      _set(message: block);
+      return block;
+    }
     try {
       await _repo.removeSubscription(id);
       await ref.read(secretsProvider).removeSubscription(id);

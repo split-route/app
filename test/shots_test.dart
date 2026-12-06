@@ -84,7 +84,7 @@ void main() {
       await t.sendKeyEvent(LogicalKeyboardKey.escape);
       await settle(2);
 
-      await dialog('add_server', (ctx) => showAddServers(ctx));
+      await dialog('add_server', (ctx) => showAddManually(ctx));
       await dialog('add_rule', (ctx) => showAddRule(ctx));
       await dialog('edit_server', (ctx) => showEditServer(ctx, c.read(serversProvider).servers.first));
       await t.pumpWidget(const SizedBox());

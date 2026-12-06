@@ -169,6 +169,30 @@ class $SubscriptionsTable extends Subscriptions
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _webPageUrlMeta = const VerificationMeta(
+    'webPageUrl',
+  );
+  @override
+  late final GeneratedColumn<String> webPageUrl = GeneratedColumn<String>(
+    'web_page_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _supportUrlMeta = const VerificationMeta(
+    'supportUrl',
+  );
+  @override
+  late final GeneratedColumn<String> supportUrl = GeneratedColumn<String>(
+    'support_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -185,6 +209,8 @@ class $SubscriptionsTable extends Subscriptions
     udpRelay,
     allowInsecure,
     tcpFastOpen,
+    webPageUrl,
+    supportUrl,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -295,6 +321,21 @@ class $SubscriptionsTable extends Subscriptions
         ),
       );
     }
+    if (data.containsKey('web_page_url')) {
+      context.handle(
+        _webPageUrlMeta,
+        webPageUrl.isAcceptableOrUnknown(
+          data['web_page_url']!,
+          _webPageUrlMeta,
+        ),
+      );
+    }
+    if (data.containsKey('support_url')) {
+      context.handle(
+        _supportUrlMeta,
+        supportUrl.isAcceptableOrUnknown(data['support_url']!, _supportUrlMeta),
+      );
+    }
     return context;
   }
 
@@ -360,6 +401,14 @@ class $SubscriptionsTable extends Subscriptions
         DriftSqlType.string,
         data['${effectivePrefix}tcp_fast_open'],
       )!,
+      webPageUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}web_page_url'],
+      )!,
+      supportUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}support_url'],
+      )!,
     );
   }
 
@@ -388,6 +437,10 @@ class Subscription extends DataClass implements Insertable<Subscription> {
   final String udpRelay;
   final String allowInsecure;
   final String tcpFastOpen;
+
+  /// The provider's page and support links from the response headers (http or https only); '' when it sent none.
+  final String webPageUrl;
+  final String supportUrl;
   const Subscription({
     required this.id,
     required this.name,
@@ -403,6 +456,8 @@ class Subscription extends DataClass implements Insertable<Subscription> {
     required this.udpRelay,
     required this.allowInsecure,
     required this.tcpFastOpen,
+    required this.webPageUrl,
+    required this.supportUrl,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -429,6 +484,8 @@ class Subscription extends DataClass implements Insertable<Subscription> {
     map['udp_relay'] = Variable<String>(udpRelay);
     map['allow_insecure'] = Variable<String>(allowInsecure);
     map['tcp_fast_open'] = Variable<String>(tcpFastOpen);
+    map['web_page_url'] = Variable<String>(webPageUrl);
+    map['support_url'] = Variable<String>(supportUrl);
     return map;
   }
 
@@ -456,6 +513,8 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       udpRelay: Value(udpRelay),
       allowInsecure: Value(allowInsecure),
       tcpFastOpen: Value(tcpFastOpen),
+      webPageUrl: Value(webPageUrl),
+      supportUrl: Value(supportUrl),
     );
   }
 
@@ -479,6 +538,8 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       udpRelay: serializer.fromJson<String>(json['udpRelay']),
       allowInsecure: serializer.fromJson<String>(json['allowInsecure']),
       tcpFastOpen: serializer.fromJson<String>(json['tcpFastOpen']),
+      webPageUrl: serializer.fromJson<String>(json['webPageUrl']),
+      supportUrl: serializer.fromJson<String>(json['supportUrl']),
     );
   }
   @override
@@ -499,6 +560,8 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       'udpRelay': serializer.toJson<String>(udpRelay),
       'allowInsecure': serializer.toJson<String>(allowInsecure),
       'tcpFastOpen': serializer.toJson<String>(tcpFastOpen),
+      'webPageUrl': serializer.toJson<String>(webPageUrl),
+      'supportUrl': serializer.toJson<String>(supportUrl),
     };
   }
 
@@ -517,6 +580,8 @@ class Subscription extends DataClass implements Insertable<Subscription> {
     String? udpRelay,
     String? allowInsecure,
     String? tcpFastOpen,
+    String? webPageUrl,
+    String? supportUrl,
   }) => Subscription(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -532,6 +597,8 @@ class Subscription extends DataClass implements Insertable<Subscription> {
     udpRelay: udpRelay ?? this.udpRelay,
     allowInsecure: allowInsecure ?? this.allowInsecure,
     tcpFastOpen: tcpFastOpen ?? this.tcpFastOpen,
+    webPageUrl: webPageUrl ?? this.webPageUrl,
+    supportUrl: supportUrl ?? this.supportUrl,
   );
   Subscription copyWithCompanion(SubscriptionsCompanion data) {
     return Subscription(
@@ -561,6 +628,12 @@ class Subscription extends DataClass implements Insertable<Subscription> {
       tcpFastOpen: data.tcpFastOpen.present
           ? data.tcpFastOpen.value
           : this.tcpFastOpen,
+      webPageUrl: data.webPageUrl.present
+          ? data.webPageUrl.value
+          : this.webPageUrl,
+      supportUrl: data.supportUrl.present
+          ? data.supportUrl.value
+          : this.supportUrl,
     );
   }
 
@@ -580,7 +653,9 @@ class Subscription extends DataClass implements Insertable<Subscription> {
           ..write('excludeFilter: $excludeFilter, ')
           ..write('udpRelay: $udpRelay, ')
           ..write('allowInsecure: $allowInsecure, ')
-          ..write('tcpFastOpen: $tcpFastOpen')
+          ..write('tcpFastOpen: $tcpFastOpen, ')
+          ..write('webPageUrl: $webPageUrl, ')
+          ..write('supportUrl: $supportUrl')
           ..write(')'))
         .toString();
   }
@@ -601,6 +676,8 @@ class Subscription extends DataClass implements Insertable<Subscription> {
     udpRelay,
     allowInsecure,
     tcpFastOpen,
+    webPageUrl,
+    supportUrl,
   );
   @override
   bool operator ==(Object other) =>
@@ -619,7 +696,9 @@ class Subscription extends DataClass implements Insertable<Subscription> {
           other.excludeFilter == this.excludeFilter &&
           other.udpRelay == this.udpRelay &&
           other.allowInsecure == this.allowInsecure &&
-          other.tcpFastOpen == this.tcpFastOpen);
+          other.tcpFastOpen == this.tcpFastOpen &&
+          other.webPageUrl == this.webPageUrl &&
+          other.supportUrl == this.supportUrl);
 }
 
 class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
@@ -637,6 +716,8 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
   final Value<String> udpRelay;
   final Value<String> allowInsecure;
   final Value<String> tcpFastOpen;
+  final Value<String> webPageUrl;
+  final Value<String> supportUrl;
   final Value<int> rowid;
   const SubscriptionsCompanion({
     this.id = const Value.absent(),
@@ -653,6 +734,8 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     this.udpRelay = const Value.absent(),
     this.allowInsecure = const Value.absent(),
     this.tcpFastOpen = const Value.absent(),
+    this.webPageUrl = const Value.absent(),
+    this.supportUrl = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SubscriptionsCompanion.insert({
@@ -670,6 +753,8 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     this.udpRelay = const Value.absent(),
     this.allowInsecure = const Value.absent(),
     this.tcpFastOpen = const Value.absent(),
+    this.webPageUrl = const Value.absent(),
+    this.supportUrl = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name);
@@ -688,6 +773,8 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     Expression<String>? udpRelay,
     Expression<String>? allowInsecure,
     Expression<String>? tcpFastOpen,
+    Expression<String>? webPageUrl,
+    Expression<String>? supportUrl,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -705,6 +792,8 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
       if (udpRelay != null) 'udp_relay': udpRelay,
       if (allowInsecure != null) 'allow_insecure': allowInsecure,
       if (tcpFastOpen != null) 'tcp_fast_open': tcpFastOpen,
+      if (webPageUrl != null) 'web_page_url': webPageUrl,
+      if (supportUrl != null) 'support_url': supportUrl,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -724,6 +813,8 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     Value<String>? udpRelay,
     Value<String>? allowInsecure,
     Value<String>? tcpFastOpen,
+    Value<String>? webPageUrl,
+    Value<String>? supportUrl,
     Value<int>? rowid,
   }) {
     return SubscriptionsCompanion(
@@ -741,6 +832,8 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
       udpRelay: udpRelay ?? this.udpRelay,
       allowInsecure: allowInsecure ?? this.allowInsecure,
       tcpFastOpen: tcpFastOpen ?? this.tcpFastOpen,
+      webPageUrl: webPageUrl ?? this.webPageUrl,
+      supportUrl: supportUrl ?? this.supportUrl,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -790,6 +883,12 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
     if (tcpFastOpen.present) {
       map['tcp_fast_open'] = Variable<String>(tcpFastOpen.value);
     }
+    if (webPageUrl.present) {
+      map['web_page_url'] = Variable<String>(webPageUrl.value);
+    }
+    if (supportUrl.present) {
+      map['support_url'] = Variable<String>(supportUrl.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -813,6 +912,8 @@ class SubscriptionsCompanion extends UpdateCompanion<Subscription> {
           ..write('udpRelay: $udpRelay, ')
           ..write('allowInsecure: $allowInsecure, ')
           ..write('tcpFastOpen: $tcpFastOpen, ')
+          ..write('webPageUrl: $webPageUrl, ')
+          ..write('supportUrl: $supportUrl, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1734,8 +1835,38 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _finalActionMeta = const VerificationMeta(
+    'finalAction',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, name, position];
+  late final GeneratedColumn<String> finalAction = GeneratedColumn<String>(
+    'final_action',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('tunnel'),
+  );
+  static const VerificationMeta _finalServerIdMeta = const VerificationMeta(
+    'finalServerId',
+  );
+  @override
+  late final GeneratedColumn<String> finalServerId = GeneratedColumn<String>(
+    'final_server_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    position,
+    finalAction,
+    finalServerId,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1769,6 +1900,24 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     } else if (isInserting) {
       context.missing(_positionMeta);
     }
+    if (data.containsKey('final_action')) {
+      context.handle(
+        _finalActionMeta,
+        finalAction.isAcceptableOrUnknown(
+          data['final_action']!,
+          _finalActionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('final_server_id')) {
+      context.handle(
+        _finalServerIdMeta,
+        finalServerId.isAcceptableOrUnknown(
+          data['final_server_id']!,
+          _finalServerIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1790,6 +1939,14 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         DriftSqlType.int,
         data['${effectivePrefix}position'],
       )!,
+      finalAction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}final_action'],
+      )!,
+      finalServerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}final_server_id'],
+      )!,
     );
   }
 
@@ -1803,13 +1960,27 @@ class Profile extends DataClass implements Insertable<Profile> {
   final String id;
   final String name;
   final int position;
-  const Profile({required this.id, required this.name, required this.position});
+
+  /// The default route: what traffic no rule of the profile matches does. `direct`, `block` or `tunnel`.
+  final String finalAction;
+
+  /// The server of the default route when the action is `tunnel`; '' is the selected server.
+  final String finalServerId;
+  const Profile({
+    required this.id,
+    required this.name,
+    required this.position,
+    required this.finalAction,
+    required this.finalServerId,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['position'] = Variable<int>(position);
+    map['final_action'] = Variable<String>(finalAction);
+    map['final_server_id'] = Variable<String>(finalServerId);
     return map;
   }
 
@@ -1818,6 +1989,8 @@ class Profile extends DataClass implements Insertable<Profile> {
       id: Value(id),
       name: Value(name),
       position: Value(position),
+      finalAction: Value(finalAction),
+      finalServerId: Value(finalServerId),
     );
   }
 
@@ -1830,6 +2003,8 @@ class Profile extends DataClass implements Insertable<Profile> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       position: serializer.fromJson<int>(json['position']),
+      finalAction: serializer.fromJson<String>(json['finalAction']),
+      finalServerId: serializer.fromJson<String>(json['finalServerId']),
     );
   }
   @override
@@ -1839,19 +2014,35 @@ class Profile extends DataClass implements Insertable<Profile> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'position': serializer.toJson<int>(position),
+      'finalAction': serializer.toJson<String>(finalAction),
+      'finalServerId': serializer.toJson<String>(finalServerId),
     };
   }
 
-  Profile copyWith({String? id, String? name, int? position}) => Profile(
+  Profile copyWith({
+    String? id,
+    String? name,
+    int? position,
+    String? finalAction,
+    String? finalServerId,
+  }) => Profile(
     id: id ?? this.id,
     name: name ?? this.name,
     position: position ?? this.position,
+    finalAction: finalAction ?? this.finalAction,
+    finalServerId: finalServerId ?? this.finalServerId,
   );
   Profile copyWithCompanion(ProfilesCompanion data) {
     return Profile(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       position: data.position.present ? data.position.value : this.position,
+      finalAction: data.finalAction.present
+          ? data.finalAction.value
+          : this.finalAction,
+      finalServerId: data.finalServerId.present
+          ? data.finalServerId.value
+          : this.finalServerId,
     );
   }
 
@@ -1860,37 +2051,48 @@ class Profile extends DataClass implements Insertable<Profile> {
     return (StringBuffer('Profile(')
           ..write('id: $id, ')
           ..write('name: $name, ')
-          ..write('position: $position')
+          ..write('position: $position, ')
+          ..write('finalAction: $finalAction, ')
+          ..write('finalServerId: $finalServerId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, position);
+  int get hashCode =>
+      Object.hash(id, name, position, finalAction, finalServerId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Profile &&
           other.id == this.id &&
           other.name == this.name &&
-          other.position == this.position);
+          other.position == this.position &&
+          other.finalAction == this.finalAction &&
+          other.finalServerId == this.finalServerId);
 }
 
 class ProfilesCompanion extends UpdateCompanion<Profile> {
   final Value<String> id;
   final Value<String> name;
   final Value<int> position;
+  final Value<String> finalAction;
+  final Value<String> finalServerId;
   final Value<int> rowid;
   const ProfilesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.position = const Value.absent(),
+    this.finalAction = const Value.absent(),
+    this.finalServerId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProfilesCompanion.insert({
     required String id,
     required String name,
     required int position,
+    this.finalAction = const Value.absent(),
+    this.finalServerId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -1899,12 +2101,16 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<int>? position,
+    Expression<String>? finalAction,
+    Expression<String>? finalServerId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (position != null) 'position': position,
+      if (finalAction != null) 'final_action': finalAction,
+      if (finalServerId != null) 'final_server_id': finalServerId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1913,12 +2119,16 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Value<String>? id,
     Value<String>? name,
     Value<int>? position,
+    Value<String>? finalAction,
+    Value<String>? finalServerId,
     Value<int>? rowid,
   }) {
     return ProfilesCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       position: position ?? this.position,
+      finalAction: finalAction ?? this.finalAction,
+      finalServerId: finalServerId ?? this.finalServerId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1935,6 +2145,12 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     if (position.present) {
       map['position'] = Variable<int>(position.value);
     }
+    if (finalAction.present) {
+      map['final_action'] = Variable<String>(finalAction.value);
+    }
+    if (finalServerId.present) {
+      map['final_server_id'] = Variable<String>(finalServerId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1947,6 +2163,8 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('position: $position, ')
+          ..write('finalAction: $finalAction, ')
+          ..write('finalServerId: $finalServerId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3614,6 +3832,8 @@ typedef $$SubscriptionsTableCreateCompanionBuilder =
       Value<String> udpRelay,
       Value<String> allowInsecure,
       Value<String> tcpFastOpen,
+      Value<String> webPageUrl,
+      Value<String> supportUrl,
       Value<int> rowid,
     });
 typedef $$SubscriptionsTableUpdateCompanionBuilder =
@@ -3632,6 +3852,8 @@ typedef $$SubscriptionsTableUpdateCompanionBuilder =
       Value<String> udpRelay,
       Value<String> allowInsecure,
       Value<String> tcpFastOpen,
+      Value<String> webPageUrl,
+      Value<String> supportUrl,
       Value<int> rowid,
     });
 
@@ -3742,6 +3964,16 @@ class $$SubscriptionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get webPageUrl => $composableBuilder(
+    column: $table.webPageUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get supportUrl => $composableBuilder(
+    column: $table.supportUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> serversRefs(
     Expression<bool> Function($$ServersTableFilterComposer f) f,
   ) {
@@ -3846,6 +4078,16 @@ class $$SubscriptionsTableOrderingComposer
     column: $table.tcpFastOpen,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get webPageUrl => $composableBuilder(
+    column: $table.webPageUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get supportUrl => $composableBuilder(
+    column: $table.supportUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SubscriptionsTableAnnotationComposer
@@ -3908,6 +4150,16 @@ class $$SubscriptionsTableAnnotationComposer
 
   GeneratedColumn<String> get tcpFastOpen => $composableBuilder(
     column: $table.tcpFastOpen,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get webPageUrl => $composableBuilder(
+    column: $table.webPageUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get supportUrl => $composableBuilder(
+    column: $table.supportUrl,
     builder: (column) => column,
   );
 
@@ -3979,6 +4231,8 @@ class $$SubscriptionsTableTableManager
                 Value<String> udpRelay = const Value.absent(),
                 Value<String> allowInsecure = const Value.absent(),
                 Value<String> tcpFastOpen = const Value.absent(),
+                Value<String> webPageUrl = const Value.absent(),
+                Value<String> supportUrl = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SubscriptionsCompanion(
                 id: id,
@@ -3995,6 +4249,8 @@ class $$SubscriptionsTableTableManager
                 udpRelay: udpRelay,
                 allowInsecure: allowInsecure,
                 tcpFastOpen: tcpFastOpen,
+                webPageUrl: webPageUrl,
+                supportUrl: supportUrl,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4013,6 +4269,8 @@ class $$SubscriptionsTableTableManager
                 Value<String> udpRelay = const Value.absent(),
                 Value<String> allowInsecure = const Value.absent(),
                 Value<String> tcpFastOpen = const Value.absent(),
+                Value<String> webPageUrl = const Value.absent(),
+                Value<String> supportUrl = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SubscriptionsCompanion.insert(
                 id: id,
@@ -4029,6 +4287,8 @@ class $$SubscriptionsTableTableManager
                 udpRelay: udpRelay,
                 allowInsecure: allowInsecure,
                 tcpFastOpen: tcpFastOpen,
+                webPageUrl: webPageUrl,
+                supportUrl: supportUrl,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -4687,12 +4947,16 @@ typedef $$ProfilesTableCreateCompanionBuilder = ProfilesCompanion Function({
   required String id,
   required String name,
   required int position,
+  Value<String> finalAction,
+  Value<String> finalServerId,
   Value<int> rowid,
 });
 typedef $$ProfilesTableUpdateCompanionBuilder = ProfilesCompanion Function({
   Value<String> id,
   Value<String> name,
   Value<int> position,
+  Value<String> finalAction,
+  Value<String> finalServerId,
   Value<int> rowid,
 });
 
@@ -4741,6 +5005,16 @@ class $$ProfilesTableFilterComposer
 
   ColumnFilters<int> get position => $composableBuilder(
     column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get finalAction => $composableBuilder(
+    column: $table.finalAction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get finalServerId => $composableBuilder(
+    column: $table.finalServerId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4793,6 +5067,16 @@ class $$ProfilesTableOrderingComposer
     column: $table.position,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get finalAction => $composableBuilder(
+    column: $table.finalAction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get finalServerId => $composableBuilder(
+    column: $table.finalServerId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ProfilesTableAnnotationComposer
@@ -4812,6 +5096,16 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get finalAction => $composableBuilder(
+    column: $table.finalAction,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get finalServerId => $composableBuilder(
+    column: $table.finalServerId,
+    builder: (column) => column,
+  );
 
   Expression<T> rulesRefs<T extends Object>(
     Expression<T> Function($$RulesTableAnnotationComposer a) f,
@@ -4870,11 +5164,15 @@ class $$ProfilesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> position = const Value.absent(),
+                Value<String> finalAction = const Value.absent(),
+                Value<String> finalServerId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProfilesCompanion(
                 id: id,
                 name: name,
                 position: position,
+                finalAction: finalAction,
+                finalServerId: finalServerId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -4882,11 +5180,15 @@ class $$ProfilesTableTableManager
                 required String id,
                 required String name,
                 required int position,
+                Value<String> finalAction = const Value.absent(),
+                Value<String> finalServerId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProfilesCompanion.insert(
                 id: id,
                 name: name,
                 position: position,
+                finalAction: finalAction,
+                finalServerId: finalServerId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

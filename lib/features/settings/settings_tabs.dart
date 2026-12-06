@@ -38,6 +38,8 @@ class SettingsHost extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final nav = ref.watch(navProvider);
+    // While another page is the open one (the Settings page shown beside it during a swipe) the first tab is what shows.
+    final shown = settingsPages.contains(nav.page) ? nav.page : Destination.general;
     final reduce = MediaQuery.of(context).disableAnimations;
     return PageScaffold(title: l.settingsGroup, children: [
       const SettingsTabs(),
@@ -61,11 +63,11 @@ class SettingsHost extends ConsumerWidget {
               ],
             ),
             transitionBuilder: (child, anim) {
-              final incoming = child.key == ValueKey(nav.page);
+              final incoming = child.key == ValueKey(shown);
               final dir = nav.forward ? 1.0 : -1.0;
               return SlideTransition(position: Tween(begin: Offset((incoming ? dir : -dir), 0), end: Offset.zero).animate(anim), child: child);
             },
-            child: KeyedSubtree(key: ValueKey(nav.page), child: SettingsEmbed(child: page(nav.page))),
+            child: KeyedSubtree(key: ValueKey(shown), child: SettingsEmbed(child: page(shown))),
           ),
         ),
       ),

@@ -11,23 +11,17 @@ import '../../state/prefs.dart';
 Future<void> toggleConnection(BuildContext context, WidgetRef ref) async {
   final phase = ref.read(connectionProvider).phase;
   final l = AppL10n.of(context);
+  if (phase == Phase.off && ref.read(serversProvider).selected == null) {
+    final r = await showConfirm(context, title: l.noServerTitle, message: l.noServerMsg, confirmLabel: l.goToServers);
+    if (r.ok) ref.read(navProvider.notifier).go(Destination.servers);
+    return;
+  }
   if ((phase == Phase.on || phase == Phase.connecting) && ref.read(prefsProvider).get(K.confirmDisconnect)) {
     final r = await showConfirm(context, title: l.confirmDisconnectTitle, message: l.confirmDisconnectMsg, confirmLabel: l.disconnect, offerDontAsk: true);
     if (!r.ok || !context.mounted) return;
     if (r.dontAskAgain) ref.read(prefsProvider.notifier).set(K.confirmDisconnect, false);
   }
   ref.read(connectionProvider.notifier).toggle();
-}
-
-/// Routing on or off, with the question before it goes off (Home, Routing).
-Future<void> setRoutingConfirmed(BuildContext context, WidgetRef ref, bool on) async {
-  final l = AppL10n.of(context);
-  if (!on && ref.read(prefsProvider).get(K.confirmRoutingOff)) {
-    final r = await showConfirm(context, title: l.confirmRoutingOffTitle, message: l.confirmRoutingOffMsg, confirmLabel: l.turnOff, offerDontAsk: true);
-    if (!r.ok || !context.mounted) return;
-    if (r.dontAskAgain) ref.read(prefsProvider.notifier).set(K.confirmRoutingOff, false);
-  }
-  ref.read(rulesProvider.notifier).setRouting(on);
 }
 
 /// Auto Select on or off. Turning it on with the connection off connects, like the macOS app.

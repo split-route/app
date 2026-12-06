@@ -83,12 +83,13 @@ class Repository {
 
   Future<void> updateServer(String id, ServersCompanion c) => (db.update(db.servers)..where((s) => s.id.equals(id))).write(c);
 
-  /// Removes a server. Refused while a rule uses it or another server goes through it.
+  /// Removes a server. A rule or a default route that used it goes to the active server instead (a subscription update removes
+  /// servers too, so it can't be refused). Refused while another server goes through it.
   Future<void> removeServer(String id) => db.transaction(() async {
-        final users = await (db.select(db.rules)..where((r) => r.serverId.equals(id))).get();
-        if (users.isNotEmpty) throw StoreError('Used by the rule "${users.first.name}".');
         final through = await (db.select(db.servers)..where((s) => s.via.equals(id))).get();
         if (through.isNotEmpty) throw StoreError('"${through.first.name}" goes through it.');
+        await (db.update(db.rules)..where((r) => r.serverId.equals(id))).write(const RulesCompanion(serverId: Value(null)));
+        await (db.update(db.profiles)..where((p) => p.finalServerId.equals(id))).write(const ProfilesCompanion(finalServerId: Value('')));
         await (db.delete(db.servers)..where((s) => s.id.equals(id))).go();
       });
 
@@ -97,14 +98,23 @@ class Repository {
   Stream<List<Subscription>> watchSubscriptions() => db.select(db.subscriptions).watch();
   Future<List<Subscription>> subscriptions() => db.select(db.subscriptions).get();
 
-  Future<Subscription> addSubscription(String name) async {
-    final id = 's${await _bump('subscription_id')}';
-    final taken = {for (final s in await subscriptions()) s.name.toLowerCase()};
+  /// [name] made to fit and not taken by another subscription than [except].
+  Future<String> _uniqueSubscriptionName(String name, {String? except}) async {
+    final taken = {for (final s in await subscriptions()) if (s.id != except) s.name.toLowerCase()};
     var n = 1, unique = capName(name.trim());
     while (taken.contains(unique.toLowerCase())) {
       final suffix = ' ${++n}';
       unique = '${capName(name.trim(), maxNameBytes - suffix.length)}$suffix';
     }
+    return unique;
+  }
+
+  Future<void> renameSubscription(String id, String name) async =>
+      updateSubscription(id, SubscriptionsCompanion(name: Value(await _uniqueSubscriptionName(name, except: id))));
+
+  Future<Subscription> addSubscription(String name) async {
+    final id = 's${await _bump('subscription_id')}';
+    final unique = await _uniqueSubscriptionName(name);
     await db.into(db.subscriptions).insert(SubscriptionsCompanion.insert(id: id, name: unique));
     return (db.select(db.subscriptions)..where((s) => s.id.equals(id))).getSingle();
   }
@@ -115,8 +125,8 @@ class Repository {
   Future<void> removeSubscription(String id) => db.transaction(() async {
         final mine = await (db.select(db.servers)..where((s) => s.subscriptionId.equals(id))).get();
         for (final s in mine) {
-          final used = await (db.select(db.rules)..where((r) => r.serverId.equals(s.id))).get();
-          if (used.isNotEmpty) throw StoreError('"${s.name}" is used by the rule "${used.first.name}".');
+          await (db.update(db.rules)..where((r) => r.serverId.equals(s.id))).write(const RulesCompanion(serverId: Value(null)));
+          await (db.update(db.profiles)..where((p) => p.finalServerId.equals(s.id))).write(const ProfilesCompanion(finalServerId: Value('')));
         }
         await (db.delete(db.servers)..where((s) => s.subscriptionId.equals(id))).go();
         await (db.delete(db.subscriptions)..where((s) => s.id.equals(id))).go();
@@ -133,6 +143,14 @@ class Repository {
     await db.into(db.profiles).insert(ProfilesCompanion.insert(id: id, name: name.trim(), position: count));
     return (db.select(db.profiles)..where((p) => p.id.equals(id))).getSingle();
   }
+
+  /// The default route of a profile.
+  Future<void> setProfileDefault(String id, String action, String serverId) =>
+      (db.update(db.profiles)..where((p) => p.id.equals(id))).write(ProfilesCompanion(finalAction: Value(action), finalServerId: Value(serverId)));
+
+  /// Carries the old global default route into every profile (it was one setting before it was one per profile).
+  Future<void> setProfileDefaultForAll(String action, String serverId) =>
+      db.update(db.profiles).write(ProfilesCompanion(finalAction: Value(action), finalServerId: Value(serverId)));
 
   Future<void> renameProfile(String id, String name) => (db.update(db.profiles)..where((p) => p.id.equals(id))).write(ProfilesCompanion(name: Value(name.trim())));
 

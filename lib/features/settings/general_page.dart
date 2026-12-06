@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../link/daemon_link.dart' show LinkState;
@@ -57,17 +58,16 @@ class GeneralPage extends ConsumerWidget {
         SettingsSection(title: l.appearance, children: [
           FormRow(
             title: l.theme,
-            subtitle: l.themeDesc,
             trailing: SelectMenu<String>(
               options: const ['system', 'light', 'dark'],
               selected: p.get(K.theme),
               label: (v) => switch (v) { 'light' => l.themeLight, 'dark' => l.themeDark, _ => l.themeSystem },
+              decorate: (v) => (icon: switch (v) { 'light' => LucideIcons.sun, 'dark' => LucideIcons.moon, _ => LucideIcons.monitor }, tone: c.inkSecondary),
               onChanged: (v) => set(K.theme, v),
             ),
           ),
           FormRow(
             title: l.speedUnit,
-            subtitle: l.speedUnitDesc,
             trailing: SelectMenu<String>(
               options: const ['bits', 'bytes'],
               selected: p.get(K.speedUnit),
@@ -85,7 +85,7 @@ class GeneralPage extends ConsumerWidget {
             ),
           ),
         ]),
-        if (up) ...[
+        if (up && !isAndroid) ...[
           SettingsSection(title: l.killSwitch, footer: l.killSwitchNote, children: [
             ToggleRow(
               title: l.killSwitchRowTitle,
@@ -111,13 +111,13 @@ class GeneralPage extends ConsumerWidget {
               enabled: !p.get(K.killSwitch),
               onChanged: (v) => set(K.disconnectOnSleep, v),
             ),
-            ToggleRow(title: l.showDisconnectMessage, subtitle: l.showDisconnectMessageDesc, value: p.get(K.showDisconnectMessage), enabled: p.get(K.disconnectOnSleep) && !p.get(K.killSwitch), onChanged: (v) => set(K.showDisconnectMessage, v)),
+            ToggleRow(title: l.showDisconnectMessage, value: p.get(K.showDisconnectMessage), enabled: p.get(K.disconnectOnSleep) && !p.get(K.killSwitch), onChanged: (v) => set(K.showDisconnectMessage, v)),
           ]),
         ],
+        if (!isAndroid)
         SettingsSection(title: l.startup, children: [
           ToggleRow(
             title: l.launchAtLogin,
-            subtitle: l.launchAtLoginDesc,
             value: ref.watch(launchAtLoginProvider).value ?? false,
             onChanged: (v) => ref.read(launchAtLoginProvider.notifier).set(v),
           ),
@@ -143,11 +143,11 @@ class GeneralPage extends ConsumerWidget {
             ToggleRow(title: l.afterTestTitle, subtitle: l.afterTestDesc, value: p.get(K.smartAfterTest), onChanged: (v) => set(K.smartAfterTest, v)),
           ]),
           SettingsSection(title: l.servers, children: [
-            ToggleRow(title: l.sortByPing, subtitle: l.sortByPingDesc, value: p.get(K.sortByPing), onChanged: (v) => set(K.sortByPing, v)),
+            ToggleRow(title: l.sortByPing, value: p.get(K.sortByPing), onChanged: (v) => set(K.sortByPing, v)),
           ]),
         ],
         SettingsSection(title: l.subUpdates, children: [
-          ToggleRow(title: l.updateAuto, subtitle: l.subAutoDesc, value: p.get(K.subAutoUpdate), onChanged: (v) => set(K.subAutoUpdate, v)),
+          ToggleRow(title: l.updateAuto, value: p.get(K.subAutoUpdate), onChanged: (v) => set(K.subAutoUpdate, v)),
           FormRow(
             title: l.updateEvery,
             trailing: SelectMenu<int>(
@@ -158,12 +158,12 @@ class GeneralPage extends ConsumerWidget {
               onChanged: (v) => set(K.subInterval, v),
             ),
           ),
-          ToggleRow(title: l.updateOnOpen, subtitle: l.subOnOpenDesc, value: p.get(K.subOnOpen), onChanged: (v) => set(K.subOnOpen, v)),
+          ToggleRow(title: l.updateOnOpen, value: p.get(K.subOnOpen), onChanged: (v) => set(K.subOnOpen, v)),
           FormRow(title: l.lastAttempt, trailing: Text(when(p.get(K.subLast)), style: AppText.body.copyWith(color: c.inkSecondary))),
           FormRow(title: l.nextAttempt, trailing: Text(p.get(K.subAutoUpdate) ? next(p.get(K.subLast), p.get(K.subInterval)) : l.off, style: AppText.body.copyWith(color: c.inkSecondary))),
         ]),
         SettingsSection(title: l.ruleUpdates, children: [
-          ToggleRow(title: l.updateAuto, subtitle: l.ruleAutoDesc, value: p.get(K.ruleAutoUpdate), onChanged: (v) => set(K.ruleAutoUpdate, v)),
+          ToggleRow(title: l.updateAuto, value: p.get(K.ruleAutoUpdate), onChanged: (v) => set(K.ruleAutoUpdate, v)),
           FormRow(
             title: l.updateEvery,
             trailing: SelectMenu<int>(
@@ -174,18 +174,17 @@ class GeneralPage extends ConsumerWidget {
               onChanged: (v) => set(K.ruleInterval, v),
             ),
           ),
-          ToggleRow(title: l.updateOnOpen, subtitle: l.ruleOnOpenDesc, value: p.get(K.ruleOnOpen), onChanged: (v) => set(K.ruleOnOpen, v)),
+          ToggleRow(title: l.updateOnOpen, value: p.get(K.ruleOnOpen), onChanged: (v) => set(K.ruleOnOpen, v)),
           FormRow(title: l.lastAttempt, trailing: Text(when(p.get(K.ruleLast)), style: AppText.body.copyWith(color: c.inkSecondary))),
           FormRow(title: l.nextAttempt, trailing: Text(p.get(K.ruleAutoUpdate) ? next(p.get(K.ruleLast), p.get(K.ruleInterval)) : l.off, style: AppText.body.copyWith(color: c.inkSecondary))),
         ]),
         SettingsSection(title: l.confirmations, children: [
-          ToggleRow(title: l.confirmDisconnectRow, subtitle: l.confirmDisconnectDesc, value: p.get(K.confirmDisconnect), onChanged: (v) => set(K.confirmDisconnect, v)),
-          ToggleRow(title: l.confirmProfileRow, subtitle: l.confirmProfileDesc, value: p.get(K.confirmProfile), onChanged: (v) => set(K.confirmProfile, v)),
-          ToggleRow(title: l.confirmRoutingRow, subtitle: l.confirmRoutingDesc, value: p.get(K.confirmRoutingOff), onChanged: (v) => set(K.confirmRoutingOff, v)),
-          ToggleRow(title: l.confirmKillSwitchRow, subtitle: l.confirmKillSwitchDesc, value: p.get(K.confirmKillSwitch), onChanged: (v) => set(K.confirmKillSwitch, v)),
+          ToggleRow(title: l.confirmDisconnectRow, value: p.get(K.confirmDisconnect), onChanged: (v) => set(K.confirmDisconnect, v)),
+          ToggleRow(title: l.confirmProfileRow, value: p.get(K.confirmProfile), onChanged: (v) => set(K.confirmProfile, v)),
+          if (!isAndroid) ToggleRow(title: l.confirmKillSwitchRow, value: p.get(K.confirmKillSwitch), onChanged: (v) => set(K.confirmKillSwitch, v)),
+          if (!isAndroid)
           FormRow(
             title: l.quitAction,
-            subtitle: l.quitActionDesc,
             trailing: SelectMenu<String>(
               options: const ['ask', 'disconnect', 'keep'],
               selected: p.get(K.quitAction),

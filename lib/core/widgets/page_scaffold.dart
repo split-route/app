@@ -1,11 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../responsive.dart';
 import '../theme/colors.dart';
 import '../theme/text_styles.dart';
+import 'app_menu.dart' show MenuTitle;
 import 'basics.dart';
+import 'controls.dart' show SelectMenu;
+import 'dialogs.dart';
 
 /// The room a phone's page leaves at its end for the floating bottom bar (its height and margins).
 const double kBottomBarRoom = 100;
@@ -13,17 +18,16 @@ const double kBottomBarRoom = 100;
 /// A page: a title with its buttons on top (a rule shows under it once the content scrolls) and the content below,
 /// centered and at most 860 wide. Choosing the open page in the sidebar again scrolls it to the top.
 class PageScaffold extends ConsumerStatefulWidget {
-  const PageScaffold({
-    super.key,
-    this.title,
-    this.actions,
-    required this.children,
-    this.maxWidth = 860,
-    this.centerVertically = false,
-  });
+  const PageScaffold({super.key, this.title, this.actions, this.header, this.leading, required this.children, this.maxWidth = 860, this.centerVertically = false});
 
   final String? title;
   final Widget? actions;
+
+  /// Replaces the title and the actions with one widget filling the header (a phone's Home).
+  final Widget? header;
+
+  /// A phone's header puts the title in the middle: this is the button on its left (the actions are on the right).
+  final Widget? leading;
   final List<Widget> children;
   final double maxWidth;
 
@@ -53,64 +57,69 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
     super.dispose();
   }
 
+  /// The title in the middle, a button at each end; both ends are as wide as one button so the title stays centered.
+  Widget _centeredHeader(dynamic c) {
+    const slot = BoxConstraints(minWidth: 44);
+    return Row(
+      children: [
+        ConstrainedBox(constraints: slot, child: Align(alignment: AlignmentDirectional.centerStart, child: widget.leading)),
+        Expanded(
+          child: Center(
+            child: widget.title == null
+                ? null
+                : Text(widget.title!, style: AppText.title.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+        ),
+        ConstrainedBox(constraints: slot, child: Align(alignment: AlignmentDirectional.centerEnd, child: widget.actions)),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     ref.listen(scrollTopProvider, (_, _) {
-      if (_scroll.hasClients)
-        _scroll.animateTo(
-          0,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeInOut,
-        );
+      if (_scroll.hasClients) _scroll.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
     });
-    final hasHeader = widget.title != null || widget.actions != null;
+    final hasHeader = widget.title != null || widget.actions != null || widget.header != null;
     final compact = context.isCompact;
     final gutter = compact ? 16.0 : 24.0;
-    return Column(children: [
-      if (hasHeader)
-        Container(
-          // A wide window has room above the title (the traffic lights sit beside it), so the title is not up against the edge.
-          height: 76,
-          padding: EdgeInsetsDirectional.only(
-            start: compact ? 16 : 28,
-            end: compact ? 12 : 20,
-            top: compact ? 16 : 14,
-          ),
-          decoration: BoxDecoration(
-            border: Border(
-              bottom: BorderSide(
-                color: _scrolled ? c.hairline : Colors.transparent,
-              ),
+    return Column(
+      children: [
+        if (hasHeader)
+          Container(
+            // A wide window has room above the title (the traffic lights sit beside it), so the title is not up against the edge.
+            height: 76,
+            padding: EdgeInsetsDirectional.only(start: compact ? 16 : 28, end: compact ? 12 : 20, top: compact ? 16 : 14),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: _scrolled ? c.hairline : Colors.transparent)),
             ),
+            // Only the title's side drags the window: the buttons on the other side must stay buttons.
+            child:
+                widget.header ??
+                (compact ? _centeredHeader(c) : Row(
+                  children: [
+                    Expanded(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: widget.title == null
+                            ? const SizedBox.expand()
+                            : Text(
+                                widget.title!,
+                                style: AppText.title.copyWith(color: c.ink),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                      ),
+                    ),
+                    if (widget.actions != null) widget.actions!,
+                  ],
+                )),
           ),
-          // Only the title's side drags the window: the buttons on the other side must stay buttons.
-          child: Row(
-            children: [
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: widget.title == null
-                      ? const SizedBox.expand()
-                      : Text(
-                          widget.title!,
-                          style: AppText.title.copyWith(color: c.ink),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                ),
-              ),
-              if (widget.actions != null) widget.actions!,
-            ],
-          ),
-        ),
-      Expanded(
+        Expanded(
           child: LayoutBuilder(
             builder: (context, box) {
-              final side = ((box.maxWidth - widget.maxWidth) / 2).clamp(
-                gutter,
-                double.infinity,
-              );
+              final side = ((box.maxWidth - widget.maxWidth) / 2).clamp(gutter, double.infinity);
               return CustomScrollView(
                 controller: _scroll,
                 slivers: [
@@ -123,29 +132,15 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
                           child: Padding(
                             // On a wide window the content starts level with the sidebar panel's top (the 10 px strip above is the panel's margin) and ends level
                             // with its bottom (10 px), so when it scrolls its first card lines up with the panel.
-                            padding: EdgeInsets.fromLTRB(
-                              side,
-                              compact ? 16 : 10,
-                              side,
-                              compact ? kBottomBarRoom : 10,
-                            ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: widget.children,
-                            ),
+                            padding: EdgeInsets.fromLTRB(side, compact ? 16 : 10, side, compact ? kBottomBarRoom : 10),
+                            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.children),
                           ),
                         ),
                       ),
                     )
                   else
                     SliverPadding(
-                      padding: EdgeInsets.fromLTRB(
-                        side,
-                        8,
-                        side,
-                        compact ? kBottomBarRoom : 32,
-                      ),
+                      padding: EdgeInsets.fromLTRB(side, 8, side, compact ? kBottomBarRoom : 32),
                       sliver: SliverList.list(children: widget.children),
                     ),
                 ],
@@ -160,12 +155,7 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
 
 /// A group of settings: a small title over a panel of rows.
 class SettingsSection extends StatelessWidget {
-  const SettingsSection({
-    super.key,
-    this.title,
-    required this.children,
-    this.footer,
-  });
+  const SettingsSection({super.key, this.title, required this.children, this.footer});
 
   final String? title;
   final List<Widget> children;
@@ -184,29 +174,20 @@ class SettingsSection extends StatelessWidget {
               padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
               child: Text(
                 title!,
-                style: AppText.secondary.copyWith(
-                  color: c.inkSecondary,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600),
               ),
             ),
           Panel(
             child: Column(
               children: [
-                for (var i = 0; i < children.length; i++) ...[
-                  if (i > 0) const Hairline(indent: 16),
-                  children[i],
-                ],
+                for (var i = 0; i < children.length; i++) ...[if (i > 0) const Hairline(indent: 16), children[i]],
               ],
             ),
           ),
           if (footer != null)
             Padding(
               padding: const EdgeInsetsDirectional.only(start: 4, top: 8),
-              child: Text(
-                footer!,
-                style: AppText.secondary.copyWith(color: c.inkSecondary),
-              ),
+              child: Text(footer!, style: AppText.secondary.copyWith(color: c.inkSecondary)),
             ),
         ],
       ),
@@ -217,15 +198,7 @@ class SettingsSection extends StatelessWidget {
 /// A label on the left, its control on the right. In a narrow row (a phone) the control goes under the label, full width
 /// (`stack`), so a long title is never squeezed; a switch stays on the right (`stack: false`).
 class FormRow extends StatelessWidget {
-  const FormRow({
-    super.key,
-    required this.title,
-    this.subtitle,
-    this.trailing,
-    this.onTap,
-    this.icon,
-    this.stack = true,
-  });
+  const FormRow({super.key, required this.title, this.subtitle, this.trailing, this.onTap, this.icon, this.stack = true});
 
   final String title;
   final String? subtitle;
@@ -237,27 +210,29 @@ class FormRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final l = AppL10n.of(context);
+    // A phone: a switch or a dropdown sits beside the title, and the help text is behind an info icon after it.
+    final phone = context.isCompact && (trailing is SelectMenu || (!stack && trailing != null));
+    final help = phone && subtitle != null;
     final texts = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(title, style: AppText.body.copyWith(color: c.ink)),
-        if (subtitle != null)
+        if (subtitle != null && !help)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text(
-              subtitle!,
-              style: AppText.secondary.copyWith(color: c.inkSecondary),
-            ),
+            child: Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary)),
           ),
       ],
     );
     final row = LayoutBuilder(
       builder: (context, box) {
-        final stacked = stack && trailing != null && box.maxWidth < 480;
+        final stacked = !phone && stack && trailing != null && box.maxWidth < 480;
         return Container(
           constraints: const BoxConstraints(minHeight: 54),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          // The info icon has room of its own around it, so the row gives up some of its end padding for it.
+          padding: EdgeInsetsDirectional.only(start: 16, end: help ? 8 : 16, top: 10, bottom: 10),
           child: stacked
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -272,7 +247,7 @@ class FormRow extends StatelessWidget {
                     const SizedBox(height: 10),
                     Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: trailing!,
+                      child: MenuTitle(title: title, child: trailing!),
                     ),
                   ],
                 )
@@ -280,9 +255,24 @@ class FormRow extends StatelessWidget {
                   children: [
                     if (icon != null) ...[icon!, const SizedBox(width: 12)],
                     Expanded(child: texts),
-                    if (trailing != null) ...[
-                      const SizedBox(width: 12),
-                      trailing!,
+                    if (trailing != null) ...[const SizedBox(width: 12), MenuTitle(title: title, child: trailing!)],
+                    if (help) ...[
+                      const SizedBox(width: 4),
+                      Pressable(
+                        onTap: () => showAppDialog<void>(
+                          context,
+                          (ctx) => AppDialog(
+                            title: title,
+                            actions: [AppButton(l.close, kind: ButtonKind.solid, onPressed: () => Navigator.pop(ctx))],
+                            child: Text(subtitle!, style: AppText.body.copyWith(color: c.inkSecondary)),
+                          ),
+                        ),
+                        semanticLabel: title,
+                        builder: (_, hover, _, _) => Padding(
+                          padding: const EdgeInsets.all(6),
+                          child: Icon(LucideIcons.info, size: 17, color: hover ? c.ink : c.inkSecondary),
+                        ),
+                      ),
                     ],
                   ],
                 ),
@@ -292,25 +282,14 @@ class FormRow extends StatelessWidget {
     if (onTap == null) return row;
     return Pressable(
       onTap: onTap,
-      builder: (_, hover, _, _) => AnimatedContainer(
-        duration: kFast,
-        color: hover ? c.hover : Colors.transparent,
-        child: row,
-      ),
+      builder: (_, hover, _, _) => AnimatedContainer(duration: kFast, color: hover ? c.hover : Colors.transparent, child: row),
     );
   }
 }
 
 /// A row with a switch; the whole row is the switch.
 class ToggleRow extends StatelessWidget {
-  const ToggleRow({
-    super.key,
-    required this.title,
-    this.subtitle,
-    required this.value,
-    required this.onChanged,
-    this.enabled = true,
-  });
+  const ToggleRow({super.key, required this.title, this.subtitle, required this.value, required this.onChanged, this.enabled = true});
 
   final String title;
   final String? subtitle;
@@ -327,11 +306,7 @@ class ToggleRow extends StatelessWidget {
       onTap: enabled ? () => onChanged(!value) : null,
       stack: false,
       trailing: IgnorePointer(
-        child: AppSwitch(
-          value: value,
-          onChanged: enabled ? onChanged : null,
-          label: title,
-        ),
+        child: AppSwitch(value: value, onChanged: enabled ? onChanged : null, label: title),
       ),
     ),
   );
@@ -342,18 +317,12 @@ class ToggleRow extends StatelessWidget {
 class SettingsEmbed extends InheritedWidget {
   const SettingsEmbed({super.key, required super.child});
 
-  static bool of(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<SettingsEmbed>() != null;
+  static bool of(BuildContext context) => context.getInheritedWidgetOfExactType<SettingsEmbed>() != null;
 
   @override
   bool updateShouldNotify(SettingsEmbed old) => false;
 }
 
 /// A settings tab page: the whole page on a wide window, only its content inside the phone's Settings page.
-Widget settingsPage(
-  BuildContext context, {
-  required String title,
-  required List<Widget> children,
-}) => SettingsEmbed.of(context)
-    ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)
-    : PageScaffold(title: title, children: children);
+Widget settingsPage(BuildContext context, {required String title, required List<Widget> children}) =>
+    SettingsEmbed.of(context) ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children) : PageScaffold(title: title, children: children);

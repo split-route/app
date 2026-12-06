@@ -3,6 +3,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../store/database.dart';
+import 'fake_ip_range.dart';
+import 'resolver_address.dart';
 import 'names.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 
@@ -31,6 +33,11 @@ class SnapshotInput {
     this.bootstrap = '',
     this.dnsType = '',
     this.dnsServer = '',
+    this.dnsPort = 0,
+    this.dnsPath = '',
+    this.fakeIp = false,
+    this.fakeIpRange = '',
+    this.preferServerDns = true,
     this.tunStack = '',
     this.tunMtu = 0,
     this.killSwitch = false,
@@ -52,9 +59,17 @@ class SnapshotInput {
   final String finalAction;
   final String? finalServerId;
   final bool blockQuic, blockStun, blockIpv6, stats;
-  final String tlsFingerprint, bootstrap, dnsType, dnsServer, tunStack;
-  final int tunMtu;
+  final String tlsFingerprint,
+      bootstrap,
+      dnsType,
+      dnsServer,
+      dnsPath,
+      fakeIpRange,
+      tunStack;
+  final bool preferServerDns, fakeIp;
+  final int tunMtu, dnsPort;
   final bool killSwitch, killSwitchLan;
+
   final Map<String, Secret> secrets;
 
   /// Server ids (or `*`) the user asked to try again. A failed server is never retried without it: retrying bad credentials
@@ -90,6 +105,9 @@ class BuiltSnapshot {
 /// the route and would connect straight out, so such a server is never sent to it.
 const chainRev = 25;
 
+/// The service revision from which a resolver may be a name, with its own port and DoH path.
+const dnsEndpointRev = 28;
+
 bool _shadowTls(Server s) {
   try {
     final o = jsonDecode(s.options);
@@ -109,12 +127,20 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
       problems[s.id] = 'This server needs a newer service. Update it from Settings > Advanced.';
       continue;
     }
-    final spec = pb.TunnelSpec(id: s.id, name: capName(s.name), protocol: s.protocol, needsAuth: s.needsAuth);
+    final spec = pb.TunnelSpec(
+      id: s.id,
+      name: capName(s.name),
+      protocol: s.protocol,
+      needsAuth: s.needsAuth,
+    );
     if (s.via != null) spec.via = s.via!;
     final secret = i.secrets[s.id];
     if (s.protocol == 'openvpn') {
+      if (!i.preferServerDns) spec.noServerDns = true;
       try {
-        spec.profile = s.serverOverride.isEmpty ? s.options : overrideRemote(s.options, s.serverOverride);
+        spec.profile = s.serverOverride.isEmpty
+            ? s.options
+            : overrideRemote(s.options, s.serverOverride);
       } on FormatException catch (e) {
         problems[s.id] = "The server override isn't valid: ${e.message}";
         continue;
@@ -125,18 +151,23 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
             ..username = secret.username
             ..password = secret.password;
         }
-        if (s.keyEncrypted && secret.keyPassword.isNotEmpty) spec.keyPassword = secret.keyPassword;
+        if (s.keyEncrypted && secret.keyPassword.isNotEmpty)
+          spec.keyPassword = secret.keyPassword;
       }
     } else {
       try {
         jsonDecode(s.options);
       } catch (_) {
-        problems[s.id] = 'The saved options of this server are not valid. Import it again.';
+        problems[s.id] =
+            'The saved options of this server are not valid. Import it again.';
         continue;
       }
       spec.options = utf8.encode(s.options);
       // OpenConnect: the options hold no sign-in; the service adds it in memory for the one login.
-      if (s.protocol == 'openconnect' && s.needsAuth && secret != null && secret.hasSignIn) {
+      if (s.protocol == 'openconnect' &&
+          s.needsAuth &&
+          secret != null &&
+          secret.hasSignIn) {
         spec
           ..username = secret.username
           ..password = secret.password;
@@ -164,13 +195,17 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
   // finds no such tunnel and blocks it. An empty name would mean "the selected server", sending its traffic somewhere else.
   final names = {for (final s in i.servers) s.id: capName(s.name)};
   final sent = {for (final s in kept) s.id};
-  final selected = i.selectedId != null && sent.contains(i.selectedId) ? i.selectedId! : '';
+  final selected = i.selectedId != null && sent.contains(i.selectedId)
+      ? i.selectedId!
+      : '';
 
   final lists = <pb.ListSpec>[];
   for (final r in i.rules) {
-    if (r.action == 'none') continue; // a rule with no action isn't sent: the service never sees it
+    if (r.action == 'none')
+      continue; // a rule with no action isn't sent: the service never sees it
     final l = pb.ListSpec(name: capName(r.name), action: r.action);
-    if (r.action == 'tunnel' && r.serverId != null) l.tunnel = names[r.serverId] ?? '';
+    if (r.action == 'tunnel' && r.serverId != null)
+      l.tunnel = names[r.serverId] ?? '';
     switch (r.source) {
       case 'ruleset':
         final data = i.listData(r);
@@ -179,8 +214,11 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
           ..format = 'ruleset'
           ..data = data;
       case 'custom':
-        final spec = r.builder == null ? null : ruleSpecFromJson(jsonDecode(r.builder!) as Map<String, dynamic>);
-        if (spec == null || _emptySpec(spec)) continue; // a rule with no values yet applies nothing
+        final spec = r.builder == null
+            ? null
+            : ruleSpecFromJson(jsonDecode(r.builder!) as Map<String, dynamic>);
+        if (spec == null || _emptySpec(spec))
+          continue; // a rule with no values yet applies nothing
         l
           ..format = 'rules'
           ..rules = spec;
@@ -199,7 +237,10 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
   // Nothing is sent for the default (the selected server): an older snapshot shape stays valid.
   pb.FinalSpec? finalSpec;
   if (!(i.finalAction == 'tunnel' && i.finalServerId == null)) {
-    finalSpec = pb.FinalSpec(action: i.finalAction, tunnel: i.finalServerId == null ? '' : (names[i.finalServerId] ?? ''));
+    finalSpec = pb.FinalSpec(
+      action: i.finalAction,
+      tunnel: i.finalServerId == null ? '' : (names[i.finalServerId] ?? ''),
+    );
   }
 
   final snap = pb.Snapshot(
@@ -222,9 +263,17 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
   if (finalSpec != null) snap.final_4 = finalSpec;
   // The service accepts one spelling of each default: '' (never 'udp', 'system' or 'auto'), so the settings' own words are mapped.
   final dnsType = i.dnsType == 'udp' ? '' : i.dnsType;
-  if (dnsType.isNotEmpty || i.dnsServer.isNotEmpty) snap.dns = pb.DnsSpec(type: dnsType, server: i.dnsServer);
+  // The default range is sent as empty: the service has one spelling of each default.
+  final fakeRange = i.fakeIpRange == defaultFakeIpRange ? '' : i.fakeIpRange;
+  // An older service refuses the whole snapshot for a name, a port or a path, so it is sent the default resolver instead.
+  final oldService = (i.serviceRev ?? 0) < dnsEndpointRev && (i.dnsPort != 0 || i.dnsPath.isNotEmpty || (i.dnsServer.isNotEmpty && canonicalResolver(i.dnsServer) == null));
+  final dnsServer = oldService ? '' : i.dnsServer;
+  if (dnsType.isNotEmpty || dnsServer.isNotEmpty || i.fakeIp) {
+    snap.dns = pb.DnsSpec(type: dnsType, server: dnsServer, port: oldService ? 0 : i.dnsPort, path: oldService ? '' : i.dnsPath, fakeIp: i.fakeIp, fakeIpRange: i.fakeIp ? fakeRange : '');
+  }
   final stack = i.tunStack == 'system' ? '' : i.tunStack;
-  if (stack.isNotEmpty || i.tunMtu != 0) snap.tun = pb.TunSpec(stack: stack, mtu: i.tunMtu);
+  if (stack.isNotEmpty || i.tunMtu != 0)
+    snap.tun = pb.TunSpec(stack: stack, mtu: i.tunMtu);
   return BuiltSnapshot(snap, problems);
 }
 
@@ -247,7 +296,9 @@ bool _emptySpec(pb.RuleSpec s) =>
 
 /// A custom rule is stored as sing-box's field names (the core's `RuleSpec` JSON); the wire has the same names.
 pb.RuleSpec ruleSpecFromJson(Map<String, dynamic> j) {
-  List<String> strs(String k) => [for (final v in (j[k] as List? ?? const [])) '$v'];
+  List<String> strs(String k) => [
+    for (final v in (j[k] as List? ?? const [])) '$v',
+  ];
   return pb.RuleSpec(
     mode: j['mode'] as String? ?? '',
     invert: j['invert'] as bool? ?? false,
@@ -256,7 +307,9 @@ pb.RuleSpec ruleSpecFromJson(Map<String, dynamic> j) {
     domainKeyword: strs('domain_keyword'),
     domainRegex: strs('domain_regex'),
     ipCidr: strs('ip_cidr'),
-    port: [for (final v in (j['port'] as List? ?? const [])) (v as num).toInt()],
+    port: [
+      for (final v in (j['port'] as List? ?? const [])) (v as num).toInt(),
+    ],
     portRange: strs('port_range'),
     processName: strs('process_name'),
     processPath: strs('process_path'),
@@ -279,19 +332,24 @@ String overrideRemote(String profile, String override) {
   if (v6 != null) {
     host = v6.group(1)!;
     port = v6.group(2) ?? '';
-    if (InternetAddress.tryParse(host)?.type != InternetAddressType.IPv6) throw const FormatException('not an IPv6 address');
+    if (InternetAddress.tryParse(host)?.type != InternetAddressType.IPv6)
+      throw const FormatException('not an IPv6 address');
   } else {
     final parts = host.split(':');
-    if (parts.length > 2) throw const FormatException('an IPv6 address needs brackets');
+    if (parts.length > 2)
+      throw const FormatException('an IPv6 address needs brackets');
     if (parts.length == 2) {
       host = parts[0];
       port = parts[1];
     }
-    if (!RegExp(r'^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$').hasMatch(host)) throw const FormatException('not a host name or address');
+    if (!RegExp(r'^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$')
+        .hasMatch(host))
+      throw const FormatException('not a host name or address');
   }
   if (port.isNotEmpty) {
     final n = int.tryParse(port);
-    if (!RegExp(r'^\d{1,5}$').hasMatch(port) || n == null || n < 1 || n > 65535) throw const FormatException('the port must be 1 to 65535');
+    if (!RegExp(r'^\d{1,5}$').hasMatch(port) || n == null || n < 1 || n > 65535)
+      throw const FormatException('the port must be 1 to 65535');
   }
   final remote = RegExp(r'^\s*remote\s+(\S+)(?:\s+(\d+))?(?:\s+(\S+))?');
   var done = false;
@@ -304,7 +362,9 @@ String overrideRemote(String profile, String override) {
     }
     if (done) continue; // every remote line is replaced by the one
     done = true;
-    out.add('remote $host ${port.isNotEmpty ? port : (m.group(2) ?? '1194')}${m.group(3) != null ? ' ${m.group(3)}' : ''}');
+    out.add(
+      'remote $host ${port.isNotEmpty ? port : (m.group(2) ?? '1194')}${m.group(3) != null ? ' ${m.group(3)}' : ''}',
+    );
   }
   if (!done) throw const FormatException('the profile has no remote line');
   return out.join('\n');

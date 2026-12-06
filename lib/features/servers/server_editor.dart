@@ -7,6 +7,7 @@ import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
@@ -29,7 +30,8 @@ import 'sign_in.dart';
 /// Edits a server: its name, its type, and every setting the engine has for it, in the macOS app's tabs (Connection, Transport,
 /// Security) and as the JSON itself. What the form doesn't show is kept as it was. Saving checks the options through the core's
 /// own importer, which applies every refusal (a key that reads a file, a detour).
-Future<void> showEditServer(BuildContext context, Server s) => showAppDialog<void>(context, (_) => _ServerEditor(server: s));
+Future<void> showEditServer(BuildContext context, Server s) =>
+    showAppDialog<void>(context, (_) => _ServerEditor(server: s));
 
 class _ServerEditor extends ConsumerStatefulWidget {
   const _ServerEditor({required this.server});
@@ -63,6 +65,8 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
         _kind = r.protocol;
         _via = r.via;
         _override.text = r.serverOverride;
+        // The stored name (a provider's can start with a flag the list hides): saving it unchanged must not rename the server.
+        _name.text = r.name;
         if (!_openvpn) {
           form.Options o;
           try {
@@ -97,9 +101,18 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
     String text;
     try {
       final method = p.get(K.testMethod);
-      final r = await ref.read(apiProvider).test([widget.server.id], method: method == 'connect' ? '' : method, url: p.get(K.testUrl), timeoutMs: p.get(K.testTimeout) * 1000);
+      final r = await ref
+          .read(apiProvider)
+          .test(
+            [widget.server.id],
+            method: method == 'connect' ? '' : method,
+            url: p.get(K.testUrl),
+            timeoutMs: p.get(K.testTimeout) * 1000,
+          );
       final t = r.results[widget.server.id];
-      text = t != null && t.error.isEmpty && t.ms > 0 ? '${t.ms} ms' : (t?.error.isNotEmpty ?? false ? t!.error : 'Timeout');
+      text = t != null && t.error.isEmpty && t.ms > 0
+          ? '${t.ms} ms'
+          : (t?.error.isNotEmpty ?? false ? t!.error : 'Timeout');
     } on GrpcError catch (e) {
       text = e.message ?? 'The service could not test it.';
     }
@@ -123,20 +136,43 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
     try {
       final repo = ref.read(repoProvider);
       var changed = false;
-      if (_name.text.trim().isNotEmpty && _name.text.trim() != r.name) await repo.renameServer(r.id, _name.text);
+      if (_name.text.trim().isNotEmpty && _name.text.trim() != r.name)
+        await repo.renameServer(r.id, _name.text);
       if (_openvpn) {
         final o = _override.text.trim();
         if (o != r.serverOverride) {
           if (o.isNotEmpty) overrideRemote(r.options, o);
-          await repo.updateServer(r.id, db.ServersCompanion(serverOverride: Value(o), country: const Value(''), countryAt: const Value(null)));
+          await repo.updateServer(
+            r.id,
+            db.ServersCompanion(
+              serverOverride: Value(o),
+              country: const Value(''),
+              countryAt: const Value(null),
+            ),
+          );
           changed = true;
         }
       } else if (form.prettyJson(_opts) != _original || _kind != r.protocol) {
         final why = form.problem(_kind, _opts);
         if (why != null) throw StoreError(why);
-        final nodes = await ref.read(apiProvider).parseLinks(form.wrapped(form.normalized(_opts)));
-        if (nodes.nodes.isEmpty) throw StoreError(nodes.skipped.isEmpty ? 'These options are not valid.' : nodes.skipped.map((x) => x.reason).join('\n'));
-        await repo.updateServer(r.id, db.ServersCompanion(protocol: Value(nodes.nodes.first.protocol), options: Value(utf8.decode(nodes.nodes.first.options)), country: const Value(''), countryAt: const Value(null)));
+        final nodes = await ref
+            .read(apiProvider)
+            .parseLinks(form.wrapped(form.normalized(_opts)));
+        if (nodes.nodes.isEmpty)
+          throw StoreError(
+            nodes.skipped.isEmpty
+                ? 'These options are not valid.'
+                : nodes.skipped.map((x) => x.reason).join('\n'),
+          );
+        await repo.updateServer(
+          r.id,
+          db.ServersCompanion(
+            protocol: Value(nodes.nodes.first.protocol),
+            options: Value(utf8.decode(nodes.nodes.first.options)),
+            country: const Value(''),
+            countryAt: const Value(null),
+          ),
+        );
         changed = true;
       }
       if (_via != r.via) {
@@ -151,7 +187,8 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
     } on FormatException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } on GrpcError catch (e) {
-      if (mounted) setState(() => _error = e.message ?? 'The service refused it.');
+      if (mounted)
+        setState(() => _error = e.message ?? 'The service refused it.');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -163,55 +200,114 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
     final c = context.c;
     final s = widget.server;
     final r = _row;
-    final others = ref.watch(serversProvider).servers.where((x) => x.id != s.id).toList();
+    final others = ref
+        .watch(serversProvider)
+        .servers
+        .where((x) => x.id != s.id)
+        .toList();
+    final deleteButton = AppButton(
+      l.delete,
+      kind: ButtonKind.danger,
+      onPressed: () async {
+        final ok = await showConfirm(context, title: l.deleteServerTitle, message: l.removeServerMsg, confirmLabel: l.delete, destructive: true);
+        if (!ok.ok || !context.mounted) return;
+        final why = await ref.read(serversProvider.notifier).remove(s.id);
+        if (!context.mounted) return;
+        if (why == null) {
+          Navigator.pop(context);
+        } else {
+          setState(() => _error = why);
+        }
+      },
+    );
     return AppDialog(
       title: s.name,
-      subtitle: describeProtocol(_kind.isEmpty ? '' : _kind, r?.options ?? '{}'),
+      subtitle: describeProtocol(
+        _kind.isEmpty ? '' : _kind,
+        r?.options ?? '{}',
+      ),
       leading: Text(s.flag, style: const TextStyle(fontSize: 26)),
       width: 640,
       actions: [
-        AppButton(l.remove, kind: ButtonKind.danger, onPressed: () async {
-          final ok = await showConfirm(context, title: l.removeServerTitle, message: l.removeServerMsg, confirmLabel: l.remove, destructive: true);
-          if (!ok.ok || !context.mounted) return;
-          final why = await ref.read(serversProvider.notifier).remove(s.id);
-          if (!context.mounted) return;
-          if (why == null) {
-            Navigator.pop(context);
-          } else {
-            setState(() => _error = why);
-          }
-        }),
+        if (!context.isCompact) deleteButton,
         const Spacer(),
         AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(l.save, kind: ButtonKind.solid, busy: _saving, onPressed: r == null ? null : _save),
+        AppButton(
+          l.save,
+          kind: ButtonKind.solid,
+          busy: _saving,
+          onPressed: r == null ? null : _save,
+        ),
       ],
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Labeled(l.name, AppField(controller: _name)),
-        if (_openvpn) ...[
-          Labeled(l.serverOverride, AppField(controller: _override, mono: true, hint: 'vpn.example.com:443')),
-          if (widget.server.needsAuth) Padding(padding: const EdgeInsets.only(bottom: 14), child: AppButton(l.signInTitle, compact: true, onPressed: () => showSignIn(context, s.id))),
-        ] else if (_fc != null) ...[
-          ServerFormView(controller: _fc!),
-          if (const {'vless', 'vmess', 'trojan', 'shadowsocks'}.contains(_fc!.kind))
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Labeled(l.name, AppField(controller: _name)),
+          if (_openvpn) ...[
             Labeled(
-              l.connectThrough,
-              SelectMenu<String?>(
-                options: [null, ...others.map((x) => x.id)],
-                selected: _via,
-                label: (id) => id == null ? l.connectDirect : others.firstWhere((x) => x.id == id).name,
-                onChanged: (v) => setState(() => _via = v),
-                width: 260,
+              l.serverOverride,
+              AppField(
+                controller: _override,
+                mono: true,
+                hint: 'vpn.example.com:443',
               ),
             ),
+            if (widget.server.needsAuth)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: AppButton(
+                  l.signInTitle,
+                  compact: true,
+                  onPressed: () => showSignIn(context, s.id),
+                ),
+              ),
+          ] else if (_fc != null) ...[
+            ServerFormView(controller: _fc!),
+            if (const {
+              'vless',
+              'vmess',
+              'trojan',
+              'shadowsocks',
+            }.contains(_fc!.kind))
+              Labeled(
+                l.connectThrough,
+                SelectMenu<String?>(
+                  options: [null, ...others.map((x) => x.id)],
+                  selected: _via,
+                  label: (id) => id == null
+                      ? l.connectDirect
+                      : others.firstWhere((x) => x.id == id).name,
+                  onChanged: (v) => setState(() => _via = v),
+                  width: 260,
+                ),
+              ),
+          ],
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              AppButton(
+                l.test,
+                icon: LucideIcons.activity,
+                busy: _testing,
+                compact: true,
+                onPressed: _test,
+              ),
+              const SizedBox(width: 12),
+              if (_result != null) Chip2(_result!, mono: true, tone: c.success),
+            ],
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                _error!,
+                style: AppText.secondary.copyWith(color: c.danger),
+              ),
+            ),
+          // A phone's sheet has no room in its button bar for a third button: Delete is the last thing in the sheet, full width.
+          if (context.isCompact) ...[const SizedBox(height: 16), SizedBox(width: double.infinity, child: deleteButton)],
         ],
-        const SizedBox(height: 4),
-        Row(children: [
-          AppButton(l.test, icon: LucideIcons.activity, busy: _testing, compact: true, onPressed: _test),
-          const SizedBox(width: 12),
-          if (_result != null) Chip2(_result!, mono: true, tone: c.success),
-        ]),
-        if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!, style: AppText.secondary.copyWith(color: c.danger))),
-      ]),
+      ),
     );
   }
 }

@@ -194,7 +194,14 @@ class SupervisorSync {
         }
         _retry.removeAll(sentRetry);
         _pushes++;
-        _emit(SyncState(pushes: _pushes, link: state.link, status: state.status, problems: built.problems, heard: true));
+        // Read the status again now, not at the next poll: what was just applied (another server chosen) shows in it, and the old
+        // reading (up to a poll old) would show the new server as not connected until then.
+        var status = state.status;
+        try {
+          status = await _api.status() ?? status;
+        } catch (_) {}
+        if (_disposed) return;
+        _emit(SyncState(pushes: _pushes, link: state.link, status: status, problems: built.problems, heard: true));
       } while (_dirty);
     } finally {
       _pushing = false;
