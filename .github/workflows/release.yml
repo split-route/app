@@ -1,5 +1,6 @@
 name: release
-# Tag vX.Y.Z: build the signed macOS app (the service program inside), publish the DMG and the zip as a GitHub release.
+# Tag vX.Y.Z: build the signed macOS app (the service program inside), publish the DMG and the zip as a GitHub release, then build the
+# Android APK and add it to that release (signed when the Android secrets are set; see the android job).
 # A tag with a dash (v1.2.0-rc1) is a pre-release. Run by hand (Actions > release > Run workflow) with "publish" off to rehearse:
 # it builds and signs exactly as a tag does, checks the signature, and keeps the files as a workflow artifact without publishing.
 on:
@@ -114,3 +115,96 @@ jobs:
           tag="v$VERSION"
           gh release create "$tag" $flags --target "$GITHUB_SHA" --title "Split Route $VERSION" \
             --notes-file notes.md --generate-notes dist/*
+
+  android:
+    # The phone app. Signed with the release key from the secrets ANDROID_KEYSTORE_BASE64 (`base64 -i release.jks`),
+    # ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD. Without them it is built with the debug key and kept as a
+    # workflow artifact only: a release never carries an APK that a later key would not be able to update.
+    needs: release
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: split-route/core
+          ref: ${{ env.CORE_REF }}
+          path: core
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Version
+        id: v
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then version="${GITHUB_REF_NAME#v}"; else version="${{ inputs.version }}"; fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF_TYPE}" = tag ] || [ "${{ inputs.publish }}" = true ]; then echo "publish=true" >> "$GITHUB_OUTPUT"; else echo "publish=false" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Signing key
+        id: key
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE" | base64 --decode > "$RUNNER_TEMP/release.jks"
+            {
+              echo "storeFile=$RUNNER_TEMP/release.jks"
+              echo "storePassword=$STORE_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "keyPassword=$KEY_PASSWORD"
+            } > android/key.properties
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::The ANDROID_KEYSTORE_* secrets are not set: the APK is built with the debug key and is not attached to the release."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build the engine
+        env:
+          TARGET: android/arm64
+          CORE_DIR: ${{ github.workspace }}/core
+        run: |
+          go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.12 github.com/sagernet/gomobile/cmd/gobind@v0.1.12
+          ./android/build-core.sh
+
+      - run: flutter pub get
+
+      - name: Build the APK
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          flutter build apk --release --target-platform android-arm64 --build-name "$VERSION" --build-number "$BUILD_NUMBER" --dart-define="APP_VERSION=$VERSION"
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/Splitroute_${VERSION}_android.apk"
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/release.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Splitroute_${{ steps.v.outputs.version }}_android
+          path: dist/*
+          retention-days: 14
+
+      - name: Add the APK to the release
+        if: steps.v.outputs.publish == 'true' && steps.key.outputs.signed == 'true' && needs.release.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: gh release upload "v$VERSION" "dist/Splitroute_${VERSION}_android.apk" --clobber

@@ -63,3 +63,38 @@ jobs:
             n=$((n + 1)); [ "$n" -ge 3 ] && exit 1
             sleep 20
           done
+
+  android:
+    # The Android app: the Go engine as an .aar (gomobile), then the release APK for phones (arm64). Debug-signed here: only the release
+    # workflow has the key.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: split-route/core
+          ref: ${{ env.CORE_REF }}
+          path: core
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Build the engine
+        env:
+          TARGET: android/arm64
+          CORE_DIR: ${{ github.workspace }}/core
+        run: |
+          go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.12 github.com/sagernet/gomobile/cmd/gobind@v0.1.12
+          ./android/build-core.sh
+      - run: flutter pub get
+      - name: Build the APK
+        run: flutter build apk --release --target-platform android-arm64
