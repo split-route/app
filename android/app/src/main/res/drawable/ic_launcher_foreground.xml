@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The desktop icon's branch (arrow.triangle.branch): a stem that splits into two curved arrows with filled heads, inside the adaptive
+     icon's safe zone (the middle 66 of 108 dp). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M54,75.5 L54,60 M54,60 C54,51 48,44.5 40.5,38.5 M54,60 C54,51 60,44.5 67.5,38.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M32.2,31.9 L45.1,31.5 L35.9,44.4 Z M75.8,31.9 L62.9,31.5 L72.1,44.4 Z"
+        android:fillColor="#FFFFFFFF"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineJoin="round" />
+</vector>

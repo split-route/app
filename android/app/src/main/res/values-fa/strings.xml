@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notif_channel">وضعیت وی‌پی‌ان</string>
+    <string name="notif_text">وی‌پی‌ان روشن است</string>
+</resources>
