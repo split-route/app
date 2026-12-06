@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
@@ -155,7 +156,7 @@ class AppCheck extends StatelessWidget {
         borderRadius: BorderRadius.circular(5),
         border: Border.all(color: value ? c.accent : c.inkSecondary, width: 1.4),
       ),
-      child: value ? const Icon(Icons.check_rounded, size: 14, color: Colors.white) : null,
+      child: value ? const Icon(LucideIcons.check, size: 14, color: Colors.white) : null,
     );
   }
 }

@@ -15,7 +15,7 @@ import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../domain/describe.dart';
 import '../../domain/server_form.dart' as form;
-import '../../domain/snapshot_builder.dart' show overrideRemote;
+import '../../domain/snapshot_builder.dart' show Secret, overrideRemote;
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
@@ -25,7 +25,6 @@ import '../../store/database.dart' as db;
 import '../../store/repository.dart' show StoreError;
 import 'server_dialogs.dart' show Labeled;
 import 'server_form_view.dart';
-import 'sign_in.dart';
 
 /// Edits a server: its name, its type, and every setting the engine has for it, in the macOS app's tabs (Connection, Transport,
 /// Security) and as the JSON itself. What the form doesn't show is kept as it was. Saving checks the options through the core's
@@ -43,6 +42,8 @@ class _ServerEditor extends ConsumerStatefulWidget {
 class _ServerEditorState extends ConsumerState<_ServerEditor> {
   late final _name = TextEditingController(text: widget.server.name);
   final _override = TextEditingController();
+  final _user = TextEditingController();
+  final _pass = TextEditingController();
   db.Server? _row;
   String _kind = '';
   ServerFormController? _fc;
@@ -65,6 +66,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
         _kind = r.protocol;
         _via = r.via;
         _override.text = r.serverOverride;
+        _user.text = ref.read(secretsProvider).serverSecret(r.id)?.username ?? '';
         // The stored name (a provider's can start with a flag the list hides): saving it unchanged must not rename the server.
         _name.text = r.name;
         if (!_openvpn) {
@@ -84,7 +86,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
   @override
   void dispose() {
     _fc?.dispose();
-    for (final c in [_name, _override]) {
+    for (final c in [_name, _override, _user, _pass]) {
       c.dispose();
     }
     super.dispose();
@@ -139,6 +141,18 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
       if (_name.text.trim().isNotEmpty && _name.text.trim() != r.name)
         await repo.renameServer(r.id, _name.text);
       if (_openvpn) {
+        // The sign-in: a new user name or password replaces the saved one; an empty password keeps it.
+        final saved = ref.read(secretsProvider).serverSecret(r.id);
+        if (_user.text != (saved?.username ?? '') || _pass.text.isNotEmpty) {
+          if (utf8.encode(_user.text).length > 128 || utf8.encode(_pass.text).length > 128) {
+            throw StoreError(AppL10n.of(context).passwordTooLong);
+          }
+          await ref.read(secretsProvider).saveServer(
+            r.id,
+            Secret(username: _user.text, password: _pass.text.isEmpty ? (saved?.password ?? '') : _pass.text, keyPassword: saved?.keyPassword ?? ''),
+          );
+          changed = true;
+        }
         final o = _override.text.trim();
         if (o != r.serverOverride) {
           if (o.isNotEmpty) overrideRemote(r.options, o);
@@ -252,15 +266,11 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
                 hint: 'vpn.example.com:443',
               ),
             ),
-            if (widget.server.needsAuth)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: AppButton(
-                  l.signInTitle,
-                  compact: true,
-                  onPressed: () => showSignIn(context, s.id),
-                ),
-              ),
+            Labeled(l.signInUser, AppField(controller: _user)),
+            Labeled(
+              l.signInPassword,
+              AppField(controller: _pass, obscure: true, hint: l.passwordKeepHint),
+            ),
           ] else if (_fc != null) ...[
             ServerFormView(controller: _fc!),
             if (const {

@@ -14,6 +14,7 @@ import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
+import '../../core/widgets/toast.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
@@ -866,7 +867,37 @@ class _ServerRow extends ConsumerWidget {
             AnimatedOpacity(
               duration: kFast,
               opacity: hover || focused ? 1 : 0.55,
-              child: RoundButton(icon: LucideIcons.ellipsis, size: 28, tooltip: l.editServer, onPressed: () => showEditServer(context, server)),
+              child: AppMenuButton<void>(
+                minWidth: 170,
+                title: server.name,
+                onSelected: (_) {},
+                entries: [
+                  MenuOption<void>(
+                    null,
+                    l.testThisServer,
+                    icon: LucideIcons.activity,
+                    onTap: () => ref.read(serversProvider.notifier).test(serverId: server.id),
+                  ),
+                  MenuOption<void>(null, l.editServer, icon: LucideIcons.pencil, onTap: () => showEditServer(context, server)),
+                  const MenuDivider<void>(),
+                  MenuOption<void>(
+                    null,
+                    l.delete,
+                    icon: LucideIcons.trash2,
+                    tone: c.danger,
+                    tintLabel: true,
+                    onTap: () async {
+                      final ok = await showConfirm(context, title: l.deleteServerTitle, message: l.removeServerMsg, confirmLabel: l.delete, destructive: true);
+                      if (!ok.ok || !context.mounted) return;
+                      final why = await ref.read(serversProvider.notifier).remove(server.id);
+                      if (why != null && context.mounted) showToast(context, why);
+                    },
+                  ),
+                ],
+                builder: (context, open, hover) => IgnorePointer(
+                  child: RoundButton(icon: LucideIcons.ellipsis, size: 28, tooltip: l.editServer, active: open, onPressed: () {}),
+                ),
+              ),
             ),
           ],
         ),

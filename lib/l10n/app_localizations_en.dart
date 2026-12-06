@@ -73,6 +73,9 @@ class AppL10nEn extends AppL10n {
   String get copy => 'Copy';
 
   @override
+  String get details => 'Details';
+
+  @override
   String get close => 'Close';
 
   @override
@@ -238,6 +241,9 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get testServers => 'Test every server';
+
+  @override
+  String get testThisServer => 'Test this server';
 
   @override
   String get addFirstServer => 'Add your first server';
@@ -1019,6 +1025,13 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get signInPassword => 'Password';
+
+  @override
+  String get passwordKeepHint => 'Leave empty to keep the current one';
+
+  @override
+  String get passwordTooLong =>
+      'OpenVPN accepts a user name or password of at most 128 bytes.';
 
   @override
   String get signInKeyPassword => 'Key password';

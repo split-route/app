@@ -73,6 +73,9 @@ class AppL10nFa extends AppL10n {
   String get copy => 'کپی';
 
   @override
+  String get details => 'جزئیات';
+
+  @override
   String get close => 'بستن';
 
   @override
@@ -238,6 +241,9 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get testServers => 'آزمون همه سرورها';
+
+  @override
+  String get testThisServer => 'آزمون این سرور';
 
   @override
   String get addFirstServer => 'اولین سرور را اضافه کنید';
@@ -1010,6 +1016,13 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get signInPassword => 'گذرواژه';
+
+  @override
+  String get passwordKeepHint => 'برای حفظ رمز فعلی خالی بگذارید';
+
+  @override
+  String get passwordTooLong =>
+      'نام کاربری و رمز OpenVPN حداکثر ۱۲۸ بایت می‌تواند باشد.';
 
   @override
   String get signInKeyPassword => 'گذرواژه کلید';

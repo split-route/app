@@ -11,6 +11,7 @@ import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
+import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../domain/describe.dart' show flagOf;
 import '../../l10n/app_localizations.dart';
@@ -143,8 +144,8 @@ class _HomePageState extends ConsumerState<HomePage> {
         'service_down' => l.serviceStopped,
         'service_old' => l.serviceOld,
         'no_server' => null,
-        final String other => other,
-        _ => l.pillFailed,
+        // The badge above says it failed, and the engine's own message says nothing to a person: only Retry follows.
+        _ => '',
       },
       Phase.connecting => null,
     };
@@ -553,16 +554,17 @@ class _HomePageState extends ConsumerState<HomePage> {
       key: ValueKey((subtitle, failed, error)),
       mainAxisSize: MainAxisSize.min,
       children: [
-        Flexible(
-          child: Text(
-            subtitle,
-            style: fontStyle(14, 400, c.inkSecondary),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+        if (subtitle.isNotEmpty)
+          Flexible(
+            child: Text(
+              subtitle,
+              style: fontStyle(14, 400, c.inkSecondary),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-        ),
         if (failed) ...[
-          const SizedBox(width: 10),
+          if (subtitle.isNotEmpty) const SizedBox(width: 10),
           Pressable(
             onTap: () => _retry(context),
             semanticLabel: retryLabel,
@@ -573,6 +575,29 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
             ),
           ),
+          // The engine's own message, for whoever needs the reason: the codes the app words itself have none.
+          if (error != null && !const {'needs_auth', 'service_down', 'service_old', 'no_server', 'failed'}.contains(error)) ...[
+            const SizedBox(width: 14),
+            Pressable(
+              onTap: () => showAppDialog<void>(
+                context,
+                (_) => AppDialog(
+                  title: l.pillFailed,
+                  width: 480,
+                  actions: [
+                    AppButton(l.copy, onPressed: () => Clipboard.setData(ClipboardData(text: error))),
+                    AppButton(l.close, kind: ButtonKind.solid, onPressed: () => Navigator.pop(context)),
+                  ],
+                  child: SelectableText(error, style: AppText.mono(12, 500).copyWith(color: c.ink)),
+                ),
+              ),
+              semanticLabel: l.details,
+              builder: (_, hover, _, _) => Text(
+                l.details,
+                style: fontStyle(14, 600, c.inkSecondary).copyWith(decoration: hover ? TextDecoration.underline : null),
+              ),
+            ),
+          ],
         ],
       ],
     );

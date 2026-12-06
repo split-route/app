@@ -250,10 +250,10 @@ class ServersNotifier extends Notifier<ServersState> {
 
   /// Tests servers one per call, eight at a time. A "connect" test goes through the engine, so it needs the connection on; the
   /// TCP and ping methods time the server itself and need nothing.
-  Future<void> test({String? groupId, bool all = false}) async {
-    final key = all ? '*' : (groupId ?? '');
+  Future<void> test({String? groupId, bool all = false, String? serverId}) async {
+    final key = all ? '*' : (serverId ?? groupId ?? '');
     if (_testing.contains(key)) return;
-    final targets = [for (final s in state.servers) if (all || s.groupId == groupId) s.id];
+    final targets = [for (final s in state.servers) if (serverId != null ? s.id == serverId : (all || s.groupId == groupId)) s.id];
     if (targets.isEmpty) return;
     _set(testing: {..._testing, key});
     final p = ref.read(prefsProvider);

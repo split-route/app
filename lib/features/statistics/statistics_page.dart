@@ -54,7 +54,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     return PageScaffold(
       title: l.statistics,
       actions: RoundButton(
-        icon: LucideIcons.trash2,
+        icon: LucideIcons.rotateCcw,
         tooltip: l.deleteStats,
         onPressed: () async {
           final r = await showConfirm(context, title: l.deleteStats, message: l.deleteStatsMsg, confirmLabel: l.delete, destructive: true);
@@ -82,12 +82,14 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
           ),
         ),
         LayoutBuilder(builder: (context, box) {
+          // Side by side the cards are narrow and the wave runs under their text: it is much fainter there.
+          final row = box.maxWidth >= 640;
           final cards = [
-            _TotalCard(title: l.totalDownload, icon: LucideIcons.arrowDown, tone: c.success, total: proxyDown + directDown, proxy: proxyDown, direct: directDown),
-            _TotalCard(title: l.totalUpload, icon: LucideIcons.arrowUp, tone: c.warning, total: proxyUp + directUp, proxy: proxyUp, direct: directUp),
-            _PeakCard(down: peakDown.toDouble(), up: peakUp.toDouble(), unit: unit),
+            _TotalCard(title: l.totalDownload, icon: LucideIcons.arrowDown, tone: c.success, total: proxyDown + directDown, proxy: proxyDown, direct: directDown, shape: 0, quiet: row),
+            _TotalCard(title: l.totalUpload, icon: LucideIcons.arrowUp, tone: c.warning, total: proxyUp + directUp, proxy: proxyUp, direct: directUp, shape: 1, quiet: row),
+            _PeakCard(down: peakDown.toDouble(), up: peakUp.toDouble(), unit: unit, shape: 2, quiet: row),
           ];
-          if (box.maxWidth < 640) {
+          if (!row) {
             return Column(children: [for (final w in cards) Padding(padding: const EdgeInsets.only(bottom: 12), child: w)]);
           }
           return IntrinsicHeight(
@@ -113,7 +115,9 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
 }
 
 class _TotalCard extends StatelessWidget {
-  const _TotalCard({required this.title, required this.icon, required this.tone, required this.total, required this.proxy, required this.direct});
+  const _TotalCard({required this.title, required this.icon, required this.tone, required this.total, required this.proxy, required this.direct, required this.shape, required this.quiet});
+  final int shape;
+  final bool quiet;
   final String title;
   final IconData icon;
   final Color tone;
@@ -124,9 +128,10 @@ class _TotalCard extends StatelessWidget {
     final c = context.c;
     final l = AppL10n.of(context);
     final p = bytesText(total).split(' ');
-    return Panel(
-      radius: Radii.card,
-      padding: const EdgeInsets.all(16),
+    return _StatCard(
+      tone: tone,
+      shape: shape,
+      quiet: quiet,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [IconTile(icon: icon, tone: tone), const SizedBox(width: 10), Text(title, style: AppText.bodyStrong.copyWith(color: c.inkSecondary))]),
         const SizedBox(height: 14),
@@ -135,31 +140,17 @@ class _TotalCard extends StatelessWidget {
           const SizedBox(width: 6),
           TextRoller(p[1], style: AppText.body.copyWith(color: c.inkSecondary)),
         ]),
-        const SizedBox(height: 10),
-        _LabeledLine(l.viaServer, bytesText(proxy)),
-        const SizedBox(height: 2),
-        _LabeledLine(l.viaDirect, bytesText(direct)),
+        const SizedBox(height: 14),
+        _SplitValues(l.viaServer, bytesText(proxy), l.viaDirect, bytesText(direct)),
       ]),
     );
   }
 }
 
-/// "Label: value" with the label bold.
-class _LabeledLine extends StatelessWidget {
-  const _LabeledLine(this.label, this.value);
-  final String label, value;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = AppText.secondary.copyWith(color: context.c.inkSecondary);
-    // The font's weight is its variable axis, so the bold label is a style of its own, not `fontWeight`.
-    final bold = fontStyle(12, 700, context.c.inkSecondary);
-    return Text.rich(TextSpan(children: [TextSpan(text: '$label: ', style: bold), TextSpan(text: value)]), style: style);
-  }
-}
-
 class _PeakCard extends StatelessWidget {
-  const _PeakCard({required this.down, required this.up, required this.unit});
+  const _PeakCard({required this.down, required this.up, required this.unit, required this.shape, required this.quiet});
+  final int shape;
+  final bool quiet;
   final double down, up;
   final SpeedUnit unit;
 
@@ -168,9 +159,10 @@ class _PeakCard extends StatelessWidget {
     final c = context.c;
     final l = AppL10n.of(context);
     final d = speedParts(down, unit);
-    return Panel(
-      radius: Radii.card,
-      padding: const EdgeInsets.all(16),
+    return _StatCard(
+      tone: c.accent,
+      shape: shape,
+      quiet: quiet,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [IconTile(icon: LucideIcons.gauge, tone: c.accent), const SizedBox(width: 10), Text(l.peakSpeed, style: AppText.bodyStrong.copyWith(color: c.inkSecondary))]),
         const SizedBox(height: 14),
@@ -179,13 +171,139 @@ class _PeakCard extends StatelessWidget {
           const SizedBox(width: 6),
           TextRoller(d.unit, style: AppText.body.copyWith(color: c.inkSecondary)),
         ]),
-        const SizedBox(height: 12),
-        _LabeledLine(l.download, speedText(down, unit)),
-        const SizedBox(height: 2),
-        _LabeledLine(l.upload, speedText(up, unit)),
+        const SizedBox(height: 14),
+        _SplitValues(l.download, speedText(down, unit), l.upload, speedText(up, unit)),
       ]),
     );
   }
+}
+
+/// Two values side by side, each a small label over its value, with a thin divider between them.
+class _SplitValues extends StatelessWidget {
+  const _SplitValues(this.labelA, this.valueA, this.labelB, this.valueB);
+  final String labelA, valueA, labelB, valueB;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    Widget cell(String label, String value) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(label, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+          const SizedBox(height: 2),
+          Text(value, style: AppText.bodyStrong.copyWith(color: c.ink)),
+        ]);
+    return IntrinsicHeight(
+      child: Row(children: [
+        cell(labelA, valueA),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: VerticalDivider(width: 1, thickness: 1, color: c.hairline)),
+        cell(labelB, valueB),
+      ]),
+    );
+  }
+}
+
+/// A statistics card. On a phone its right part carries a fixed, decorative wave in the card's color (not data), running to the card's
+/// right and bottom edges: it fills the space the way the line charts of the reference design do.
+class _StatCard extends StatelessWidget {
+  const _StatCard({required this.tone, required this.shape, required this.quiet, required this.child});
+  final bool quiet;
+  final Color tone;
+  final int shape;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    // The Panel clips to its rounded corners, so a wave with no padding around it follows them. It sits quietly in the background: a
+    // lot fainter still, and with no dot, when the three cards are side by side (quiet).
+    final strength = quiet ? 0.1 : 0.4;
+    return Panel(
+      radius: Radii.card,
+      child: Stack(children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: LayoutBuilder(
+              builder: (context, box) => Align(
+                alignment: AlignmentDirectional.centerEnd,
+                // A wide card keeps the wave a fixed width at its end instead of stretching it across.
+                child: SizedBox(width: math.min(box.maxWidth * 0.58, 340), height: box.maxHeight, child: CustomPaint(painter: _WavePainter(tone, shape, context.isRtl, strength, dot: !quiet))),
+              ),
+            ),
+          ),
+        ),
+        Padding(padding: const EdgeInsets.all(16), child: child),
+      ]),
+    );
+  }
+}
+
+class _WavePainter extends CustomPainter {
+  const _WavePainter(this.color, this.shape, this.rtl, this.strength, {required this.dot});
+  final bool dot;
+  final double strength;
+  final Color color;
+  final int shape;
+  final bool rtl;
+
+  // Height above the bottom (0..1) at even steps from the left: a rise, a dip, then a higher rise that ends near the edge.
+  static const _shapes = [
+    [0.18, 0.34, 0.58, 0.4, 0.44, 0.82, 0.7],
+    [0.22, 0.3, 0.5, 0.56, 0.38, 0.62, 0.78],
+    [0.16, 0.42, 0.62, 0.36, 0.5, 0.84, 0.72],
+  ];
+
+  // Where along the width the dot sits (a fraction), per shape: on the line, near its end but not at it.
+  static const _dots = [
+    [0.88],
+    [0.82],
+    [0.92],
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final color = this.color.withValues(alpha: this.color.a * strength);
+    final ys = _shapes[shape % _shapes.length];
+    double x(double t) => (rtl ? 1 - t : t) * size.width;
+    final pts = [for (var i = 0; i < ys.length; i++) Offset(x(i / (ys.length - 1)), size.height - ys[i] * size.height * 0.85)];
+    final line = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 0; i < pts.length - 1; i++) {
+      final a = pts[i], b = pts[i + 1], mid = (a.dx + b.dx) / 2;
+      line.cubicTo(mid, a.dy, mid, b.dy, b.dx, b.dy);
+    }
+    final fill = Path.from(line)
+      ..lineTo(pts.last.dx, size.height)
+      ..lineTo(pts.first.dx, size.height)
+      ..close();
+    final box = Offset.zero & size;
+    // Fades in from the side that meets the text, so there is no hard edge there.
+    final from = rtl ? Alignment.centerRight : Alignment.centerLeft, to = rtl ? Alignment.centerLeft : Alignment.centerRight;
+    canvas.saveLayer(box, Paint());
+    canvas.drawPath(fill, Paint()..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [color.withValues(alpha: 0.3), color.withValues(alpha: 0.02)]).createShader(box));
+    canvas.drawRect(box, Paint()..blendMode = BlendMode.dstIn..shader = LinearGradient(begin: from, end: to, colors: const [Color(0x00000000), Color(0xFF000000)], stops: const [0, 0.4]).createShader(box));
+    canvas.restore();
+    canvas.drawPath(
+      line,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round
+        ..shader = LinearGradient(begin: from, end: to, colors: [color.withValues(alpha: 0), color], stops: const [0, 0.35]).createShader(box),
+    );
+    if (!dot) return;
+    final metric = line.computeMetrics().first;
+    for (final f in _dots[shape % _dots.length]) {
+      // The point of the line at that share of the width.
+      Offset at = pts.first;
+      for (var d = 0.0; d <= metric.length; d += 1) {
+        final p = metric.getTangentForOffset(d)!.position;
+        at = p;
+        if (((p.dx / size.width) - (rtl ? 1 - f : f)).abs() < 0.004) break;
+      }
+      canvas.drawCircle(at, 7, Paint()..color = color.withValues(alpha: 0.25));
+      canvas.drawCircle(at, 3.4, Paint()..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WavePainter old) => old.color != color || old.shape != shape || old.rtl != rtl || old.strength != strength || old.dot != dot;
 }
 
 /// Builds its chart with `grow` 0 on the first frame and 1 on the next, so the chart's own implicit animation draws it rising when it

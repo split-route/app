@@ -223,6 +223,12 @@ abstract class AppL10n {
   /// **'Copy'**
   String get copy;
 
+  /// No description provided for @details.
+  ///
+  /// In en, this message translates to:
+  /// **'Details'**
+  String get details;
+
   /// No description provided for @close.
   ///
   /// In en, this message translates to:
@@ -546,6 +552,12 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Test every server'**
   String get testServers;
+
+  /// No description provided for @testThisServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Test this server'**
+  String get testThisServer;
 
   /// No description provided for @addFirstServer.
   ///
@@ -1932,6 +1944,18 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Password'**
   String get signInPassword;
+
+  /// No description provided for @passwordKeepHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to keep the current one'**
+  String get passwordKeepHint;
+
+  /// No description provided for @passwordTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'OpenVPN accepts a user name or password of at most 128 bytes.'**
+  String get passwordTooLong;
 
   /// No description provided for @signInKeyPassword.
   ///

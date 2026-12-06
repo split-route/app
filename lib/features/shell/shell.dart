@@ -88,6 +88,11 @@ class Shell extends ConsumerWidget {
           : Duration(milliseconds: bottomBar ? 200 : 210),
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
+      // Even with no duration the old page stays for the frame of the change, and the new one (see-through where nothing is drawn) shows
+      // it behind: after a swipe that frame, a long one the first time, was a flash of the old page. Instant means only the new page.
+      layoutBuilder: (current, previous) => instant
+          ? (current ?? const SizedBox.shrink())
+          : Stack(alignment: Alignment.center, children: [...previous, ?current]),
       transitionBuilder: (child, anim) {
         final incoming = child.key == ValueKey(key);
         // The bottom bar slides by the bar's tab order, which differs from the sidebar's.
