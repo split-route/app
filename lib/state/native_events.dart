@@ -41,6 +41,16 @@ class QuitAskNotifier extends Notifier<int> {
 
 final quitAskProvider = NotifierProvider<QuitAskNotifier, int>(QuitAskNotifier.new);
 
+/// Counts the times a stop needs the kill switch question (from the menu bar item, which has no window of its own to ask in); the
+/// shell shows the dialog on each and stops when it is answered yes.
+class StopAskNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+  void ask() => state++;
+}
+
+final stopAskProvider = NotifierProvider<StopAskNotifier, int>(StopAskNotifier.new);
+
 enum QuitChoice { cancel, keepOn, turnOff }
 
 /// Launch at login, from the operating system (the one place that knows).
@@ -144,7 +154,14 @@ class NativeEventsNotifier extends Notifier<void> {
     final prefs = ref.read(prefsProvider.notifier);
     switch (id) {
       case 'toggle':
-        ref.read(connectionProvider.notifier).toggle();
+        final phase = ref.read(connectionProvider).phase;
+        if ((phase == Phase.on || phase == Phase.connecting) && ref.read(prefsProvider).get(K.killSwitch) && !ref.read(prefsProvider).get(D.proxyMode)) {
+          // Stopping lifts the kill switch's block: the person is asked first, in the window.
+          await _native.showWindow();
+          ref.read(stopAskProvider.notifier).ask();
+        } else {
+          ref.read(connectionProvider.notifier).toggle();
+        }
       case 'smart':
         await prefs.set(K.smartSelect, !ref.read(prefsProvider).get(K.smartSelect));
       case 'open':
@@ -170,7 +187,8 @@ class NativeEventsNotifier extends Notifier<void> {
     switch (p.get(K.quitAction)) {
       case 'keep':
         return _exit(true, fromMenu);
-      case 'disconnect':
+      // With the kill switch on, a stop is never silent: the question follows the answer (the shell asks it).
+      case 'disconnect' when !(p.get(K.killSwitch) && !p.get(D.proxyMode)):
         return answerQuit(QuitChoice.turnOff, fromMenu: fromMenu);
       default:
         await _native.showWindow();
@@ -211,7 +229,7 @@ class NativeEventsNotifier extends Notifier<void> {
     final suspended = ref.read(suspendedProvider.notifier);
     if (event == 'sleep') {
       // Not while the kill switch is on: the service removes its rules when the VPN is off, and the Mac would wake with no network.
-      if (p.get(K.disconnectOnSleep) && !p.get(K.killSwitch) && p.get(D.vpnOn)) {
+      if (p.get(K.disconnectOnSleep) && !(p.get(K.killSwitch) && !p.get(D.proxyMode)) && p.get(D.vpnOn)) {
         suspended.set(true);
         ref.read(syncProvider.notifier).sync.markDirty();
         if (p.get(K.showDisconnectMessage)) await _native.notify('Splitroute', l10nFor(p.get(K.locale)).trayNotConnected);

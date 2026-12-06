@@ -173,7 +173,7 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build the engine
+      - name: Build the core
         env:
           TARGET: android/arm64
           CORE_DIR: ${{ github.workspace }}/core

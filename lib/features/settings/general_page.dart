@@ -11,11 +11,13 @@ import '../../state/native_events.dart' show launchAtLoginProvider;
 import '../../domain/sync.dart' show SyncState;
 import '../../state/services.dart';
 
+import '../../core/widgets/basics.dart' show AppButton;
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/prefs.dart';
+import '../../link/service_installer.dart' show ServiceInstaller;
 
 /// The row's text: what it does, and what the service says about it (armed, or why it could not change): the one safety signal.
 String _killSwitchLine(AppL10n l, bool wanted, SyncState sync) {
@@ -53,6 +55,7 @@ class GeneralPage extends ConsumerWidget {
       title: l.general,
       children: [
         if (!up) SettingsSection(children: [FormRow(title: l.serviceUnavailableNote, icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning))]),
+        if (isAndroid) const _BatteryWarning(),
         if (warnings.isNotEmpty)
           SettingsSection(title: l.warnings, children: [for (final w in warnings) FormRow(title: w, icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning))]),
         SettingsSection(title: l.appearance, children: [
@@ -85,8 +88,8 @@ class GeneralPage extends ConsumerWidget {
             ),
           ),
         ]),
-        if (up && !isAndroid) ...[
-          SettingsSection(title: l.killSwitch, footer: l.killSwitchNote, children: [
+        if (up) ...[
+          SettingsSection(title: l.killSwitch, footer: isAndroid ? l.killSwitchNoteAndroid : l.killSwitchNote, children: [
             ToggleRow(
               title: l.killSwitchRowTitle,
               subtitle: _killSwitchLine(l, p.get(K.killSwitch), sync),
@@ -101,7 +104,10 @@ class GeneralPage extends ConsumerWidget {
               },
             ),
             ToggleRow(title: l.killSwitchLan, subtitle: l.killSwitchLanDesc, value: p.get(K.killSwitchLan), enabled: p.get(K.killSwitch), onChanged: (v) => set(K.killSwitchLan, v)),
+            if (isAndroid) const _SystemVpnRow(),
           ]),
+          // Waking, sleeping and "always on" are the desktop's: Android has its own Always-on VPN (the row above).
+          if (!isAndroid)
           SettingsSection(title: l.connection, children: [
             ToggleRow(title: l.alwaysOn, subtitle: l.alwaysOnDesc, value: p.get(K.alwaysOn), onChanged: (v) => set(K.alwaysOn, v)),
             ToggleRow(
@@ -181,7 +187,7 @@ class GeneralPage extends ConsumerWidget {
         SettingsSection(title: l.confirmations, children: [
           ToggleRow(title: l.confirmDisconnectRow, value: p.get(K.confirmDisconnect), onChanged: (v) => set(K.confirmDisconnect, v)),
           ToggleRow(title: l.confirmProfileRow, value: p.get(K.confirmProfile), onChanged: (v) => set(K.confirmProfile, v)),
-          if (!isAndroid) ToggleRow(title: l.confirmKillSwitchRow, value: p.get(K.confirmKillSwitch), onChanged: (v) => set(K.confirmKillSwitch, v)),
+          ToggleRow(title: l.confirmKillSwitchRow, value: p.get(K.confirmKillSwitch), onChanged: (v) => set(K.confirmKillSwitch, v)),
           if (!isAndroid)
           FormRow(
             title: l.quitAction,
@@ -195,5 +201,105 @@ class GeneralPage extends ConsumerWidget {
         ]),
       ],
     );
+  }
+}
+
+/// Android: the system's own VPN switches. The app's kill switch holds a block while the app reconnects; only the system's "Block
+/// connections without VPN" keeps blocking if Android ends the app, and only the person can turn it on, here. Read again when the
+/// person comes back from the system's screen.
+class _SystemVpnRow extends StatefulWidget {
+  const _SystemVpnRow();
+
+  @override
+  State<_SystemVpnRow> createState() => _SystemVpnRowState();
+}
+
+class _SystemVpnRowState extends State<_SystemVpnRow> with WidgetsBindingObserver {
+  ({bool alwaysOn, bool lockdown})? _state;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _read();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) _read();
+  }
+
+  Future<void> _read() async {
+    final s = await ServiceInstaller.systemVpnState();
+    if (mounted) setState(() => _state = s);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    final s = _state;
+    final desc = s == null || !s.alwaysOn ? l.systemVpnDescOff : (s.lockdown ? l.systemVpnDescOn : l.systemVpnDescAlwaysOnly);
+    return FormRow(
+      title: l.systemVpnTitle,
+      subtitle: desc,
+      trailing: AppButton(l.openSettings, compact: true, onPressed: ServiceInstaller.openSystemVpnSettings),
+    );
+  }
+}
+
+/// Android: a warning at the top of Settings while the system may end the app in the background (battery optimization on). It goes
+/// when the person has changed it, read again when they come back from the system's list.
+class _BatteryWarning extends StatefulWidget {
+  const _BatteryWarning();
+
+  @override
+  State<_BatteryWarning> createState() => _BatteryWarningState();
+}
+
+class _BatteryWarningState extends State<_BatteryWarning> with WidgetsBindingObserver {
+  bool _restricted = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _read();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    if (s == AppLifecycleState.resumed) _read();
+  }
+
+  Future<void> _read() async {
+    // Unknown (null) is not a warning: nothing is claimed that was not read.
+    final ok = await ServiceInstaller.batteryUnrestricted();
+    if (mounted) setState(() => _restricted = ok == false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_restricted) return const SizedBox.shrink();
+    final l = AppL10n.of(context);
+    return SettingsSection(children: [
+      FormRow(
+        title: l.batteryWarnTitle,
+        subtitle: l.batteryWarnDesc,
+        icon: Icon(LucideIcons.batteryWarning, size: 18, color: context.c.warning),
+        trailing: AppButton(l.openSettings, compact: true, onPressed: ServiceInstaller.openBatterySettings),
+      ),
+    ]);
   }
 }

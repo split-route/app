@@ -291,11 +291,13 @@ List<Field> _credentials(String kind) {
         _secret('Password', ['password']),
         mbps('Upload (Mbps)', 'up_mbps'),
         mbps('Download (Mbps)', 'down_mbps'),
-        Field('Obfuscation', ['obfs', 'type'], Kind.choice, choices: _c([('', 'None'), ('salamander', 'Salamander')]), apply: (o, v) {
+        Field('Obfuscation', ['obfs', 'type'], Kind.choice, choices: _c([('', 'None'), ('salamander', 'Salamander'), ('gecko', 'Gecko')]), apply: (o, v) {
           final password = string(o, ['obfs', 'password']);
           set(o, ['obfs'], v.isEmpty ? null : {'type': v, 'password': password});
         }),
-        Field('Obfuscation password', ['obfs', 'password'], Kind.secret, visible: (o) => string(o, ['obfs', 'type']) == 'salamander'),
+        Field('Obfuscation password', ['obfs', 'password'], Kind.secret, visible: (o) => const {'salamander', 'gecko'}.contains(string(o, ['obfs', 'type']))),
+        Field('Gecko min packet size', ['obfs', 'min_packet_size'], Kind.int, advanced: true, visible: (o) => string(o, ['obfs', 'type']) == 'gecko'),
+        Field('Gecko max packet size', ['obfs', 'max_packet_size'], Kind.int, advanced: true, visible: (o) => string(o, ['obfs', 'type']) == 'gecko'),
         const Field('Port hopping', ['server_ports'], Kind.list, placeholder: '20000:30000', advanced: true),
         const Field('Hop interval', ['hop_interval'], Kind.text, placeholder: '30s', advanced: true),
         const Field('Hop interval (max)', ['hop_interval_max'], Kind.text, placeholder: '60s', advanced: true),
@@ -372,7 +374,7 @@ List<Field> _credentials(String kind) {
   return const [];
 }
 
-List<Field> _wireguard() => const [
+List<Field> _wireguard() => [
       Field('Local addresses', ['address'], Kind.list, placeholder: '10.0.0.2/32, fd00::2/128'),
       Field('Private key', ['private_key'], Kind.secret),
       Field('Peer address', ['peers', '0', 'address'], Kind.text, placeholder: 'example.com'),
@@ -387,6 +389,9 @@ List<Field> _wireguard() => const [
       Field('Name', ['name'], Kind.text, advanced: true),
       Field('UDP timeout', ['udp_timeout'], Kind.text, placeholder: '5m', advanced: true),
       Field('Workers', ['workers'], Kind.stepper, range: (1, 64), start: 2, advanced: true),
+      Field('UDP mapping', ['udp_mapping'], Kind.choice, choices: _withDefault(['endpoint_independent', 'address_dependent', 'address_and_port_dependent']), advanced: true),
+      Field('UDP filtering', ['udp_filtering'], Kind.choice, choices: _withDefault(['endpoint_independent', 'address_dependent', 'address_and_port_dependent']), advanced: true),
+      Field('UDP NAT limit', ['udp_nat_max'], Kind.int, placeholder: 'Default', advanced: true),
     ];
 
 List<Field> _wireguardPeer(int i) {
@@ -487,6 +492,10 @@ List<Field> _tls(String kind) {
     adv('CA certificate (PEM)', ['certificate'], Kind.pem, placeholder: '-----BEGIN CERTIFICATE-----'),
     adv('Client certificate (PEM)', ['client_certificate'], Kind.pem, placeholder: '-----BEGIN CERTIFICATE-----'),
     adv('Client key (PEM)', ['client_key'], Kind.pem, placeholder: '-----BEGIN PRIVATE KEY-----'),
+    adv('ECH config (base64)', ['ech', 'config'], Kind.list),
+    adv('ECH: no record size padding', ['ech', 'dynamic_record_sizing_disabled'], Kind.toggle),
+    adv('ECH: post-quantum signatures', ['ech', 'pq_signature_schemes_enabled'], Kind.toggle),
+    adv('TLS engine', ['engine'], Kind.choice, choices: _withDefault(['go', 'apple', 'windows'])),
     adv('Spoof', ['spoof'], Kind.text),
     adv('Spoof method', ['spoof_method'], Kind.choice, choices: _withDefault(['wrong-sequence', 'wrong-checksum', 'wrong-ack', 'wrong-md5', 'wrong-timestamp'])),
   ];
@@ -536,6 +545,17 @@ List<Field> _multiplex() {
 
 List<Field> _dial(String kind) => [
       const Field('Connect timeout', ['connect_timeout'], Kind.text, placeholder: '5s', advanced: true),
+      const Field('Reuse address', ['reuse_addr'], Kind.toggle, advanced: true),
+      const Field('UDP fragment', ['udp_fragment'], Kind.toggle, hint: 'Lets the system split large UDP packets.', advanced: true),
+      if (const {'hysteria', 'hysteria2', 'tuic'}.contains(kind)) ...[
+        const Field('Idle timeout', ['idle_timeout'], Kind.text, placeholder: '30s', advanced: true),
+        const Field('Keep-alive period', ['keep_alive_period'], Kind.text, placeholder: '10s', advanced: true),
+        const Field('Stream receive window', ['stream_receive_window'], Kind.text, placeholder: '8 MB', advanced: true),
+        const Field('Connection receive window', ['connection_receive_window'], Kind.text, placeholder: '20 MB', advanced: true),
+        const Field('Max concurrent streams', ['max_concurrent_streams'], Kind.int, placeholder: 'Default', advanced: true),
+        const Field('Initial packet size', ['initial_packet_size'], Kind.int, placeholder: '1252', advanced: true),
+        const Field('Disable path MTU discovery', ['disable_path_mtu_discovery'], Kind.toggle, advanced: true),
+      ],
       if (_withNetwork.contains(kind)) Field('UDP relay', ['network'], Kind.choice, choices: _c([('', 'On'), ('tcp', 'Off')]), advanced: true),
       if (_tcpBased.contains(kind)) ...const [
         // Not AnyTLS (the engine refuses `tcp_fast_open` there: checked by starting it); the QUIC protocols have no TCP.

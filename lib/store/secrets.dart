@@ -23,6 +23,7 @@ class Secrets {
             keyPassword: v['k'] as String? ?? '',
           );
         }
+        _proxyPassword = (j['proxy'] as Map<String, dynamic>?)?['p'] as String? ?? '';
         for (final e
             in (j['subscriptions'] as Map<String, dynamic>? ?? {}).entries) {
           _subs[e.key] = e.value as String;
@@ -67,6 +68,15 @@ class Secrets {
     return _flush();
   }
 
+  /// The password of the local proxy (proxy mode). It is made here the first time the proxy is turned on and is the person's to copy;
+  /// like every secret it never goes in the preferences.
+  String _proxyPassword = '';
+  String get proxyPassword => _proxyPassword;
+  Future<void> setProxyPassword(String p) {
+    _proxyPassword = p;
+    return _flush();
+  }
+
   Future<void> markRefused(String id) {
     _refused.add(id);
     return _flush();
@@ -108,6 +118,7 @@ class Secrets {
             },
         },
         'subscriptions': _subs,
+        'proxy': {'p': _proxyPassword},
         'refused': _refused.toList(),
       }),
     );

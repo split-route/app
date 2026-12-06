@@ -101,6 +101,22 @@ const Snapshot$json = {
       '6': '.splitroute.v1.ListSpec',
       '10': 'lists'
     },
+    {'1': 'tls_fragment', '3': 20, '4': 1, '5': 8, '10': 'tlsFragment'},
+    {
+      '1': 'tls_record_fragment',
+      '3': 21,
+      '4': 1,
+      '5': 8,
+      '10': 'tlsRecordFragment'
+    },
+    {
+      '1': 'proxy',
+      '3': 19,
+      '4': 1,
+      '5': 11,
+      '6': '.splitroute.v1.ProxySpec',
+      '10': 'proxy'
+    },
   ],
 };
 
@@ -117,7 +133,9 @@ final $typed_data.Uint8List snapshotDescriptor = $convert.base64Decode(
     'Y1IDdHVuEh8KC2tpbGxfc3dpdGNoGA8gASgIUgpraWxsU3dpdGNoEiYKD2tpbGxfc3dpdGNoX2'
     'xhbhgQIAEoCFINa2lsbFN3aXRjaExhbhIzCgd0dW5uZWxzGBEgAygLMhkuc3BsaXRyb3V0ZS52'
     'MS5UdW5uZWxTcGVjUgd0dW5uZWxzEi0KBWxpc3RzGBIgAygLMhcuc3BsaXRyb3V0ZS52MS5MaX'
-    'N0U3BlY1IFbGlzdHM=');
+    'N0U3BlY1IFbGlzdHMSIQoMdGxzX2ZyYWdtZW50GBQgASgIUgt0bHNGcmFnbWVudBIuChN0bHNf'
+    'cmVjb3JkX2ZyYWdtZW50GBUgASgIUhF0bHNSZWNvcmRGcmFnbWVudBIuCgVwcm94eRgTIAEoCz'
+    'IYLnNwbGl0cm91dGUudjEuUHJveHlTcGVjUgVwcm94eQ==');
 
 @$core.Deprecated('Use finalSpecDescriptor instead')
 const FinalSpec$json = {
@@ -151,6 +169,22 @@ final $typed_data.Uint8List dnsSpecDescriptor = $convert.base64Decode(
     'CgdEbnNTcGVjEhIKBHR5cGUYASABKAlSBHR5cGUSFgoGc2VydmVyGAIgASgJUgZzZXJ2ZXISIg'
     'oNZmFrZV9pcF9yYW5nZRgDIAEoCVILZmFrZUlwUmFuZ2USFwoHZmFrZV9pcBgEIAEoCFIGZmFr'
     'ZUlwEhIKBHBvcnQYBSABKA1SBHBvcnQSEgoEcGF0aBgGIAEoCVIEcGF0aA==');
+
+@$core.Deprecated('Use proxySpecDescriptor instead')
+const ProxySpec$json = {
+  '1': 'ProxySpec',
+  '2': [
+    {'1': 'port', '3': 1, '4': 1, '5': 5, '10': 'port'},
+    {'1': 'lan', '3': 2, '4': 1, '5': 8, '10': 'lan'},
+    {'1': 'user', '3': 3, '4': 1, '5': 9, '10': 'user'},
+    {'1': 'pass', '3': 4, '4': 1, '5': 9, '10': 'pass'},
+  ],
+};
+
+/// Descriptor for `ProxySpec`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List proxySpecDescriptor = $convert.base64Decode(
+    'CglQcm94eVNwZWMSEgoEcG9ydBgBIAEoBVIEcG9ydBIQCgNsYW4YAiABKAhSA2xhbhISCgR1c2'
+    'VyGAMgASgJUgR1c2VyEhIKBHBhc3MYBCABKAlSBHBhc3M=');
 
 @$core.Deprecated('Use tunSpecDescriptor instead')
 const TunSpec$json = {

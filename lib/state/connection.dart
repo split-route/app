@@ -82,9 +82,9 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
 
   void _turnOn() {
     if (!isAndroid) return _start();
-    // Android: the engine already runs its control API without the VPN permission; connecting is where it is asked (a refusal leaves
+    // Android: the core already runs its control API without the VPN permission; connecting is where it is asked (a refusal leaves
     // the connection off).
-    ServiceInstaller.startEngine().then((ok) {
+    ServiceInstaller.startCore(vpn: !ref.read(prefsProvider).get(D.proxyMode)).then((ok) {
       if (ok) _start();
     }, onError: (_) {});
   }
@@ -102,9 +102,9 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
   /// A failed connection tried again (the Retry button).
   void retry() {
     if (!ref.read(prefsProvider).get(D.vpnOn)) return _turnOn();
-    // Android: a failure may be the missing VPN permission (the system took it back, or the engine was restarted without it): ask again.
+    // Android: a failure may be the missing VPN permission (the system took it back, or the core was restarted without it): ask again.
     if (isAndroid) {
-      ServiceInstaller.startEngine().then((ok) {
+      ServiceInstaller.startCore(vpn: !ref.read(prefsProvider).get(D.proxyMode)).then((ok) {
         if (ok) _sync.retry(const ['*']);
       }, onError: (_) {});
       return;

@@ -30,6 +30,8 @@ class SnapshotInput {
     this.blockIpv6 = true,
     this.stats = true,
     this.tlsFingerprint = '',
+    this.tlsFragment = false,
+    this.tlsRecordFragment = false,
     this.bootstrap = '',
     this.dnsType = '',
     this.dnsServer = '',
@@ -42,6 +44,10 @@ class SnapshotInput {
     this.tunMtu = 0,
     this.killSwitch = false,
     this.killSwitchLan = false,
+    this.proxyPort = 0,
+    this.proxyLan = false,
+    this.proxyUser = '',
+    this.proxyPass = '',
     this.secrets = const {},
     this.retry = const {},
     this.loadAll = false,
@@ -58,7 +64,7 @@ class SnapshotInput {
   final String? selectedId;
   final String finalAction;
   final String? finalServerId;
-  final bool blockQuic, blockStun, blockIpv6, stats;
+  final bool blockQuic, blockStun, blockIpv6, stats, tlsFragment, tlsRecordFragment;
   final String tlsFingerprint,
       bootstrap,
       dnsType,
@@ -69,6 +75,11 @@ class SnapshotInput {
   final bool preferServerDns, fakeIp;
   final int tunMtu, dnsPort;
   final bool killSwitch, killSwitchLan;
+
+  /// Proxy mode: a port (not 0) runs the local proxy in place of the tun. The login goes with it, or none (a loopback proxy only).
+  final int proxyPort;
+  final bool proxyLan;
+  final String proxyUser, proxyPass;
 
   final Map<String, Secret> secrets;
 
@@ -252,9 +263,12 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
     blockIpv6: i.blockIpv6,
     stats: i.stats,
     tlsFingerprint: i.tlsFingerprint,
+    tlsFragment: i.tlsFragment,
+    tlsRecordFragment: i.tlsRecordFragment,
     bootstrap: i.bootstrap == 'auto' ? '' : i.bootstrap,
-    killSwitch: i.killSwitch,
-    killSwitchLan: i.killSwitchLan,
+    // The kill switch guards the tun; the service refuses it with the proxy.
+    killSwitch: i.killSwitch && i.proxyPort == 0,
+    killSwitchLan: i.killSwitchLan && i.proxyPort == 0,
     retry: i.retry,
     loadAll: i.loadAll,
     tunnels: tunnels,
@@ -270,6 +284,9 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
   final dnsServer = oldService ? '' : i.dnsServer;
   if (dnsType.isNotEmpty || dnsServer.isNotEmpty || i.fakeIp) {
     snap.dns = pb.DnsSpec(type: dnsType, server: dnsServer, port: oldService ? 0 : i.dnsPort, path: oldService ? '' : i.dnsPath, fakeIp: i.fakeIp, fakeIpRange: i.fakeIp ? fakeRange : '');
+  }
+  if (i.proxyPort != 0) {
+    snap.proxy = pb.ProxySpec(port: i.proxyPort, lan: i.proxyLan, user: i.proxyUser, pass: i.proxyPass);
   }
   final stack = i.tunStack == 'system' ? '' : i.tunStack;
   if (stack.isNotEmpty || i.tunMtu != 0)

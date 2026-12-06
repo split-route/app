@@ -15,10 +15,10 @@ import 'prefs.dart';
 import 'servers.dart';
 import 'services.dart';
 
-const _engine = MethodChannel('splitroute/engine');
+const _core = MethodChannel('splitroute/core');
 
-/// Android: keeps the engine alive and the VPN's notification true. Android may end the engine's process while the app is in the
-/// background; whenever the service can't be reached the engine is started again (with no tunnel unless the connection is wanted: the
+/// Android: keeps the core alive and the VPN's notification true. Android may end the core's process while the app is in the
+/// background; whenever the service can't be reached the core is started again (with no tunnel unless the connection is wanted: the
 /// snapshot the sync then pushes brings the tunnel back). The VPN's notification follows the connection. While it is up it says which server, since when (the system's own clock) and
 /// the speeds, refreshed every 2 seconds; when the connection ends it is removed. Watched at the root.
 class AndroidNotificationNotifier extends Notifier<void> {
@@ -42,7 +42,7 @@ class AndroidNotificationNotifier extends Notifier<void> {
 
   late final AppLifecycleListener _lifecycle;
 
-  /// Starts the engine when the service can't be reached (not more than once in 10 seconds). On resume the link is asked again first:
+  /// Starts the core when the service can't be reached (not more than once in 10 seconds). On resume the link is asked again first:
   /// the last reading may be from before the app was put away.
   Future<void> _revive({bool force = false}) async {
     if (force) {
@@ -55,7 +55,7 @@ class AndroidNotificationNotifier extends Notifier<void> {
     if (now.difference(_revived) < const Duration(seconds: 10)) return;
     _revived = now;
     try {
-      await ServiceInstaller.startEngine(ask: false, apiOnly: !ref.read(prefsProvider).get(D.vpnOn));
+      await ServiceInstaller.startCore(ask: false, apiOnly: !ref.read(prefsProvider).get(D.vpnOn), vpn: !ref.read(prefsProvider).get(D.proxyMode));
     } catch (_) {}
   }
 
@@ -95,7 +95,7 @@ class AndroidNotificationNotifier extends Notifier<void> {
     if (phase == 'off' && _sent == 'off') return;
     _sent = phase;
     try {
-      await _engine.invokeMethod<void>('notify', {
+      await _core.invokeMethod<void>('notify', {
         'phase': phase,
         'title': c.phase == Phase.on ? l.trayConnectedTo(name) : l.trayConnecting,
         'text': text,

@@ -26,20 +26,30 @@ import java.net.InetAddress
 import java.net.NetworkInterface
 
 /**
- * Runs the Go engine inside the app and owns the VPN. The engine serves the control API on a socket in the app's private
+ * Runs the Go core inside the app and owns the VPN. The core serves the control API on a socket in the app's private
  * directory; this class only gives it what Android keeps for itself: the tunnel device, socket protection and the network.
  */
-class EngineService : VpnService() {
+class CoreService : VpnService() {
     private var tun: ParcelFileDescriptor? = null
+
+    // The kill switch's hole (see core's platform/mobile/killswitch.go): a tunnel that takes every packet and reads none. It is held
+    // from the moment the switch is armed until the real tunnel replaces it. A VpnService replaces its own tunnel atomically, so
+    // nothing goes out between the two.
+    private var hole: ParcelFileDescriptor? = null
+    // Go calls openTun and setKillSwitch from its own threads, and onDestroy runs on the main thread: one lock for tun and hole, so a
+    // hole can never be established after the real tunnel and replace it.
+    private val tunLock = Any()
     private var callback: ConnectivityManager.NetworkCallback? = null
     private val platform = object : Platform {
-        override fun openTun(options: TunConfig): Int = this@EngineService.openTun(options)
+        override fun openTun(options: TunConfig): Int = this@CoreService.openTun(options)
         override fun protect(fd: Int) {
-            if (!this@EngineService.protect(fd)) throw IllegalStateException("protect($fd) was refused")
+            if (!this@CoreService.protect(fd)) throw IllegalStateException("protect($fd) was refused")
         }
-        override fun startNetworkMonitor(l: NetworkListener) = this@EngineService.startMonitor(l)
-        override fun stopNetworkMonitor() = this@EngineService.stopMonitor()
-        override fun interfaces(): String = this@EngineService.interfaces()
+        override fun startNetworkMonitor(l: NetworkListener) = this@CoreService.startMonitor(l)
+        override fun stopNetworkMonitor() = this@CoreService.stopMonitor()
+        override fun interfaces(): String = this@CoreService.interfaces()
+        override fun setKillSwitch(on: Boolean, inet4Routes: String, inet6Routes: String) =
+            this@CoreService.setKillSwitch(on, inet4Routes, inet6Routes)
     }
 
     private val nm by lazy { getSystemService(NotificationManager::class.java) }
@@ -57,7 +67,7 @@ class EngineService : VpnService() {
         if (intent?.getBooleanExtra(EXTRA_API_ONLY, false) != true) showForeground()
         val socket = intent?.getStringExtra(EXTRA_SOCKET)
         if (socket == null) {
-            // Restarted by the system with no request: nothing asked for the engine.
+            // Restarted by the system with no request: nothing asked for the core.
             stopSelf()
             return START_NOT_STICKY
         }
@@ -66,9 +76,9 @@ class EngineService : VpnService() {
                 Mobile.start(filesDir.resolve("state").path, socket, intent.getStringExtra(EXTRA_VERSION) ?: "", platform)
             }
         } catch (t: Throwable) {
-            // A failed start (or a phone the engine's library was not built for) must not take the app down: the app sees the
+            // A failed start (or a phone the core's library was not built for) must not take the app down: the app sees the
             // service as down and says so.
-            Log.e(TAG, "the engine did not start", t)
+            Log.e(TAG, "the core did not start", t)
             stopSelf()
         }
         return START_NOT_STICKY
@@ -79,9 +89,11 @@ class EngineService : VpnService() {
         try {
             Mobile.stop()
         } catch (t: Throwable) {
-            Log.e(TAG, "the engine did not stop cleanly", t)
+            Log.e(TAG, "the core did not stop cleanly", t)
         }
         closeTun()
+        // The service is going away on purpose (the person stopped it): the kill switch goes with it.
+        closeHole()
         super.onDestroy()
     }
 
@@ -96,7 +108,7 @@ class EngineService : VpnService() {
             }
             foreground = true
         } catch (t: Throwable) {
-            // The system refused (a policy, a missing permission): the engine still runs as a plain service, and the app must not die of it.
+            // The system refused (a policy, a missing permission): the core still runs as a plain service, and the app must not die of it.
             Log.e(TAG, "the foreground notification was refused", t)
         }
     }
@@ -104,6 +116,9 @@ class EngineService : VpnService() {
     /** Connected: the title, the speeds and the system's clock counting from [since]. Ended: the notification goes (the service stays, as a plain one). */
     fun update(phase: String, title: String, text: String, since: Long) {
         if (phase == "off") {
+            // Disconnected: the engine closed its copy of the tunnel, and ours would stay up with every route and nobody reading it,
+            // blackholing the phone. Kept only while the kill switch holds the block on purpose.
+            if (!killOn) closeTun()
             if (foreground) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 foreground = false
@@ -139,18 +154,60 @@ class EngineService : VpnService() {
         return builder.build()
     }
 
-    /** The user revoked the VPN (or another VPN took over): bring the engine down with it. */
+    /** The user revoked the VPN (or another VPN took over): bring the core down with it. */
     override fun onRevoke() {
         stopSelf()
     }
 
-    private fun closeTun() {
+    private fun closeTun() = synchronized(tunLock) {
         tun?.close()
         tun = null
     }
 
-    private fun openTun(o: TunConfig): Int {
-        closeTun()
+    private fun closeHole() = synchronized(tunLock) {
+        hole?.close()
+        hole = null
+    }
+
+    /**
+     * Arms or releases the kill switch. Armed with no real tunnel up, the hole goes up at once, so nothing leaves between now and the
+     * moment the real tunnel replaces it. Armed with a real tunnel up, that tunnel already takes everything: it is left alone (a hole
+     * would cut the connection), and [openTun] makes the next one replace it in one step. Released, the hole goes; a real tunnel stays.
+     */
+    private fun setKillSwitch(on: Boolean, inet4Routes: String, inet6Routes: String) = synchronized(tunLock) {
+        killOn = on
+        if (!on) {
+            closeHole()
+            return@synchronized
+        }
+        holeRoutes = split(inet4Routes) to split(inet6Routes)
+        // A tunnel that takes everything is the barrier already; one limited to some apps (or with no routes) is not.
+        if (tun != null && tunCoversAll) return@synchronized
+        val b = Builder()
+            .setSession("Split Route kill switch")
+            .setMtu(1500)
+            .addAddress("172.19.0.1", 30)
+            .addAddress("fdfe:dcba:9876::1", 126)
+            // Inside the hole, so a name lookup is dropped too instead of going to the network.
+            .addDnsServer("172.19.0.2")
+        for (r in holeRoutes.first + holeRoutes.second) {
+            val (addr, prefix) = cidr(r)
+            b.addRoute(addr, prefix)
+        }
+        // The app itself is not excluded: its own traffic (a subscription fetch, an update check) is held back as everything else is.
+        // The core's own sockets are protected, so they bypass the hole and the core can come back up while it holds.
+        val fd = b.establish() ?: throw IllegalStateException("the VPN permission was revoked")
+        closeHole()
+        hole = fd
+    }
+
+    @Volatile private var killOn = false
+    private var tunCoversAll = false
+    private var holeRoutes: Pair<List<String>, List<String>> = emptyList<String>() to emptyList()
+
+    private fun openTun(o: TunConfig): Int = synchronized(tunLock) {
+        // No closeTun() first: establish() replaces the tunnel in one step, and closing the old one before it would leave a moment
+        // with no VPN at all, which is the gap a kill switch exists to close.
         val b = Builder().setSession("Split Route").setMtu(o.mtu)
         for (a in split(o.inet4Address) + split(o.inet6Address)) {
             val (addr, prefix) = cidr(a)
@@ -166,8 +223,12 @@ class EngineService : VpnService() {
         for (p in split(o.includePackage)) b.addAllowedApplication(p)
         for (p in split(o.excludePackage)) b.addDisallowedApplication(p)
         val fd = b.establish() ?: throw IllegalStateException("the VPN permission was revoked")
+        val old = tun
         tun = fd
-        return fd.fd
+        tunCoversAll = o.autoRoute && split(o.includePackage).isEmpty() && split(o.excludePackage).isEmpty()
+        old?.close()
+        closeHole()
+        return@synchronized fd.fd
     }
 
     // The default network: of the networks that aren't a VPN, the one the phone prefers (wifi, then wired, then cellular).
@@ -273,7 +334,7 @@ class EngineService : VpnService() {
     companion object {
         /** The running service, for the app to update its notification. */
         @Volatile
-        var instance: EngineService? = null
+        var instance: CoreService? = null
 
         private const val TAG = "SplitRoute"
         private const val CHANNEL = "vpn"

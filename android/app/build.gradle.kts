@@ -53,7 +53,7 @@ android {
     }
 }
 
-// Release is for phones (the engine is built for arm64): the other CPUs' copies of a package's own libraries (the QR scanner's, 9 MB) stay
+// Release is for phones (the core is built for arm64): the other CPUs' copies of a package's own libraries (the QR scanner's, 9 MB) stay
 // out. abiFilters does not remove those; debug keeps every ABI so it still runs on an x86 emulator.
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
@@ -68,7 +68,7 @@ kotlin {
 }
 
 dependencies {
-    // The Go engine (core/platform/mobile), built by build-core.sh.
+    // The Go core (core/platform/mobile), built by build-core.sh.
     implementation(files("libs/splitroute-core.aar"))
 }
 

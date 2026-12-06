@@ -31,12 +31,14 @@ class ServiceInstaller {
 
   bool get available => isAndroid || binary != null;
 
-  static const _engine = MethodChannel('splitroute/engine');
+  static const _core = MethodChannel('splitroute/core');
 
-  /// Android: starts the engine inside the app (asking for the VPN permission when `ask`). Whether it started.
-  static Future<bool> startEngine({bool ask = true, bool apiOnly = false}) async {
+  /// Android: starts the core inside the app (asking for the VPN permission when `ask`). Whether it started.
+  ///
+  /// [vpn] false is proxy mode: no tunnel, so no VPN permission to ask for; the core runs as a foreground service all the same.
+  static Future<bool> startCore({bool ask = true, bool apiOnly = false, bool vpn = true}) async {
     if (androidSocketDir == null) return false;
-    return await _engine.invokeMethod<bool>('start', {'ask': ask, 'api_only': apiOnly, 'socket': defaultSocketPath(), 'version': kAppVersion}) ?? false;
+    return await _core.invokeMethod<bool>('start', {'ask': ask, 'api_only': apiOnly, 'vpn': vpn, 'socket': defaultSocketPath(), 'version': kAppVersion}) ?? false;
   }
 
   /// Runs `splitrouted <verb>` as root, after the OS asks the person. Returns why it failed, or null.
@@ -63,11 +65,54 @@ class ServiceInstaller {
     }
   }
 
-  /// Android has no service to install: this is the VPN permission and the engine's start (the engine lives and dies with the app).
+  /// Android: the system's own switches for this VPN, or null when they can't be read (the service isn't running). `alwaysOn` is
+  /// Always-on VPN; `lockdown` is "Block connections without VPN", the only block that holds if Android ends the app.
+  static Future<({bool alwaysOn, bool lockdown})?> systemVpnState() async {
+    if (!isAndroid) return null;
+    try {
+      final m = await _core.invokeMapMethod<String, bool>('vpnState');
+      if (m == null) return null;
+      return (alwaysOn: m['alwaysOn'] ?? false, lockdown: m['lockdown'] ?? false);
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  /// Android: whether the system leaves this app out of battery optimization; null when it can't be read.
+  static Future<bool?> batteryUnrestricted() async {
+    if (!isAndroid) return null;
+    try {
+      return await _core.invokeMethod<bool>('batteryUnrestricted');
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  /// Android: opens the system's battery optimization list.
+  static Future<void> openBatterySettings() async {
+    if (!isAndroid) return;
+    try {
+      await _core.invokeMethod<void>('openBatterySettings');
+    } on PlatformException {
+      // No such screen on this phone: nothing to report.
+    }
+  }
+
+  /// Android: opens the system's VPN settings.
+  static Future<void> openSystemVpnSettings() async {
+    if (!isAndroid) return;
+    try {
+      await _core.invokeMethod<void>('openVpnSettings');
+    } on PlatformException {
+      // No settings screen to open: nothing to report.
+    }
+  }
+
+  /// Android has no service to install: this is the VPN permission and the core's start (the core lives and dies with the app).
   Future<String?> install() async {
     if (!isAndroid) return _run('install');
     try {
-      return await startEngine() ? null : 'canceled';
+      return await startCore() ? null : 'canceled';
     } on PlatformException catch (e) {
       return e.message ?? e.code;
     }
@@ -75,7 +120,7 @@ class ServiceInstaller {
 
   Future<String?> uninstall() async {
     if (!isAndroid) return _run('uninstall');
-    await _engine.invokeMethod<void>('stop');
+    await _core.invokeMethod<void>('stop');
     return null;
   }
 }

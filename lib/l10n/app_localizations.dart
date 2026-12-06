@@ -2071,6 +2071,210 @@ abstract class AppL10n {
   /// **'Stays on after a restart until you connect. Programs running as root can bypass it.'**
   String get killSwitchNote;
 
+  /// No description provided for @killSwitchStopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect and lift the kill switch?'**
+  String get killSwitchStopTitle;
+
+  /// No description provided for @killSwitchStopMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'The kill switch is on. Disconnecting also lifts its block until you connect again, so your traffic will use your normal connection.'**
+  String get killSwitchStopMsg;
+
+  /// No description provided for @killSwitchNoteAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Holds a block while the app reconnects, so nothing leaves unprotected. If Android ends the app, only the system’s Always-on VPN with “Block connections without VPN” keeps blocking.'**
+  String get killSwitchNoteAndroid;
+
+  /// No description provided for @systemVpnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'System VPN settings'**
+  String get systemVpnTitle;
+
+  /// No description provided for @systemVpnDescOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Always-on VPN and “Block connections without VPN”, so the block holds even if Android ends the app.'**
+  String get systemVpnDescOff;
+
+  /// No description provided for @systemVpnDescOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Always-on VPN and “Block connections without VPN” are on.'**
+  String get systemVpnDescOn;
+
+  /// No description provided for @systemVpnDescAlwaysOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Always-on VPN is on. Turn on “Block connections without VPN” too.'**
+  String get systemVpnDescAlwaysOnly;
+
+  /// No description provided for @openSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get openSettings;
+
+  /// No description provided for @tlsFragment.
+  ///
+  /// In en, this message translates to:
+  /// **'Fragment the TLS handshake'**
+  String get tlsFragment;
+
+  /// No description provided for @tlsFragmentDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Splits the first packets of a TLS connection, so a filter that reads the server name from them misses it. For vless, vmess and trojan servers that did not choose their own.'**
+  String get tlsFragmentDesc;
+
+  /// No description provided for @tlsRecordFragment.
+  ///
+  /// In en, this message translates to:
+  /// **'Fragment TLS records'**
+  String get tlsRecordFragment;
+
+  /// No description provided for @tlsRecordFragmentDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Splits the handshake into several TLS records. Try it with the option above, or on its own.'**
+  String get tlsRecordFragmentDesc;
+
+  /// No description provided for @proxySection.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy mode'**
+  String get proxySection;
+
+  /// No description provided for @proxyMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Local proxy instead of the VPN'**
+  String get proxyMode;
+
+  /// No description provided for @proxyModeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs a SOCKS and HTTP proxy on this device instead of the VPN. Point an app at it to use the server.'**
+  String get proxyModeDesc;
+
+  /// No description provided for @proxyAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get proxyAddress;
+
+  /// No description provided for @proxyAddressLan.
+  ///
+  /// In en, this message translates to:
+  /// **'All addresses, port {port}'**
+  String proxyAddressLan(int port);
+
+  /// No description provided for @proxyPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get proxyPort;
+
+  /// No description provided for @proxyPortError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a port from 1024 to 65535.'**
+  String get proxyPortError;
+
+  /// No description provided for @proxyLan.
+  ///
+  /// In en, this message translates to:
+  /// **'Share on the local network'**
+  String get proxyLan;
+
+  /// No description provided for @proxyLanDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Other devices on this network can use the proxy. They need the login.'**
+  String get proxyLanDesc;
+
+  /// No description provided for @proxyAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Require a login'**
+  String get proxyAuth;
+
+  /// No description provided for @proxyAuthDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Without one, any app on this device can use the proxy.'**
+  String get proxyAuthDesc;
+
+  /// No description provided for @proxyUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User name'**
+  String get proxyUser;
+
+  /// No description provided for @proxyUserError.
+  ///
+  /// In en, this message translates to:
+  /// **'Use 1 to 64 characters, with no spaces.'**
+  String get proxyUserError;
+
+  /// No description provided for @proxyPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get proxyPassword;
+
+  /// No description provided for @proxyRegenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get proxyRegenerate;
+
+  /// No description provided for @batteryWarnTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Battery optimization may stop the VPN'**
+  String get batteryWarnTitle;
+
+  /// No description provided for @batteryWarnDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Android can end the app in the background and drop the connection. In the list choose “All apps”, find Split Route and select “Don’t optimize”.'**
+  String get batteryWarnDesc;
+
+  /// No description provided for @linkAddSubscriptionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this subscription?'**
+  String get linkAddSubscriptionTitle;
+
+  /// No description provided for @linkAddSubscriptionMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'A link asks to add a subscription from {host}. Only add it if you trust where the link came from.'**
+  String linkAddSubscriptionMsg(String host);
+
+  /// No description provided for @linkNameLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Name: {name}'**
+  String linkNameLine(String name);
+
+  /// No description provided for @linkAddServersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add servers from this link?'**
+  String get linkAddServersTitle;
+
+  /// No description provided for @linkAddServersMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'A link asks to add servers. Only add them if you trust where the link came from.'**
+  String get linkAddServersMsg;
+
   /// No description provided for @checkEveryDesc.
   ///
   /// In en, this message translates to:

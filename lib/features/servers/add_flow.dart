@@ -14,6 +14,7 @@ import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/toast.dart';
+import '../../domain/deep_link.dart' show LinkImport, asciiHostOf;
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../store/repository.dart' show StoreError;
@@ -49,6 +50,38 @@ Future<void> showAddServers(BuildContext context, WidgetRef ref) async {
     default:
       break; // the clipboard was imported
   }
+}
+
+/// A link that asks to add something (see `parseDeepLink`): says what it asks, adds nothing until the person agrees, then imports it
+/// like pasted text. The host is shown in ASCII, so a look-alike letter can not pass for another.
+Future<void> importFromLink(BuildContext context, WidgetRef ref, LinkImport link) async {
+  final l = AppL10n.of(context);
+  final web = _isSubscriptionLink(link.data);
+  final String message;
+  if (web) {
+    final host = asciiHostOf(link.data) ?? '';
+    message = l.linkAddSubscriptionMsg(host) + (link.name.isEmpty ? '' : '\n${l.linkNameLine(link.name)}');
+  } else {
+    message = l.linkAddServersMsg + (link.name.isEmpty ? '' : '\n${l.linkNameLine(link.name)}');
+  }
+  final r = await showConfirm(context, title: web ? l.linkAddSubscriptionTitle : l.linkAddServersTitle, message: message, confirmLabel: l.add);
+  if (!r.ok || !context.mounted) return;
+  ref.read(navProvider.notifier).go(Destination.servers);
+  final n = ref.read(serversProvider.notifier);
+  try {
+    if (web) {
+      if (await n.addSubscription(link.name, link.data) != null) return;
+    } else if ((await n.addFromText(link.data)).added > 0) {
+      return;
+    }
+  } on StoreError {
+    // handed over below
+  } on GrpcError {
+    // handed over below
+  }
+  if (!context.mounted) return;
+  // It did not go through (the address did not answer, the text held no server): the dialog for that, with what came in it.
+  await (web ? showAddSubscription(context, url: link.data) : showAddManually(context, text: link.data));
 }
 
 /// Scans a QR code with the camera and imports what it holds like pasted text.

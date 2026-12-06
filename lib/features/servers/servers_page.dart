@@ -828,8 +828,8 @@ class _ServerRow extends ConsumerWidget {
               },
             ),
             const SizedBox(width: 8),
-            SizedBox(width: 26, child: Text(server.flag, style: const TextStyle(fontSize: 19))),
-            const SizedBox(width: 8),
+            SizedBox(width: 23, child: Text(server.flag, style: const TextStyle(fontSize: 19))),
+            const SizedBox(width: 4),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

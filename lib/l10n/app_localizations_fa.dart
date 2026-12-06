@@ -1095,6 +1095,127 @@ class AppL10nFa extends AppL10n {
       'پس از راه‌اندازی مجدد تا زمان اتصال فعال می‌ماند. برنامه‌هایی که با دسترسی root اجرا می‌شوند می‌توانند آن را دور بزنند.';
 
   @override
+  String get killSwitchStopTitle =>
+      'اتصال قطع شود و کلید قطع اضطراری برداشته شود؟';
+
+  @override
+  String get killSwitchStopMsg =>
+      'کلید قطع اضطراری روشن است. با قطع اتصال، مسدودسازی آن هم تا اتصال بعدی برداشته می‌شود و ترافیک شما از اتصال عادی عبور می‌کند.';
+
+  @override
+  String get killSwitchNoteAndroid =>
+      'تا زمانی که برنامه دوباره وصل می‌شود، شبکه را مسدود نگه می‌دارد تا چیزی بی‌محافظت خارج نشود. اگر اندروید برنامه را ببندد، فقط «VPN همیشه روشن» همراه با «مسدود کردن اتصال‌های بدون VPN» در تنظیمات سیستم مسدودسازی را حفظ می‌کند.';
+
+  @override
+  String get systemVpnTitle => 'تنظیمات VPN سیستم';
+
+  @override
+  String get systemVpnDescOff =>
+      '«VPN همیشه روشن» و «مسدود کردن اتصال‌های بدون VPN» را روشن کنید تا اگر اندروید برنامه را بست هم مسدودسازی بماند.';
+
+  @override
+  String get systemVpnDescOn =>
+      '«VPN همیشه روشن» و «مسدود کردن اتصال‌های بدون VPN» روشن هستند.';
+
+  @override
+  String get systemVpnDescAlwaysOnly =>
+      '«VPN همیشه روشن» روشن است. «مسدود کردن اتصال‌های بدون VPN» را هم روشن کنید.';
+
+  @override
+  String get openSettings => 'باز کردن';
+
+  @override
+  String get tlsFragment => 'تکه‌تکه کردن دست‌دهی TLS';
+
+  @override
+  String get tlsFragmentDesc =>
+      'بسته‌های اول اتصال TLS را تقسیم می‌کند تا فیلتری که نام سرور را از آن‌ها می‌خواند آن را نبیند. برای سرورهای vless، vmess و trojan که تنظیم خودشان را ندارند.';
+
+  @override
+  String get tlsRecordFragment => 'تکه‌تکه کردن رکوردهای TLS';
+
+  @override
+  String get tlsRecordFragmentDesc =>
+      'دست‌دهی را به چند رکورد TLS تقسیم می‌کند. همراه گزینهٔ بالا یا به تنهایی امتحان کنید.';
+
+  @override
+  String get proxySection => 'حالت پروکسی';
+
+  @override
+  String get proxyMode => 'پروکسی محلی به جای VPN';
+
+  @override
+  String get proxyModeDesc =>
+      'به جای VPN، یک پروکسی SOCKS و HTTP روی این دستگاه اجرا می‌کند. برنامه‌ای را به آن وصل کنید تا از سرور استفاده کند.';
+
+  @override
+  String get proxyAddress => 'نشانی';
+
+  @override
+  String proxyAddressLan(int port) {
+    return 'همه نشانی‌ها، درگاه $port';
+  }
+
+  @override
+  String get proxyPort => 'درگاه';
+
+  @override
+  String get proxyPortError => 'درگاهی از ۱۰۲۴ تا ۶۵۵۳۵ وارد کنید.';
+
+  @override
+  String get proxyLan => 'اشتراک در شبکه محلی';
+
+  @override
+  String get proxyLanDesc =>
+      'دستگاه‌های دیگر این شبکه می‌توانند از پروکسی استفاده کنند. به اطلاعات ورود نیاز دارند.';
+
+  @override
+  String get proxyAuth => 'نیاز به ورود';
+
+  @override
+  String get proxyAuthDesc =>
+      'بدون آن، هر برنامه‌ای روی این دستگاه می‌تواند از پروکسی استفاده کند.';
+
+  @override
+  String get proxyUser => 'نام کاربری';
+
+  @override
+  String get proxyUserError => '۱ تا ۶۴ نویسه، بدون فاصله.';
+
+  @override
+  String get proxyPassword => 'گذرواژه';
+
+  @override
+  String get proxyRegenerate => 'گذرواژه جدید';
+
+  @override
+  String get batteryWarnTitle => 'بهینه‌سازی باتری ممکن است VPN را متوقف کند';
+
+  @override
+  String get batteryWarnDesc =>
+      'اندروید ممکن است برنامه را در پس‌زمینه ببندد و اتصال قطع شود. در فهرست «همه برنامه‌ها» را انتخاب کنید، Split Route را پیدا کنید و «بهینه نشود» را بزنید.';
+
+  @override
+  String get linkAddSubscriptionTitle => 'این اشتراک اضافه شود؟';
+
+  @override
+  String linkAddSubscriptionMsg(String host) {
+    return 'یک پیوند می‌خواهد اشتراکی از $host اضافه کند. فقط اگر به مبدأ پیوند اعتماد دارید اضافه کنید.';
+  }
+
+  @override
+  String linkNameLine(String name) {
+    return 'نام: $name';
+  }
+
+  @override
+  String get linkAddServersTitle => 'سرورهای این پیوند اضافه شوند؟';
+
+  @override
+  String get linkAddServersMsg =>
+      'یک پیوند می‌خواهد سرورهایی اضافه کند. فقط اگر به مبدأ پیوند اعتماد دارید اضافه کنید.';
+
+  @override
   String get checkEveryDesc =>
       'سرورها را مقایسه می‌کند و بهترین را به کار می‌برد. هنگام روشن کردن هم اجرا می‌شود.';
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# CORE_DIR is where the core is checked out (default: next to this repository). Builds the Go engine into app/libs/splitroute-core.aar (arm64 for phones, amd64 for emulators). An APK for an ABI that is not in it still installs but the engine cannot load there:
+# CORE_DIR is where the core is checked out (default: next to this repository). Builds the Go core into app/libs/splitroute-core.aar (arm64 for phones, amd64 for emulators). An APK for an ABI that is not in it still installs but the core cannot load there:
 # build phone APKs with `flutter build apk --target-platform android-arm64`. Needs the sagernet gomobile fork on PATH:
 #   go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.12 github.com/sagernet/gomobile/cmd/gobind@v0.1.12
 set -e

@@ -27,8 +27,8 @@ Future<void> main() async {
   if (isDesktop) await _showWindow(prefs);
   final support = await getApplicationSupportDirectory();
   androidSocketDir = support.path;
-  // The engine is part of the app on Android: start it unless the VPN permission is still to be asked (Home asks, on a tap).
-  if (isAndroid) await ServiceInstaller.startEngine(ask: false);
+  // The core is part of the app on Android: start it unless the VPN permission is still to be asked (Home asks, on a tap).
+  if (isAndroid) await ServiceInstaller.startCore(ask: false);
   final database = await AppDatabase.open();
   // The default route used to be one setting; it is now one per profile, so the old setting is copied into each profile, once.
   if (prefs.containsKey('finalAction')) {

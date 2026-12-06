@@ -1104,6 +1104,126 @@ class AppL10nEn extends AppL10n {
       'Stays on after a restart until you connect. Programs running as root can bypass it.';
 
   @override
+  String get killSwitchStopTitle => 'Disconnect and lift the kill switch?';
+
+  @override
+  String get killSwitchStopMsg =>
+      'The kill switch is on. Disconnecting also lifts its block until you connect again, so your traffic will use your normal connection.';
+
+  @override
+  String get killSwitchNoteAndroid =>
+      'Holds a block while the app reconnects, so nothing leaves unprotected. If Android ends the app, only the system’s Always-on VPN with “Block connections without VPN” keeps blocking.';
+
+  @override
+  String get systemVpnTitle => 'System VPN settings';
+
+  @override
+  String get systemVpnDescOff =>
+      'Turn on Always-on VPN and “Block connections without VPN”, so the block holds even if Android ends the app.';
+
+  @override
+  String get systemVpnDescOn =>
+      'Always-on VPN and “Block connections without VPN” are on.';
+
+  @override
+  String get systemVpnDescAlwaysOnly =>
+      'Always-on VPN is on. Turn on “Block connections without VPN” too.';
+
+  @override
+  String get openSettings => 'Open';
+
+  @override
+  String get tlsFragment => 'Fragment the TLS handshake';
+
+  @override
+  String get tlsFragmentDesc =>
+      'Splits the first packets of a TLS connection, so a filter that reads the server name from them misses it. For vless, vmess and trojan servers that did not choose their own.';
+
+  @override
+  String get tlsRecordFragment => 'Fragment TLS records';
+
+  @override
+  String get tlsRecordFragmentDesc =>
+      'Splits the handshake into several TLS records. Try it with the option above, or on its own.';
+
+  @override
+  String get proxySection => 'Proxy mode';
+
+  @override
+  String get proxyMode => 'Local proxy instead of the VPN';
+
+  @override
+  String get proxyModeDesc =>
+      'Runs a SOCKS and HTTP proxy on this device instead of the VPN. Point an app at it to use the server.';
+
+  @override
+  String get proxyAddress => 'Address';
+
+  @override
+  String proxyAddressLan(int port) {
+    return 'All addresses, port $port';
+  }
+
+  @override
+  String get proxyPort => 'Port';
+
+  @override
+  String get proxyPortError => 'Enter a port from 1024 to 65535.';
+
+  @override
+  String get proxyLan => 'Share on the local network';
+
+  @override
+  String get proxyLanDesc =>
+      'Other devices on this network can use the proxy. They need the login.';
+
+  @override
+  String get proxyAuth => 'Require a login';
+
+  @override
+  String get proxyAuthDesc =>
+      'Without one, any app on this device can use the proxy.';
+
+  @override
+  String get proxyUser => 'User name';
+
+  @override
+  String get proxyUserError => 'Use 1 to 64 characters, with no spaces.';
+
+  @override
+  String get proxyPassword => 'Password';
+
+  @override
+  String get proxyRegenerate => 'New password';
+
+  @override
+  String get batteryWarnTitle => 'Battery optimization may stop the VPN';
+
+  @override
+  String get batteryWarnDesc =>
+      'Android can end the app in the background and drop the connection. In the list choose “All apps”, find Split Route and select “Don’t optimize”.';
+
+  @override
+  String get linkAddSubscriptionTitle => 'Add this subscription?';
+
+  @override
+  String linkAddSubscriptionMsg(String host) {
+    return 'A link asks to add a subscription from $host. Only add it if you trust where the link came from.';
+  }
+
+  @override
+  String linkNameLine(String name) {
+    return 'Name: $name';
+  }
+
+  @override
+  String get linkAddServersTitle => 'Add servers from this link?';
+
+  @override
+  String get linkAddServersMsg =>
+      'A link asks to add servers. Only add them if you trust where the link came from.';
+
+  @override
   String get checkEveryDesc =>
       'Compare the servers and use the best. Also runs when you turn it on.';
 

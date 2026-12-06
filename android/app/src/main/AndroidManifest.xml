@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
-    <!-- The engine runs as a foreground service with a notification, so a phone's battery manager does not kill the VPN in the background. -->
+    <!-- The core runs as a foreground service with a notification, so a phone's battery manager does not kill the VPN in the background. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
@@ -30,9 +30,36 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Our own link: splitroute://servers/import?data=...&name=... -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="splitroute" android:host="servers" android:path="/import"/>
+            </intent-filter>
+            <!-- The links other clients register, so a panel's "import in app" button opens this app too: Hiddify's
+                 (hiddify://import/<address>#name, hiddify://install-config?url=...) and the sing-box, Clash and V2Ray families'
+                 (<scheme>://install-config?url=...&name=...). Every one of them only asks: the app shows what it is about to add and
+                 adds nothing until the person agrees. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="hiddify"/>
+                <data android:scheme="v2ray"/>
+                <data android:scheme="v2rayn"/>
+                <data android:scheme="v2rayng"/>
+                <data android:scheme="clash"/>
+                <data android:scheme="clashmeta"/>
+                <data android:scheme="sing-box"/>
+            </intent-filter>
+            <!-- The link goes to our own handler (splitroute/links), not to Flutter's navigator as an initial route. -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false"/>
         </activity>
         <service
-            android:name=".EngineService"
+            android:name=".CoreService"
             android:exported="false"
             android:foregroundServiceType="specialUse"
             android:permission="android.permission.BIND_VPN_SERVICE">

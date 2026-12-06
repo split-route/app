@@ -6,6 +6,7 @@ import 'package:path/path.dart' as p;
 
 import '../domain/fake_ip_range.dart';
 import '../domain/resolver_address.dart';
+import '../domain/proxy_credentials.dart' show newProxyPassword;
 import '../domain/snapshot_builder.dart';
 import '../domain/sync.dart';
 import '../link/daemon_link.dart';
@@ -109,8 +110,9 @@ const _snapshotPrefs = <PrefKey<dynamic>>[
   K.blockStun,
   K.blockQuic,
   K.bootstrap,
-  K.tlsFingerprint, //
+  K.tlsFingerprint, K.tlsFragment, K.tlsRecordFragment, //
   K.dnsType, K.dnsServer, K.preferServerDns, K.fakeIp, K.fakeIpRange, K.tunMtu,
+  D.proxyMode, D.proxyPort, D.proxyLan, D.proxyAuth, D.proxyUser,
 ];
 
 /// Owns the [SupervisorSync] and the poll that drives it, and is what the rest of the app reads of the service.
@@ -144,6 +146,8 @@ class SyncNotifier extends Notifier<SyncState> {
     ref.listen(ruleRowsProvider, dirty);
     ref.listen(profileRowsProvider, dirty);
     ref.listen(suspendedProvider, (a, b) => sync.markDirty());
+    // A new proxy password (or any sign-in) must reach the service, which holds the one it was last sent.
+    ref.listen(secretsChangesProvider, dirty);
     // Prefs reads the live store, so the old and the new object can't be compared: keep the values last seen.
     List<Object?> seen(Prefs p) => [for (final k in _snapshotPrefs) p.get(k)];
     var last = seen(ref.read(prefsProvider));
@@ -194,6 +198,13 @@ class SyncNotifier extends Notifier<SyncState> {
     // The default route belongs to the active profile (a profile that went away leaves the first one's).
     final profiles = await repo.profiles();
     final profile = profiles.where((x) => x.id == p.get(D.profile)).firstOrNull ?? profiles.firstOrNull;
+    // The proxy's login. A shared proxy always has one, and the service refuses a snapshot that shares it without: if the secrets file
+    // could not be read (or the password is gone), a new password is made here rather than sending no login, which would make the
+    // service refuse everything, even turning the VPN off.
+    final proxyLogin = p.get(D.proxyMode) && (p.get(D.proxyLan) || p.get(D.proxyAuth));
+    if (proxyLogin && ref.read(secretsProvider).proxyPassword.isEmpty) {
+      await ref.read(secretsProvider).setProxyPassword(newProxyPassword());
+    }
     return buildSnapshot(
       SnapshotInput(
         vpn: p.get(D.vpnOn),
@@ -208,6 +219,8 @@ class SyncNotifier extends Notifier<SyncState> {
         blockStun: p.get(K.blockStun),
         blockIpv6: p.get(K.blockIpv6),
         tlsFingerprint: p.get(K.tlsFingerprint),
+        tlsFragment: p.get(K.tlsFragment),
+        tlsRecordFragment: p.get(K.tlsRecordFragment),
         bootstrap: const {'auto', 'system'}.contains(p.get(K.bootstrap))
             ? p.get(K.bootstrap)
             : (canonicalResolver(p.get(K.bootstrap)) ?? 'auto'),
@@ -224,6 +237,12 @@ class SyncNotifier extends Notifier<SyncState> {
         tunMtu: p.get(K.tunMtu),
         killSwitch: p.get(K.killSwitch),
         killSwitchLan: p.get(K.killSwitchLan),
+        proxyPort: p.get(D.proxyMode) ? p.get(D.proxyPort) : 0,
+        proxyLan: p.get(D.proxyLan),
+        // The login: the person's, or none for a loopback proxy that asked for none. A shared proxy always has one (the service
+        // refuses it otherwise), and a missing password is never sent as an empty login.
+        proxyUser: proxyLogin ? p.get(D.proxyUser) : '',
+        proxyPass: proxyLogin ? ref.read(secretsProvider).proxyPassword : '',
         secrets: ref.read(secretsProvider).forSnapshot,
         retry: retry,
         loadAll: loadAll,

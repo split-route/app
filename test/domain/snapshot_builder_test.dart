@@ -432,4 +432,33 @@ void overrideTests() {
       ['tls', '9.9.9.9', 'gvisor', 1400, '8.8.8.8'],
     );
   });
+
+  test('proxy mode: the snapshot carries the proxy and drops the kill switch', () {
+    final s = server('s1', 'A');
+    final base = SnapshotInput(vpn: true, servers: [s], rules: const [], selectedId: 's1', killSwitch: true, killSwitchLan: true);
+    expect(buildSnapshot(base).snapshot.hasProxy(), isFalse, reason: 'no proxy asked for');
+    expect(buildSnapshot(base).snapshot.killSwitch, isTrue);
+
+    final on = SnapshotInput(
+      vpn: true, servers: [s], rules: const [], selectedId: 's1', killSwitch: true, killSwitchLan: true,
+      proxyPort: 7890, proxyLan: true, proxyUser: 'u', proxyPass: 'pw',
+    );
+    final snap = buildSnapshot(on).snapshot;
+    expect(snap.proxy.port, 7890);
+    expect(snap.proxy.lan, isTrue);
+    expect(snap.proxy.user, 'u');
+    expect(snap.proxy.pass, 'pw');
+    expect(snap.killSwitch, isFalse, reason: 'the service refuses the kill switch with the proxy');
+    expect(snap.killSwitchLan, isFalse);
+  });
+
+  test('TLS fragmentation is sent only when asked for', () {
+    final s = server('s1', 'A');
+    final off = buildSnapshot(SnapshotInput(vpn: true, servers: [s], rules: const [], selectedId: 's1')).snapshot;
+    expect(off.tlsFragment, isFalse);
+    expect(off.tlsRecordFragment, isFalse);
+    final on = buildSnapshot(SnapshotInput(vpn: true, servers: [s], rules: const [], selectedId: 's1', tlsFragment: true, tlsRecordFragment: true)).snapshot;
+    expect(on.tlsFragment, isTrue);
+    expect(on.tlsRecordFragment, isTrue);
+  });
 }

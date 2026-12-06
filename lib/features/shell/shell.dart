@@ -7,6 +7,7 @@ import '../../core/platform.dart';
 import '../../core/responsive.dart';
 import '../../core/widgets/window_drag_zone.dart';
 import '../../core/theme/colors.dart';
+import '../../models/models.dart' show Phase;
 import '../../state/app_state.dart';
 import '../home/home_page.dart';
 import '../routing/routing_page.dart';
@@ -22,6 +23,9 @@ import '../../state/prefs.dart';
 import 'bottom_nav.dart';
 import 'legacy_offer.dart';
 import '../settings/settings_tabs.dart';
+import '../shared/actions.dart' show confirmKillSwitchStop;
+import '../servers/add_flow.dart' show importFromLink;
+import '../../state/deep_links.dart';
 import 'sidebar.dart';
 
 const _digits = [
@@ -41,7 +45,11 @@ class Shell extends ConsumerWidget {
 
   Future<void> _askQuit(BuildContext context, WidgetRef ref) async {
     final l = AppL10n.of(context);
-    final c = await showQuitDialog(context, l);
+    var c = await showQuitDialog(context, l);
+    if (c.choice == QuitChoice.turnOff && ref.read(prefsProvider).get(K.killSwitch) && !ref.read(prefsProvider).get(D.proxyMode) && context.mounted) {
+      // Turning the connection off lifts the kill switch's block: that is asked every time, and "remember" never skips it.
+      if (!await confirmKillSwitchStop(context)) c = (choice: QuitChoice.cancel, remember: false);
+    }
     await ref.read(nativeEventsProvider.notifier).answerQuit(c.choice);
     if (c.remember && c.choice != QuitChoice.cancel) {
       await ref
@@ -51,6 +59,13 @@ class Shell extends ConsumerWidget {
             c.choice == QuitChoice.turnOff ? 'disconnect' : 'keep',
           );
     }
+  }
+
+  Future<void> _askStop(BuildContext context, WidgetRef ref) async {
+    if (!await confirmKillSwitchStop(context)) return;
+    // Still a stop? The connection may have gone off or failed while the question was open.
+    final phase = ref.read(connectionProvider).phase;
+    if (phase == Phase.on || phase == Phase.connecting) ref.read(connectionProvider.notifier).toggle();
   }
 
   Widget _page(Destination d, {bool phone = false}) =>
@@ -122,6 +137,12 @@ class Shell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final nav = ref.watch(navProvider);
     ref.listen(quitAskProvider, (_, _) => _askQuit(context, ref));
+    ref.listen(stopAskProvider, (_, _) => _askStop(context, ref));
+    ref.listen(deepLinkProvider, (_, link) {
+      if (link == null) return;
+      ref.read(deepLinkProvider.notifier).clear();
+      importFromLink(context, ref, link);
+    });
     final reduce = MediaQuery.of(context).disableAnimations;
     final mod = defaultTargetPlatformIsApple(context)
         ? LogicalKeyboardKey.meta

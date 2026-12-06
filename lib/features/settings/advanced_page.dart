@@ -8,6 +8,7 @@ import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
+import 'proxy_section.dart';
 import '../../domain/fake_ip_range.dart';
 import '../../l10n/app_localizations.dart';
 import '../../link/daemon_link.dart' show LinkState;
@@ -173,6 +174,8 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
                 onChanged: (v) => set(K.tlsFingerprint, v),
               ),
             ),
+            ToggleRow(title: l.tlsFragment, subtitle: l.tlsFragmentDesc, value: p.get(K.tlsFragment), onChanged: (v) => set(K.tlsFragment, v)),
+            ToggleRow(title: l.tlsRecordFragment, subtitle: l.tlsRecordFragmentDesc, value: p.get(K.tlsRecordFragment), onChanged: (v) => set(K.tlsRecordFragment, v)),
           ]),
           SettingsSection(title: l.network, children: [
             FormRow(
@@ -217,6 +220,7 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
               ),
             ),
           ]),
+          const ProxySection(),
           SettingsSection(title: l.testSection, children: [
             FormRow(
               title: l.testMethod,

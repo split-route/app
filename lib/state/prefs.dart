@@ -21,6 +21,8 @@ abstract final class K {
   static const smartAfterTest = PrefKey<bool>('smartAfterTest', true);
   static const smartOnNetwork = PrefKey<bool>('smartOnNetwork', true);
   static const showDisconnectMessage = PrefKey<bool>('showDisconnectMessage', false);
+  static const tlsFragment = PrefKey<bool>('tlsFragment', false);
+  static const tlsRecordFragment = PrefKey<bool>('tlsRecordFragment', false);
   static const killSwitch = PrefKey<bool>('killSwitch', false);
   static const killSwitchLan = PrefKey<bool>('killSwitchLan', true);
   static const alwaysOn = PrefKey<bool>('alwaysOn', false);
@@ -115,6 +117,13 @@ abstract final class D {
   static const vpnOn = PrefKey<bool>('vpnOn', false);
   static const selectedServer = PrefKey<String>('selectedServer', '');
   static const profile = PrefKey<String>('profile', 'p1');
+
+  /// Proxy mode: a local SOCKS and HTTP proxy instead of the VPN. The password is a secret and is kept in `Secrets`.
+  static const proxyMode = PrefKey<bool>('proxyMode', false);
+  static const proxyPort = PrefKey<int>('proxyPort', 7890);
+  static const proxyLan = PrefKey<bool>('proxyLan', false); // listen on every address (needs the login)
+  static const proxyAuth = PrefKey<bool>('proxyAuth', true); // the login of a loopback proxy; always on when shared
+  static const proxyUser = PrefKey<String>('proxyUser', 'splitroute');
 
   /// The Swift app's data was brought over, or the person said no: the app does not ask again.
   static const legacyHandled = PrefKey<bool>('legacyHandled', false);

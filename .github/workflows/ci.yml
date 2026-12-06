@@ -67,7 +67,7 @@ jobs:
           done
 
   android:
-    # The Android app: the Go engine as an .aar (gomobile), then the release APK for phones (arm64). Debug-signed here: only the release
+    # The Android app: the Go core as an .aar (gomobile), then the release APK for phones (arm64). Debug-signed here: only the release
     # workflow has the key.
     runs-on: ubuntu-latest
     steps:
@@ -90,7 +90,7 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - name: Build the engine
+      - name: Build the core
         env:
           TARGET: android/arm64
           CORE_DIR: ${{ github.workspace }}/core

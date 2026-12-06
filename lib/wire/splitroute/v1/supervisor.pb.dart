@@ -140,6 +140,9 @@ class Snapshot extends $pb.GeneratedMessage {
     $core.bool? killSwitchLan,
     $core.Iterable<TunnelSpec>? tunnels,
     $core.Iterable<ListSpec>? lists,
+    ProxySpec? proxy,
+    $core.bool? tlsFragment,
+    $core.bool? tlsRecordFragment,
   }) {
     final result = Snapshot._();
     if (vpn != null) result.vpn = vpn;
@@ -160,6 +163,9 @@ class Snapshot extends $pb.GeneratedMessage {
     if (killSwitchLan != null) result.killSwitchLan = killSwitchLan;
     if (tunnels != null) result.tunnels.addAll(tunnels);
     if (lists != null) result.lists.addAll(lists);
+    if (proxy != null) result.proxy = proxy;
+    if (tlsFragment != null) result.tlsFragment = tlsFragment;
+    if (tlsRecordFragment != null) result.tlsRecordFragment = tlsRecordFragment;
     return result;
   }
 
@@ -199,6 +205,10 @@ class Snapshot extends $pb.GeneratedMessage {
         subBuilder: TunnelSpec.$_createMessage)
     ..pPM<ListSpec>(18, _omitFieldNames ? '' : 'lists',
         subBuilder: ListSpec.$_createMessage)
+    ..aOM<ProxySpec>(19, _omitFieldNames ? '' : 'proxy',
+        subBuilder: ProxySpec.$_createMessage)
+    ..aOB(20, _omitFieldNames ? '' : 'tlsFragment')
+    ..aOB(21, _omitFieldNames ? '' : 'tlsRecordFragment')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -370,6 +380,35 @@ class Snapshot extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(18)
   $pb.PbList<ListSpec> get lists => $_getList(17);
+
+  @$pb.TagNumber(19)
+  ProxySpec get proxy => $_getN(18);
+  @$pb.TagNumber(19)
+  set proxy(ProxySpec value) => $_setField(19, value);
+  @$pb.TagNumber(19)
+  $core.bool hasProxy() => $_has(18);
+  @$pb.TagNumber(19)
+  void clearProxy() => $_clearField(19);
+  @$pb.TagNumber(19)
+  ProxySpec ensureProxy() => $_ensure(18);
+
+  @$pb.TagNumber(20)
+  $core.bool get tlsFragment => $_getBF(19);
+  @$pb.TagNumber(20)
+  set tlsFragment($core.bool value) => $_setBool(19, value);
+  @$pb.TagNumber(20)
+  $core.bool hasTlsFragment() => $_has(19);
+  @$pb.TagNumber(20)
+  void clearTlsFragment() => $_clearField(20);
+
+  @$pb.TagNumber(21)
+  $core.bool get tlsRecordFragment => $_getBF(20);
+  @$pb.TagNumber(21)
+  set tlsRecordFragment($core.bool value) => $_setBool(20, value);
+  @$pb.TagNumber(21)
+  $core.bool hasTlsRecordFragment() => $_has(20);
+  @$pb.TagNumber(21)
+  void clearTlsRecordFragment() => $_clearField(21);
 }
 
 class FinalSpec extends $pb.GeneratedMessage {
@@ -552,6 +591,98 @@ class DnsSpec extends $pb.GeneratedMessage {
   $core.bool hasPath() => $_has(5);
   @$pb.TagNumber(6)
   void clearPath() => $_clearField(6);
+}
+
+/// A local SOCKS and HTTP proxy that carries traffic the way the tun would. The credentials travel here: never log a message.
+class ProxySpec extends $pb.GeneratedMessage {
+  factory ProxySpec({
+    $core.int? port,
+    $core.bool? lan,
+    $core.String? user,
+    $core.String? pass,
+  }) {
+    final result = ProxySpec._();
+    if (port != null) result.port = port;
+    if (lan != null) result.lan = lan;
+    if (user != null) result.user = user;
+    if (pass != null) result.pass = pass;
+    return result;
+  }
+
+  ProxySpec._();
+
+  factory ProxySpec.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ProxySpec()..mergeFromBuffer(data, registry);
+  factory ProxySpec.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ProxySpec()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ProxySpec',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: ProxySpec.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'port')
+    ..aOB(2, _omitFieldNames ? '' : 'lan')
+    ..aOS(3, _omitFieldNames ? '' : 'user')
+    ..aOS(4, _omitFieldNames ? '' : 'pass')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ProxySpec clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ProxySpec copyWith(void Function(ProxySpec) updates) =>
+      super.copyWith((message) => updates(message as ProxySpec)) as ProxySpec;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ProxySpec() / ProxySpec.new instead')
+  static ProxySpec create() => ProxySpec._();
+  static $pb.GeneratedMessage $_createMessage() => ProxySpec._();
+  @$core.override
+  ProxySpec createEmptyInstance() => ProxySpec._();
+  @$core.pragma('dart2js:noInline')
+  static ProxySpec getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ProxySpec>(ProxySpec.$_createMessage);
+  static ProxySpec? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get port => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set port($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPort() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPort() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get lan => $_getBF(1);
+  @$pb.TagNumber(2)
+  set lan($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasLan() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearLan() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get user => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set user($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasUser() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearUser() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get pass => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set pass($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasPass() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearPass() => $_clearField(4);
 }
 
 class TunSpec extends $pb.GeneratedMessage {
