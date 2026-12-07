@@ -26,6 +26,10 @@ final effectiveServerIdProvider = Provider<String>((ref) {
   return auto && current.isNotEmpty ? current : chosen;
 });
 
+/// Whether Auto shares the default route over several servers (Auto Balanced, Round Robin): no single server carries the traffic, so
+/// there is no one server or exit address to show.
+final autoPooledProvider = Provider<bool>((ref) => ref.watch(syncProvider.select((s) => s.status?.hasAuto() == true && s.status!.auto.pooled)));
+
 /// What the card shows: the service's own measurement of the default server (ten requests: when the connection comes up, when the
 /// server changes, every ten minutes, and when asked), never one the app makes. A result for another server than the current one is
 /// not shown. The service keeps the last one, so the card has it when the app opens.

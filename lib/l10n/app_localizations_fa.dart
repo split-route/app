@@ -153,6 +153,12 @@ class AppL10nFa extends AppL10n {
   String get noneSelected => 'انتخاب نشده';
 
   @override
+  String get exitIpVariesBySite => 'بسته به سایت متفاوت است';
+
+  @override
+  String get exitIpVariesByConnection => 'بسته به اتصال متفاوت است';
+
+  @override
   String get exitIp => 'آدرس IP خروجی';
 
   @override
@@ -168,10 +174,10 @@ class AppL10nFa extends AppL10n {
   String get routingProfileSub => 'پروفایل مسیریابی را انتخاب کنید';
 
   @override
-  String get defaultRoute => 'مسیر پیش‌فرض';
+  String get activeServer => 'پراکسی';
 
   @override
-  String get activeServer => 'سرور فعال';
+  String get serverInUse => 'در حال استفاده';
 
   @override
   String get autoSelect => 'انتخاب خودکار';
@@ -327,6 +333,19 @@ class AppL10nFa extends AppL10n {
   }
 
   @override
+  String dataLeft(String amount) {
+    return '$amount مانده';
+  }
+
+  @override
+  String get unlimited => 'نامحدود';
+
+  @override
+  String dataUsed(String amount) {
+    return '$amount مصرف شده';
+  }
+
+  @override
   String get usedUp => 'تمام شد';
 
   @override
@@ -339,7 +358,7 @@ class AppL10nFa extends AppL10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count روز',
+      other: '$count روز مانده',
     );
     return '$_temp0';
   }
@@ -352,7 +371,7 @@ class AppL10nFa extends AppL10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count ساعت',
+      other: '$count ساعت مانده',
     );
     return '$_temp0';
   }
@@ -362,7 +381,7 @@ class AppL10nFa extends AppL10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count دقیقه',
+      other: '$count دقیقه مانده',
     );
     return '$_temp0';
   }
@@ -522,16 +541,13 @@ class AppL10nFa extends AppL10n {
   String get deleteProfile => 'حذف پروفایل';
 
   @override
-  String get defaultRouteSub => 'مقصد ترافیکی که با هیچ قانونی مطابقت ندارد';
-
-  @override
   String get actionDirect => 'مستقیم';
 
   @override
   String get actionBlock => 'مسدود';
 
   @override
-  String get actionTunnel => 'سرور';
+  String get actionTunnel => 'پراکسی';
 
   @override
   String get updateNow => 'به‌روزرسانی';
@@ -647,7 +663,7 @@ class AppL10nFa extends AppL10n {
   String get peakSpeed => 'اوج سرعت';
 
   @override
-  String get viaServer => 'سرور';
+  String get viaServer => 'پراکسی';
 
   @override
   String get viaDirect => 'مستقیم';
@@ -1089,13 +1105,6 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get killSwitchLanDesc => 'چاپگرها و مسیریاب شما در دسترس می‌مانند.';
-
-  @override
-  String get androidKillSwitchTitle => 'مسدود کردن اتصال‌ها بدون وی‌پی‌ان';
-
-  @override
-  String get androidKillSwitchDesc =>
-      'این کار را خود اندروید انجام می‌دهد: تنظیمات وی‌پی‌ان آن را باز کنید، این برنامه را انتخاب کنید و «همیشه روشن» و «مسدود کردن اتصال‌ها بدون وی‌پی‌ان» را روشن کنید.';
 
   @override
   String get killSwitchNote =>
@@ -1855,10 +1864,11 @@ class AppL10nFa extends AppL10n {
       'تأخیر کم و پایدار. هر دقیقه می‌سنجد و نوسان را حساب می‌کند.';
 
   @override
-  String get autoModeFirstAlive => 'اولین سالم';
+  String get autoModeFirstAlive => 'سرور پشتیبان';
 
   @override
-  String get autoModeFirstAliveDesc => 'اولین سرور فهرست شما که پاسخ بدهد.';
+  String get autoModeFirstAliveDesc =>
+      'اولین سرور فهرست شما که جواب می‌دهد؛ وقتی از کار بیفتد، بعدی جایش را می‌گیرد.';
 
   @override
   String get autoModeNew => 'حالت جدید…';
@@ -1912,7 +1922,9 @@ class AppL10nFa extends AppL10n {
   String get autoModeInterval => 'سنجش کامل هر';
 
   @override
-  String get autoModeIntervalDefault => 'پیش‌فرض حالت';
+  String valueDefault(String value) {
+    return '$value (پیش‌فرض)';
+  }
 
   @override
   String get autoModeJitter => 'وزن نوسان';
@@ -1949,18 +1961,26 @@ class AppL10nFa extends AppL10n {
       'اتصال‌ها را یکی‌یکی بین بهترین سرورها پخش می‌کند.';
 
   @override
-  String get autoModeConsistentHash => 'هر سایت، یک سرور';
-
-  @override
-  String get autoModeConsistentHashDesc =>
-      'سایت‌ها را بین بهترین سرورها پخش می‌کند؛ تا وقتی مجموعه ثابت است هر سایت همیشه از همان یکی می‌گذرد.';
-
-  @override
-  String get autoModeSticky => 'چسبنده';
+  String get autoModeSticky => 'تعادل خودکار';
 
   @override
   String get autoModeStickyDesc =>
-      'هر سایت مدتی روی سروری که گرفته می‌ماند و بعد ممکن است سرور دیگری بگیرد.';
+      'سایت‌ها را بین بهترین سرورها پخش می‌کند. هر سایت سروری را که گرفته نگه می‌دارد، حتی وقتی سرور دیگری از کار بیفتد یا مجموعه تغییر کند، و بعد از مدتی بی‌استفاده ماندن به انتخاب اول برمی‌گردد.';
+
+  @override
+  String get autoModeStickyShort => 'سایت‌ها را بین بهترین سرورها پخش می‌کند';
+
+  @override
+  String get autoModeRoundRobinShort => 'هر اتصال سرور بعدی';
+
+  @override
+  String get autoModeFastestShort => 'کمترین تأخیر';
+
+  @override
+  String get autoModeFirstAliveShort => 'اولین سرور پاسخگو';
+
+  @override
+  String get autoModeGamingShort => 'تأخیر کم و پایدار';
 
   @override
   String get autoModeStickyTtl => 'نگه داشتن سایت روی سرورش به مدت';
@@ -1973,4 +1993,10 @@ class AppL10nFa extends AppL10n {
   @override
   String get autoModePerConnectionNote =>
       'این حالت اتصال‌ها را هم‌زمان بین چند سرور پخش می‌کند. ممکن است سایت‌ها آدرسی متفاوت از قبل ببینند و با عوض‌شدن سرور، ورود به حساب دوباره تأیید بخواهد.';
+
+  @override
+  String get tools => 'ابزارها';
+
+  @override
+  String get toolsComingSoon => 'به‌زودی';
 }

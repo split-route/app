@@ -321,9 +321,6 @@ class LegacyImporter {
       if (sel != null && serverMap[sel] != null) await setPref(D.selectedServer, serverMap[sel]!);
       final prof = profileMap[s['active_profile_id'] as int? ?? 1];
       if (prof != null) await setPref(D.profile, prof);
-      // The old app kept one default route; each profile gets it.
-      final ft = s['final_tunnel_id'] as int?;
-      await repo.setProfileDefaultForAll(s['final_action'] as String? ?? 'tunnel', ft == null ? '' : (serverMap[ft] ?? ''));
       await setPref(K.killSwitch, (s['kill_switch'] as int? ?? 0) == 1);
       await setPref(K.killSwitchLan, (s['kill_switch_lan'] as int? ?? 1) == 1);
       final b = s['bootstrap'] as String? ?? '';

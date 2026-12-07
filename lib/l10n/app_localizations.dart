@@ -373,6 +373,18 @@ abstract class AppL10n {
   /// **'None selected'**
   String get noneSelected;
 
+  /// No description provided for @exitIpVariesBySite.
+  ///
+  /// In en, this message translates to:
+  /// **'Varies by site'**
+  String get exitIpVariesBySite;
+
+  /// No description provided for @exitIpVariesByConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Varies by connection'**
+  String get exitIpVariesByConnection;
+
   /// No description provided for @exitIp.
   ///
   /// In en, this message translates to:
@@ -403,17 +415,17 @@ abstract class AppL10n {
   /// **'Select the routing profile'**
   String get routingProfileSub;
 
-  /// No description provided for @defaultRoute.
-  ///
-  /// In en, this message translates to:
-  /// **'Default Route'**
-  String get defaultRoute;
-
   /// No description provided for @activeServer.
   ///
   /// In en, this message translates to:
-  /// **'Active server'**
+  /// **'Proxy'**
   String get activeServer;
+
+  /// No description provided for @serverInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get serverInUse;
 
   /// No description provided for @autoSelect.
   ///
@@ -697,6 +709,24 @@ abstract class AppL10n {
   /// **'{left} left'**
   String usageLeft(String left);
 
+  /// No description provided for @dataLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} left'**
+  String dataLeft(String amount);
+
+  /// No description provided for @unlimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get unlimited;
+
+  /// No description provided for @dataUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} used'**
+  String dataUsed(String amount);
+
   /// No description provided for @usedUp.
   ///
   /// In en, this message translates to:
@@ -712,7 +742,7 @@ abstract class AppL10n {
   /// No description provided for @daysLeft.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 day} other{{count} days}}'**
+  /// **'{count, plural, =1{1 day left} other{{count} days left}}'**
   String daysLeft(num count);
 
   /// No description provided for @expiredLabel.
@@ -724,13 +754,13 @@ abstract class AppL10n {
   /// No description provided for @hoursLeft.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 hour} other{{count} hours}}'**
+  /// **'{count, plural, =1{1 hour left} other{{count} hours left}}'**
   String hoursLeft(num count);
 
   /// No description provided for @minutesLeft.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 minute} other{{count} minutes}}'**
+  /// **'{count, plural, =1{1 minute left} other{{count} minutes left}}'**
   String minutesLeft(num count);
 
   /// No description provided for @needsSignInLabel.
@@ -1033,12 +1063,6 @@ abstract class AppL10n {
   /// **'Delete profile'**
   String get deleteProfile;
 
-  /// No description provided for @defaultRouteSub.
-  ///
-  /// In en, this message translates to:
-  /// **'Where traffic no rule matches goes'**
-  String get defaultRouteSub;
-
   /// No description provided for @actionDirect.
   ///
   /// In en, this message translates to:
@@ -1054,7 +1078,7 @@ abstract class AppL10n {
   /// No description provided for @actionTunnel.
   ///
   /// In en, this message translates to:
-  /// **'Server'**
+  /// **'Proxy'**
   String get actionTunnel;
 
   /// No description provided for @updateNow.
@@ -1264,7 +1288,7 @@ abstract class AppL10n {
   /// No description provided for @viaServer.
   ///
   /// In en, this message translates to:
-  /// **'Tunnel'**
+  /// **'Proxy'**
   String get viaServer;
 
   /// No description provided for @viaDirect.
@@ -2064,18 +2088,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Keep printers and your router reachable.'**
   String get killSwitchLanDesc;
-
-  /// No description provided for @androidKillSwitchTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Block connections without VPN'**
-  String get androidKillSwitchTitle;
-
-  /// No description provided for @androidKillSwitchDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Android does this itself: open its VPN settings, choose this app, and turn on Always-on VPN and Block connections without VPN.'**
-  String get androidKillSwitchDesc;
 
   /// No description provided for @killSwitchNote.
   ///
@@ -3406,13 +3418,13 @@ abstract class AppL10n {
   /// No description provided for @autoModeFirstAlive.
   ///
   /// In en, this message translates to:
-  /// **'First alive'**
+  /// **'Failover'**
   String get autoModeFirstAlive;
 
   /// No description provided for @autoModeFirstAliveDesc.
   ///
   /// In en, this message translates to:
-  /// **'The first server of your list that answers.'**
+  /// **'The first server of your list that answers; the next one takes over when it stops.'**
   String get autoModeFirstAliveDesc;
 
   /// No description provided for @autoModeNew.
@@ -3511,11 +3523,11 @@ abstract class AppL10n {
   /// **'Full test every'**
   String get autoModeInterval;
 
-  /// No description provided for @autoModeIntervalDefault.
+  /// No description provided for @valueDefault.
   ///
   /// In en, this message translates to:
-  /// **'The mode\'s own'**
-  String get autoModeIntervalDefault;
+  /// **'{value} (Default)'**
+  String valueDefault(String value);
 
   /// No description provided for @autoModeJitter.
   ///
@@ -3568,7 +3580,7 @@ abstract class AppL10n {
   /// No description provided for @autoModeRoundRobin.
   ///
   /// In en, this message translates to:
-  /// **'Round robin'**
+  /// **'Round Robin'**
   String get autoModeRoundRobin;
 
   /// No description provided for @autoModeRoundRobinDesc.
@@ -3577,29 +3589,47 @@ abstract class AppL10n {
   /// **'Spreads connections over the best servers, one after another.'**
   String get autoModeRoundRobinDesc;
 
-  /// No description provided for @autoModeConsistentHash.
-  ///
-  /// In en, this message translates to:
-  /// **'Same site, same server'**
-  String get autoModeConsistentHash;
-
-  /// No description provided for @autoModeConsistentHashDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Spreads sites over the best servers; a site always uses the same one while the set stands.'**
-  String get autoModeConsistentHashDesc;
-
   /// No description provided for @autoModeSticky.
   ///
   /// In en, this message translates to:
-  /// **'Sticky'**
+  /// **'Auto Balanced'**
   String get autoModeSticky;
 
   /// No description provided for @autoModeStickyDesc.
   ///
   /// In en, this message translates to:
-  /// **'A site keeps the server it was given for a while, then may take another.'**
+  /// **'Spreads sites over the best servers. A site keeps the server it was given, even when another one fails or the set changes, and goes back to its first choice after it has been idle for a while.'**
   String get autoModeStickyDesc;
+
+  /// No description provided for @autoModeStickyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Spreads sites over the best servers'**
+  String get autoModeStickyShort;
+
+  /// No description provided for @autoModeRoundRobinShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Next server for each connection'**
+  String get autoModeRoundRobinShort;
+
+  /// No description provided for @autoModeFastestShort.
+  ///
+  /// In en, this message translates to:
+  /// **'The lowest delay'**
+  String get autoModeFastestShort;
+
+  /// No description provided for @autoModeFirstAliveShort.
+  ///
+  /// In en, this message translates to:
+  /// **'First server that answers'**
+  String get autoModeFirstAliveShort;
+
+  /// No description provided for @autoModeGamingShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Low delay, steady'**
+  String get autoModeGamingShort;
 
   /// No description provided for @autoModeStickyTtl.
   ///
@@ -3610,7 +3640,7 @@ abstract class AppL10n {
   /// No description provided for @autoSpreading.
   ///
   /// In en, this message translates to:
-  /// **'Spreading over {n} servers'**
+  /// **'Spreading over {n, plural, =1{1 server} other{{n} servers}}'**
   String autoSpreading(int n);
 
   /// No description provided for @autoModePerConnectionNote.
@@ -3618,6 +3648,18 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'This mode spreads connections over several servers at once. A site may see a different address than before, and a login can be asked to confirm again when its server changes.'**
   String get autoModePerConnectionNote;
+
+  /// No description provided for @tools.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools'**
+  String get tools;
+
+  /// No description provided for @toolsComingSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming soon'**
+  String get toolsComingSoon;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:fixnum/fixnum.dart';
-import 'package:grpc/grpc.dart' show GrpcError;
+import 'package:grpc/grpc.dart' show CallOptions, GrpcError;
 
 import '../link/daemon_link.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
@@ -12,6 +12,12 @@ abstract interface class ServiceApi {
   Future<pb.StatusResponse?> status();
   Future<void> apply(pb.Snapshot snapshot);
   Future<pb.TestResponse> test(List<String> ids, {String method = '', String url = '', int timeoutMs = 0});
+
+  /// Service events (API rev 34): the whole status first, then each change, speeds and heartbeats. Ends when the link breaks.
+  Stream<pb.WatchEvent> watch();
+
+  /// [test] with each result as it is ready (API rev 34). Cancelling the subscription stops the rest of the run.
+  Stream<pb.TestEvent> testStream(List<String> ids, {String method = '', String url = '', int timeoutMs = 0});
   Future<pb.TrafficResponse> traffic({int sinceBucket = 0, int sinceSpeedMs = 0});
   Future<pb.ExitIpResponse> exitIp();
 
@@ -44,6 +50,16 @@ class LinkedService implements ServiceApi {
   @override
   Future<pb.TestResponse> test(List<String> ids, {String method = '', String url = '', int timeoutMs = 0}) =>
       link.supervisor.test(pb.TestRequest(ids: ids, method: method, url: url, timeoutMs: timeoutMs));
+  @override
+  Stream<pb.WatchEvent> watch() => link.supervisor.watch(pb.WatchRequest());
+  @override
+  Stream<pb.TestEvent> testStream(List<String> ids, {String method = '', String url = '', int timeoutMs = 0}) =>
+      // A deadline on the whole run: the service's own watchdog ends a stuck test after three times its timeout, so a run that is still
+      // going long after that is not coming back.
+      link.supervisor.testStream(
+        pb.TestStreamRequest(ids: ids, method: method, url: url, timeoutMs: timeoutMs),
+        options: CallOptions(timeout: Duration(milliseconds: (timeoutMs > 0 ? timeoutMs : 5000) * 3 * ((ids.length + 7) ~/ 8) + 15000)),
+      );
   @override
   Future<pb.TrafficResponse> traffic({int sinceBucket = 0, int sinceSpeedMs = 0}) =>
       link.supervisor.traffic(pb.TrafficRequest(sinceBucket: Int64(sinceBucket), sinceSpeedMs: Int64(sinceSpeedMs)));
@@ -147,6 +163,12 @@ class SupervisorSync {
   Future<void> poll() async {
     if (_disposed) return;
     final s = await _api.status();
+    if (_disposed) return;
+    await onStatus(s);
+  }
+
+  /// A status, from a poll or from the service's stream: the same handling, so a new boot or revision pushes the snapshot either way.
+  Future<void> onStatus(pb.StatusResponse? s) async {
     if (_disposed) return;
     final link = DaemonLink.stateOf(s);
     if (s == null || link == LinkState.tooOld) {

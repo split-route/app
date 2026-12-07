@@ -430,6 +430,14 @@ const StatusResponse$json = {
       '6': '.splitroute.v1.LatencyStatus',
       '10': 'latency'
     },
+    {
+      '1': 'exit',
+      '3': 17,
+      '4': 1,
+      '5': 11,
+      '6': '.splitroute.v1.ExitStatus',
+      '10': 'exit'
+    },
   ],
   '3': [StatusResponse_TunnelsEntry$json, StatusResponse_TestedEntry$json],
 };
@@ -482,10 +490,27 @@ final $typed_data.Uint8List statusResponseDescriptor = $convert.base64Decode(
     'l0Y2hTdGF0dXNSCmtpbGxTd2l0Y2gSLQoEYXV0bxgOIAEoCzIZLnNwbGl0cm91dGUudjEuQXV0'
     'b1N0YXR1c1IEYXV0bxJBCgZ0ZXN0ZWQYECADKAsyKS5zcGxpdHJvdXRlLnYxLlN0YXR1c1Jlc3'
     'BvbnNlLlRlc3RlZEVudHJ5UgZ0ZXN0ZWQSNgoHbGF0ZW5jeRgPIAEoCzIcLnNwbGl0cm91dGUu'
-    'djEuTGF0ZW5jeVN0YXR1c1IHbGF0ZW5jeRpXCgxUdW5uZWxzRW50cnkSEAoDa2V5GAEgASgJUg'
-    'NrZXkSMQoFdmFsdWUYAiABKAsyGy5zcGxpdHJvdXRlLnYxLlR1bm5lbFN0YXR1c1IFdmFsdWU6'
-    'AjgBGlQKC1Rlc3RlZEVudHJ5EhAKA2tleRgBIAEoCVIDa2V5Ei8KBXZhbHVlGAIgASgLMhkuc3'
-    'BsaXRyb3V0ZS52MS5UZXN0UmVjb3JkUgV2YWx1ZToCOAE=');
+    'djEuTGF0ZW5jeVN0YXR1c1IHbGF0ZW5jeRItCgRleGl0GBEgASgLMhkuc3BsaXRyb3V0ZS52MS'
+    '5FeGl0U3RhdHVzUgRleGl0GlcKDFR1bm5lbHNFbnRyeRIQCgNrZXkYASABKAlSA2tleRIxCgV2'
+    'YWx1ZRgCIAEoCzIbLnNwbGl0cm91dGUudjEuVHVubmVsU3RhdHVzUgV2YWx1ZToCOAEaVAoLVG'
+    'VzdGVkRW50cnkSEAoDa2V5GAEgASgJUgNrZXkSLwoFdmFsdWUYAiABKAsyGS5zcGxpdHJvdXRl'
+    'LnYxLlRlc3RSZWNvcmRSBXZhbHVlOgI4AQ==');
+
+@$core.Deprecated('Use exitStatusDescriptor instead')
+const ExitStatus$json = {
+  '1': 'ExitStatus',
+  '2': [
+    {'1': 'ip', '3': 1, '4': 1, '5': 9, '10': 'ip'},
+    {'1': 'country', '3': 2, '4': 1, '5': 9, '10': 'country'},
+    {'1': 'tunnel', '3': 3, '4': 1, '5': 9, '10': 'tunnel'},
+    {'1': 'at_ms', '3': 4, '4': 1, '5': 3, '10': 'atMs'},
+  ],
+};
+
+/// Descriptor for `ExitStatus`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List exitStatusDescriptor = $convert.base64Decode(
+    'CgpFeGl0U3RhdHVzEg4KAmlwGAEgASgJUgJpcBIYCgdjb3VudHJ5GAIgASgJUgdjb3VudHJ5Eh'
+    'YKBnR1bm5lbBgDIAEoCVIGdHVubmVsEhMKBWF0X21zGAQgASgDUgRhdE1z');
 
 @$core.Deprecated('Use testRecordDescriptor instead')
 const TestRecord$json = {
@@ -1367,3 +1392,102 @@ const Canon$json = {
 final $typed_data.Uint8List canonDescriptor = $convert.base64Decode(
     'CgVDYW5vbhISCgRsaW5lGAEgASgJUgRsaW5lEhQKBWVudHJ5GAIgASgJUgVlbnRyeRIUCgVlcn'
     'JvchgDIAEoCVIFZXJyb3I=');
+
+@$core.Deprecated('Use watchRequestDescriptor instead')
+const WatchRequest$json = {
+  '1': 'WatchRequest',
+};
+
+/// Descriptor for `WatchRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List watchRequestDescriptor =
+    $convert.base64Decode('CgxXYXRjaFJlcXVlc3Q=');
+
+@$core.Deprecated('Use watchEventDescriptor instead')
+const WatchEvent$json = {
+  '1': 'WatchEvent',
+  '2': [
+    {
+      '1': 'status',
+      '3': 1,
+      '4': 1,
+      '5': 11,
+      '6': '.splitroute.v1.StatusResponse',
+      '9': 0,
+      '10': 'status'
+    },
+    {
+      '1': 'speed',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.splitroute.v1.SpeedSample',
+      '9': 0,
+      '10': 'speed'
+    },
+    {
+      '1': 'heartbeat',
+      '3': 3,
+      '4': 1,
+      '5': 11,
+      '6': '.splitroute.v1.Heartbeat',
+      '9': 0,
+      '10': 'heartbeat'
+    },
+  ],
+  '8': [
+    {'1': 'event'},
+  ],
+};
+
+/// Descriptor for `WatchEvent`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List watchEventDescriptor = $convert.base64Decode(
+    'CgpXYXRjaEV2ZW50EjcKBnN0YXR1cxgBIAEoCzIdLnNwbGl0cm91dGUudjEuU3RhdHVzUmVzcG'
+    '9uc2VIAFIGc3RhdHVzEjIKBXNwZWVkGAIgASgLMhouc3BsaXRyb3V0ZS52MS5TcGVlZFNhbXBs'
+    'ZUgAUgVzcGVlZBI4CgloZWFydGJlYXQYAyABKAsyGC5zcGxpdHJvdXRlLnYxLkhlYXJ0YmVhdE'
+    'gAUgloZWFydGJlYXRCBwoFZXZlbnQ=');
+
+@$core.Deprecated('Use heartbeatDescriptor instead')
+const Heartbeat$json = {
+  '1': 'Heartbeat',
+};
+
+/// Descriptor for `Heartbeat`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List heartbeatDescriptor =
+    $convert.base64Decode('CglIZWFydGJlYXQ=');
+
+@$core.Deprecated('Use testStreamRequestDescriptor instead')
+const TestStreamRequest$json = {
+  '1': 'TestStreamRequest',
+  '2': [
+    {'1': 'ids', '3': 1, '4': 3, '5': 9, '10': 'ids'},
+    {'1': 'method', '3': 2, '4': 1, '5': 9, '10': 'method'},
+    {'1': 'url', '3': 3, '4': 1, '5': 9, '10': 'url'},
+    {'1': 'timeout_ms', '3': 4, '4': 1, '5': 5, '10': 'timeoutMs'},
+  ],
+};
+
+/// Descriptor for `TestStreamRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List testStreamRequestDescriptor = $convert.base64Decode(
+    'ChFUZXN0U3RyZWFtUmVxdWVzdBIQCgNpZHMYASADKAlSA2lkcxIWCgZtZXRob2QYAiABKAlSBm'
+    '1ldGhvZBIQCgN1cmwYAyABKAlSA3VybBIdCgp0aW1lb3V0X21zGAQgASgFUgl0aW1lb3V0TXM=');
+
+@$core.Deprecated('Use testEventDescriptor instead')
+const TestEvent$json = {
+  '1': 'TestEvent',
+  '2': [
+    {'1': 'id', '3': 1, '4': 1, '5': 9, '10': 'id'},
+    {
+      '1': 'result',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.splitroute.v1.TestResult',
+      '10': 'result'
+    },
+  ],
+};
+
+/// Descriptor for `TestEvent`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List testEventDescriptor = $convert.base64Decode(
+    'CglUZXN0RXZlbnQSDgoCaWQYASABKAlSAmlkEjEKBnJlc3VsdBgCIAEoCzIZLnNwbGl0cm91dG'
+    'UudjEuVGVzdFJlc3VsdFIGcmVzdWx0');

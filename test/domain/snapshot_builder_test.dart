@@ -282,20 +282,6 @@ void main() {
     expect(b.snapshot.tunnels.map((t) => t.id), ['t1']);
     expect(b.snapshot.lists.last.tunnel, 'Chained');
   });
-
-  test('the default route is sent only when it is not the selected server', () {
-    SnapshotInput inp({String a = 'tunnel', String? id}) => SnapshotInput(
-      vpn: true,
-      servers: [server('t1', 'Alpha')],
-      rules: const [],
-      finalAction: a,
-      finalServerId: id,
-      serviceRev: 25,
-    );
-    expect(buildSnapshot(inp()).snapshot.hasFinal_4(), isFalse);
-    expect(buildSnapshot(inp(a: 'direct')).snapshot.final_4.action, 'direct');
-    expect(buildSnapshot(inp(id: 't1')).snapshot.final_4.tunnel, 'Alpha');
-  });
 }
 
 void overrideTests() {
@@ -465,6 +451,15 @@ void overrideTests() {
   group('auto select', () {
     final servers = [for (var i = 1; i <= 4; i++) server('t$i', 'S$i'), server('o1', 'VPN', protocol: 'openvpn', options: '{}')];
     const plan = AutoPlan(groupId: null, strategy: 'stable', activeCount: 3);
+
+    test('an interval or sticky time left at the default is sent as the app\'s number', () {
+      pb.AutoSpec? spec(AutoPlan p) => p.spec(servers, url: 'u', timeoutSec: 5);
+      expect(spec(const AutoPlan(groupId: null, strategy: 'sticky'))!.intervalSec, 300);
+      expect(spec(const AutoPlan(groupId: null, strategy: 'sticky'))!.stickyTtlSec, 600);
+      expect(spec(const AutoPlan(groupId: null, strategy: 'gaming'))!.intervalSec, 60);
+      expect(spec(const AutoPlan(groupId: null, strategy: 'gaming'))!.stickyTtlSec, 0);
+      expect(spec(const AutoPlan(groupId: null, strategy: 'sticky', intervalS: 300, stickyTtlS: 60))!.intervalSec, 300);
+    });
 
     test('the group\'s usable servers are the members, in order, with no session protocol; the seed stays the saved choice', () {
       final s = buildSnapshot(SnapshotInput(vpn: true, servers: servers, rules: const [], selectedId: 't2', auto: plan, testUrl: 'http://cp.cloudflare.com/generate_204', testTimeoutSec: 5)).snapshot;

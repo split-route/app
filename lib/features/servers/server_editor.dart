@@ -297,7 +297,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
             children: [
               AppButton(
                 l.test,
-                icon: LucideIcons.activity,
+                icon: LucideIcons.gauge,
                 busy: _testing,
                 compact: true,
                 onPressed: _test,

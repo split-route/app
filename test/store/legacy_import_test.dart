@@ -147,7 +147,6 @@ void main() {
     expect(prefs[D.selectedServer.name], servers[1].id);
     expect([prefs[K.killSwitch.name], prefs[K.bootstrap.name], prefs[K.dnsType.name], prefs[K.tunMtu.name]],
         [true, '8.8.8.8', 'tls', 1400]);
-    expect([for (final x in await repo.profiles()) x.finalAction], everyElement('direct'), reason: 'the old default route goes into each profile');
     expect(prefs.containsKey(D.vpnOn.name), isFalse, reason: 'the person turns the VPN on');
     expect(prefs[D.profile.name], (await repo.profiles()).last.id);
   });

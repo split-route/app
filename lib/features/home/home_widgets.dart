@@ -9,13 +9,11 @@ import 'package:text_roller/text_roller.dart';
 import '../../core/format.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
-import '../../core/widgets/app_menu.dart' show AppMenuButton, MenuOption;
 import '../../core/widgets/basics.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/prefs.dart';
-import '../routing/rule_dialogs.dart' show profileMenuFooter, switchProfile;
 
 /// The speed readouts roll quickly: they change every poll, and each frame of a roll redraws the whole window.
 const _speedRoll = TextRollerOptions(motion: CurveMotion(time: Duration(milliseconds: 250)));
@@ -290,196 +288,6 @@ class DetailRow extends StatelessWidget {
   }
 }
 
-/// A switch card: the whole card is the button; the state is a chip under the title.
-class StatusTile extends StatelessWidget {
-  const StatusTile({
-    super.key,
-    required this.title,
-    required this.icon,
-    required this.tone,
-    required this.value,
-    required this.onChanged,
-    this.idle = false,
-    this.pending = false,
-    this.enabled = true,
-    this.tooltip,
-  });
-  final String title;
-  final IconData icon;
-  final Color tone;
-  final bool value;
-  final VoidCallback? onChanged;
-  final bool idle;
-  final bool pending;
-  final bool enabled;
-  final String? tooltip;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final l = AppL10n.of(context);
-    final lit = value && !idle;
-    final chip = lit ? l.chipOn : (idle ? l.chipIdle : l.chipOff);
-    final card = Opacity(
-      opacity: enabled ? 1 : 0.5,
-      child: Pressable(
-        onTap: enabled && !pending ? onChanged : null,
-        semanticLabel: title,
-        tooltip: tooltip,
-        builder: (context, hover, pressed, focused) => focusRing(
-          context,
-          focused,
-          AnimatedContainer(
-            duration: kFast,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Color.alphaBlend(hover && enabled ? c.hover : Colors.transparent, c.surface),
-              borderRadius: BorderRadius.circular(Radii.card),
-              border: Border.all(color: lit ? tone.withValues(alpha: 0.35) : c.hairline),
-            ),
-            child: Row(
-              children: [
-                IconTile(icon: icon, tone: lit ? tone : c.inkSecondary, size: 34),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        title,
-                        style: AppText.bodyStrong.copyWith(color: c.ink),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 5),
-                      pending
-                          ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: c.inkSecondary))
-                          : AnimatedSwitcher(
-                              duration: kFast,
-                              child: Chip2(chip, key: ValueKey(chip), tone: lit ? c.success : c.inkSecondary),
-                            ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          radius: Radii.card,
-        ),
-      ),
-    );
-    return card;
-  }
-}
-
-/// The routing profile: a card like [StatusTile] whose tap opens the profiles (a sheet on a phone), with the profile's name under the title.
-///
-/// While the connection is off ([idle]) it cannot be opened and says Idle, in the same colors as the Auto Select tile.
-class ProfileTile extends ConsumerWidget {
-  const ProfileTile({super.key, this.idle = false});
-  final bool idle;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.c;
-    final l = AppL10n.of(context);
-    final st = ref.watch(rulesProvider);
-    final profile = st.profiles.where((p) => p.id == st.profileId).firstOrNull ?? st.profiles.firstOrNull;
-    if (profile == null) return const SizedBox.shrink();
-    if (idle) {
-      return Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(Radii.card),
-          border: Border.all(color: c.hairline),
-        ),
-        child: Row(
-          children: [
-            IconTile(icon: LucideIcons.gitBranch, tone: c.inkSecondary, size: 34),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    l.routing,
-                    style: AppText.bodyStrong.copyWith(color: c.ink),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 5),
-                  Chip2(l.chipIdle, tone: c.inkSecondary),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    return AppMenuButton<String>(
-      title: l.trayProfile,
-      minWidth: 230,
-      entries: [
-        for (final p in st.profiles) MenuOption<String>(p.id, p.name, selected: p.id == profile.id),
-        ...profileMenuFooter(context, ref, l, c, st, profile),
-      ],
-      onSelected: (id) => switchProfile(context, ref, id),
-      builder: (context, open, hover) => AnimatedContainer(
-        duration: kFast,
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Color.alphaBlend(hover || open ? c.hover : Colors.transparent, c.surface),
-          borderRadius: BorderRadius.circular(Radii.card),
-          border: Border.all(color: open ? c.accent : c.hairline),
-        ),
-        child: Row(
-          children: [
-            IconTile(icon: LucideIcons.gitBranch, tone: c.violet, size: 34),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    l.routing,
-                    style: AppText.bodyStrong.copyWith(color: c.ink),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 5),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          profile.name,
-                          style: AppText.secondary.copyWith(color: c.inkSecondary),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 2),
-                      AnimatedRotation(
-                        turns: open ? 0.5 : 0,
-                        duration: kFast,
-                        child: Icon(LucideIcons.chevronDown, size: 14, color: c.inkSecondary),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Download or upload: the speed now, a 28-bar level meter, and the session's bytes and peak.
 class SpeedCard extends ConsumerWidget {
   const SpeedCard({super.key, required this.download, required this.live});
@@ -660,254 +468,73 @@ class _Stat extends StatelessWidget {
   }
 }
 
-/// The latency card: ping, jitter and loss of the active server over ten requests, with a gauge.
-class LatencyCard extends ConsumerWidget {
-  const LatencyCard({super.key, required this.connected, this.compact = false, this.fill = false});
-  final bool connected;
-  final bool compact;
+/// The tone of a ping: green up to 300 ms, amber up to a second, red beyond.
+Color latencyTone(AppColors c, int ms) => ms < 300 ? c.success : (ms < 1000 ? c.warning : c.danger);
 
-  /// The height is given by the cards beside it: the tiles and the button sit at the bottom of it.
-  final bool fill;
-
-  ({String text, Color tone}) _band(AppL10n l, AppColors c, int ms) {
-    if (ms < 150) return (text: l.latencyExcellent, tone: c.success);
-    if (ms < 300) return (text: l.latencyGood, tone: c.success);
-    if (ms < 1000) return (text: l.latencyFair, tone: c.warning);
-    return (text: l.latencyPoor, tone: c.danger);
-  }
+/// The ping of the server carrying the traffic, from the service's own measurement; nothing until there is one.
+class LatencyBadge extends ConsumerWidget {
+  const LatencyBadge({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.c;
-    final l = AppL10n.of(context);
-    final st = ref.watch(latencyProvider);
-    final r = connected ? st.result : null;
-    final band = r == null ? null : _band(l, c, r.pingMs);
-    // The gauge is the square root of a share of 1 s.
-    final share = r == null ? 0.0 : math.sqrt((r.pingMs / 1000).clamp(0.0, 1.0));
-    // The old app's card: a half circle carries the ping ("Connect to test" while off), jitter and loss sit in two tiles, and the
-    // button is at the bottom, so the tiles above it sit low and the card fills the height of the cards beside it.
-    final gauge = Center(
-      child: SizedBox(
-        width: 198,
-        height: 112,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(end: share),
-          duration: const Duration(milliseconds: 700),
-          curve: Curves.easeOutCubic,
-          builder: (_, v, _) => CustomPaint(
-            painter: _GaugePainter(value: v, track: c.control, color: band?.tone ?? c.inkSecondary),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                // While the first probes are out and there is no number yet, a short arc runs along the track.
-                if (st.running && r == null && !MediaQuery.of(context).disableAnimations) _ArcSweep(color: c.accent),
-                Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Padding(
-                    padding: EdgeInsets.only(bottom: r == null ? 26 : 2),
-                    child: r == null
-                        ? Text(
-                            st.running ? l.latencyRunning : (connected ? l.latencyNotTested : l.latencyConnectToTest),
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            style: fontStyle(13, 600, c.inkSecondary),
-                          )
-                        : Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.baseline,
-                                textBaseline: TextBaseline.alphabetic,
-                                children: [
-                                  TextRoller('${r.pingMs}', style: fontStyle(34, 700, c.ink, -1)),
-                                  const SizedBox(width: 4),
-                                  Text('ms', style: fontStyle(14, 600, c.inkSecondary)),
-                                ],
-                              ),
-                              Text(band!.text, style: fontStyle(11, 600, band.tone)),
-                            ],
-                          ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    final top = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Row(
-          children: [
-            IconTile(icon: LucideIcons.activity, tone: connected ? c.accent : c.inkSecondary, size: 28),
-            const SizedBox(width: 10),
-            Expanded(child: Text(l.latency, style: AppText.bodyStrong.copyWith(color: c.ink))),
-            if (r?.at != null) _Ago(r!.at!),
-          ],
-        ),
-        const SizedBox(height: 8),
-        gauge,
-      ],
-    );
-    final bottom = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _tile(context, l.latencyJitter, r == null ? '—' : '${r.jitterMs} ms')),
-              const SizedBox(width: 8),
-              Expanded(child: _tile(context, l.latencyLoss, r == null ? '—' : '${(r.loss * 100).round()}%')),
-            ],
-          ),
-        ),
-        const SizedBox(height: 10),
-        AppButton(st.running ? '${st.progress * 10}%' : l.runLatencyTest, height: 40, busy: st.running, onPressed: connected ? () => ref.read(latencyProvider.notifier).run() : null),
-      ],
-    );
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(Radii.card),
-        border: Border.all(color: c.hairline),
-      ),
-      // Beside the other cards the height is given and the button sits at the bottom; on a phone the card is as tall as its content
-      // (a LayoutBuilder here would break IntrinsicHeight, which the row around it needs).
-      child: fill
-          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [top, bottom])
-          : Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [top, const SizedBox(height: 14), bottom]),
-    );
-  }
-
-  Widget _tile(BuildContext context, String label, String value) {
-    final c = context.c;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(color: c.inset, borderRadius: BorderRadius.circular(10)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: AppText.caption.copyWith(color: c.inkSecondary)),
-          const SizedBox(height: 2),
-          Text(value, style: AppText.mono(12.5, 600).copyWith(color: c.ink)),
-        ],
-      ),
-    );
+    final ms = ref.watch(latencyProvider.select((s) => s.result?.pingMs ?? 0));
+    if (ms <= 0) return const SizedBox.shrink();
+    return Chip2('$ms ms', tone: latencyTone(context.c, ms));
   }
 }
 
-/// The top half of a circle, from the left end over the top, [value] of the way to the right end (the macOS app's gauge).
-class _GaugePainter extends CustomPainter {
-  _GaugePainter({required this.value, required this.track, required this.color});
-  final double value;
-  final Color track, color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final radius = math.min(size.width / 2 - 20, size.height - 34);
-    final rect = Rect.fromCircle(center: Offset(size.width / 2, 22 + radius), radius: radius);
-    final base = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 12
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(rect, math.pi, math.pi, false, base..color = track);
-    if (value > 0.001) canvas.drawArc(rect, math.pi, math.pi * value, false, base..color = color);
-  }
-
-  @override
-  bool shouldRepaint(_GaugePainter old) => old.value != value || old.color != color || old.track != track;
-}
-
-/// A short arc that runs along the gauge from end to end and back while a test is under way (a Core Animation-style loop, only while
-/// it is on screen: the controller stops with the widget).
-class _ArcSweep extends StatefulWidget {
-  const _ArcSweep({required this.color});
-  final Color color;
-  @override
-  State<_ArcSweep> createState() => _ArcSweepState();
-}
-
-class _ArcSweepState extends State<_ArcSweep> with SingleTickerProviderStateMixin {
-  late final AnimationController _ctl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1100))..repeat();
-
-  @override
-  void dispose() {
-    _ctl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: AnimatedBuilder(
-      animation: _ctl,
-      builder: (_, _) => CustomPaint(painter: _SweepPainter(_ctl.value, widget.color)),
-    ),
-  );
-}
-
-class _SweepPainter extends CustomPainter {
-  _SweepPainter(this.t, this.color);
-  final double t;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final radius = math.min(size.width / 2 - 20, size.height - 34);
-    final rect = Rect.fromCircle(center: Offset(size.width / 2, 22 + radius), radius: radius);
-    // Out along the half circle and back: an eased position, a head 0.22 of the arc long.
-    final p = Curves.easeInOut.transform(t < 0.5 ? t * 2 : (1 - t) * 2);
-    const len = 0.22;
-    canvas.drawArc(
-      rect,
-      math.pi + math.pi * (1 - len) * p,
-      math.pi * len,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 12
-        ..strokeCap = StrokeCap.round
-        ..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SweepPainter old) => old.t != t || old.color != color;
-}
-
-/// "Just now", "10 min. ago": when the last measurement ended, muted; it moves on by itself.
-class _Ago extends StatefulWidget {
-  const _Ago(this.at);
-  final DateTime at;
-  @override
-  State<_Ago> createState() => _AgoState();
-}
-
-class _AgoState extends State<_Ago> {
-  Timer? _t;
-  @override
-  void initState() {
-    super.initState();
-    _t = Timer.periodic(const Duration(seconds: 20), (_) => mounted ? setState(() {}) : null);
-  }
-
-  @override
-  void dispose() {
-    _t?.cancel();
-    super.dispose();
-  }
+/// A card that only leads to another page: an icon, a title, and a chevron (or a note while there is no page yet, [onTap] null).
+class NavTile extends StatelessWidget {
+  const NavTile({super.key, required this.title, required this.icon, required this.tone, this.onTap, this.note});
+  final String title;
+  final IconData icon;
+  final Color tone;
+  final VoidCallback? onTap;
+  final String? note;
 
   @override
   Widget build(BuildContext context) {
-    final l = AppL10n.of(context);
-    final min = DateTime.now().difference(widget.at).inMinutes;
-    final text = min < 1 ? l.latencyJustNow : (min < 60 ? l.latencyMinutesAgo(min) : l.latencyHoursAgo(min ~/ 60));
-    return Text(text, maxLines: 1, style: fontStyle(11, 500, context.c.inkSecondary));
+    final c = context.c;
+    return Opacity(
+      opacity: onTap == null ? 0.6 : 1,
+      child: Pressable(
+        onTap: onTap,
+        semanticLabel: title,
+        builder: (context, hover, pressed, focused) => focusRing(
+          context,
+          focused,
+          AnimatedContainer(
+            duration: kFast,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Color.alphaBlend(hover && onTap != null ? c.hover : Colors.transparent, c.surface),
+              borderRadius: BorderRadius.circular(Radii.card),
+              border: Border.all(color: c.hairline),
+            ),
+            child: Row(
+              children: [
+                IconTile(icon: icon, tone: onTap == null ? c.inkSecondary : tone, size: 34),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(title, style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      if (note != null) ...[
+                        const SizedBox(height: 3),
+                        Text(note!, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ],
+                    ],
+                  ),
+                ),
+                if (onTap != null) Icon(LucideIcons.chevronRight, size: 14, color: c.inkSecondary.withValues(alpha: 0.6)),
+              ],
+            ),
+          ),
+          radius: Radii.card,
+        ),
+      ),
+    );
   }
 }

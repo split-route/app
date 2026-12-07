@@ -18,6 +18,23 @@ String bytesText(num bytes) {
   return '${p.value} ${p.unit}';
 }
 
+/// Used of the total in the total's unit, so the unit is written once: `230 / 400 GB`, `0.1 / 400 GB`. No total (no limit) is `∞`,
+/// in the unit of what was used.
+String usageText(num usedBytes, num? totalBytes) {
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  final ref = (totalBytes ?? usedBytes).toDouble();
+  var i = 0;
+  var div = 1.0;
+  while (ref / div >= 1000 && i < units.length - 1) {
+    div *= 1000;
+    i++;
+  }
+  String n(double v) => v >= 100 ? v.toStringAsFixed(0) : v.toStringAsFixed(1).replaceFirst(RegExp(r'\.0$'), '');
+  final used = n(usedBytes / div);
+  final total = totalBytes == null ? '\u221E' : n(totalBytes / div);
+  return '$used / $total ${units[i]}';
+}
+
 ({String value, String unit}) _scale(double v, List<String> units) {
   var i = 0;
   while (v >= 1000 && i < units.length - 1) {

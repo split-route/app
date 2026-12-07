@@ -17,7 +17,6 @@ import 'core/saved_window.dart';
 import 'store/files.dart';
 import 'link/daemon_link.dart' show androidSocketDir;
 import 'link/service_installer.dart';
-import 'store/repository.dart';
 import 'store/secrets.dart';
 
 Future<void> main() async {
@@ -30,9 +29,8 @@ Future<void> main() async {
   // The core is part of the app on Android: start it unless the VPN permission is still to be asked (Home asks, on a tap).
   if (isAndroid) await ServiceInstaller.startCore(ask: false);
   final database = await AppDatabase.open();
-  // The default route used to be one setting; it is now one per profile, so the old setting is copied into each profile, once.
+  // Settings that no longer exist: the old default route and routing's off switch.
   if (prefs.containsKey('finalAction')) {
-    await Repository(database).setProfileDefaultForAll(prefs.getString('finalAction') ?? 'tunnel', prefs.getString('finalServer') ?? '');
     await prefs.remove('finalAction');
     await prefs.remove('finalServer');
     await prefs.remove('routingOn'); // routing has no off switch any more

@@ -95,12 +95,6 @@ class Profiles extends Table {
   TextColumn get id => text()();
   TextColumn get name => text().withLength(min: 1, max: 64)();
   IntColumn get position => integer()();
-
-  /// The default route: what traffic no rule of the profile matches does. `direct`, `block` or `tunnel`.
-  TextColumn get finalAction => text().withDefault(const Constant('tunnel'))();
-
-  /// The server of the default route when the action is `tunnel`; '' is the selected server.
-  TextColumn get finalServerId => text().withDefault(const Constant(''))();
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -171,8 +165,8 @@ class AutoModes extends Table {
   BoolColumn get builtin => boolean().withDefault(const Constant(false))();
   BoolColumn get chosen => boolean().withDefault(const Constant(false))();
 
-  /// fastest | stable | first_alive | gaming, or per connection: round_robin | consistent_hash | sticky (the core's `AutoSpec.strategy`).
-  TextColumn get strategy => text().customConstraint("NOT NULL CHECK (strategy IN ('fastest','stable','first_alive','gaming','round_robin','consistent_hash','sticky'))")();
+  /// fastest | stable | first_alive | gaming, or per connection: round_robin | sticky (the core's `AutoSpec.strategy`).
+  TextColumn get strategy => text().customConstraint("NOT NULL CHECK (strategy IN ('fastest','stable','first_alive','gaming','round_robin','sticky'))")();
 
   /// The core's `AutoSpec` numbers; 0 where the core has a default (interval: the strategy's own).
   IntColumn get activeCount => integer().customConstraint('NOT NULL DEFAULT 5 CHECK (active_count BETWEEN 1 AND 16)')();
@@ -232,7 +226,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -269,11 +263,6 @@ class AppDatabase extends _$AppDatabase {
           await customStatement('ALTER TABLE "servers" DROP COLUMN "no_server_dns"');
         }
       }
-      if (from < 6) {
-        // The default route moved from one setting into each profile (the app carries the old setting over at start).
-        await add(profiles, profiles.finalAction);
-        await add(profiles, profiles.finalServerId);
-      }
       if (from < 8) {
         // Auto select's modes: two new tables (guarded: a development build may have made them before the version moved).
         Future<bool> has(String t) async => (await customSelect("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", variables: [Variable<String>(t)]).get()).isNotEmpty;
@@ -287,6 +276,45 @@ class AppDatabase extends _$AppDatabase {
         // indexes over; they are made again only where an older build never had them.
         await m.alterTable(TableMigration(autoModes, columnTransformer: {autoModes.stickyTtlS: const Constant<int>(0)}));
         await _autoModeIndexes();
+      }
+      if (from < 10) {
+        // The default route is gone (traffic no rule matches always goes through the proxy): its two profile columns go. Guarded: a
+        // database from before version 6 never had them.
+        final profileCols = await customSelect('PRAGMA table_info("profiles")').get();
+        for (final col in ['final_action', 'final_server_id']) {
+          if (profileCols.any((r) => r.read<String>('name') == col)) await customStatement('ALTER TABLE "profiles" DROP COLUMN "$col"');
+        }
+        // The hash strategy is gone (sticky starts from the same hash): its modes become sticky, then the CHECK is rebuilt without it.
+        await customStatement("UPDATE auto_modes SET strategy = 'sticky' WHERE strategy = 'consistent_hash'");
+        await m.alterTable(TableMigration(autoModes));
+        await _autoModeIndexes();
+        // The built-in modes now are Auto Balanced (sticky), Round Robin, Fastest, Failover, Gaming: a group that has its built-ins gets
+        // the two new ones and loses Stable. Its choice stays, except a chosen Stable, which moves to Fastest. Custom modes keep their
+        // order after the built-ins. The choice among a group's modes is unchanged otherwise.
+        await customStatement('UPDATE auto_modes SET position = position + 1 WHERE builtin = 0');
+        // A custom mode already named like a new built-in (names are unique per group) is renamed, or the built-in could not be made.
+        await customStatement("""
+          UPDATE auto_modes SET name = substr(name, 1, 50) || ' (custom)'
+          WHERE builtin = 0 AND lower(name) IN ('auto balanced', 'round robin')
+            AND EXISTS (SELECT 1 FROM auto_modes b WHERE b.builtin = 1 AND b.group_id IS auto_modes.group_id)
+        """);
+        await customStatement("""
+          INSERT INTO auto_modes (id, group_id, name, builtin, chosen, strategy, position)
+          SELECT 'm' || lower(hex(randomblob(8))), g.group_id, n.name, 1, 0, n.strategy, 0
+          FROM (SELECT DISTINCT group_id FROM auto_modes WHERE builtin = 1) g
+          CROSS JOIN (SELECT 'sticky' AS strategy, 'Auto Balanced' AS name UNION ALL SELECT 'round_robin', 'Round Robin') n
+        """);
+        // At most one chosen mode per group (a unique index): the chosen Stable is marked (position -1) and unchosen first.
+        await customStatement("UPDATE auto_modes SET chosen = 0, position = -1 WHERE builtin = 1 AND strategy = 'stable' AND chosen = 1");
+        await customStatement("""
+          UPDATE auto_modes SET chosen = 1 WHERE builtin = 1 AND strategy = 'fastest'
+            AND EXISTS (SELECT 1 FROM auto_modes s WHERE s.position = -1 AND s.group_id IS auto_modes.group_id)
+        """);
+        await customStatement("DELETE FROM auto_modes WHERE builtin = 1 AND strategy = 'stable'");
+        await customStatement("""
+          UPDATE auto_modes SET position = CASE strategy WHEN 'sticky' THEN 0 WHEN 'round_robin' THEN 1 WHEN 'fastest' THEN 2 WHEN 'first_alive' THEN 3 ELSE 4 END
+          WHERE builtin = 1
+        """);
       }
       if (from < 3) {
         // Names are counted in bytes by the service: one too long for it makes it refuse the whole snapshot. Cut the rows already stored.

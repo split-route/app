@@ -18,7 +18,10 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/prefs.dart';
-import '../../state/services.dart' show apiProvider, installerProvider;
+import '../../state/services.dart' show autoModeRowsProvider;
+import '../../store/repository.dart' show AutoModeWithServers;
+import '../servers/auto_select.dart' show autoModeLabel;
+import '../../state/services.dart' show apiProvider, installerProvider, syncProvider;
 import '../servers/add_flow.dart' show canScanQr, scanQrAndImport, showAddServers;
 import '../servers/sign_in.dart';
 import '../shared/actions.dart';
@@ -37,8 +40,16 @@ const _copyDuration = Duration(milliseconds: 1500);
 final exitIpProvider = FutureProvider<({String ip, String country})?>((ref) async {
   final phase = ref.watch(connectionProvider.select((c) => c.phase));
   ref.watch(prefsProvider.select((p) => p.get(D.selectedServer)));
+  // The address follows the server Auto moves to. A pool has none to look up: its connections leave through several.
+  ref.watch(effectiveServerIdProvider);
+  if (ref.watch(autoPooledProvider)) return null;
 
   if (phase != Phase.on) return null;
+
+  // A service with rev 34 looks it up itself and keeps it in its status, so the app has it the moment it opens. It is the answer only
+  // while it is for the server the route is on; otherwise (or on an older service) the app asks.
+  final kept = ref.watch(syncProvider.select((s) => s.status?.hasExit() == true ? (ip: s.status!.exit.ip, country: s.status!.exit.country, tunnel: s.status!.exit.tunnel) : (ip: '', country: '', tunnel: '')));
+  if (kept.ip.isNotEmpty && kept.tunnel == ref.read(effectiveServerIdProvider)) return (ip: kept.ip, country: kept.country);
 
   for (var i = 0; i < 4; i++) {
     try {
@@ -110,14 +121,24 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     final conn = ref.watch(connectionProvider);
     final servers = ref.watch(serversProvider);
-    final server = servers.selected;
     final rules = ref.watch(rulesProvider);
-    final killOn = ref.pref(K.killSwitch);
-    final proxy = ref.pref(D.proxyMode);
+    final profile = rules.profiles.where((p) => p.id == rules.profileId).firstOrNull ?? rules.profiles.firstOrNull;
+    final server = servers.selected;
+    final nav = ref.read(navProvider.notifier);
 
     final phase = conn.phase;
     final on = phase == Phase.on;
     final ip = ref.watch(exitIpProvider);
+    // A pooled Auto mode spreads connections over its active set: Home names the mode and the set, not one server and one address.
+    final pooled = on && ref.watch(autoPooledProvider);
+    final autoGroup = ref.watch(prefsProvider.select((p) => p.get(D.autoGroup)));
+    // Auto is on when a group is set: its chosen mode names the connection (a pool or a single server alike).
+    final autoMode = !on || autoGroup.isEmpty
+        ? null
+        : (ref.watch(autoModeRowsProvider).value ?? const <AutoModeWithServers>[])
+              .where((m) => m.mode.groupId == (autoGroup == '-' ? null : autoGroup) && m.mode.chosen)
+              .firstOrNull;
+    final poolText = pooled ? l.serverCount(servers.autoActive.length) : null;
 
     final title = switch (phase) {
       Phase.on => l.homeConnected,
@@ -128,7 +149,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final needsAuth = conn.error == 'needs_auth';
 
     final pill = switch (phase) {
-      Phase.on => (l.pillProtected, c.success),
+      Phase.on => (autoMode == null ? l.pillProtected : autoModeLabel(l, autoMode.mode), c.success),
       Phase.connecting => (l.pillEstablishing, c.accent),
       Phase.off => (l.pillUnprotected, c.warning),
       Phase.failed => (
@@ -138,7 +159,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     };
 
     final subtitle = switch (phase) {
-      Phase.on => server?.protocol ?? l.secured,
+      Phase.on => null,
       Phase.off => null,
       Phase.failed => switch (conn.error) {
         'needs_auth' => l.pillNeedsSignIn,
@@ -151,20 +172,10 @@ class _HomePageState extends ConsumerState<HomePage> {
       Phase.connecting => null,
     };
 
-    final defaultText = switch (rules.defaultAction) {
-      RuleAction.direct => l.actionDirect,
-      RuleAction.block => l.actionBlock,
-      RuleAction.tunnel =>
-      servers.servers
-          .where((s) => s.id == rules.defaultServerId)
-          .map((s) => s.name)
-          .firstOrNull ??
-          l.activeServer,
-      RuleAction.none => l.activeServer,
-    };
-
     final ipText = !on
         ? '—'
+        : pooled
+        ? (autoMode?.mode.strategy == 'round_robin' ? l.exitIpVariesByConnection : l.exitIpVariesBySite)
         : ip.when(
       // Null after the retries all failed: the lookup is not repeated on every visit, so say so instead of looking forever.
       data: (value) => value?.ip ?? '—',
@@ -172,7 +183,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       error: (_, _) => '—',
     );
 
-    final canCopy = on && ip.hasValue && ip.value != null;
+    final canCopy = on && !pooled && ip.hasValue && ip.value != null;
 
     return HomeIdle(
       idle: !on,
@@ -192,15 +203,17 @@ class _HomePageState extends ConsumerState<HomePage> {
                 phase: phase,
                 title: title,
                 pill: pill,
+                showLatency: on && !pooled,
                 subtitle: subtitle,
                 error: conn.error,
                 since: conn.since,
                 server: server,
+                poolText: poolText,
                 ipText: ipText,
+                profileName: profile?.name ?? '',
                 canCopy: canCopy,
                 ip: ip.value?.ip,
                 exitFlag: flagOf(ip.value?.country ?? ''),
-                defaultText: defaultText,
               );
 
               final speed = Row(
@@ -215,26 +228,14 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ],
               );
 
-              final switches = IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: ProfileTile(idle: !on)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: StatusTile(
-                        title: l.killSwitch,
-                        icon: LucideIcons.shieldBan,
-                        tone: c.accent,
-                        value: killOn && !proxy,
-                        enabled: !proxy,
-                        tooltip: l.killSwitchRowDesc,
-                        onChanged: () => setKillSwitch(context, ref, !killOn),
-                      ),
-                    ),
-                  ],
-                ),
+              // Beside the speed cards (wide windows) the two shortcuts sit one under the other; else they share a row under them.
+              final statsTile = NavTile(
+                title: l.statistics,
+                icon: LucideIcons.chartNoAxesColumn,
+                tone: AppColors.tileStats,
+                onTap: () => nav.go(Destination.statistics),
               );
+              final toolsTile = NavTile(title: l.tools, icon: LucideIcons.wrench, tone: c.accent, note: l.toolsComingSoon);
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -247,21 +248,17 @@ class _HomePageState extends ConsumerState<HomePage> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: Column(
-                              children: [
-                                speed,
-                                const SizedBox(height: 12),
-                                switches,
-                              ],
-                            ),
-                          ),
+                          Expanded(child: speed),
                           const SizedBox(width: 12),
                           SizedBox(
                             width: 230,
-                            child: LatencyCard(
-                              connected: on,
-                              fill: true,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Expanded(child: statsTile),
+                                const SizedBox(height: 12),
+                                Expanded(child: toolsTile),
+                              ],
                             ),
                           ),
                         ],
@@ -269,12 +266,16 @@ class _HomePageState extends ConsumerState<HomePage> {
                     )
                   else ...[
                     speed,
-                    const SizedBox(height: 14),
-                    switches,
-                    const SizedBox(height: 14),
-                    LatencyCard(
-                      connected: on,
-                      compact: true,
+                    const SizedBox(height: 12),
+                    IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: statsTile),
+                          const SizedBox(width: 12),
+                          Expanded(child: toolsTile),
+                        ],
+                      ),
                     ),
                   ],
                 ],
@@ -320,15 +321,17 @@ class _HomePageState extends ConsumerState<HomePage> {
         required Phase phase,
         required String title,
         required (String, Color) pill,
+        required bool showLatency,
         required String? subtitle,
         required String? error,
         required DateTime? since,
         required Server? server,
+        required String? poolText,
         required String ipText,
+        required String profileName,
         required bool canCopy,
         required String? ip,
         required String exitFlag,
-        required String defaultText,
       }) {
     final c = context.c;
     final l = AppL10n.of(context);
@@ -357,9 +360,9 @@ class _HomePageState extends ConsumerState<HomePage> {
             children: [
               // As tall as the power button's circle, and level with it: the button's box has 14 px of room for its ring around the circle.
               Padding(
-                padding: const EdgeInsets.only(top: 14),
+                padding: const EdgeInsets.only(top: 18),
                 child: SizedBox(
-                height: powerSize,
+                height: powerSize - 8, // 4 px less at the top and bottom than the button: the header stays level, the timer comes closer
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: Column(
@@ -381,7 +384,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               ),
 
               // Metadata stays below the centered header.
-              const SizedBox(height: 4),
+              const SizedBox(height: 0),
 
               SizedBox(
                 height: 20,
@@ -406,12 +409,14 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ),
               ),
 
-              const SizedBox(height: 4),
+              const SizedBox(height: 10),
 
               SizedBox(
                 height: 20,
                 child: _metadataSwitcher(
-                  child: subtitle == null
+                  child: showLatency
+                      ? const Align(alignment: AlignmentDirectional.centerStart, child: LatencyBadge(key: ValueKey('latency-badge')))
+                      : subtitle == null
                       ? const SizedBox.shrink(
                     key: ValueKey('subtitle-hidden'),
                   )
@@ -450,8 +455,8 @@ class _HomePageState extends ConsumerState<HomePage> {
             },
             child: DetailRow(
               label: l.homeServer,
-              value: server?.name ?? l.noneSelected,
-              badge: server?.flag,
+              value: poolText ?? server?.name ?? l.noneSelected,
+              badge: poolText != null ? null : server?.flag,
               tone: c.success,
               trailing: chevron,
             ),
@@ -468,16 +473,14 @@ class _HomePageState extends ConsumerState<HomePage> {
               skeleton: !on,
             ),
           ),
-          // A phone shows the default route on the Routing page, one tap away in the bar; here it is only a row too many.
-          if (!context.isCompact) ...[
+          // A phone has the Routing page one tap away in the bar; here the row would only be one too many.
+          if (!context.isCompact && profileName.isNotEmpty) ...[
             const Hairline(),
             _hoverRow(
-              onTap: () {
-                ref.read(navProvider.notifier).go(Destination.routing);
-              },
+              onTap: () => ref.read(navProvider.notifier).go(Destination.routing),
               child: DetailRow(
-                label: l.defaultRoute,
-                value: defaultText,
+                label: l.routing,
+                value: profileName,
                 icon: LucideIcons.gitBranch,
                 tone: c.violet,
                 trailing: chevron,

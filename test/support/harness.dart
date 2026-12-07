@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:fixnum/fixnum.dart';
+import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:drift/native.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:splitroute/domain/sync.dart';
@@ -69,6 +70,11 @@ class FakeService implements ServiceApi {
         for (final id in ids) MapEntry(id, latency.containsKey(id) ? (latency[id] == null ? pb.TestResult(error: 'Timeout') : pb.TestResult(ms: latency[id]!)) : _rnd.nextInt(10) == 0 ? pb.TestResult(error: 'Timeout') : pb.TestResult(ms: 40 + _rnd.nextInt(500))),
       ]);
 
+  @override
+  Stream<pb.WatchEvent> watch() => Stream.error(GrpcError.unimplemented());
+  @override
+  Stream<pb.TestEvent> testStream(List<String> ids, {String method = '', String url = '', int timeoutMs = 0}) =>
+      Stream.error(GrpcError.unimplemented());
   @override
   Future<pb.TrafficResponse> traffic({int sinceBucket = 0, int sinceSpeedMs = 0}) async {
     _down = (_down * (0.85 + _rnd.nextDouble() * 0.35) + _rnd.nextDouble() * 1.2e6).clamp(2e4, 2.4e7);

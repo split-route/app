@@ -55,7 +55,7 @@ class MenuDivider<T> extends MenuEntry<T> {
 /// A menu that opens under (or over, when there is no room below) its button: hover and hand cursor on every choice, headers, a
 /// search field when the list is long, and a short fade. Replaces Material's popup menu, which has none of these.
 class AppMenuButton<T> extends StatefulWidget {
-  const AppMenuButton({super.key, required this.entries, required this.onSelected, required this.builder, this.enabled = true, this.minWidth = 190, this.title});
+  const AppMenuButton({super.key, required this.entries, required this.onSelected, required this.builder, this.enabled = true, this.minWidth = 190, this.title, this.sheetAction});
   final List<MenuEntry<T>> entries;
   final ValueChanged<T> onSelected;
   final Widget Function(BuildContext context, bool open, bool hover) builder;
@@ -64,6 +64,9 @@ class AppMenuButton<T> extends StatefulWidget {
 
   /// The heading of the phone sheet; without one, the settings row the menu sits in gives its title.
   final String? title;
+
+  /// A phone sheet's button in its top right corner (an info button), given the sheet's context.
+  final Widget Function(BuildContext sheet)? sheetAction;
 
   /// Lists with more choices than this get a search field.
   static const searchFrom = 8;
@@ -109,10 +112,13 @@ class _AppMenuButtonState<T> extends State<AppMenuButton<T>> {
           padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Container(width: 36, height: 4, margin: const EdgeInsets.only(top: 8, bottom: 4), decoration: BoxDecoration(color: c.hairline, borderRadius: BorderRadius.circular(2))),
-            if (title != null)
+            if (title != null || widget.sheetAction != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 10),
-                child: Align(alignment: AlignmentDirectional.centerStart, child: Text(title, style: AppText.heading.copyWith(fontSize: 17, color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                padding: EdgeInsets.fromLTRB(24, 8, widget.sheetAction != null ? 14 : 24, 10),
+                child: Row(children: [
+                  Expanded(child: Text(title ?? '', style: AppText.heading.copyWith(fontSize: 17, color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  if (widget.sheetAction != null) widget.sheetAction!(sheet),
+                ]),
               ),
             Flexible(
               child: _Panel<T>(

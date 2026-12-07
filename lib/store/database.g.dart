@@ -1835,38 +1835,8 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _finalActionMeta = const VerificationMeta(
-    'finalAction',
-  );
   @override
-  late final GeneratedColumn<String> finalAction = GeneratedColumn<String>(
-    'final_action',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant('tunnel'),
-  );
-  static const VerificationMeta _finalServerIdMeta = const VerificationMeta(
-    'finalServerId',
-  );
-  @override
-  late final GeneratedColumn<String> finalServerId = GeneratedColumn<String>(
-    'final_server_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
-  );
-  @override
-  List<GeneratedColumn> get $columns => [
-    id,
-    name,
-    position,
-    finalAction,
-    finalServerId,
-  ];
+  List<GeneratedColumn> get $columns => [id, name, position];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1900,24 +1870,6 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     } else if (isInserting) {
       context.missing(_positionMeta);
     }
-    if (data.containsKey('final_action')) {
-      context.handle(
-        _finalActionMeta,
-        finalAction.isAcceptableOrUnknown(
-          data['final_action']!,
-          _finalActionMeta,
-        ),
-      );
-    }
-    if (data.containsKey('final_server_id')) {
-      context.handle(
-        _finalServerIdMeta,
-        finalServerId.isAcceptableOrUnknown(
-          data['final_server_id']!,
-          _finalServerIdMeta,
-        ),
-      );
-    }
     return context;
   }
 
@@ -1939,14 +1891,6 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         DriftSqlType.int,
         data['${effectivePrefix}position'],
       )!,
-      finalAction: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}final_action'],
-      )!,
-      finalServerId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}final_server_id'],
-      )!,
     );
   }
 
@@ -1960,27 +1904,13 @@ class Profile extends DataClass implements Insertable<Profile> {
   final String id;
   final String name;
   final int position;
-
-  /// The default route: what traffic no rule of the profile matches does. `direct`, `block` or `tunnel`.
-  final String finalAction;
-
-  /// The server of the default route when the action is `tunnel`; '' is the selected server.
-  final String finalServerId;
-  const Profile({
-    required this.id,
-    required this.name,
-    required this.position,
-    required this.finalAction,
-    required this.finalServerId,
-  });
+  const Profile({required this.id, required this.name, required this.position});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['position'] = Variable<int>(position);
-    map['final_action'] = Variable<String>(finalAction);
-    map['final_server_id'] = Variable<String>(finalServerId);
     return map;
   }
 
@@ -1989,8 +1919,6 @@ class Profile extends DataClass implements Insertable<Profile> {
       id: Value(id),
       name: Value(name),
       position: Value(position),
-      finalAction: Value(finalAction),
-      finalServerId: Value(finalServerId),
     );
   }
 
@@ -2003,8 +1931,6 @@ class Profile extends DataClass implements Insertable<Profile> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       position: serializer.fromJson<int>(json['position']),
-      finalAction: serializer.fromJson<String>(json['finalAction']),
-      finalServerId: serializer.fromJson<String>(json['finalServerId']),
     );
   }
   @override
@@ -2014,35 +1940,19 @@ class Profile extends DataClass implements Insertable<Profile> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'position': serializer.toJson<int>(position),
-      'finalAction': serializer.toJson<String>(finalAction),
-      'finalServerId': serializer.toJson<String>(finalServerId),
     };
   }
 
-  Profile copyWith({
-    String? id,
-    String? name,
-    int? position,
-    String? finalAction,
-    String? finalServerId,
-  }) => Profile(
+  Profile copyWith({String? id, String? name, int? position}) => Profile(
     id: id ?? this.id,
     name: name ?? this.name,
     position: position ?? this.position,
-    finalAction: finalAction ?? this.finalAction,
-    finalServerId: finalServerId ?? this.finalServerId,
   );
   Profile copyWithCompanion(ProfilesCompanion data) {
     return Profile(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       position: data.position.present ? data.position.value : this.position,
-      finalAction: data.finalAction.present
-          ? data.finalAction.value
-          : this.finalAction,
-      finalServerId: data.finalServerId.present
-          ? data.finalServerId.value
-          : this.finalServerId,
     );
   }
 
@@ -2051,48 +1961,37 @@ class Profile extends DataClass implements Insertable<Profile> {
     return (StringBuffer('Profile(')
           ..write('id: $id, ')
           ..write('name: $name, ')
-          ..write('position: $position, ')
-          ..write('finalAction: $finalAction, ')
-          ..write('finalServerId: $finalServerId')
+          ..write('position: $position')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, position, finalAction, finalServerId);
+  int get hashCode => Object.hash(id, name, position);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Profile &&
           other.id == this.id &&
           other.name == this.name &&
-          other.position == this.position &&
-          other.finalAction == this.finalAction &&
-          other.finalServerId == this.finalServerId);
+          other.position == this.position);
 }
 
 class ProfilesCompanion extends UpdateCompanion<Profile> {
   final Value<String> id;
   final Value<String> name;
   final Value<int> position;
-  final Value<String> finalAction;
-  final Value<String> finalServerId;
   final Value<int> rowid;
   const ProfilesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.position = const Value.absent(),
-    this.finalAction = const Value.absent(),
-    this.finalServerId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProfilesCompanion.insert({
     required String id,
     required String name,
     required int position,
-    this.finalAction = const Value.absent(),
-    this.finalServerId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -2101,16 +2000,12 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<int>? position,
-    Expression<String>? finalAction,
-    Expression<String>? finalServerId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (position != null) 'position': position,
-      if (finalAction != null) 'final_action': finalAction,
-      if (finalServerId != null) 'final_server_id': finalServerId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2119,16 +2014,12 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Value<String>? id,
     Value<String>? name,
     Value<int>? position,
-    Value<String>? finalAction,
-    Value<String>? finalServerId,
     Value<int>? rowid,
   }) {
     return ProfilesCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       position: position ?? this.position,
-      finalAction: finalAction ?? this.finalAction,
-      finalServerId: finalServerId ?? this.finalServerId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2145,12 +2036,6 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     if (position.present) {
       map['position'] = Variable<int>(position.value);
     }
-    if (finalAction.present) {
-      map['final_action'] = Variable<String>(finalAction.value);
-    }
-    if (finalServerId.present) {
-      map['final_server_id'] = Variable<String>(finalServerId.value);
-    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2163,8 +2048,6 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('position: $position, ')
-          ..write('finalAction: $finalAction, ')
-          ..write('finalServerId: $finalServerId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3864,7 +3747,7 @@ class $AutoModesTable extends AutoModes
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL CHECK (strategy IN (\'fastest\',\'stable\',\'first_alive\',\'gaming\',\'round_robin\',\'consistent_hash\',\'sticky\'))',
+    $customConstraints: 'NOT NULL CHECK (strategy IN (\'fastest\',\'stable\',\'first_alive\',\'gaming\',\'round_robin\',\'sticky\'))',
   );
   static const VerificationMeta _activeCountMeta = const VerificationMeta(
     'activeCount',
@@ -4242,7 +4125,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
   final bool builtin;
   final bool chosen;
 
-  /// fastest | stable | first_alive | gaming, or per connection: round_robin | consistent_hash | sticky (the core's `AutoSpec.strategy`).
+  /// fastest | stable | first_alive | gaming, or per connection: round_robin | sticky (the core's `AutoSpec.strategy`).
   final String strategy;
 
   /// The core's `AutoSpec` numbers; 0 where the core has a default (interval: the strategy's own).
@@ -6335,16 +6218,12 @@ typedef $$ProfilesTableCreateCompanionBuilder = ProfilesCompanion Function({
   required String id,
   required String name,
   required int position,
-  Value<String> finalAction,
-  Value<String> finalServerId,
   Value<int> rowid,
 });
 typedef $$ProfilesTableUpdateCompanionBuilder = ProfilesCompanion Function({
   Value<String> id,
   Value<String> name,
   Value<int> position,
-  Value<String> finalAction,
-  Value<String> finalServerId,
   Value<int> rowid,
 });
 
@@ -6393,16 +6272,6 @@ class $$ProfilesTableFilterComposer
 
   ColumnFilters<int> get position => $composableBuilder(
     column: $table.position,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get finalAction => $composableBuilder(
-    column: $table.finalAction,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get finalServerId => $composableBuilder(
-    column: $table.finalServerId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6455,16 +6324,6 @@ class $$ProfilesTableOrderingComposer
     column: $table.position,
     builder: (column) => ColumnOrderings(column),
   );
-
-  ColumnOrderings<String> get finalAction => $composableBuilder(
-    column: $table.finalAction,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get finalServerId => $composableBuilder(
-    column: $table.finalServerId,
-    builder: (column) => ColumnOrderings(column),
-  );
 }
 
 class $$ProfilesTableAnnotationComposer
@@ -6484,16 +6343,6 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
-
-  GeneratedColumn<String> get finalAction => $composableBuilder(
-    column: $table.finalAction,
-    builder: (column) => column,
-  );
-
-  GeneratedColumn<String> get finalServerId => $composableBuilder(
-    column: $table.finalServerId,
-    builder: (column) => column,
-  );
 
   Expression<T> rulesRefs<T extends Object>(
     Expression<T> Function($$RulesTableAnnotationComposer a) f,
@@ -6552,15 +6401,11 @@ class $$ProfilesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> position = const Value.absent(),
-                Value<String> finalAction = const Value.absent(),
-                Value<String> finalServerId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProfilesCompanion(
                 id: id,
                 name: name,
                 position: position,
-                finalAction: finalAction,
-                finalServerId: finalServerId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6568,15 +6413,11 @@ class $$ProfilesTableTableManager
                 required String id,
                 required String name,
                 required int position,
-                Value<String> finalAction = const Value.absent(),
-                Value<String> finalServerId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProfilesCompanion.insert(
                 id: id,
                 name: name,
                 position: position,
-                finalAction: finalAction,
-                finalServerId: finalServerId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -541,12 +541,11 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
 
   Future<void> _run() async {
     final l = AppL10n.of(context);
-    final st = ref.read(rulesProvider);
     final q = _ctl.text.trim();
     if (q.isEmpty) return;
     try {
       final r = await ref.read(apiProvider).routeTest(q);
-      final action = RuleAction.values.firstWhere((a) => a.name == r.action, orElse: () => st.defaultAction);
+      final action = RuleAction.values.firstWhere((a) => a.name == r.action, orElse: () => RuleAction.tunnel);
       if (!mounted) return;
       setState(() => _result = r.kind == 'list' ? l.routeTestDecided(r.list, actionLabel(l, action)) : l.routeTestNoMatch(actionLabel(l, action)));
     } on GrpcError catch (e) {

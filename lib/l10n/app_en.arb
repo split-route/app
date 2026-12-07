@@ -60,13 +60,15 @@
   "disconnect": "Disconnect",
   "homeServer": "Server",
   "noneSelected": "None selected",
+  "exitIpVariesBySite": "Varies by site",
+  "exitIpVariesByConnection": "Varies by connection",
   "exitIp": "Exit IP address",
   "clickToCopy": "Click to copy",
   "copied": "Copied",
   "lookingUp": "Looking up…",
   "routingProfileSub": "Select the routing profile",
-  "defaultRoute": "Default Route",
-  "activeServer": "Active server",
+  "activeServer": "Proxy",
+  "serverInUse": "In use",
   "autoSelect": "Auto Select",
   "autoSelectHint": "Keeps the fastest server active",
   "chipOn": "ON",
@@ -135,12 +137,29 @@
       }
     }
   },
+  "dataLeft": "{amount} left",
+  "@dataLeft": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "unlimited": "Unlimited",
+  "dataUsed": "{amount} used",
+  "@dataUsed": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
   "usedUp": "Used up",
   "expiresIn": "Expires in {days} d",
-  "daysLeft": "{count, plural, =1{1 day} other{{count} days}}",
+  "daysLeft": "{count, plural, =1{1 day left} other{{count} days left}}",
   "expiredLabel": "Expired",
-  "hoursLeft": "{count, plural, =1{1 hour} other{{count} hours}}",
-  "minutesLeft": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "hoursLeft": "{count, plural, =1{1 hour left} other{{count} hours left}}",
+  "minutesLeft": "{count, plural, =1{1 minute left} other{{count} minutes left}}",
   "@expiresIn": {
     "placeholders": {
       "days": {
@@ -198,10 +217,9 @@
   "profile": "Profile",
   "newProfile": "New profile…",
   "deleteProfile": "Delete profile",
-  "defaultRouteSub": "Where traffic no rule matches goes",
   "actionDirect": "Direct",
   "actionBlock": "Block",
-  "actionTunnel": "Server",
+  "actionTunnel": "Proxy",
   "updateNow": "Update now",
   "editRule": "Edit rule…",
   "deleteRule": "Delete rule",
@@ -260,7 +278,7 @@
   "totalDownload": "Total download",
   "totalUpload": "Total upload",
   "peakSpeed": "Peak speed",
-  "viaServer": "Tunnel",
+  "viaServer": "Proxy",
   "viaDirect": "Direct",
   "trafficChart": "Traffic",
   "speedChart": "Speed",
@@ -495,8 +513,6 @@
   "killSwitchRowTitle": "Block traffic if the connection drops",
   "killSwitchRowDesc": "Blocks the network if the server drops, instead of using your normal connection.",
   "killSwitchLanDesc": "Keep printers and your router reachable.",
-  "androidKillSwitchTitle": "Block connections without VPN",
-  "androidKillSwitchDesc": "Android does this itself: open its VPN settings, choose this app, and turn on Always-on VPN and Block connections without VPN.",
   "killSwitchNote": "Stays on after a restart until you connect. Programs running as root can bypass it.",
   "killSwitchStopTitle": "Disconnect and lift the kill switch?",
   "killSwitchStopMsg": "The kill switch is on. Disconnecting also lifts its block until you connect again, so your traffic will use your normal connection.",
@@ -883,8 +899,8 @@
   "autoModeStableDesc": "Stays on its server until it stops answering. The fewest changes.",
   "autoModeGaming": "Gaming",
   "autoModeGamingDesc": "Low delay and steady. Tests every minute and counts jitter.",
-  "autoModeFirstAlive": "First alive",
-  "autoModeFirstAliveDesc": "The first server of your list that answers.",
+  "autoModeFirstAlive": "Failover",
+  "autoModeFirstAliveDesc": "The first server of your list that answers; the next one takes over when it stops.",
   "autoModeNew": "New mode…",
   "autoModeEdit": "Edit this mode",
   "autoModeDuplicate": "Duplicate this mode",
@@ -908,7 +924,8 @@
   "autoModeTolPct": "and by this share of its delay",
   "autoModeMinStay": "Stay at least",
   "autoModeInterval": "Full test every",
-  "autoModeIntervalDefault": "The mode's own",
+  "valueDefault": "{value} (Default)",
+  "@valueDefault": {"placeholders": {"value": {"type": "String"}}},
   "autoModeJitter": "Weight of jitter",
   "autoModeMaxSwitches": "Most moves per half hour",
   "autoModeServers": "Servers",
@@ -924,14 +941,17 @@
     }
   },
   "autoModeNeedsTwo": "Choose at least two servers, or the whole group.",
-  "autoModeRoundRobin": "Round robin",
+  "autoModeRoundRobin": "Round Robin",
   "autoModeRoundRobinDesc": "Spreads connections over the best servers, one after another.",
-  "autoModeConsistentHash": "Same site, same server",
-  "autoModeConsistentHashDesc": "Spreads sites over the best servers; a site always uses the same one while the set stands.",
-  "autoModeSticky": "Sticky",
-  "autoModeStickyDesc": "A site keeps the server it was given for a while, then may take another.",
+  "autoModeSticky": "Auto Balanced",
+  "autoModeStickyDesc": "Spreads sites over the best servers. A site keeps the server it was given, even when another one fails or the set changes, and goes back to its first choice after it has been idle for a while.",
+  "autoModeStickyShort": "Spreads sites over the best servers",
+  "autoModeRoundRobinShort": "Next server for each connection",
+  "autoModeFastestShort": "The lowest delay",
+  "autoModeFirstAliveShort": "First server that answers",
+  "autoModeGamingShort": "Low delay, steady",
   "autoModeStickyTtl": "Keep a site on its server for",
-  "autoSpreading": "Spreading over {n} servers",
+  "autoSpreading": "Spreading over {n, plural, =1{1 server} other{{n} servers}}",
   "@autoSpreading": {
     "placeholders": {
       "n": {
@@ -939,5 +959,7 @@
       }
     }
   },
-  "autoModePerConnectionNote": "This mode spreads connections over several servers at once. A site may see a different address than before, and a login can be asked to confirm again when its server changes."
+  "autoModePerConnectionNote": "This mode spreads connections over several servers at once. A site may see a different address than before, and a login can be asked to confirm again when its server changes.",
+  "tools": "Tools",
+  "toolsComingSoon": "Coming soon"
 }

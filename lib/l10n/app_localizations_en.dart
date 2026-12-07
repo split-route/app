@@ -153,6 +153,12 @@ class AppL10nEn extends AppL10n {
   String get noneSelected => 'None selected';
 
   @override
+  String get exitIpVariesBySite => 'Varies by site';
+
+  @override
+  String get exitIpVariesByConnection => 'Varies by connection';
+
+  @override
   String get exitIp => 'Exit IP address';
 
   @override
@@ -168,10 +174,10 @@ class AppL10nEn extends AppL10n {
   String get routingProfileSub => 'Select the routing profile';
 
   @override
-  String get defaultRoute => 'Default Route';
+  String get activeServer => 'Proxy';
 
   @override
-  String get activeServer => 'Active server';
+  String get serverInUse => 'In use';
 
   @override
   String get autoSelect => 'Auto Select';
@@ -328,6 +334,19 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
+  String dataLeft(String amount) {
+    return '$amount left';
+  }
+
+  @override
+  String get unlimited => 'Unlimited';
+
+  @override
+  String dataUsed(String amount) {
+    return '$amount used';
+  }
+
+  @override
   String get usedUp => 'Used up';
 
   @override
@@ -340,8 +359,8 @@ class AppL10nEn extends AppL10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count days',
-      one: '1 day',
+      other: '$count days left',
+      one: '1 day left',
     );
     return '$_temp0';
   }
@@ -354,8 +373,8 @@ class AppL10nEn extends AppL10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count hours',
-      one: '1 hour',
+      other: '$count hours left',
+      one: '1 hour left',
     );
     return '$_temp0';
   }
@@ -365,8 +384,8 @@ class AppL10nEn extends AppL10n {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count minutes',
-      one: '1 minute',
+      other: '$count minutes left',
+      one: '1 minute left',
     );
     return '$_temp0';
   }
@@ -527,16 +546,13 @@ class AppL10nEn extends AppL10n {
   String get deleteProfile => 'Delete profile';
 
   @override
-  String get defaultRouteSub => 'Where traffic no rule matches goes';
-
-  @override
   String get actionDirect => 'Direct';
 
   @override
   String get actionBlock => 'Block';
 
   @override
-  String get actionTunnel => 'Server';
+  String get actionTunnel => 'Proxy';
 
   @override
   String get updateNow => 'Update now';
@@ -653,7 +669,7 @@ class AppL10nEn extends AppL10n {
   String get peakSpeed => 'Peak speed';
 
   @override
-  String get viaServer => 'Tunnel';
+  String get viaServer => 'Proxy';
 
   @override
   String get viaDirect => 'Direct';
@@ -1098,13 +1114,6 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get killSwitchLanDesc => 'Keep printers and your router reachable.';
-
-  @override
-  String get androidKillSwitchTitle => 'Block connections without VPN';
-
-  @override
-  String get androidKillSwitchDesc =>
-      'Android does this itself: open its VPN settings, choose this app, and turn on Always-on VPN and Block connections without VPN.';
 
   @override
   String get killSwitchNote =>
@@ -1865,11 +1874,11 @@ class AppL10nEn extends AppL10n {
       'Low delay and steady. Tests every minute and counts jitter.';
 
   @override
-  String get autoModeFirstAlive => 'First alive';
+  String get autoModeFirstAlive => 'Failover';
 
   @override
   String get autoModeFirstAliveDesc =>
-      'The first server of your list that answers.';
+      'The first server of your list that answers; the next one takes over when it stops.';
 
   @override
   String get autoModeNew => 'New mode…';
@@ -1923,7 +1932,9 @@ class AppL10nEn extends AppL10n {
   String get autoModeInterval => 'Full test every';
 
   @override
-  String get autoModeIntervalDefault => 'The mode\'s own';
+  String valueDefault(String value) {
+    return '$value (Default)';
+  }
 
   @override
   String get autoModeJitter => 'Weight of jitter';
@@ -1954,35 +1965,55 @@ class AppL10nEn extends AppL10n {
       'Choose at least two servers, or the whole group.';
 
   @override
-  String get autoModeRoundRobin => 'Round robin';
+  String get autoModeRoundRobin => 'Round Robin';
 
   @override
   String get autoModeRoundRobinDesc =>
       'Spreads connections over the best servers, one after another.';
 
   @override
-  String get autoModeConsistentHash => 'Same site, same server';
-
-  @override
-  String get autoModeConsistentHashDesc =>
-      'Spreads sites over the best servers; a site always uses the same one while the set stands.';
-
-  @override
-  String get autoModeSticky => 'Sticky';
+  String get autoModeSticky => 'Auto Balanced';
 
   @override
   String get autoModeStickyDesc =>
-      'A site keeps the server it was given for a while, then may take another.';
+      'Spreads sites over the best servers. A site keeps the server it was given, even when another one fails or the set changes, and goes back to its first choice after it has been idle for a while.';
+
+  @override
+  String get autoModeStickyShort => 'Spreads sites over the best servers';
+
+  @override
+  String get autoModeRoundRobinShort => 'Next server for each connection';
+
+  @override
+  String get autoModeFastestShort => 'The lowest delay';
+
+  @override
+  String get autoModeFirstAliveShort => 'First server that answers';
+
+  @override
+  String get autoModeGamingShort => 'Low delay, steady';
 
   @override
   String get autoModeStickyTtl => 'Keep a site on its server for';
 
   @override
   String autoSpreading(int n) {
-    return 'Spreading over $n servers';
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n servers',
+      one: '1 server',
+    );
+    return 'Spreading over $_temp0';
   }
 
   @override
   String get autoModePerConnectionNote =>
       'This mode spreads connections over several servers at once. A site may see a different address than before, and a login can be asked to confirm again when its server changes.';
+
+  @override
+  String get tools => 'Tools';
+
+  @override
+  String get toolsComingSoon => 'Coming soon';
 }

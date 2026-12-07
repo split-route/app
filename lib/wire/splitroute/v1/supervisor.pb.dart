@@ -1501,6 +1501,7 @@ class StatusResponse extends $pb.GeneratedMessage {
     AutoStatus? auto,
     LatencyStatus? latency,
     $core.Iterable<$core.MapEntry<$core.String, TestRecord>>? tested,
+    ExitStatus? exit,
   }) {
     final result = StatusResponse._();
     if (version != null) result.version = version;
@@ -1519,6 +1520,7 @@ class StatusResponse extends $pb.GeneratedMessage {
     if (auto != null) result.auto = auto;
     if (latency != null) result.latency = latency;
     if (tested != null) result.tested.addEntries(tested);
+    if (exit != null) result.exit = exit;
     return result;
   }
 
@@ -1568,6 +1570,8 @@ class StatusResponse extends $pb.GeneratedMessage {
         valueCreator: TestRecord.$_createMessage,
         valueDefaultOrMaker: TestRecord.getDefault,
         packageName: const $pb.PackageName('splitroute.v1'))
+    ..aOM<ExitStatus>(17, _omitFieldNames ? '' : 'exit',
+        subBuilder: ExitStatus.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1721,6 +1725,108 @@ class StatusResponse extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(16)
   $pb.PbMap<$core.String, TestRecord> get tested => $_getMap(15);
+
+  @$pb.TagNumber(17)
+  ExitStatus get exit => $_getN(16);
+  @$pb.TagNumber(17)
+  set exit(ExitStatus value) => $_setField(17, value);
+  @$pb.TagNumber(17)
+  $core.bool hasExit() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearExit() => $_clearField(17);
+  @$pb.TagNumber(17)
+  ExitStatus ensureExit() => $_ensure(16);
+}
+
+class ExitStatus extends $pb.GeneratedMessage {
+  factory ExitStatus({
+    $core.String? ip,
+    $core.String? country,
+    $core.String? tunnel,
+    $fixnum.Int64? atMs,
+  }) {
+    final result = ExitStatus._();
+    if (ip != null) result.ip = ip;
+    if (country != null) result.country = country;
+    if (tunnel != null) result.tunnel = tunnel;
+    if (atMs != null) result.atMs = atMs;
+    return result;
+  }
+
+  ExitStatus._();
+
+  factory ExitStatus.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ExitStatus()..mergeFromBuffer(data, registry);
+  factory ExitStatus.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ExitStatus()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ExitStatus',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: ExitStatus.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'ip')
+    ..aOS(2, _omitFieldNames ? '' : 'country')
+    ..aOS(3, _omitFieldNames ? '' : 'tunnel')
+    ..aInt64(4, _omitFieldNames ? '' : 'atMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ExitStatus clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ExitStatus copyWith(void Function(ExitStatus) updates) =>
+      super.copyWith((message) => updates(message as ExitStatus)) as ExitStatus;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ExitStatus() / ExitStatus.new instead')
+  static ExitStatus create() => ExitStatus._();
+  static $pb.GeneratedMessage $_createMessage() => ExitStatus._();
+  @$core.override
+  ExitStatus createEmptyInstance() => ExitStatus._();
+  @$core.pragma('dart2js:noInline')
+  static ExitStatus getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ExitStatus>(ExitStatus.$_createMessage);
+  static ExitStatus? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get ip => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set ip($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasIp() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearIp() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get country => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set country($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasCountry() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearCountry() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get tunnel => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set tunnel($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTunnel() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTunnel() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get atMs => $_getI64(3);
+  @$pb.TagNumber(4)
+  set atMs($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasAtMs() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearAtMs() => $_clearField(4);
 }
 
 /// How the default tunnel is measured: ten requests, every interval, when the connection comes up and when the tunnel changes.
@@ -3021,6 +3127,7 @@ class ServerCountriesResponse extends $pb.GeneratedMessage {
   $pb.PbMap<$core.String, $core.String> get countries => $_getMap(0);
 }
 
+/// since_bucket also says what the app has stored: the service drops the buckets before it (API rev 34), so each is sent until the app asks past it.
 class TrafficRequest extends $pb.GeneratedMessage {
   factory TrafficRequest({
     $fixnum.Int64? sinceBucket,
@@ -5287,6 +5394,350 @@ class Canon extends $pb.GeneratedMessage {
   $core.bool hasError() => $_has(2);
   @$pb.TagNumber(3)
   void clearError() => $_clearField(3);
+}
+
+class WatchRequest extends $pb.GeneratedMessage {
+  factory WatchRequest() => WatchRequest._();
+
+  WatchRequest._();
+
+  factory WatchRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WatchRequest()..mergeFromBuffer(data, registry);
+  factory WatchRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WatchRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'WatchRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: WatchRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WatchRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WatchRequest copyWith(void Function(WatchRequest) updates) =>
+      super.copyWith((message) => updates(message as WatchRequest))
+          as WatchRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use WatchRequest() / WatchRequest.new instead')
+  static WatchRequest create() => WatchRequest._();
+  static $pb.GeneratedMessage $_createMessage() => WatchRequest._();
+  @$core.override
+  WatchRequest createEmptyInstance() => WatchRequest._();
+  @$core.pragma('dart2js:noInline')
+  static WatchRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<WatchRequest>(
+          WatchRequest.$_createMessage);
+  static WatchRequest? _defaultInstance;
+}
+
+enum WatchEvent_Event { status, speed, heartbeat, notSet }
+
+class WatchEvent extends $pb.GeneratedMessage {
+  factory WatchEvent({
+    StatusResponse? status,
+    SpeedSample? speed,
+    Heartbeat? heartbeat,
+  }) {
+    final result = WatchEvent._();
+    if (status != null) result.status = status;
+    if (speed != null) result.speed = speed;
+    if (heartbeat != null) result.heartbeat = heartbeat;
+    return result;
+  }
+
+  WatchEvent._();
+
+  factory WatchEvent.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WatchEvent()..mergeFromBuffer(data, registry);
+  factory WatchEvent.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WatchEvent()..mergeFromJson(json, registry);
+
+  static const $core.Map<$core.int, WatchEvent_Event> _WatchEvent_EventByTag = {
+    1: WatchEvent_Event.status,
+    2: WatchEvent_Event.speed,
+    3: WatchEvent_Event.heartbeat,
+    0: WatchEvent_Event.notSet
+  };
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'WatchEvent',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: WatchEvent.$_createMessage)
+    ..oo(0, [1, 2, 3])
+    ..aOM<StatusResponse>(1, _omitFieldNames ? '' : 'status',
+        subBuilder: StatusResponse.$_createMessage)
+    ..aOM<SpeedSample>(2, _omitFieldNames ? '' : 'speed',
+        subBuilder: SpeedSample.$_createMessage)
+    ..aOM<Heartbeat>(3, _omitFieldNames ? '' : 'heartbeat',
+        subBuilder: Heartbeat.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WatchEvent clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WatchEvent copyWith(void Function(WatchEvent) updates) =>
+      super.copyWith((message) => updates(message as WatchEvent)) as WatchEvent;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use WatchEvent() / WatchEvent.new instead')
+  static WatchEvent create() => WatchEvent._();
+  static $pb.GeneratedMessage $_createMessage() => WatchEvent._();
+  @$core.override
+  WatchEvent createEmptyInstance() => WatchEvent._();
+  @$core.pragma('dart2js:noInline')
+  static WatchEvent getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<WatchEvent>(WatchEvent.$_createMessage);
+  static WatchEvent? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  @$pb.TagNumber(2)
+  @$pb.TagNumber(3)
+  WatchEvent_Event whichEvent() => _WatchEvent_EventByTag[$_whichOneof(0)]!;
+  @$pb.TagNumber(1)
+  @$pb.TagNumber(2)
+  @$pb.TagNumber(3)
+  void clearEvent() => $_clearField($_whichOneof(0));
+
+  @$pb.TagNumber(1)
+  StatusResponse get status => $_getN(0);
+  @$pb.TagNumber(1)
+  set status(StatusResponse value) => $_setField(1, value);
+  @$pb.TagNumber(1)
+  $core.bool hasStatus() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearStatus() => $_clearField(1);
+  @$pb.TagNumber(1)
+  StatusResponse ensureStatus() => $_ensure(0);
+
+  @$pb.TagNumber(2)
+  SpeedSample get speed => $_getN(1);
+  @$pb.TagNumber(2)
+  set speed(SpeedSample value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasSpeed() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearSpeed() => $_clearField(2);
+  @$pb.TagNumber(2)
+  SpeedSample ensureSpeed() => $_ensure(1);
+
+  @$pb.TagNumber(3)
+  Heartbeat get heartbeat => $_getN(2);
+  @$pb.TagNumber(3)
+  set heartbeat(Heartbeat value) => $_setField(3, value);
+  @$pb.TagNumber(3)
+  $core.bool hasHeartbeat() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearHeartbeat() => $_clearField(3);
+  @$pb.TagNumber(3)
+  Heartbeat ensureHeartbeat() => $_ensure(2);
+}
+
+class Heartbeat extends $pb.GeneratedMessage {
+  factory Heartbeat() => Heartbeat._();
+
+  Heartbeat._();
+
+  factory Heartbeat.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Heartbeat()..mergeFromBuffer(data, registry);
+  factory Heartbeat.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Heartbeat()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Heartbeat',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: Heartbeat.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Heartbeat clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Heartbeat copyWith(void Function(Heartbeat) updates) =>
+      super.copyWith((message) => updates(message as Heartbeat)) as Heartbeat;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use Heartbeat() / Heartbeat.new instead')
+  static Heartbeat create() => Heartbeat._();
+  static $pb.GeneratedMessage $_createMessage() => Heartbeat._();
+  @$core.override
+  Heartbeat createEmptyInstance() => Heartbeat._();
+  @$core.pragma('dart2js:noInline')
+  static Heartbeat getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<Heartbeat>(Heartbeat.$_createMessage);
+  static Heartbeat? _defaultInstance;
+}
+
+/// The same fields as TestRequest.
+class TestStreamRequest extends $pb.GeneratedMessage {
+  factory TestStreamRequest({
+    $core.Iterable<$core.String>? ids,
+    $core.String? method,
+    $core.String? url,
+    $core.int? timeoutMs,
+  }) {
+    final result = TestStreamRequest._();
+    if (ids != null) result.ids.addAll(ids);
+    if (method != null) result.method = method;
+    if (url != null) result.url = url;
+    if (timeoutMs != null) result.timeoutMs = timeoutMs;
+    return result;
+  }
+
+  TestStreamRequest._();
+
+  factory TestStreamRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      TestStreamRequest()..mergeFromBuffer(data, registry);
+  factory TestStreamRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      TestStreamRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'TestStreamRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: TestStreamRequest.$_createMessage)
+    ..pPS(1, _omitFieldNames ? '' : 'ids')
+    ..aOS(2, _omitFieldNames ? '' : 'method')
+    ..aOS(3, _omitFieldNames ? '' : 'url')
+    ..aI(4, _omitFieldNames ? '' : 'timeoutMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TestStreamRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TestStreamRequest copyWith(void Function(TestStreamRequest) updates) =>
+      super.copyWith((message) => updates(message as TestStreamRequest))
+          as TestStreamRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use TestStreamRequest() / TestStreamRequest.new instead')
+  static TestStreamRequest create() => TestStreamRequest._();
+  static $pb.GeneratedMessage $_createMessage() => TestStreamRequest._();
+  @$core.override
+  TestStreamRequest createEmptyInstance() => TestStreamRequest._();
+  @$core.pragma('dart2js:noInline')
+  static TestStreamRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<TestStreamRequest>(
+          TestStreamRequest.$_createMessage);
+  static TestStreamRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get ids => $_getList(0);
+
+  @$pb.TagNumber(2)
+  $core.String get method => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set method($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMethod() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMethod() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get url => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set url($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasUrl() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearUrl() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get timeoutMs => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set timeoutMs($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasTimeoutMs() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearTimeoutMs() => $_clearField(4);
+}
+
+class TestEvent extends $pb.GeneratedMessage {
+  factory TestEvent({
+    $core.String? id,
+    TestResult? result,
+  }) {
+    final result$ = TestEvent._();
+    if (id != null) result$.id = id;
+    if (result != null) result$.result = result;
+    return result$;
+  }
+
+  TestEvent._();
+
+  factory TestEvent.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      TestEvent()..mergeFromBuffer(data, registry);
+  factory TestEvent.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      TestEvent()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'TestEvent',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: TestEvent.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOM<TestResult>(2, _omitFieldNames ? '' : 'result',
+        subBuilder: TestResult.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TestEvent clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TestEvent copyWith(void Function(TestEvent) updates) =>
+      super.copyWith((message) => updates(message as TestEvent)) as TestEvent;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use TestEvent() / TestEvent.new instead')
+  static TestEvent create() => TestEvent._();
+  static $pb.GeneratedMessage $_createMessage() => TestEvent._();
+  @$core.override
+  TestEvent createEmptyInstance() => TestEvent._();
+  @$core.pragma('dart2js:noInline')
+  static TestEvent getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<TestEvent>(TestEvent.$_createMessage);
+  static TestEvent? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  TestResult get result => $_getN(1);
+  @$pb.TagNumber(2)
+  set result(TestResult value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasResult() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearResult() => $_clearField(2);
+  @$pb.TagNumber(2)
+  TestResult ensureResult() => $_ensure(1);
 }
 
 const $core.bool _omitFieldNames =

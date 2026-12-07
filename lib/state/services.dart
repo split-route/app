@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
@@ -11,6 +12,8 @@ import '../domain/snapshot_builder.dart';
 import '../domain/sync.dart';
 import '../link/daemon_link.dart';
 import '../link/service_installer.dart';
+import '../core/platform.dart' show isMobile;
+import '../link/watch_client.dart';
 import '../link/update_installer.dart';
 import '../native/native_api.dart';
 import '../net/http.dart';
@@ -124,6 +127,15 @@ const _snapshotPrefs = <PrefKey<dynamic>>[
 class SyncNotifier extends Notifier<SyncState> {
   late final SupervisorSync sync;
   Timer? _poll;
+  WatchClient<pb.WatchEvent>? _watch;
+  int _ticks = 0;
+  bool _background = false; // a phone's app that is out of sight: the stream is closed and the poll slow
+  Timer? _pauseTimer;
+  AppLifecycleListener? _lifecycle;
+  final _speeds = StreamController<pb.SpeedSample>.broadcast();
+
+  /// The per-second speeds the service pushes (empty while the stream is down).
+  Stream<pb.SpeedSample> get speeds => _speeds.stream;
 
   /// A connectivity test sets this: the service then loads every server, OpenVPN ones too.
   set loadAll(bool v) {
@@ -139,10 +151,15 @@ class SyncNotifier extends Notifier<SyncState> {
       onState: (s) {
         state = s;
         _markRefused(s);
+        _startWatch(s);
       },
     );
     ref.onDispose(() {
       _poll?.cancel();
+      unawaited(_watch?.stop());
+      _pauseTimer?.cancel();
+      _lifecycle?.dispose();
+      unawaited(_speeds.close());
       sync.dispose();
     });
 
@@ -168,12 +185,51 @@ class SyncNotifier extends Notifier<SyncState> {
       }
     });
 
-    _poll = Timer.periodic(
-      const Duration(seconds: 2),
-      (_) => unawaited(sync.poll()),
-    );
+    // The service's stream carries the changes, so while it is open the poll is only a safety net (every 30 s); it is the 2 s poll again the
+    // moment the stream is down, and against a service without the stream, always.
+    _poll = Timer.periodic(const Duration(seconds: 2), (_) {
+      if ((_watch?.live == true || _background) && ++_ticks % 15 != 0) return;
+      unawaited(sync.poll());
+    });
     unawaited(sync.poll());
     return const SyncState();
+  }
+
+  /// Opens the service's event stream once it is known to have one. A service older than that is only polled.
+  void _startWatch(SyncState s) {
+    if (_watch != null || s.link != LinkState.up || (s.status?.apiRev ?? 0) < streamApiRev) return;
+    final api = ref.read(apiProvider);
+    _watch = WatchClient<pb.WatchEvent>(
+      api.watch,
+      onEvent: (e) {
+        if (e.hasStatus()) unawaited(sync.onStatus(e.status));
+        if (e.hasSpeed()) _speeds.add(e.speed);
+      },
+      onLive: (v) {
+        ref.read(watchLiveProvider.notifier).set(v);
+        if (!v) _ticks = 0;
+      },
+    )..start();
+    // A phone's app out of sight gets no use of the stream and would wake for every event: it is closed after a short while and opened
+    // again on return (the status it opens with, and a pull of the traffic buckets, make up for what passed). Desktop windows stay live.
+    if (isMobile && _lifecycle == null) {
+      _lifecycle = AppLifecycleListener(onStateChange: (st) {
+        final away = st == AppLifecycleState.paused || st == AppLifecycleState.hidden;
+        _pauseTimer?.cancel();
+        if (away) {
+          _pauseTimer = Timer(const Duration(seconds: 20), () {
+            _background = true;
+            unawaited(_watch?.stop());
+          });
+        } else if (st == AppLifecycleState.resumed) {
+          if (_background) {
+            _background = false;
+            _watch?.start();
+          }
+          unawaited(sync.poll());
+        }
+      });
+    }
   }
 
   /// The service turns a refused sign-in into a failed tunnel (so it is never sent again). The app marks the server too: it asks for
@@ -201,9 +257,6 @@ class SyncNotifier extends Notifier<SyncState> {
     final files = ref.read(listFilesProvider);
     final servers = await repo.servers();
     final rules = await repo.rules(p.get(D.profile));
-    // The default route belongs to the active profile (a profile that went away leaves the first one's).
-    final profiles = await repo.profiles();
-    final profile = profiles.where((x) => x.id == p.get(D.profile)).firstOrNull ?? profiles.firstOrNull;
     // The proxy's login. A shared proxy always has one, and the service refuses a snapshot that shares it without: if the secrets file
     // could not be read (or the password is gone), a new password is made here rather than sending no login, which would make the
     // service refuse everything, even turning the VPN off.
@@ -245,8 +298,6 @@ class SyncNotifier extends Notifier<SyncState> {
         selectedId: p.get(D.selectedServer).isEmpty
             ? null
             : p.get(D.selectedServer),
-        finalAction: profile?.finalAction ?? 'tunnel',
-        finalServerId: (profile?.finalServerId ?? '').isEmpty ? null : profile!.finalServerId,
         blockQuic: p.get(K.blockQuic),
         blockStun: p.get(K.blockStun),
         blockIpv6: p.get(K.blockIpv6),
@@ -286,6 +337,15 @@ class SyncNotifier extends Notifier<SyncState> {
     );
   }
 }
+
+/// Whether the service's event stream is open now. A new stream (the first, or after a break) is the moment to fetch what was missed.
+class WatchLive extends Notifier<bool> {
+  @override
+  bool build() => false;
+  void set(bool v) => state = v;
+}
+
+final watchLiveProvider = NotifierProvider<WatchLive, bool>(WatchLive.new);
 
 final syncProvider = NotifierProvider<SyncNotifier, SyncState>(
   SyncNotifier.new,

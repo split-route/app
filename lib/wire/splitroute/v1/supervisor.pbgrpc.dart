@@ -118,6 +118,28 @@ class SupervisorClient extends $grpc.Client {
     return $createUnaryCall(_$legacyExport, request, options: options);
   }
 
+  /// Watch (API rev 34) is the service's events: the whole status first, then again after every change, the per-second speeds while
+  /// recording, and a heartbeat every few seconds. It ends when the service restarts or the client falls behind; the client
+  /// subscribes again and gets the whole status again, so nothing is replayed. The unary calls stay: Status is always the truth.
+  $grpc.ResponseStream<$0.WatchEvent> watch(
+    $0.WatchRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createStreamingCall(_$watch, $async.Stream.fromIterable([request]),
+        options: options);
+  }
+
+  /// TestStream (API rev 34) is Test with each result sent as it is ready. Cancelling the call stops the rest of the run, and
+  /// what was cancelled is neither sent nor recorded.
+  $grpc.ResponseStream<$0.TestEvent> testStream(
+    $0.TestStreamRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createStreamingCall(
+        _$testStream, $async.Stream.fromIterable([request]),
+        options: options);
+  }
+
   // method descriptors
 
   static final _$status =
@@ -177,6 +199,15 @@ class SupervisorClient extends $grpc.Client {
           '/splitroute.v1.Supervisor/LegacyExport',
           ($0.LegacyExportRequest value) => value.writeToBuffer(),
           $0.LegacyState.fromBuffer);
+  static final _$watch = $grpc.ClientMethod<$0.WatchRequest, $0.WatchEvent>(
+      '/splitroute.v1.Supervisor/Watch',
+      ($0.WatchRequest value) => value.writeToBuffer(),
+      $0.WatchEvent.fromBuffer);
+  static final _$testStream =
+      $grpc.ClientMethod<$0.TestStreamRequest, $0.TestEvent>(
+          '/splitroute.v1.Supervisor/TestStream',
+          ($0.TestStreamRequest value) => value.writeToBuffer(),
+          $0.TestEvent.fromBuffer);
 }
 
 @$pb.GrpcServiceName('splitroute.v1.Supervisor')
@@ -271,6 +302,20 @@ abstract class SupervisorServiceBase extends $grpc.Service {
         ($core.List<$core.int> value) =>
             $0.LegacyExportRequest.fromBuffer(value),
         ($0.LegacyState value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.WatchRequest, $0.WatchEvent>(
+        'Watch',
+        watch_Pre,
+        false,
+        true,
+        ($core.List<$core.int> value) => $0.WatchRequest.fromBuffer(value),
+        ($0.WatchEvent value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.TestStreamRequest, $0.TestEvent>(
+        'TestStream',
+        testStream_Pre,
+        false,
+        true,
+        ($core.List<$core.int> value) => $0.TestStreamRequest.fromBuffer(value),
+        ($0.TestEvent value) => value.writeToBuffer()));
   }
 
   $async.Future<$0.StatusResponse> status_Pre(
@@ -369,6 +414,22 @@ abstract class SupervisorServiceBase extends $grpc.Service {
 
   $async.Future<$0.LegacyState> legacyExport(
       $grpc.ServiceCall call, $0.LegacyExportRequest request);
+
+  $async.Stream<$0.WatchEvent> watch_Pre(
+      $grpc.ServiceCall $call, $async.Future<$0.WatchRequest> $request) async* {
+    yield* watch($call, await $request);
+  }
+
+  $async.Stream<$0.WatchEvent> watch(
+      $grpc.ServiceCall call, $0.WatchRequest request);
+
+  $async.Stream<$0.TestEvent> testStream_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.TestStreamRequest> $request) async* {
+    yield* testStream($call, await $request);
+  }
+
+  $async.Stream<$0.TestEvent> testStream(
+      $grpc.ServiceCall call, $0.TestStreamRequest request);
 }
 
 /// Tools are stateless: the parsers live in the core, so the app asks. They need no engine.

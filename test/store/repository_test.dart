@@ -26,23 +26,11 @@ void main() {
     }
   });
 
-  test('the default route is one per profile, tunnel at first', () async {
-    final b = await repo.addProfile('Work');
-    expect([for (final p in await repo.profiles()) p.finalAction], ['tunnel', 'tunnel']);
-    await repo.setProfileDefault(b.id, 'direct', 't9');
-    final rows = {for (final p in await repo.profiles()) p.id: (p.finalAction, p.finalServerId)};
-    expect(rows[b.id], ('direct', 't9'));
-    expect(rows['p1'], ('tunnel', ''));
+  test('removing a server sends what used it to the active one', () async {
     final srv = await add('Exit');
-    await repo.setProfileDefault(b.id, 'tunnel', srv.id);
-    final rule = await repo.addRule(profileId: 'p1', name: 'R', source: 'custom', action: 'tunnel', serverId: srv.id);
+    await repo.addRule(profileId: 'p1', name: 'R', source: 'custom', action: 'tunnel', serverId: srv.id);
     await repo.removeServer(srv.id);
-    // What used the server goes to the active one.
     expect((await repo.rules('p1')).single.serverId, isNull);
-    expect({for (final p in await repo.profiles()) p.id: p.finalServerId}[b.id], '');
-    expect(rule.id, isNotEmpty);
-    await repo.setProfileDefaultForAll('block', '');
-    expect([for (final p in await repo.profiles()) p.finalAction], ['block', 'block']);
   });
 
   test('names are unique ignoring case: a duplicate gets a number', () async {
@@ -122,8 +110,8 @@ void main() {
       await repo.ensureAutoModes(null);
       await repo.ensureAutoModes(null);
       var modes = await repo.autoModes();
-      expect(modes.length, 4);
-      expect(modes.where((m) => m.mode.chosen).single.mode.strategy, 'fastest');
+      expect(modes.length, 5);
+      expect(modes.where((m) => m.mode.chosen).single.mode.strategy, 'sticky');
       final id = await repo.saveAutoMode(groupId: null, name: 'Mine', strategy: 'stable', activeCount: 3);
       await repo.chooseAutoMode(id);
       modes = await repo.autoModes();
@@ -132,8 +120,8 @@ void main() {
       expect((await repo.autoModes()).firstWhere((m) => m.mode.id == id).mode.name, 'Mine 2');
       await repo.removeAutoMode(id);
       modes = await repo.autoModes();
-      expect(modes.length, 4);
-      expect(modes.where((m) => m.mode.chosen).single.mode.strategy, 'fastest');
+      expect(modes.length, 5);
+      expect(modes.where((m) => m.mode.chosen).single.mode.strategy, 'sticky');
     });
 
     test('a built-in mode is read-only, names are unique per group, a subset follows its servers', () async {

@@ -10,6 +10,9 @@ import '../core/platform.dart';
 /// silently (proto3 ignores what it doesn't know), so the app refuses to send it a snapshot.
 const requiredApiRev = 33;
 
+/// The revision that has Watch and TestStream. An older service is polled and asked with unary calls, as before.
+const streamApiRev = 34;
+
 /// One message either way: a snapshot carries every list's entries. The same bound as the service (`api.MaxMessage`).
 const maxMessage = 64 << 20;
 

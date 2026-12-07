@@ -23,8 +23,6 @@ class SnapshotInput {
     required this.rules,
     this.listsOn = true,
     this.selectedId,
-    this.finalAction = 'tunnel',
-    this.finalServerId,
     this.blockQuic = false,
     this.blockStun = false,
     this.blockIpv6 = true,
@@ -73,8 +71,6 @@ class SnapshotInput {
   final List<Rule> rules;
   final bool listsOn;
   final String? selectedId;
-  final String finalAction;
-  final String? finalServerId;
   final bool blockQuic, blockStun, blockIpv6, stats, tlsFragment, tlsRecordFragment;
   final String tlsFingerprint,
       bootstrap,
@@ -256,15 +252,6 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
     lists.add(l);
   }
 
-  // Nothing is sent for the default (the selected server): an older snapshot shape stays valid.
-  pb.FinalSpec? finalSpec;
-  if (!(i.finalAction == 'tunnel' && i.finalServerId == null)) {
-    finalSpec = pb.FinalSpec(
-      action: i.finalAction,
-      tunnel: i.finalServerId == null ? '' : (names[i.finalServerId] ?? ''),
-    );
-  }
-
   final snap = pb.Snapshot(
     vpn: i.vpn && !i.suspended,
     listsOn: i.listsOn,
@@ -285,7 +272,6 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
     tunnels: tunnels,
     lists: lists,
   );
-  if (finalSpec != null) snap.final_4 = finalSpec;
   // The service accepts one spelling of each default: '' (never 'udp', 'system' or 'auto'), so the settings' own words are mapped.
   final dnsType = i.dnsType == 'udp' ? '' : i.dnsType;
   // The default range is sent as empty: the service has one spelling of each default.
@@ -442,15 +428,20 @@ class AutoPlan {
       toleranceMs: toleranceMs,
       tolerancePct: tolerancePct,
       minStaySec: minStayS,
-      intervalSec: intervalS,
+      intervalSec: intervalS == 0 ? autoDefaultIntervalS(strategy) : intervalS,
       jitterWeight: jitterWeight,
       maxSwitches: maxSwitches,
-      stickyTtlSec: stickyTtlS,
+      stickyTtlSec: strategy == 'sticky' && stickyTtlS == 0 ? autoDefaultStickyTtlS : stickyTtlS,
       url: url,
       timeoutSec: timeoutSec,
     );
   }
 }
+
+/// What a mode runs with while its full-test interval or sticky time is left at the default (stored as 0): the app owns the numbers
+/// and sends the service a concrete one.
+int autoDefaultIntervalS(String strategy) => strategy == 'gaming' ? 60 : 300;
+const autoDefaultStickyTtlS = 600;
 
 /// The servers of a group Auto can move between: not a session protocol (OpenVPN, OpenConnect sign in and hold one connection).
 List<Server> autoMembers(Iterable<Server> servers, String? groupId) => [

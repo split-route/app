@@ -18,7 +18,7 @@ import 'rule_dialogs.dart';
 
 String actionLabel(AppL10n l, RuleAction a) => switch (a) { RuleAction.direct => l.actionDirect, RuleAction.block => l.actionBlock, RuleAction.tunnel => l.actionTunnel, RuleAction.none => l.actionNone };
 
-Color actionTone(AppColors c, RuleAction a) => switch (a) { RuleAction.direct => c.success, RuleAction.block => c.danger, RuleAction.tunnel => c.accent, RuleAction.none => c.inkSecondary };
+Color actionTone(AppColors c, RuleAction a) => switch (a) { RuleAction.direct => c.accent, RuleAction.block => c.danger, RuleAction.tunnel => c.success, RuleAction.none => c.inkSecondary };
 
 IconData actionIcon(RuleAction a) => switch (a) { RuleAction.direct => LucideIcons.arrowRight, RuleAction.block => LucideIcons.ban, RuleAction.tunnel => LucideIcons.shield, RuleAction.none => LucideIcons.circleSlash };
 
@@ -75,7 +75,6 @@ class _RoutingCard extends ConsumerWidget {
     final c = context.c;
     final l = AppL10n.of(context);
     final st = ref.watch(rulesProvider);
-    final n = ref.read(rulesProvider.notifier);
     final phone = context.isCompact;
     // Empty while the rows load, and stale if the saved profile was removed.
     final profile = st.profiles.where((p) => p.id == st.profileId).firstOrNull ?? st.profiles.firstOrNull;
@@ -102,26 +101,6 @@ class _RoutingCard extends ConsumerWidget {
                 onChanged: (id) => switchProfile(context, ref, id),
                 footer: profileMenuFooter(context, ref, l, c, st, profile),
               ),
-          ]),
-        ),
-        const Hairline(),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(children: [
-            IconTile(icon: LucideIcons.signpost, tone: c.violet, size: 26),
-            const SizedBox(width: 14),
-            // The title keeps its line; the server's name is what gives way (cut with dots) when there is no room.
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l.defaultRoute, style: AppText.body.copyWith(color: c.ink), maxLines: 1, softWrap: false),
-              if (!phone) Text(l.defaultRouteSub, style: AppText.secondary.copyWith(color: c.inkSecondary)),
-            ]),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: _ActionMenu(action: st.defaultAction, serverId: st.defaultServerId, allowNone: false, onPick: (a, id) => n.setDefault(a, serverId: id)),
-              ),
-            ),
           ]),
         ),
       ]),
@@ -219,10 +198,9 @@ class _RuleRow extends ConsumerWidget {
 
 /// Direct, Block or a server, as a menu in a capsule tinted by the action (a rule's, or the default route's, which has no "none").
 class _ActionMenu extends ConsumerWidget {
-  const _ActionMenu({required this.action, required this.serverId, required this.onPick, this.allowNone = true});
+  const _ActionMenu({required this.action, required this.serverId, required this.onPick, });
   final RuleAction action;
   final String? serverId;
-  final bool allowNone;
   final void Function(RuleAction action, String? serverId) onPick;
 
   @override
@@ -236,7 +214,7 @@ class _ActionMenu extends ConsumerWidget {
     final text = action == RuleAction.tunnel ? (serverName ?? l.activeServer) : actionLabel(l, action);
     return AppMenuButton<String>(
       minWidth: 220,
-      title: allowNone ? l.rulesAction : l.defaultRoute,
+      title: l.rulesAction,
       onSelected: (v) {
         if (v == 'none') onPick(RuleAction.none, null);
         if (v == 'direct') onPick(RuleAction.direct, null);
@@ -245,11 +223,11 @@ class _ActionMenu extends ConsumerWidget {
         if (v.startsWith('s:')) onPick(RuleAction.tunnel, v.substring(2));
       },
       entries: [
-        if (allowNone) MenuOption('none', l.actionNone, icon: LucideIcons.circleSlash, tone: c.inkSecondary, selected: action == RuleAction.none),
-        MenuOption('direct', l.actionDirect, icon: LucideIcons.arrowRight, tone: c.success, selected: action == RuleAction.direct),
+        MenuOption('none', l.actionNone, icon: LucideIcons.circleSlash, tone: c.inkSecondary, selected: action == RuleAction.none),
+        MenuOption('direct', l.actionDirect, icon: LucideIcons.arrowRight, tone: c.accent, selected: action == RuleAction.direct),
         MenuOption('block', l.actionBlock, icon: LucideIcons.ban, tone: c.danger, selected: action == RuleAction.block),
         const MenuDivider(),
-        MenuOption('active', l.activeServer, icon: LucideIcons.shield, tone: c.accent, selected: action == RuleAction.tunnel && serverId == null),
+        MenuOption('active', l.activeServer, icon: LucideIcons.shield, tone: c.success, selected: action == RuleAction.tunnel && serverId == null),
         for (final g in groupServers(servers, subscriptions)) ...[
           MenuHeader(g.title ?? l.addedServers),
           for (final s in g.servers) MenuOption('s:${s.id}', s.name, leading: Text(s.flag), selected: action == RuleAction.tunnel && serverId == s.id),

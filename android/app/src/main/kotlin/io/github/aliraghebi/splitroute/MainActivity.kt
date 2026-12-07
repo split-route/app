@@ -89,7 +89,6 @@ class MainActivity : FlutterActivity() {
                     )
                     result.success(null)
                 }
-<<<<<<< HEAD
                 // The system's own switches for this VPN: Always-on, and "Block connections without VPN" (the only block that
                 // survives Android ending the app). Null when the service isn't running to ask.
                 "vpnState" -> {
@@ -113,12 +112,6 @@ class MainActivity : FlutterActivity() {
                 // The system's list of apps: the per-app prompt needs a permission Google Play restricts.
                 "openBatterySettings" -> {
                     startActivity(Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-||||||| parent of ec8bdd8 (ui changes)
-=======
-                // The system's VPN settings: Always-on VPN and "Block connections without VPN" live there.
-                "vpnSettings" -> {
-                    startActivity(Intent(android.provider.Settings.ACTION_VPN_SETTINGS))
->>>>>>> ec8bdd8 (ui changes)
                     result.success(null)
                 }
                 "stop" -> {

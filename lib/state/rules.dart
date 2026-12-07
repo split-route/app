@@ -24,8 +24,6 @@ class RulesState {
     required this.rules,
     required this.profiles,
     this.profileId = 'p1',
-    this.defaultAction = RuleAction.tunnel,
-    this.defaultServerId,
     this.query = '',
     this.message,
   });
@@ -33,10 +31,6 @@ class RulesState {
   final List<RoutingRule> rules;
   final List<RoutingProfile> profiles;
   final String profileId;
-  final RuleAction defaultAction;
-
-  /// The server of the default route when the action is `tunnel`; null is the active server.
-  final String? defaultServerId;
   final String query;
   final String? message;
 }
@@ -60,8 +54,6 @@ class RulesNotifier extends Notifier<RulesState> {
     final rows = ref.watch(ruleRowsProvider).value ?? const <db.Rule>[];
     final profiles = ref.watch(profileRowsProvider).value ?? const <db.Profile>[];
     final p = ref.watch(prefsProvider);
-    final active = profiles.where((x) => x.id == p.get(D.profile)).firstOrNull ?? profiles.firstOrNull;
-    final finalServer = active?.finalServerId ?? '';
     return RulesState(
       rules: [
         for (final r in rows)
@@ -79,8 +71,6 @@ class RulesNotifier extends Notifier<RulesState> {
       ],
       profiles: [for (final x in profiles) RoutingProfile(x.id, x.name)],
       profileId: p.get(D.profile),
-      defaultAction: _actionOf(active?.finalAction ?? 'tunnel'),
-      defaultServerId: finalServer.isEmpty ? null : finalServer,
       query: _query,
       message: _message,
     );
@@ -106,21 +96,12 @@ class RulesNotifier extends Notifier<RulesState> {
       rules: state.rules,
       profiles: state.profiles,
       profileId: state.profileId,
-      defaultAction: state.defaultAction,
-      defaultServerId: state.defaultServerId,
       query: q,
       message: _message,
     );
   }
 
   void setProfile(String id) => _prefs.set(D.profile, id);
-
-  void setDefault(RuleAction a, {String? serverId}) {
-    // The profile shown (the saved id can name one that is gone; the first one stands in for it, as when the snapshot is built).
-    final id = state.profiles.any((p) => p.id == state.profileId) ? state.profileId : state.profiles.firstOrNull?.id;
-    if (id == null) return;
-    _repo.setProfileDefault(id, a.name, a == RuleAction.tunnel ? (serverId ?? '') : '');
-  }
 
   Future<void> setAction(String ruleId, RuleAction a, {String? serverId}) =>
       _repo.updateRule(ruleId, RulesCompanion(action: Value(a.name), serverId: Value(a == RuleAction.tunnel ? serverId : null)));
@@ -279,8 +260,6 @@ class RulesNotifier extends Notifier<RulesState> {
           rules: [for (final r in state.rules) r.id == id ? r.withProgress(f ?? 0) : r],
           profiles: state.profiles,
           profileId: state.profileId,
-          defaultAction: state.defaultAction,
-          defaultServerId: state.defaultServerId,
           query: state.query,
           message: state.message,
         );

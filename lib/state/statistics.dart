@@ -25,6 +25,10 @@ class TrafficLogNotifier extends Notifier<int> {
   int build() {
     ref.onDispose(() => _timer?.cancel());
     final up = ref.watch(syncProvider.select((s) => s.link == LinkState.up));
+    // A stream that (re)opens means the app may have missed buckets while it was away or the link was down: ask now, not at the next minute.
+    ref.listen(watchLiveProvider, (_, live) {
+      if (live) unawaited(pull());
+    });
     _timer?.cancel();
     if (up) {
       _timer = Timer.periodic(const Duration(minutes: 1), (_) => unawaited(pull()));

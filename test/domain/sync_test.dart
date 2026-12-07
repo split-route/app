@@ -61,6 +61,15 @@ void main() {
     expect(sync.state.heard, isTrue);
   });
 
+  test('a status that arrives on the service\'s stream is handled like a polled one: a new boot gets the snapshot', () async {
+    await sync.poll();
+    expect(svc.applied, hasLength(1));
+    await sync.onStatus(pb.StatusResponse(bootId: 'b1', apiRev: requiredApiRev));
+    expect(svc.applied, hasLength(1));
+    await sync.onStatus(pb.StatusResponse(bootId: 'b9', apiRev: requiredApiRev));
+    expect(svc.applied, hasLength(2));
+  });
+
   test('a restarted service (new boot id) and an updated one (new revision) get the snapshot again; the same one does not', () async {
     await sync.poll();
     await sync.poll();

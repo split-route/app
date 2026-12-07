@@ -5,11 +5,12 @@ import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:grpc/grpc.dart' show GrpcError;
+import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
 
 import '../domain/describe.dart';
 import '../domain/server_form.dart' as form;
 import '../domain/subscription_sync.dart';
+import '../link/daemon_link.dart' show streamApiRev;
 import '../models/models.dart';
 import '../net/http.dart';
 import '../store/database.dart' as db;
@@ -323,10 +324,41 @@ class ServersNotifier extends Notifier<ServersState> {
       _set(testing: {..._testing}..remove(key), message: 'Could not connect, so the servers were not tested.');
       return;
     }
+    void record(String id, int? ms, String? why) {
+      if (why != null) debugPrint('test $id: $why');
+      final errors = {..._pingErrors};
+      why == null ? errors.remove(id) : errors[id] = why;
+      _set(pings: {..._pings, id: ms}, pingErrors: errors);
+    }
+
+    // A service with the stream (rev 34) runs the whole test in one call and sends each result as it is ready. If the stream breaks,
+    // what has not answered is tested the old way, one call each.
+    final pending = [...targets];
+    if ((ref.read(syncProvider).status?.apiRev ?? 0) >= streamApiRev) {
+      try {
+        await for (final e in api.testStream(pending, method: method == 'connect' ? '' : method, url: p.get(K.testUrl), timeoutMs: p.get(K.testTimeout) * 1000)) {
+          pending.remove(e.id);
+          final t = e.result;
+          final ms = t.error.isEmpty && t.ms > 0 ? t.ms : null;
+          record(e.id, ms, ms == null && t.error.isNotEmpty && t.error != 'Timeout' ? (t.detail.isNotEmpty ? '${t.error}: ${t.detail}' : t.error) : null);
+        }
+      } on GrpcError catch (e) {
+        debugPrint('test stream: $e');
+        if (e.code == StatusCode.deadlineExceeded) {
+          // The run is not coming back: what has not answered timed out (asking each again would wait the same).
+          for (final id in pending) {
+            record(id, null, null);
+          }
+          pending.clear();
+        }
+      } catch (e) {
+        debugPrint('test stream: $e');
+      }
+    }
     var next = 0;
     Future<void> worker() async {
-      while (next < targets.length) {
-        final id = targets[next++];
+      while (next < pending.length) {
+        final id = pending[next++];
         int? ms;
         String? why;
         try {
@@ -339,10 +371,7 @@ class ServersNotifier extends Notifier<ServersState> {
         } catch (e) {
           why = '$e';
         }
-        if (why != null) debugPrint('test $id: $why');
-        final errors = {..._pingErrors};
-        why == null ? errors.remove(id) : errors[id] = why;
-        _set(pings: {..._pings, id: ms}, pingErrors: errors);
+        record(id, ms, why);
       }
     }
 

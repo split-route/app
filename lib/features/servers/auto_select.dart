@@ -9,9 +9,10 @@ import '../../core/widgets/app_menu.dart' show MenuDivider, MenuOption;
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
-import '../../domain/snapshot_builder.dart' show autoMembers, autoMinServers;
+import '../../domain/snapshot_builder.dart' show autoDefaultIntervalS, autoDefaultStickyTtlS, autoMembers, autoMinServers;
 import '../../l10n/app_localizations.dart';
-import '../../state/latency.dart';
+import '../../models/models.dart' show Phase;
+import '../../state/app_state.dart' show connectionProvider;
 import '../../state/servers.dart';
 import '../../state/services.dart';
 import '../../store/database.dart' as db;
@@ -24,6 +25,9 @@ const autoIcon = LucideIcons.sparkles;
 /// The pref value of a group's Auto row: '-' is the servers with no subscription.
 String autoKey(String? groupId) => groupId ?? '-';
 
+/// The name of a mode as the menus show it.
+String autoModeLabel(AppL10n l, db.AutoMode m) => _modeName(l, m);
+
 String _modeName(AppL10n l, db.AutoMode m) => !m.builtin
     ? m.name
     : switch (m.strategy) {
@@ -31,7 +35,6 @@ String _modeName(AppL10n l, db.AutoMode m) => !m.builtin
         'gaming' => l.autoModeGaming,
         'first_alive' => l.autoModeFirstAlive,
         'round_robin' => l.autoModeRoundRobin,
-        'consistent_hash' => l.autoModeConsistentHash,
         'sticky' => l.autoModeSticky,
         _ => l.autoModeFastest,
       };
@@ -41,7 +44,6 @@ String _strategyName(AppL10n l, String s) => switch (s) {
       'gaming' => l.autoModeGaming,
       'first_alive' => l.autoModeFirstAlive,
       'round_robin' => l.autoModeRoundRobin,
-      'consistent_hash' => l.autoModeConsistentHash,
       'sticky' => l.autoModeSticky,
       _ => l.autoModeFastest,
     };
@@ -51,13 +53,32 @@ String _strategyDesc(AppL10n l, String s) => switch (s) {
       'gaming' => l.autoModeGamingDesc,
       'first_alive' => l.autoModeFirstAliveDesc,
       'round_robin' => l.autoModeRoundRobinDesc,
-      'consistent_hash' => l.autoModeConsistentHashDesc,
       'sticky' => l.autoModeStickyDesc,
       _ => l.autoModeFastestDesc,
     };
 
-const _strategies = ['fastest', 'stable', 'gaming', 'first_alive', 'round_robin', 'consistent_hash', 'sticky'];
-bool _perConnection(String s) => s == 'round_robin' || s == 'consistent_hash' || s == 'sticky';
+/// The one-line text of a strategy in the menus; the info dialog has the full one.
+String _strategyShort(AppL10n l, String s) => switch (s) {
+      'sticky' => l.autoModeStickyShort,
+      'round_robin' => l.autoModeRoundRobinShort,
+      'first_alive' => l.autoModeFirstAliveShort,
+      'gaming' => l.autoModeGamingShort,
+      'stable' => l.autoModeStableDesc,
+      _ => l.autoModeFastestShort,
+    };
+
+IconData _strategyIcon(String s) => switch (s) {
+      'sticky' => LucideIcons.scale,
+      'round_robin' => LucideIcons.repeat,
+      'first_alive' => LucideIcons.lifeBuoy,
+      'gaming' => LucideIcons.gamepad2,
+      'stable' => LucideIcons.anchor,
+      _ => LucideIcons.zap,
+    };
+
+/// What Auto offers, the first being the default. A custom mode made before 'stable' left the list still works and keeps its name.
+const _strategies = ['sticky', 'round_robin', 'fastest', 'first_alive', 'gaming'];
+bool _perConnection(String s) => s == 'round_robin' || s == 'sticky';
 
 /// Whether a group has enough servers Auto can use to show its row.
 bool autoEligible(Iterable<db.Server> all, String? groupId) => autoMembers(all, groupId).length >= autoMinServers;
@@ -71,10 +92,15 @@ class AutoRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
     final l = AppL10n.of(context);
+    // Auto's own color: gold, a shade darker on a light surface to stay readable.
+    final gold = Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9B949) : const Color(0xFFA87408);
     final key = autoKey(groupId);
     final selected = ref.watch(serversProvider.select((s) => s.autoGroup == key));
     final checking = ref.watch(serversProvider.select((s) => s.autoChecking));
-    final current = ref.watch(effectiveServerIdProvider);
+    final on = ref.watch(connectionProvider.select((c) => c.phase == Phase.on));
+    // The server Auto is on, as the core reports it (always one of the group's): none while the connection is off, when the pick of
+    // another group or an earlier session would show instead.
+    final current = !on ? '' : ref.watch(syncProvider.select((s) => s.status?.hasAuto() == true ? s.status!.auto.current : ''));
     final servers = ref.watch(serversProvider.select((s) => s.servers));
     final ms = ref.watch(serversProvider.select((s) => s.pings[current]));
     final pooled = ref.watch(syncProvider.select((s) => s.status?.hasAuto() == true && s.status!.auto.pooled));
@@ -85,15 +111,21 @@ class AutoRow extends ConsumerWidget {
     final chosen = modes.where((m) => m.mode.chosen).firstOrNull ?? modes.firstOrNull;
     final name = servers.where((s) => s.id == current).firstOrNull?.name ?? '';
     final phone = context.isCompact;
-    final sub = !selected
-        ? (chosen == null ? l.autoIdle : _strategyDesc(l, chosen.mode.strategy))
+    // A group has no modes until it is given them: without this the row has no options (the mode button) until Auto was selected once.
+    if (chosen == null && ref.watch(autoModeRowsProvider).hasValue) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(repoProvider).ensureAutoModes(groupId));
+    }
+    final sub = !selected || !on
+        ? (chosen == null ? l.autoIdle : _strategyShort(l, chosen.mode.strategy))
         : none
             ? l.autoNoneAnswered(name)
             : checking && name.isEmpty
                 ? l.autoTesting
-                : pooled
-                    ? l.autoSpreading(spread)
-                    : '${l.autoUsing(name)}${ms == null ? '' : ' · $ms ms'}';
+                : pooled && spread == 0
+                    ? l.autoTesting
+                    : pooled && spread > 1
+                        ? l.autoSpreading(spread)
+                        : '${l.autoUsing(name)}${ms == null ? '' : ' · $ms ms'}';
     return Pressable(
       onTap: () => ref.read(serversProvider.notifier).selectAuto(groupId),
       semanticLabel: l.autoName,
@@ -105,21 +137,24 @@ class AutoRow extends ConsumerWidget {
           children: [
             _Mark(active: selected, onTap: () => ref.read(serversProvider.notifier).selectAuto(groupId)),
             const SizedBox(width: 8),
-            SizedBox(width: 23, child: Icon(autoIcon, size: 18, color: selected ? c.accent : c.inkSecondary)),
-            const SizedBox(width: 4),
+            SizedBox(width: 27, child: Icon(autoIcon, size: 18, color: gold)),
+            const SizedBox(width: 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(l.autoName, style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(l.autoName, style: AppText.bodyStrong.copyWith(color: gold), maxLines: 1, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 1),
                   Text(sub, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ],
               ),
             ),
             if (chosen != null) _ModeMenu(groupId: groupId, modes: modes, chosen: chosen, phone: phone),
-            const SizedBox(width: 4),
-            RoundButton(icon: LucideIcons.info, size: 28, tooltip: l.autoInfoTip, onPressed: () => showAppDialog<void>(context, (_) => const _AutoInfoDialog())),
+            // A phone has the info button in its mode sheet's corner instead.
+            if (!phone || chosen == null) ...[
+              const SizedBox(width: 4),
+              RoundButton(icon: LucideIcons.info, size: 28, tooltip: l.autoInfoTip, onPressed: () => showAppDialog<void>(context, (_) => const _AutoInfoDialog())),
+            ],
           ],
         ),
       ),
@@ -166,12 +201,13 @@ class _ModeMenu extends ConsumerWidget {
     return SelectMenu<String>(
       compactIcon: LucideIcons.slidersHorizontal,
       title: l.autoName,
-      width: phone ? null : 150,
+      sheetAction: (sheet) => RoundButton(icon: LucideIcons.info, size: 28, tooltip: l.autoInfoTip, onPressed: () => showAppDialog<void>(sheet, (_) => const _AutoInfoDialog())),
+      menuWidth: 320,
       options: [for (final m in modes) m.mode.id, create],
       selected: chosen.mode.id,
       label: (v) => v == create ? l.autoModeNew : _modeName(l, byId[v]!.mode),
-      subtitleOf: (v) => v == create ? null : _strategyDesc(l, byId[v]!.mode.strategy),
-      decorate: (v) => v == create ? (icon: LucideIcons.plus, tone: c.accent) : null,
+      subtitleOf: (v) => v == create ? null : _strategyShort(l, byId[v]!.mode.strategy),
+      decorate: (v) => v == create ? (icon: LucideIcons.plus, tone: c.accent) : (icon: byId[v]!.mode.builtin ? _strategyIcon(byId[v]!.mode.strategy) : LucideIcons.slidersHorizontal, tone: c.inkSecondary),
       onChanged: (v) {
         if (v == create) {
           showAutoModeDialog(context, groupId: groupId);
@@ -191,23 +227,6 @@ class _ModeMenu extends ConsumerWidget {
   }
 }
 
-/// A server in Auto's active set wears this: the best few Auto keeps ready and checks often.
-class AutoActiveMark extends StatelessWidget {
-  const AutoActiveMark({super.key, this.inUse = false});
-
-  /// The server Auto is on now: green.
-  final bool inUse;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Tooltip(
-      message: AppL10n.of(context).autoActiveTip,
-      child: Padding(padding: const EdgeInsetsDirectional.only(start: 6, end: 8), child: Icon(autoIcon, size: 14, color: inUse ? c.success : c.accent)),
-    );
-  }
-}
-
 class _AutoInfoDialog extends StatelessWidget {
   const _AutoInfoDialog();
 
@@ -222,6 +241,8 @@ class _AutoInfoDialog extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(l.autoInfoBody, style: AppText.body.copyWith(color: c.ink)),
+          const SizedBox(height: 16),
           for (final s in _strategies)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
@@ -230,8 +251,6 @@ class _AutoInfoDialog extends StatelessWidget {
                 TextSpan(text: _strategyDesc(l, s), style: AppText.body.copyWith(color: c.inkSecondary)),
               ])),
             ),
-          const SizedBox(height: 8),
-          Text(l.autoInfoBody, style: AppText.body.copyWith(color: c.ink)),
         ],
       ),
     );
@@ -252,7 +271,7 @@ class _AutoModeDialog extends ConsumerStatefulWidget {
 
 class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
   final _name = TextEditingController();
-  var _strategy = 'fastest';
+  var _strategy = 'sticky';
   var _active = 5, _tolMs = 30, _tolPct = 20, _minStay = 60, _interval = 0, _jitter = 2, _switches = 6, _ttl = 0;
   var _subset = false;
   final _chosen = <String>{};
@@ -328,6 +347,14 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
     }
   }
 
+  /// 0 stands for the default, whose own number leaves the list so it is not offered twice.
+  List<int> _withDefault(List<int> options, int def) => [0, ...options.where((o) => o != def)];
+
+  String _duration(AppL10n l, int s, {required bool isDefault}) {
+    final text = s < 60 ? l.secondsN(s) : (s < 3600 ? l.minutesN(s ~/ 60) : l.hoursN(s ~/ 3600));
+    return isDefault ? l.valueDefault(text) : text;
+  }
+
   Widget _pick(String label, List<int> options, int value, ValueChanged<int> set, String Function(int) text) => Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Row(
@@ -363,18 +390,22 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
               children: [
                 Expanded(child: Text(l.autoModeStrategy, style: AppText.body.copyWith(color: c.ink))),
                 SelectMenu<String>(
-                  options: _strategies,
+                  menuWidth: 320,
+                  options: [..._strategies, if (!_strategies.contains(_strategy)) _strategy],
                   selected: _strategy,
                   label: (v) => _strategyName(l, v),
-                  subtitleOf: (v) => _strategyDesc(l, v),
+                  subtitleOf: (v) => _strategyShort(l, v),
+                  decorate: (v) => (icon: _strategyIcon(v), tone: c.inkSecondary),
                   onChanged: (v) => setState(() => _strategy = v),
                 ),
               ],
             ),
           ),
+          if (_perConnection(_strategy))
+            Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.autoModePerConnectionNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
           _pick(l.autoModeActive, const [3, 5, 8, 12, 16], _active, (v) => _active = v, (v) => '$v'),
           if (_strategy == 'sticky')
-            _pick(l.autoModeStickyTtl, const [0, 60, 300, 600, 1800, 3600], _ttl, (v) => _ttl = v, (v) => v == 0 ? l.autoModeIntervalDefault : (v < 3600 ? l.minutesN(v ~/ 60) : l.hoursN(v ~/ 3600))),
+            _pick(l.autoModeStickyTtl, _withDefault(const [60, 300, 600, 1800, 3600], autoDefaultStickyTtlS), _ttl, (v) => _ttl = v, (v) => _duration(l, v == 0 ? autoDefaultStickyTtlS : v, isDefault: v == 0)),
           if (_strategy == 'fastest' || _strategy == 'gaming') ...[
             _pick(l.autoModeTolMs, const [10, 20, 30, 50, 100, 200], _tolMs, (v) => _tolMs = v, l.msN),
             _pick(l.autoModeTolPct, const [10, 20, 30, 50], _tolPct, (v) => _tolPct = v, (v) => '$v%'),
@@ -382,10 +413,8 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
             _pick(l.autoModeMaxSwitches, const [2, 6, 12, 30], _switches, (v) => _switches = v, (v) => '$v'),
           ],
           if (_strategy == 'gaming') _pick(l.autoModeJitter, const [1, 2, 3, 5], _jitter, (v) => _jitter = v, (v) => '×$v'),
-          _pick(l.autoModeInterval, const [0, 60, 300, 600, 1800, 3600], _interval, (v) => _interval = v,
-              (v) => v == 0 ? l.autoModeIntervalDefault : (v < 60 ? l.secondsN(v) : (v < 3600 ? l.minutesN(v ~/ 60) : l.hoursN(v ~/ 3600)))),
-          if (_perConnection(_strategy))
-            Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.autoModePerConnectionNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+          _pick(l.autoModeInterval, _withDefault(const [60, 300, 600, 1800, 3600], autoDefaultIntervalS(_strategy)), _interval, (v) => _interval = v,
+              (v) => _duration(l, v == 0 ? autoDefaultIntervalS(_strategy) : v, isDefault: v == 0)),
           if (risky)
             Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.autoModeRisk, style: AppText.secondary.copyWith(color: c.warning))),
           const SizedBox(height: 4),

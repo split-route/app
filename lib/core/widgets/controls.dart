@@ -17,6 +17,7 @@ class SelectMenu<T> extends StatelessWidget {
     required this.label,
     required this.onChanged,
     this.width,
+    this.menuWidth,
     this.leading,
     this.enabled = true,
     this.footer,
@@ -27,12 +28,16 @@ class SelectMenu<T> extends StatelessWidget {
     this.selectedLabel,
     this.compactIcon,
     this.title,
+    this.sheetAction,
   });
   final List<T> options;
   final T selected;
   final String Function(T) label;
   final ValueChanged<T> onChanged;
   final double? width;
+
+  /// The open menu's least width (default 230): wider for choices with a line of text under them.
+  final double? menuWidth;
   final Widget? leading;
   final bool enabled;
 
@@ -55,6 +60,9 @@ class SelectMenu<T> extends StatelessWidget {
   /// The heading of the phone sheet; without one, the settings row it sits in gives its title.
   final String? title;
 
+  /// A phone sheet's button in its top right corner.
+  final Widget Function(BuildContext sheet)? sheetAction;
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
@@ -76,6 +84,7 @@ class SelectMenu<T> extends StatelessWidget {
         child: AppMenuButton<T>(
           enabled: enabled,
           title: title,
+          sheetAction: sheetAction,
           entries: entries,
           onSelected: onChanged,
           builder: (context, open, hover) => IgnorePointer(
@@ -89,7 +98,7 @@ class SelectMenu<T> extends StatelessWidget {
       child: AppMenuButton<T>(
         enabled: enabled,
         title: title,
-        minWidth: 230,
+        minWidth: menuWidth ?? 230,
         entries: entries,
         onSelected: onChanged,
         builder: (context, open, hover) => AnimatedContainer(

@@ -83,13 +83,12 @@ class Repository {
 
   Future<void> updateServer(String id, ServersCompanion c) => (db.update(db.servers)..where((s) => s.id.equals(id))).write(c);
 
-  /// Removes a server. A rule or a default route that used it goes to the active server instead (a subscription update removes
+  /// Removes a server. A rule that used it goes to the active server instead (a subscription update removes
   /// servers too, so it can't be refused). Refused while another server goes through it.
   Future<void> removeServer(String id) => db.transaction(() async {
         final through = await (db.select(db.servers)..where((s) => s.via.equals(id))).get();
         if (through.isNotEmpty) throw StoreError('"${through.first.name}" goes through it.');
         await (db.update(db.rules)..where((r) => r.serverId.equals(id))).write(const RulesCompanion(serverId: Value(null)));
-        await (db.update(db.profiles)..where((p) => p.finalServerId.equals(id))).write(const ProfilesCompanion(finalServerId: Value('')));
         await (db.delete(db.servers)..where((s) => s.id.equals(id))).go();
       });
 
@@ -126,7 +125,6 @@ class Repository {
         final mine = await (db.select(db.servers)..where((s) => s.subscriptionId.equals(id))).get();
         for (final s in mine) {
           await (db.update(db.rules)..where((r) => r.serverId.equals(s.id))).write(const RulesCompanion(serverId: Value(null)));
-          await (db.update(db.profiles)..where((p) => p.finalServerId.equals(s.id))).write(const ProfilesCompanion(finalServerId: Value('')));
         }
         await (db.delete(db.servers)..where((s) => s.subscriptionId.equals(id))).go();
         await (db.delete(db.subscriptions)..where((s) => s.id.equals(id))).go();
@@ -143,14 +141,6 @@ class Repository {
     await db.into(db.profiles).insert(ProfilesCompanion.insert(id: id, name: name.trim(), position: count));
     return (db.select(db.profiles)..where((p) => p.id.equals(id))).getSingle();
   }
-
-  /// The default route of a profile.
-  Future<void> setProfileDefault(String id, String action, String serverId) =>
-      (db.update(db.profiles)..where((p) => p.id.equals(id))).write(ProfilesCompanion(finalAction: Value(action), finalServerId: Value(serverId)));
-
-  /// Carries the old global default route into every profile (it was one setting before it was one per profile).
-  Future<void> setProfileDefaultForAll(String action, String serverId) =>
-      db.update(db.profiles).write(ProfilesCompanion(finalAction: Value(action), finalServerId: Value(serverId)));
 
   Future<void> renameProfile(String id, String name) => (db.update(db.profiles)..where((p) => p.id.equals(id))).write(ProfilesCompanion(name: Value(name.trim())));
 
@@ -238,10 +228,11 @@ class Repository {
   /// The built-in modes every group has, in the order the Auto row lists them (the first is chosen at first). Their names are shown
   /// from the app's own strings, so the stored name is only a fallback.
   static const builtinModes = <({String strategy, String name})>[
+    (strategy: 'sticky', name: 'Auto Balanced'),
+    (strategy: 'round_robin', name: 'Round Robin'),
     (strategy: 'fastest', name: 'Fastest'),
-    (strategy: 'stable', name: 'Stable'),
+    (strategy: 'first_alive', name: 'Failover'),
     (strategy: 'gaming', name: 'Gaming'),
-    (strategy: 'first_alive', name: 'First alive'),
   ];
 
   /// Every mode with its servers (the subset), by group.
