@@ -232,4 +232,173 @@ class Repository {
 
   /// Drops what is older than the service keeps (92 days), so the table stays small.
   Future<void> pruneTraffic(int oldestBucket) => (db.delete(db.trafficBuckets)..where((t) => t.bucket.isSmallerThanValue(oldestBucket))).go();
+
+  // ───────────── auto select modes
+
+  /// The built-in modes every group has, in the order the Auto row lists them (the first is chosen at first). Their names are shown
+  /// from the app's own strings, so the stored name is only a fallback.
+  static const builtinModes = <({String strategy, String name})>[
+    (strategy: 'fastest', name: 'Fastest'),
+    (strategy: 'stable', name: 'Stable'),
+    (strategy: 'gaming', name: 'Gaming'),
+    (strategy: 'first_alive', name: 'First alive'),
+  ];
+
+  /// Every mode with its servers (the subset), by group.
+  Stream<List<AutoModeWithServers>> watchAutoModes() {
+    final q = db.select(db.autoModes).join([leftOuterJoin(db.autoModeServers, db.autoModeServers.modeId.equalsExp(db.autoModes.id))])
+      ..orderBy([OrderingTerm.asc(db.autoModes.position)]);
+    return q.watch().map(_groupModes);
+  }
+
+  Future<List<AutoModeWithServers>> autoModes() async {
+    final q = db.select(db.autoModes).join([leftOuterJoin(db.autoModeServers, db.autoModeServers.modeId.equalsExp(db.autoModes.id))])
+      ..orderBy([OrderingTerm.asc(db.autoModes.position)]);
+    return _groupModes(await q.get());
+  }
+
+  List<AutoModeWithServers> _groupModes(List<TypedResult> rows) {
+    final modes = <String, AutoMode>{};
+    final servers = <String, Set<String>>{};
+    for (final r in rows) {
+      final m = r.readTable(db.autoModes);
+      modes[m.id] = m;
+      final s = r.readTableOrNull(db.autoModeServers);
+      (servers[m.id] ??= {}).addAll([?s?.serverId]);
+    }
+    return [for (final m in modes.values) AutoModeWithServers(m, servers[m.id] ?? const {})];
+  }
+
+  /// Makes the built-in modes of a group when it has none yet (the first is chosen). Safe to call again.
+  Future<void> ensureAutoModes(String? groupId) => db.transaction(() async {
+        final has = await (db.select(db.autoModes)..where((m) => groupId == null ? m.groupId.isNull() : m.groupId.equals(groupId))).get();
+        if (has.isNotEmpty) return;
+        for (var i = 0; i < builtinModes.length; i++) {
+          final b = builtinModes[i];
+          await db.into(db.autoModes).insert(AutoModesCompanion.insert(
+                id: 'm${await _bump('automode')}',
+                groupId: Value(groupId),
+                name: b.name,
+                builtin: const Value(true),
+                chosen: Value(i == 0),
+                strategy: b.strategy,
+                activeCount: Value(5),
+                toleranceMs: Value(30),
+                tolerancePct: Value(20),
+                minStayS: Value(60),
+                intervalS: Value(0),
+                jitterWeight: Value(2),
+                maxSwitches: Value(6),
+                position: i,
+              ));
+        }
+      });
+
+  /// The mode a group's Auto row uses from now on.
+  Future<void> chooseAutoMode(String id) => db.transaction(() async {
+        final m = await (db.select(db.autoModes)..where((x) => x.id.equals(id))).getSingleOrNull();
+        if (m == null) throw const StoreError('That mode no longer exists.');
+        final same = db.update(db.autoModes)..where((x) => m.groupId == null ? x.groupId.isNull() : x.groupId.equals(m.groupId!));
+        await same.write(const AutoModesCompanion(chosen: Value(false)));
+        await (db.update(db.autoModes)..where((x) => x.id.equals(id))).write(const AutoModesCompanion(chosen: Value(true)));
+      });
+
+  /// Adds or changes a custom mode. A built-in one is never changed. [servers] is the subset (null or empty: the whole group).
+  Future<String> saveAutoMode({
+    String? id,
+    required String? groupId,
+    required String name,
+    required String strategy,
+    int activeCount = 5,
+    int toleranceMs = 30,
+    int tolerancePct = 20,
+    int minStayS = 60,
+    int intervalS = 0,
+    int jitterWeight = 2,
+    int maxSwitches = 6,
+    int stickyTtlS = 0,
+    Set<String>? servers,
+  }) =>
+      db.transaction(() async {
+        await ensureAutoModes(groupId);
+        final clean = name.trim();
+        if (clean.isEmpty || clean.length > 64) throw const StoreError('A mode needs a name of 1 to 64 characters.');
+        final others = await (db.select(db.autoModes)..where((m) => groupId == null ? m.groupId.isNull() : m.groupId.equals(groupId))).get();
+        if (others.any((m) => m.id != id && m.name.toLowerCase() == clean.toLowerCase())) throw const StoreError('Another mode of this group has that name.');
+        final subset = servers != null && servers.isNotEmpty;
+        if (subset) {
+          final inGroup = {
+            for (final s in await (db.select(db.servers)..where((x) => groupId == null ? x.subscriptionId.isNull() : x.subscriptionId.equals(groupId))).get()) s.id
+          };
+          if (!inGroup.containsAll(servers)) throw const StoreError('A mode can only use servers of its own group.');
+        }
+        String modeId;
+        if (id == null) {
+          modeId = 'm${await _bump('automode')}';
+          await db.into(db.autoModes).insert(AutoModesCompanion.insert(
+                id: modeId,
+                groupId: Value(groupId),
+                name: clean,
+                strategy: strategy,
+                activeCount: Value(activeCount),
+                toleranceMs: Value(toleranceMs),
+                tolerancePct: Value(tolerancePct),
+                minStayS: Value(minStayS),
+                intervalS: Value(intervalS),
+                jitterWeight: Value(jitterWeight),
+                maxSwitches: Value(maxSwitches),
+                stickyTtlS: Value(stickyTtlS),
+                hasSubset: Value(subset),
+                position: others.length,
+              ));
+        } else {
+          modeId = id;
+          final row = others.where((m) => m.id == id).firstOrNull;
+          if (row == null) throw const StoreError('That mode no longer exists.');
+          if (row.builtin) throw const StoreError('A built-in mode can only be copied.');
+          await (db.update(db.autoModes)..where((m) => m.id.equals(id))).write(AutoModesCompanion(
+            name: Value(clean),
+            strategy: Value(strategy),
+            activeCount: Value(activeCount),
+            toleranceMs: Value(toleranceMs),
+            tolerancePct: Value(tolerancePct),
+            minStayS: Value(minStayS),
+            intervalS: Value(intervalS),
+            jitterWeight: Value(jitterWeight),
+            maxSwitches: Value(maxSwitches),
+            stickyTtlS: Value(stickyTtlS),
+            hasSubset: Value(subset),
+          ));
+        }
+        await (db.delete(db.autoModeServers)..where((s) => s.modeId.equals(modeId))).go();
+        if (subset) {
+          for (final s in servers) {
+            await db.into(db.autoModeServers).insert(AutoModeServersCompanion.insert(modeId: modeId, serverId: s));
+          }
+        }
+        return modeId;
+      });
+
+  /// Removes a custom mode. If it was the chosen one, the group's first built-in mode is chosen instead.
+  Future<void> removeAutoMode(String id) => db.transaction(() async {
+        final m = await (db.select(db.autoModes)..where((x) => x.id.equals(id))).getSingleOrNull();
+        if (m == null) return;
+        if (m.builtin) throw const StoreError('A built-in mode cannot be removed.');
+        await (db.delete(db.autoModes)..where((x) => x.id.equals(id))).go();
+        if (m.chosen) {
+          final first = await (db.select(db.autoModes)
+                ..where((x) => (m.groupId == null ? x.groupId.isNull() : x.groupId.equals(m.groupId!)) & x.builtin.equals(true))
+                ..orderBy([(x) => OrderingTerm.asc(x.position)])
+                ..limit(1))
+              .getSingleOrNull();
+          if (first != null) await chooseAutoMode(first.id);
+        }
+      });
+}
+
+/// A mode and the ids of its subset (empty unless `hasSubset`; a subset whose servers were all removed stays a subset).
+class AutoModeWithServers {
+  const AutoModeWithServers(this.mode, this.servers);
+  final AutoMode mode;
+  final Set<String> servers;
 }

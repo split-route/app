@@ -79,6 +79,9 @@ final apiProvider = Provider<ServiceApi>((ref) {
   return LinkedService(link);
 });
 
+/// Every auto select mode with its subset, for the Auto rows and the snapshot.
+final autoModeRowsProvider = StreamProvider<List<AutoModeWithServers>>((ref) => ref.watch(repoProvider).watchAutoModes());
+
 final serverRowsProvider = StreamProvider<List<Server>>(
   (ref) => ref.watch(repoProvider).watchServers(),
 );
@@ -103,6 +106,8 @@ ResolverEndpoint? _dnsEndpoint(Prefs p) {
 const _snapshotPrefs = <PrefKey<dynamic>>[
   D.vpnOn,
   D.selectedServer,
+  D.autoGroup,
+  K.testMethod, K.testUrl, K.testTimeout,
   D.profile, //
   K.killSwitch,
   K.killSwitchLan,
@@ -145,6 +150,7 @@ class SyncNotifier extends Notifier<SyncState> {
     ref.listen(serverRowsProvider, dirty);
     ref.listen(ruleRowsProvider, dirty);
     ref.listen(profileRowsProvider, dirty);
+    ref.listen(autoModeRowsProvider, dirty);
     ref.listen(suspendedProvider, (a, b) => sync.markDirty());
     // A new proxy password (or any sign-in) must reach the service, which holds the one it was last sent.
     ref.listen(secretsChangesProvider, dirty);
@@ -205,8 +211,34 @@ class SyncNotifier extends Notifier<SyncState> {
     if (proxyLogin && ref.read(secretsProvider).proxyPassword.isEmpty) {
       await ref.read(secretsProvider).setProxyPassword(newProxyPassword());
     }
+    final autoGroup = p.get(D.autoGroup);
+    AutoPlan? auto;
+    if (autoGroup.isNotEmpty) {
+      final gid = autoGroup == '-' ? null : autoGroup;
+      final m = (await repo.autoModes()).where((x) => x.mode.groupId == gid && x.mode.chosen).firstOrNull;
+      if (m != null) {
+        auto = AutoPlan(
+          groupId: gid,
+          strategy: m.mode.strategy,
+          hasSubset: m.mode.hasSubset,
+          subset: m.servers,
+          activeCount: m.mode.activeCount,
+          toleranceMs: m.mode.toleranceMs,
+          tolerancePct: m.mode.tolerancePct,
+          minStayS: m.mode.minStayS,
+          intervalS: m.mode.intervalS,
+          jitterWeight: m.mode.jitterWeight,
+          maxSwitches: m.mode.maxSwitches,
+          stickyTtlS: m.mode.stickyTtlS,
+        );
+      }
+    }
     return buildSnapshot(
       SnapshotInput(
+        auto: auto,
+        testMethod: p.get(K.testMethod),
+        testUrl: p.get(K.testUrl),
+        testTimeoutSec: p.get(K.testTimeout),
         vpn: p.get(D.vpnOn),
         servers: servers,
         rules: rules,

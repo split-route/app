@@ -1786,7 +1786,7 @@ abstract class AppL10n {
   /// No description provided for @testUrlNote.
   ///
   /// In en, this message translates to:
-  /// **'An https address with a small reply.'**
+  /// **'An http or https address with a small reply.'**
   String get testUrlNote;
 
   /// No description provided for @systemService.
@@ -2482,7 +2482,7 @@ abstract class AppL10n {
   /// No description provided for @testUrlError.
   ///
   /// In en, this message translates to:
-  /// **'Enter an https address, like https://example.com/generate_204.'**
+  /// **'Enter an http or https address, like http://example.com/generate_204.'**
   String get testUrlError;
 
   /// No description provided for @serviceUpdateTitle.
@@ -3282,6 +3282,330 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Answer names that go through a tunnel with fake addresses at once, and let the tunnel\'s side look the real address up. Off by default: tools show fake addresses, and rules that match IP addresses no longer match these names.'**
   String get fakeIpDesc;
+
+  /// No description provided for @latencyJustNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Just now'**
+  String get latencyJustNow;
+
+  /// No description provided for @latencyMinutesAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} min. ago'**
+  String latencyMinutesAgo(int n);
+
+  /// No description provided for @latencyHoursAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} h ago'**
+  String latencyHoursAgo(int n);
+
+  /// No description provided for @autoName.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get autoName;
+
+  /// No description provided for @autoInfoTip.
+  ///
+  /// In en, this message translates to:
+  /// **'How Auto works'**
+  String get autoInfoTip;
+
+  /// No description provided for @autoInfoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How Auto works'**
+  String get autoInfoTitle;
+
+  /// No description provided for @autoInfoBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto chooses the server for you. It tests the servers of this group, keeps the best few as its active set, and sends your traffic through the best one.\n\nIt tests again on a schedule, even while the app is closed, and moves you only when another server is clearly better or the current one stops answering. Small differences don\'t move you, so connections aren\'t dropped for nothing.\n\nThe servers marked with a sparkle are in its active set. Choose any server from the list to leave Auto.'**
+  String get autoInfoBody;
+
+  /// No description provided for @autoActiveTip.
+  ///
+  /// In en, this message translates to:
+  /// **'In Auto\'s active set'**
+  String get autoActiveTip;
+
+  /// No description provided for @autoTesting.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing servers…'**
+  String get autoTesting;
+
+  /// No description provided for @autoUsing.
+  ///
+  /// In en, this message translates to:
+  /// **'Using {name}'**
+  String autoUsing(String name);
+
+  /// No description provided for @autoNoneAnswered.
+  ///
+  /// In en, this message translates to:
+  /// **'No server answered; staying on {name}'**
+  String autoNoneAnswered(String name);
+
+  /// No description provided for @autoIdle.
+  ///
+  /// In en, this message translates to:
+  /// **'Picks the best server of this group'**
+  String get autoIdle;
+
+  /// No description provided for @autoModeFastest.
+  ///
+  /// In en, this message translates to:
+  /// **'Fastest'**
+  String get autoModeFastest;
+
+  /// No description provided for @autoModeFastestDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The lowest delay. Moves when another server is clearly faster.'**
+  String get autoModeFastestDesc;
+
+  /// No description provided for @autoModeStable.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable'**
+  String get autoModeStable;
+
+  /// No description provided for @autoModeStableDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Stays on its server until it stops answering. The fewest changes.'**
+  String get autoModeStableDesc;
+
+  /// No description provided for @autoModeGaming.
+  ///
+  /// In en, this message translates to:
+  /// **'Gaming'**
+  String get autoModeGaming;
+
+  /// No description provided for @autoModeGamingDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Low delay and steady. Tests every minute and counts jitter.'**
+  String get autoModeGamingDesc;
+
+  /// No description provided for @autoModeFirstAlive.
+  ///
+  /// In en, this message translates to:
+  /// **'First alive'**
+  String get autoModeFirstAlive;
+
+  /// No description provided for @autoModeFirstAliveDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The first server of your list that answers.'**
+  String get autoModeFirstAliveDesc;
+
+  /// No description provided for @autoModeNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New mode…'**
+  String get autoModeNew;
+
+  /// No description provided for @autoModeEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit this mode'**
+  String get autoModeEdit;
+
+  /// No description provided for @autoModeDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate this mode'**
+  String get autoModeDuplicate;
+
+  /// No description provided for @autoModeDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this mode'**
+  String get autoModeDelete;
+
+  /// No description provided for @autoModeCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} copy'**
+  String autoModeCopy(String name);
+
+  /// No description provided for @autoModeNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New Auto mode'**
+  String get autoModeNewTitle;
+
+  /// No description provided for @autoModeEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Auto mode'**
+  String get autoModeEditTitle;
+
+  /// No description provided for @autoModeName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get autoModeName;
+
+  /// No description provided for @autoModeNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'For example Night'**
+  String get autoModeNameHint;
+
+  /// No description provided for @autoModeStrategy.
+  ///
+  /// In en, this message translates to:
+  /// **'How it chooses'**
+  String get autoModeStrategy;
+
+  /// No description provided for @autoModeActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers kept ready'**
+  String get autoModeActive;
+
+  /// No description provided for @autoModeActiveDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The best few after each full test; only these are checked often.'**
+  String get autoModeActiveDesc;
+
+  /// No description provided for @autoModeTolMs.
+  ///
+  /// In en, this message translates to:
+  /// **'Move only if faster by'**
+  String get autoModeTolMs;
+
+  /// No description provided for @autoModeTolPct.
+  ///
+  /// In en, this message translates to:
+  /// **'and by this share of its delay'**
+  String get autoModeTolPct;
+
+  /// No description provided for @autoModeMinStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay at least'**
+  String get autoModeMinStay;
+
+  /// No description provided for @autoModeInterval.
+  ///
+  /// In en, this message translates to:
+  /// **'Full test every'**
+  String get autoModeInterval;
+
+  /// No description provided for @autoModeIntervalDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'The mode\'s own'**
+  String get autoModeIntervalDefault;
+
+  /// No description provided for @autoModeJitter.
+  ///
+  /// In en, this message translates to:
+  /// **'Weight of jitter'**
+  String get autoModeJitter;
+
+  /// No description provided for @autoModeMaxSwitches.
+  ///
+  /// In en, this message translates to:
+  /// **'Most moves per half hour'**
+  String get autoModeMaxSwitches;
+
+  /// No description provided for @autoModeServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get autoModeServers;
+
+  /// No description provided for @autoModeWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'The whole group'**
+  String get autoModeWhole;
+
+  /// No description provided for @autoModeSubset.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the servers I choose'**
+  String get autoModeSubset;
+
+  /// No description provided for @autoModeRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Frequent tests use more data and battery, and can get a provider to limit you.'**
+  String get autoModeRisk;
+
+  /// No description provided for @autoModeSecondsN.
+  ///
+  /// In en, this message translates to:
+  /// **'{n} s'**
+  String autoModeSecondsN(int n);
+
+  /// No description provided for @autoModeNeedsTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least two servers, or the whole group.'**
+  String get autoModeNeedsTwo;
+
+  /// No description provided for @autoModeRoundRobin.
+  ///
+  /// In en, this message translates to:
+  /// **'Round robin'**
+  String get autoModeRoundRobin;
+
+  /// No description provided for @autoModeRoundRobinDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Spreads connections over the best servers, one after another.'**
+  String get autoModeRoundRobinDesc;
+
+  /// No description provided for @autoModeConsistentHash.
+  ///
+  /// In en, this message translates to:
+  /// **'Same site, same server'**
+  String get autoModeConsistentHash;
+
+  /// No description provided for @autoModeConsistentHashDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Spreads sites over the best servers; a site always uses the same one while the set stands.'**
+  String get autoModeConsistentHashDesc;
+
+  /// No description provided for @autoModeSticky.
+  ///
+  /// In en, this message translates to:
+  /// **'Sticky'**
+  String get autoModeSticky;
+
+  /// No description provided for @autoModeStickyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'A site keeps the server it was given for a while, then may take another.'**
+  String get autoModeStickyDesc;
+
+  /// No description provided for @autoModeStickyTtl.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a site on its server for'**
+  String get autoModeStickyTtl;
+
+  /// No description provided for @autoSpreading.
+  ///
+  /// In en, this message translates to:
+  /// **'Spreading over {n} servers'**
+  String autoSpreading(int n);
+
+  /// No description provided for @autoModePerConnectionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This mode spreads connections over several servers at once. A site may see a different address than before, and a login can be asked to confirm again when its server changes.'**
+  String get autoModePerConnectionNote;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

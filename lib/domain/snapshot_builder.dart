@@ -53,11 +53,22 @@ class SnapshotInput {
     this.loadAll = false,
     this.suspended = false,
     this.serviceRev,
+    this.auto,
+    this.testMethod = '',
+    this.testUrl = '',
+    this.testTimeoutSec = 0,
     this.listText = _noText,
     this.listData = _noData,
   });
 
   final bool vpn;
+
+  /// Auto select on one group (null: off). Ignored in proxy mode (the service refuses both).
+  final AutoPlan? auto;
+
+  /// How the service measures the default server by itself; the test settings. Empty method is a request through the server.
+  final String testMethod, testUrl;
+  final int testTimeoutSec;
   final List<Server> servers;
   final List<Rule> rules;
   final bool listsOn;
@@ -285,6 +296,16 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
   if (dnsType.isNotEmpty || dnsServer.isNotEmpty || i.fakeIp) {
     snap.dns = pb.DnsSpec(type: dnsType, server: dnsServer, port: oldService ? 0 : i.dnsPort, path: oldService ? '' : i.dnsPath, fakeIp: i.fakeIp, fakeIpRange: i.fakeIp ? fakeRange : '');
   }
+  snap.latency = pb.LatencySpec(
+    method: i.testMethod == 'connect' ? '' : i.testMethod,
+    url: i.testUrl,
+    timeoutMs: i.testTimeoutSec * 1000,
+  );
+  final plan = i.auto;
+  if (plan != null && i.proxyPort == 0 && i.vpn) {
+    final spec = plan.spec([for (final s in kept) s], url: i.testUrl, timeoutSec: i.testTimeoutSec);
+    if (spec != null) snap.auto = spec;
+  }
   if (i.proxyPort != 0) {
     snap.proxy = pb.ProxySpec(port: i.proxyPort, lan: i.proxyLan, user: i.proxyUser, pass: i.proxyPass);
   }
@@ -386,3 +407,56 @@ String overrideRemote(String profile, String override) {
   if (!done) throw const FormatException('the profile has no remote line');
   return out.join('\n');
 }
+
+/// Auto select for one group: the mode's strategy and numbers, and the group (a subscription id, null for the servers with none) it
+/// works on. The members are worked out with the servers that are sent, so one left out is never a member.
+class AutoPlan {
+  const AutoPlan({
+    required this.groupId,
+    required this.strategy,
+    this.subset = const {},
+    this.hasSubset = false,
+    this.activeCount = 0,
+    this.toleranceMs = 0,
+    this.tolerancePct = 0,
+    this.minStayS = 0,
+    this.intervalS = 0,
+    this.jitterWeight = 0,
+    this.maxSwitches = 0,
+    this.stickyTtlS = 0,
+  });
+  final String? groupId;
+  final String strategy;
+  final bool hasSubset;
+  final Set<String> subset;
+  final int activeCount, toleranceMs, tolerancePct, minStayS, intervalS, jitterWeight, maxSwitches, stickyTtlS;
+
+  /// The service wants at least two members; fewer is no Auto (null).
+  pb.AutoSpec? spec(List<Server> sent, {required String url, required int timeoutSec}) {
+    final members = [for (final s in autoMembers(sent, groupId)) if (!hasSubset || subset.contains(s.id)) s.id];
+    if (members.length < 2) return null;
+    return pb.AutoSpec(
+      strategy: strategy,
+      members: members,
+      activeCount: activeCount,
+      toleranceMs: toleranceMs,
+      tolerancePct: tolerancePct,
+      minStaySec: minStayS,
+      intervalSec: intervalS,
+      jitterWeight: jitterWeight,
+      maxSwitches: maxSwitches,
+      stickyTtlSec: stickyTtlS,
+      url: url,
+      timeoutSec: timeoutSec,
+    );
+  }
+}
+
+/// The servers of a group Auto can move between: not a session protocol (OpenVPN, OpenConnect sign in and hold one connection).
+List<Server> autoMembers(Iterable<Server> servers, String? groupId) => [
+      for (final s in servers)
+        if (s.subscriptionId == groupId && s.protocol != 'openvpn' && s.protocol != 'openconnect') s,
+    ];
+
+/// A group shows an Auto row from this many usable servers.
+const autoMinServers = 3;

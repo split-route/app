@@ -22,16 +22,6 @@ class SuspendedNotifier extends Notifier<bool> {
 
 final suspendedProvider = NotifierProvider<SuspendedNotifier, bool>(SuspendedNotifier.new);
 
-/// When the network last changed, for Auto Select (it waits a few seconds for the change to settle).
-class NetworkChangeNotifier extends Notifier<DateTime?> {
-  @override
-  DateTime? build() => null;
-  void changed() => state = DateTime.now();
-  void clear() => state = null;
-}
-
-final networkChangeProvider = NotifierProvider<NetworkChangeNotifier, DateTime?>(NetworkChangeNotifier.new);
-
 /// Counts the times the quit question was asked; the shell shows the dialog on each.
 class QuitAskNotifier extends Notifier<int> {
   @override
@@ -93,15 +83,12 @@ class NativeEventsNotifier extends Notifier<void> {
       _native.trayActions.listen((id) => unawaited(_trayAction(id))),
       _native.quitRequests.listen((_) => unawaited(_quitRequested())),
       _native.power.listen((e) => unawaited(_power(e))),
-      _native.network.listen((_) {
-        if (ref.read(prefsProvider).get(K.smartOnNetwork)) ref.read(networkChangeProvider.notifier).changed();
-      }),
     ]);
     // The menu follows the connection, the servers and the few switches it holds.
     void refresh<T>(T? a, T b) => _scheduleTray();
     ref.listen(connectionProvider, refresh);
     ref.listen(serversProvider.select((s) => (s.servers.length, s.selectedId)), refresh);
-    ref.listen(prefsProvider.select((p) => (p.get(D.profile), p.get(K.smartSelect), p.get(K.locale), p.get(D.vpnOn))), refresh);
+    ref.listen(prefsProvider.select((p) => (p.get(D.profile), p.get(K.locale), p.get(D.vpnOn))), refresh);
     ref.listen(rulesProvider.select((s) => [for (final x in s.profiles) x.name].join('\u0000')), refresh);
     _scheduleTray();
   }
@@ -139,7 +126,6 @@ class NativeEventsNotifier extends Notifier<void> {
           // A title over each group, like the Servers page; the menu holds at most 60 servers.
           ..._trayServers(servers, l),
         ]),
-        TrayItem('smart', l.autoSelect, checked: p.get(K.smartSelect)),
         TrayItem('profiles', l.trayProfile, submenu: [
           for (final x in ref.read(rulesProvider).profiles) TrayItem('profile:${x.id}', x.name, checked: x.id == p.get(D.profile)),
         ]),
@@ -151,7 +137,6 @@ class NativeEventsNotifier extends Notifier<void> {
   }
 
   Future<void> _trayAction(String id) async {
-    final prefs = ref.read(prefsProvider.notifier);
     switch (id) {
       case 'toggle':
         final phase = ref.read(connectionProvider).phase;
@@ -162,8 +147,6 @@ class NativeEventsNotifier extends Notifier<void> {
         } else {
           ref.read(connectionProvider.notifier).toggle();
         }
-      case 'smart':
-        await prefs.set(K.smartSelect, !ref.read(prefsProvider).get(K.smartSelect));
       case 'open':
         await _native.showWindow();
       case 'quit':

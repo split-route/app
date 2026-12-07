@@ -93,4 +93,23 @@ void main() {
     expect(c.read(serversProvider).servers.any((s) => s.id == 's1'), isFalse);
     expect((await c.read(repoProvider).rules('p1')).where((r) => r.name == 'Streaming').single.serverId, isNull);
   });
+
+  test('while Auto is on the connection is judged by the server it moved to, not the saved one', () async {
+    c.listen(syncProvider, (_, _) {});
+    c.listen(connectionProvider, (_, _) {});
+    await c.read(prefsProvider.notifier).set(D.autoGroup, '-');
+    h.service.autoCurrent = 's1';
+    c.read(connectionProvider.notifier).toggle();
+    await until(() => c.read(connectionProvider).phase == Phase.on);
+    // Auto moves to s2: the saved choice s1 now reads disconnected, which must not look like a connection that never comes up.
+    h.service.autoCurrent = 's2';
+    await c.read(syncProvider.notifier).sync.poll();
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    expect(c.read(connectionProvider).phase, Phase.on);
+    // And leaving Auto puts the saved choice back in charge.
+    await c.read(prefsProvider.notifier).set(D.autoGroup, '');
+    h.service.autoCurrent = null;
+    await c.read(syncProvider.notifier).sync.poll();
+    await until(() => c.read(connectionProvider).phase == Phase.on);
+  });
 }

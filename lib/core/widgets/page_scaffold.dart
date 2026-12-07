@@ -213,7 +213,7 @@ class SettingsSection extends StatelessWidget {
 /// A label on the left, its control on the right. In a narrow row (a phone) the control goes under the label, full width
 /// (`stack`), so a long title is never squeezed; a switch stays on the right (`stack: false`).
 class FormRow extends StatelessWidget {
-  const FormRow({super.key, required this.title, this.subtitle, this.trailing, this.onTap, this.icon, this.stack = true});
+  const FormRow({super.key, required this.title, this.subtitle, this.trailing, this.onTap, this.icon, this.stack = true, this.subtitleLines});
 
   final String title;
   final String? subtitle;
@@ -221,6 +221,9 @@ class FormRow extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? icon;
   final bool stack;
+
+  /// Cuts the subtitle to this many lines, with an ellipsis (an address).
+  final int? subtitleLines;
 
   @override
   Widget build(BuildContext context) {
@@ -237,7 +240,7 @@ class FormRow extends StatelessWidget {
         if (subtitle != null && !help)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+            child: Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: subtitleLines, overflow: subtitleLines == null ? null : TextOverflow.ellipsis),
           ),
       ],
     );

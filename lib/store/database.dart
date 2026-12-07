@@ -161,8 +161,49 @@ class TrafficBuckets extends Table {
   Set<Column> get primaryKey => {bucket};
 }
 
+/// A way auto select works on one group of servers (a subscription, or null: the servers with none). The built-in ones are rows too
+/// (made when a group first needs them, `builtin`), so the person's choice among them is stored the same way; they are read-only in
+/// the UI. `chosen` marks the mode the group's Auto row uses; at most one per group (the repository keeps it so).
+class AutoModes extends Table {
+  TextColumn get id => text().customConstraint("NOT NULL CHECK (length(id) BETWEEN 1 AND 32 AND id GLOB '[a-z0-9]*' AND id NOT GLOB '*[^a-z0-9_-]*')")();
+  TextColumn get groupId => text().nullable().references(Subscriptions, #id, onDelete: KeyAction.cascade)();
+  TextColumn get name => text().withLength(min: 1, max: 64)();
+  BoolColumn get builtin => boolean().withDefault(const Constant(false))();
+  BoolColumn get chosen => boolean().withDefault(const Constant(false))();
+
+  /// fastest | stable | first_alive | gaming, or per connection: round_robin | consistent_hash | sticky (the core's `AutoSpec.strategy`).
+  TextColumn get strategy => text().customConstraint("NOT NULL CHECK (strategy IN ('fastest','stable','first_alive','gaming','round_robin','consistent_hash','sticky'))")();
+
+  /// The core's `AutoSpec` numbers; 0 where the core has a default (interval: the strategy's own).
+  IntColumn get activeCount => integer().customConstraint('NOT NULL DEFAULT 5 CHECK (active_count BETWEEN 1 AND 16)')();
+  IntColumn get toleranceMs => integer().customConstraint('NOT NULL DEFAULT 30 CHECK (tolerance_ms BETWEEN 0 AND 5000)')();
+  IntColumn get tolerancePct => integer().customConstraint('NOT NULL DEFAULT 20 CHECK (tolerance_pct BETWEEN 0 AND 100)')();
+  IntColumn get minStayS => integer().customConstraint('NOT NULL DEFAULT 60 CHECK (min_stay_s BETWEEN 0 AND 3600)')();
+  IntColumn get intervalS => integer().customConstraint('NOT NULL DEFAULT 0 CHECK (interval_s = 0 OR interval_s BETWEEN 30 AND 86400)')();
+  IntColumn get jitterWeight => integer().customConstraint('NOT NULL DEFAULT 2 CHECK (jitter_weight BETWEEN 0 AND 5)')();
+  IntColumn get maxSwitches => integer().customConstraint('NOT NULL DEFAULT 6 CHECK (max_switches BETWEEN 0 AND 30)')();
+
+  /// sticky: seconds a site keeps its server without being used again; 0 is the core's ten minutes.
+  IntColumn get stickyTtlS => integer().customConstraint('NOT NULL DEFAULT 0 CHECK (sticky_ttl_s BETWEEN 0 AND 86400)')();
+
+  /// True: only the servers in [AutoModeServers] are members. Kept apart from those rows, which a subscription's refresh can delete:
+  /// a subset that lost every server must not read as "the whole group".
+  BoolColumn get hasSubset => boolean().withDefault(const Constant(false))();
+  IntColumn get position => integer()();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// The servers of a mode that has a subset.
+class AutoModeServers extends Table {
+  TextColumn get modeId => text().references(AutoModes, #id, onDelete: KeyAction.cascade)();
+  TextColumn get serverId => text().references(Servers, #id, onDelete: KeyAction.cascade)();
+  @override
+  Set<Column> get primaryKey => {modeId, serverId};
+}
+
 @DriftDatabase(
-  tables: [Subscriptions, Servers, Profiles, Rules, TrafficBuckets, Meta],
+  tables: [Subscriptions, Servers, Profiles, Rules, TrafficBuckets, Meta, AutoModes, AutoModeServers],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
@@ -179,13 +220,25 @@ class AppDatabase extends _$AppDatabase {
     return AppDatabase(NativeDatabase.createInBackground(file));
   }
 
+  /// The rules the code also keeps, as the schema's own (a NULL group is the servers with no subscription, so it is read as ''):
+  /// one chosen mode per group, a name once per group.
+  Future<void> _autoModeIndexes() async {
+    // A development database made before these indexes may hold what they refuse; make it fit first, so opening never fails on it.
+    await customStatement("UPDATE auto_modes SET chosen = 0 WHERE chosen = 1 AND rowid NOT IN (SELECT MIN(rowid) FROM auto_modes WHERE chosen = 1 GROUP BY ifnull(group_id, ''))");
+    await customStatement("UPDATE auto_modes SET name = substr(name, 1, 50) || ' ' || rowid WHERE rowid NOT IN (SELECT MIN(rowid) FROM auto_modes GROUP BY ifnull(group_id, ''), lower(name))");
+    await customStatement('CREATE INDEX IF NOT EXISTS auto_modes_group ON auto_modes (group_id)');
+    await customStatement("CREATE UNIQUE INDEX IF NOT EXISTS auto_modes_chosen ON auto_modes (ifnull(group_id, '')) WHERE chosen");
+    await customStatement("CREATE UNIQUE INDEX IF NOT EXISTS auto_modes_name ON auto_modes (ifnull(group_id, ''), lower(name))");
+  }
+
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
+      await _autoModeIndexes();
       await into(profiles).insert(
         ProfilesCompanion.insert(id: 'p1', name: 'Default', position: 0),
       );
@@ -220,6 +273,20 @@ class AppDatabase extends _$AppDatabase {
         // The default route moved from one setting into each profile (the app carries the old setting over at start).
         await add(profiles, profiles.finalAction);
         await add(profiles, profiles.finalServerId);
+      }
+      if (from < 8) {
+        // Auto select's modes: two new tables (guarded: a development build may have made them before the version moved).
+        Future<bool> has(String t) async => (await customSelect("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", variables: [Variable<String>(t)]).get()).isNotEmpty;
+        if (!await has('auto_modes')) await m.createTable(autoModes);
+        if (!await has('auto_mode_servers')) await m.createTable(autoModeServers);
+        await _autoModeIndexes();
+      }
+      if (from < 9) {
+        // The per-connection strategies: the CHECK on `strategy` has to change, which SQLite only does by rebuilding the table, and a
+        // TTL column joins. Rows are copied by name; the subset rows (a foreign key to it) must survive the rebuild. Drift carries the
+        // indexes over; they are made again only where an older build never had them.
+        await m.alterTable(TableMigration(autoModes, columnTransformer: {autoModes.stickyTtlS: const Constant<int>(0)}));
+        await _autoModeIndexes();
       }
       if (from < 3) {
         // Names are counted in bytes by the service: one too long for it makes it refuse the whole snapshot. Cut the rows already stored.

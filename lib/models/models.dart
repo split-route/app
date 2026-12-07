@@ -121,11 +121,14 @@ class StatBucket {
 
 @immutable
 class LatencyResult {
-  const LatencyResult({required this.pingMs, required this.jitterMs, required this.loss, required this.serverId});
+  const LatencyResult({required this.pingMs, required this.jitterMs, required this.loss, required this.serverId, this.at});
   final int pingMs;
   final int jitterMs;
 
   /// 0 to 1.
   final double loss;
   final String serverId;
+
+  /// When the run's last request ended.
+  final DateTime? at;
 }

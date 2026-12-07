@@ -116,4 +116,47 @@ void main() {
     await repo.resetTraffic();
     expect(await repo.newestBucket(), isNull);
   });
+
+  group('auto modes', () {
+    test('built-in modes are made once per group, the first is chosen, and a custom one can be chosen, changed and removed', () async {
+      await repo.ensureAutoModes(null);
+      await repo.ensureAutoModes(null);
+      var modes = await repo.autoModes();
+      expect(modes.length, 4);
+      expect(modes.where((m) => m.mode.chosen).single.mode.strategy, 'fastest');
+      final id = await repo.saveAutoMode(groupId: null, name: 'Mine', strategy: 'stable', activeCount: 3);
+      await repo.chooseAutoMode(id);
+      modes = await repo.autoModes();
+      expect(modes.where((m) => m.mode.chosen).single.mode.id, id);
+      await repo.saveAutoMode(id: id, groupId: null, name: 'Mine 2', strategy: 'gaming');
+      expect((await repo.autoModes()).firstWhere((m) => m.mode.id == id).mode.name, 'Mine 2');
+      await repo.removeAutoMode(id);
+      modes = await repo.autoModes();
+      expect(modes.length, 4);
+      expect(modes.where((m) => m.mode.chosen).single.mode.strategy, 'fastest');
+    });
+
+    test('a built-in mode is read-only, names are unique per group, a subset follows its servers', () async {
+      await repo.ensureAutoModes(null);
+      final built = (await repo.autoModes()).first.mode;
+      expect(() => repo.saveAutoMode(id: built.id, groupId: null, name: 'X', strategy: 'fastest'), throwsA(isA<StoreError>()));
+      expect(() => repo.removeAutoMode(built.id), throwsA(isA<StoreError>()));
+      await repo.saveAutoMode(groupId: null, name: 'A', strategy: 'fastest');
+      expect(() => repo.saveAutoMode(groupId: null, name: 'a', strategy: 'fastest'), throwsA(isA<StoreError>()));
+      final s = await add('S1');
+      final id = await repo.saveAutoMode(groupId: null, name: 'Sub', strategy: 'fastest', servers: {s.id});
+      expect((await repo.autoModes()).firstWhere((m) => m.mode.id == id).servers, {s.id});
+      await repo.removeServer(s.id);
+      final m = (await repo.autoModes()).firstWhere((m) => m.mode.id == id);
+      expect(m.servers, isEmpty);
+      expect(m.mode.hasSubset, isTrue); // a subset that lost every server is not "the whole group"
+    });
+
+    test('removing a subscription removes its modes', () async {
+      final sub = await repo.addSubscription('Sub');
+      await repo.ensureAutoModes(sub.id);
+      await repo.removeSubscription(sub.id);
+      expect((await repo.autoModes()).where((m) => m.mode.groupId == sub.id), isEmpty);
+    });
+  });
 }

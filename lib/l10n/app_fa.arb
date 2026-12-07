@@ -281,7 +281,7 @@
   "methodIcmp": "پینگ",
   "testTimeout": "مهلت",
   "testUrl": "آدرس آزمون",
-  "testUrlNote": "یک آدرس https با پاسخ کوچک.",
+  "testUrlNote": "یک آدرس http یا https با پاسخ کوچک.",
   "systemService": "سرویس سیستم",
   "serviceRunning": "در حال اجرا",
   "restart": "راه‌اندازی مجدد",
@@ -397,7 +397,7 @@
   "testUrlPreset": "نشانی آزمون",
   "testUrlCustom": "سفارشی",
   "testUrlEdit": "ویرایش نشانی آزمون",
-  "testUrlError": "یک نشانی https وارد کنید، مانند https://example.com/generate_204.",
+  "testUrlError": "یک نشانی http یا https وارد کنید، مانند http://example.com/generate_204.",
   "serviceUpdateTitle": "به‌روزرسانی سرویس",
   "serviceUpdateDesc": "سرویس {service}، برنامه {app}.",
   "serviceRestartTitle": "راه‌اندازی مجدد سرویس",
@@ -481,7 +481,6 @@
   "trayQuit": "خروج از Splitroute",
   "rulesAction": "عمل",
   "renameProfile": "تغییر نام پروفایل…",
-  "deleteProfile": "حذف پروفایل",
   "deleteProfileTitle": "این پروفایل حذف شود؟",
   "deleteProfileMsg": "قوانین آن هم حذف می‌شوند.",
   "trayProfile": "پروفایل مسیریابی",
@@ -528,9 +527,118 @@
   "preferServerDnsDesc": "پروفایل‌های OpenVPN از DNSهایی که سرور VPN می‌فرستد، از داخل تونل، می‌پرسند؛ تا زمانی که چیزی نفرستد از سرور DNS بالا استفاده می‌شود. برای استفادهٔ همیشگی از سرور DNS بالا خاموش کنید.",
   "fakeIpRange": "محدودهٔ Fake IP",
   "fakeIpRangeDefault": "{range} (پیش‌فرض)",
-  "@fakeIpRangeDefault": {"placeholders": {"range": {"type": "String"}}},
+  "@fakeIpRangeDefault": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
   "fakeIpRangeNote": "یک محدودهٔ IPv4 مانند 198.18.0.0/15 با پیشوند از /8 تا /16 که هیچ‌کدام از شبکه‌های شما از آن استفاده نمی‌کند: نه محدودهٔ خصوصی، نه loopback و نه link-local.",
   "fakeIpRangeError": "محدوده‌ای نیست که سرویس بپذیرد (یک CIDR نسخهٔ ۴ از /8 تا /16، بدون بیت میزبان، خارج از محدوده‌های خصوصی).",
   "fakeIp": "Fake IP",
-  "fakeIpDesc": "برای نام‌هایی که از تونل می‌گذرند بلافاصله نشانی جعلی برمی‌گرداند و نشانی واقعی را سمت تونل پیدا می‌کند. به‌صورت پیش‌فرض خاموش است: ابزارها نشانی جعلی نشان می‌دهند و قوانینی که با نشانی IP کار می‌کنند دیگر با این نام‌ها جور نمی‌شوند."
+  "fakeIpDesc": "برای نام‌هایی که از تونل می‌گذرند بلافاصله نشانی جعلی برمی‌گرداند و نشانی واقعی را سمت تونل پیدا می‌کند. به‌صورت پیش‌فرض خاموش است: ابزارها نشانی جعلی نشان می‌دهند و قوانینی که با نشانی IP کار می‌کنند دیگر با این نام‌ها جور نمی‌شوند.",
+  "latencyJustNow": "همین الان",
+  "latencyMinutesAgo": "{n} دقیقه پیش",
+  "@latencyMinutesAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "latencyHoursAgo": "{n} ساعت پیش",
+  "@latencyHoursAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "autoName": "خودکار",
+  "autoInfoTip": "خودکار چطور کار می‌کند",
+  "autoInfoTitle": "خودکار چطور کار می‌کند",
+  "autoInfoBody": "خودکار سرور را برای شما انتخاب می‌کند. سرورهای این گروه را می‌سنجد، چند سرور بهتر را در مجموعهٔ فعال نگه می‌دارد و ترافیک را از بهترین آن‌ها می‌گذراند.\n\nبه‌صورت زمان‌بندی‌شده دوباره می‌سنجد، حتی وقتی برنامه بسته است، و فقط وقتی شما را جابه‌جا می‌کند که سرور دیگری به‌وضوح بهتر باشد یا سرور فعلی پاسخ ندهد. تفاوت‌های کوچک جابه‌جایی ایجاد نمی‌کنند.\n\nسرورهای دارای نشان درخشان در مجموعهٔ فعال هستند. برای خروج از خودکار هر سروری را از فهرست انتخاب کنید.",
+  "autoActiveTip": "در مجموعهٔ فعال خودکار",
+  "autoTesting": "در حال سنجش سرورها…",
+  "autoUsing": "استفاده از {name}",
+  "@autoUsing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "autoNoneAnswered": "هیچ سروری پاسخ نداد؛ روی {name} می‌ماند",
+  "@autoNoneAnswered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "autoIdle": "بهترین سرور این گروه را انتخاب می‌کند",
+  "autoModeFastest": "سریع‌ترین",
+  "autoModeFastestDesc": "کمترین تأخیر. وقتی سرور دیگری به‌وضوح سریع‌تر باشد جابه‌جا می‌شود.",
+  "autoModeStable": "پایدار",
+  "autoModeStableDesc": "تا وقتی سرور پاسخ می‌دهد روی آن می‌ماند. کمترین جابه‌جایی.",
+  "autoModeGaming": "بازی",
+  "autoModeGamingDesc": "تأخیر کم و پایدار. هر دقیقه می‌سنجد و نوسان را حساب می‌کند.",
+  "autoModeFirstAlive": "اولین سالم",
+  "autoModeFirstAliveDesc": "اولین سرور فهرست شما که پاسخ بدهد.",
+  "autoModeNew": "حالت جدید…",
+  "autoModeEdit": "ویرایش این حالت",
+  "autoModeDuplicate": "کپی این حالت",
+  "autoModeDelete": "حذف این حالت",
+  "autoModeCopy": "کپی {name}",
+  "@autoModeCopy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "autoModeNewTitle": "حالت جدید خودکار",
+  "autoModeEditTitle": "ویرایش حالت خودکار",
+  "autoModeName": "نام",
+  "autoModeNameHint": "مثلاً شب",
+  "autoModeStrategy": "روش انتخاب",
+  "autoModeActive": "سرورهای آماده",
+  "autoModeActiveDesc": "چند سرور بهتر پس از هر سنجش کامل؛ فقط همین‌ها مرتب بررسی می‌شوند.",
+  "autoModeTolMs": "فقط اگر سریع‌تر باشد به اندازهٔ",
+  "autoModeTolPct": "و به این سهم از تأخیر",
+  "autoModeMinStay": "حداقل ماندن",
+  "autoModeInterval": "سنجش کامل هر",
+  "autoModeIntervalDefault": "پیش‌فرض حالت",
+  "autoModeJitter": "وزن نوسان",
+  "autoModeMaxSwitches": "بیشترین جابه‌جایی در نیم‌ساعت",
+  "autoModeServers": "سرورها",
+  "autoModeWhole": "کل گروه",
+  "autoModeSubset": "فقط سرورهایی که انتخاب می‌کنم",
+  "autoModeRisk": "سنجش‌های پرتکرار داده و باتری بیشتری مصرف می‌کنند و ممکن است ارائه‌دهنده شما را محدود کند.",
+  "autoModeSecondsN": "{n} ثانیه",
+  "@autoModeSecondsN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "autoModeNeedsTwo": "دست‌کم دو سرور یا کل گروه را انتخاب کنید.",
+  "autoModeRoundRobin": "نوبتی",
+  "autoModeRoundRobinDesc": "اتصال‌ها را یکی‌یکی بین بهترین سرورها پخش می‌کند.",
+  "autoModeConsistentHash": "هر سایت، یک سرور",
+  "autoModeConsistentHashDesc": "سایت‌ها را بین بهترین سرورها پخش می‌کند؛ تا وقتی مجموعه ثابت است هر سایت همیشه از همان یکی می‌گذرد.",
+  "autoModeSticky": "چسبنده",
+  "autoModeStickyDesc": "هر سایت مدتی روی سروری که گرفته می‌ماند و بعد ممکن است سرور دیگری بگیرد.",
+  "autoModeStickyTtl": "نگه داشتن سایت روی سرورش به مدت",
+  "autoSpreading": "پخش روی {n} سرور",
+  "@autoSpreading": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "autoModePerConnectionNote": "این حالت اتصال‌ها را هم‌زمان بین چند سرور پخش می‌کند. ممکن است سایت‌ها آدرسی متفاوت از قبل ببینند و با عوض‌شدن سرور، ورود به حساب دوباره تأیید بخواهد."
 }

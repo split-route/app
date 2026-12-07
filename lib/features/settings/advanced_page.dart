@@ -129,11 +129,11 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
     final urlChoice = preset ?? l.testUrlCustom;
     String? checkUrl(String v) {
       final u = Uri.tryParse(v.trim());
-      return u != null && u.scheme == 'https' && u.host.isNotEmpty && u.userInfo.isEmpty && v.trim().length <= 2048 ? null : l.testUrlError;
+      return u != null && (u.scheme == 'http' || u.scheme == 'https') && u.host.isNotEmpty && u.userInfo.isEmpty && v.trim().length <= 2048 ? null : l.testUrlError;
     }
 
     Future<void> editUrl() async {
-      final v = await showValueDialog(context, title: l.testUrl, hint: 'https://example.com/generate_204', note: l.testUrlNote, current: preset == null ? testUrl : p.get(K.testCustomUrl), mono: true, check: checkUrl);
+      final v = await showValueDialog(context, title: l.testUrl, hint: 'http://example.com/generate_204', note: l.testUrlNote, current: preset == null ? testUrl : p.get(K.testCustomUrl), mono: true, check: checkUrl);
       if (v != null) {
         set(K.testCustomUrl, v);
         set(K.testUrl, v);
@@ -245,11 +245,13 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
               FormRow(
                 title: l.testUrl,
                 subtitle: testUrl,
+                subtitleLines: 1,
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                   SelectMenu<String>(
                     options: [for (final e in testUrlPresets) e.$1, l.testUrlCustom],
                     selected: urlChoice,
                     label: (v) => v,
+                    subtitleOf: (v) => testUrlPresets.where((e) => e.$1 == v).map((e) => e.$2).firstOrNull,
                     onChanged: (v) {
                       final hit = testUrlPresets.where((e) => e.$1 == v).firstOrNull;
                       hit != null ? set(K.testUrl, hit.$2) : editUrl();

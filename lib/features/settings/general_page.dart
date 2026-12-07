@@ -13,7 +13,7 @@ import '../../state/services.dart';
 
 import '../../core/widgets/basics.dart' show AppButton;
 import '../../core/widgets/controls.dart';
-import '../../core/widgets/dialogs.dart';
+import '../shared/actions.dart' show setKillSwitch;
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/prefs.dart';
@@ -37,8 +37,6 @@ class GeneralPage extends ConsumerWidget {
     final set = ref.read(prefsProvider.notifier).set;
 
     String hours(int h) => h == 1 ? l.hour1 : (h < 48 ? l.hoursChoice(h) : l.daysChoice(h ~/ 24));
-    String every(int minutes) => minutes == 0 ? l.never : (minutes < 60 ? l.minutesN(minutes) : l.hoursN(minutes ~/ 60));
-    String health(int s) => s == 0 ? l.off : (s < 60 ? l.secondsN(s) : l.minutesN(s ~/ 60));
     String when(int ms) => ms <= 0 ? l.never : DateFormat.yMMMd(Localizations.localeOf(context).toString()).add_Hm().format(DateTime.fromMillisecondsSinceEpoch(ms));
     // The last attempt plus the interval, or "Soon" when there was none or that time has passed.
     String next(int lastMs, int hrs) {
@@ -94,14 +92,7 @@ class GeneralPage extends ConsumerWidget {
               title: l.killSwitchRowTitle,
               subtitle: _killSwitchLine(l, p.get(K.killSwitch), sync),
               value: p.get(K.killSwitch),
-              onChanged: (v) async {
-                if (!v && p.get(K.confirmKillSwitch)) {
-                  final r = await showConfirm(context, title: l.confirmKillSwitchTitle, message: l.confirmKillSwitchMsg, confirmLabel: l.turnOff, destructive: true, offerDontAsk: true);
-                  if (!r.ok) return;
-                  if (r.dontAskAgain) set(K.confirmKillSwitch, false);
-                }
-                set(K.killSwitch, v);
-              },
+              onChanged: (v) => setKillSwitch(context, ref, v),
             ),
             ToggleRow(title: l.killSwitchLan, subtitle: l.killSwitchLanDesc, value: p.get(K.killSwitchLan), enabled: p.get(K.killSwitch), onChanged: (v) => set(K.killSwitchLan, v)),
             if (isAndroid) const _SystemVpnRow(),
@@ -128,30 +119,6 @@ class GeneralPage extends ConsumerWidget {
             onChanged: (v) => ref.read(launchAtLoginProvider.notifier).set(v),
           ),
         ]),
-        if (up) ...[
-          SettingsSection(title: l.autoSelectSection, footer: l.autoSelectNote, children: [
-            FormRow(
-              title: l.checkEvery,
-              subtitle: l.checkEveryDesc,
-              trailing: SelectMenu<int>(options: const [0, 15, 30, 60, 180, 480], selected: p.get(K.smartInterval), label: every, onChanged: (v) => set(K.smartInterval, v)),
-            ),
-            FormRow(
-              title: l.healthTitle,
-              subtitle: l.healthDesc,
-              trailing: SelectMenu<int>(options: const [0, 15, 30, 60, 300], selected: p.get(K.smartHealth), label: health, onChanged: (v) => set(K.smartHealth, v)),
-            ),
-            FormRow(
-              title: l.tolerance,
-              subtitle: l.toleranceDesc,
-              trailing: SelectMenu<int>(options: const [0, 25, 50, 100, 200], selected: p.get(K.smartTolerance), label: (v) => l.msN(v), onChanged: (v) => set(K.smartTolerance, v)),
-            ),
-            ToggleRow(title: l.networkCheckTitle, subtitle: l.networkCheckDesc, value: p.get(K.smartOnNetwork), onChanged: (v) => set(K.smartOnNetwork, v)),
-            ToggleRow(title: l.afterTestTitle, subtitle: l.afterTestDesc, value: p.get(K.smartAfterTest), onChanged: (v) => set(K.smartAfterTest, v)),
-          ]),
-          SettingsSection(title: l.servers, children: [
-            ToggleRow(title: l.sortByPing, value: p.get(K.sortByPing), onChanged: (v) => set(K.sortByPing, v)),
-          ]),
-        ],
         SettingsSection(title: l.subUpdates, children: [
           ToggleRow(title: l.updateAuto, value: p.get(K.subAutoUpdate), onChanged: (v) => set(K.subAutoUpdate, v)),
           FormRow(

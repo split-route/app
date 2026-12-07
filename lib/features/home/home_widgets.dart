@@ -745,7 +745,8 @@ class LatencyCard extends ConsumerWidget {
           children: [
             IconTile(icon: LucideIcons.activity, tone: connected ? c.accent : c.inkSecondary, size: 28),
             const SizedBox(width: 10),
-            Text(l.latency, style: AppText.bodyStrong.copyWith(color: c.ink)),
+            Expanded(child: Text(l.latency, style: AppText.bodyStrong.copyWith(color: c.ink))),
+            if (r?.at != null) _Ago(r!.at!),
           ],
         ),
         const SizedBox(height: 8),
@@ -878,4 +879,35 @@ class _SweepPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SweepPainter old) => old.t != t || old.color != color;
+}
+
+/// "Just now", "10 min. ago": when the last measurement ended, muted; it moves on by itself.
+class _Ago extends StatefulWidget {
+  const _Ago(this.at);
+  final DateTime at;
+  @override
+  State<_Ago> createState() => _AgoState();
+}
+
+class _AgoState extends State<_Ago> {
+  Timer? _t;
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(seconds: 20), (_) => mounted ? setState(() {}) : null);
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    final min = DateTime.now().difference(widget.at).inMinutes;
+    final text = min < 1 ? l.latencyJustNow : (min < 60 ? l.latencyMinutesAgo(min) : l.latencyHoursAgo(min ~/ 60));
+    return Text(text, maxLines: 1, style: fontStyle(11, 500, context.c.inkSecondary));
+  }
 }

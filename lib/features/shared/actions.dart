@@ -42,8 +42,15 @@ Future<void> toggleConnection(BuildContext context, WidgetRef ref) async {
   ref.read(connectionProvider.notifier).toggle();
 }
 
-/// Auto Select on or off. Turning it on with the connection off connects, like the macOS app.
-void setAutoSelect(WidgetRef ref, bool on) {
-  ref.read(prefsProvider.notifier).set(K.smartSelect, on);
-  if (on && ref.read(connectionProvider).phase == Phase.off) ref.read(connectionProvider.notifier).toggle();
+/// Turns the kill switch on or off. Turning it off first asks (unless the person said not to), as the setting does.
+Future<void> setKillSwitch(BuildContext context, WidgetRef ref, bool v) async {
+  final p = ref.read(prefsProvider);
+  final prefs = ref.read(prefsProvider.notifier);
+  if (!v && p.get(K.confirmKillSwitch)) {
+    final l = AppL10n.of(context);
+    final r = await showConfirm(context, title: l.confirmKillSwitchTitle, message: l.confirmKillSwitchMsg, confirmLabel: l.turnOff, destructive: true, offerDontAsk: true);
+    if (!r.ok) return;
+    if (r.dontAskAgain) await prefs.set(K.confirmKillSwitch, false);
+  }
+  await prefs.set(K.killSwitch, v);
 }

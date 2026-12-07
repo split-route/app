@@ -389,7 +389,7 @@
   "methodIcmp": "Ping",
   "testTimeout": "Timeout",
   "testUrl": "Test address",
-  "testUrlNote": "An https address with a small reply.",
+  "testUrlNote": "An http or https address with a small reply.",
   "systemService": "System service",
   "serviceRunning": "Running",
   "restart": "Restart",
@@ -465,15 +465,30 @@
   "installUpdate": "Install and restart",
   "updateDownloading": "Downloading version {version}… {percent}%",
   "@updateDownloading": {
-    "placeholders": { "version": { "type": "String" }, "percent": { "type": "int" } }
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
   },
   "updateReady": "Version {version} is downloaded and ready to install",
   "@updateReady": {
-    "placeholders": { "version": { "type": "String" } }
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
   },
   "updateFailed": "The update failed: {reason}",
   "@updateFailed": {
-    "placeholders": { "reason": { "type": "String" } }
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
   },
   "latencyConnectToTest": "Connect to test",
   "warnings": "Warnings",
@@ -498,7 +513,13 @@
   "proxyModeDesc": "Runs a SOCKS and HTTP proxy on this device instead of the VPN. Point an app at it to use the server.",
   "proxyAddress": "Address",
   "proxyAddressLan": "All addresses, port {port}",
-  "@proxyAddressLan": {"placeholders": {"port": {"type": "int"}}},
+  "@proxyAddressLan": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
   "proxyPort": "Port",
   "proxyPortError": "Enter a port from 1024 to 65535.",
   "proxyLan": "Share on the local network",
@@ -513,9 +534,21 @@
   "batteryWarnDesc": "Android can end the app in the background and drop the connection. In the list choose “All apps”, find Split Route and select “Don’t optimize”.",
   "linkAddSubscriptionTitle": "Add this subscription?",
   "linkAddSubscriptionMsg": "A link asks to add a subscription from {host}. Only add it if you trust where the link came from.",
-  "@linkAddSubscriptionMsg": {"placeholders": {"host": {"type": "String"}}},
+  "@linkAddSubscriptionMsg": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
   "linkNameLine": "Name: {name}",
-  "@linkNameLine": {"placeholders": {"name": {"type": "String"}}},
+  "@linkNameLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "linkAddServersTitle": "Add servers from this link?",
   "linkAddServersMsg": "A link asks to add servers. Only add them if you trust where the link came from.",
   "checkEveryDesc": "Compare the servers and use the best. Also runs when you turn it on.",
@@ -566,7 +599,7 @@
   "testUrlPreset": "Test address",
   "testUrlCustom": "Custom",
   "testUrlEdit": "Edit the test URL",
-  "testUrlError": "Enter an https address, like https://example.com/generate_204.",
+  "testUrlError": "Enter an http or https address, like http://example.com/generate_204.",
   "serviceUpdateTitle": "Update service",
   "serviceUpdateDesc": "Service {service}, app {app}.",
   "@serviceUpdateDesc": {
@@ -708,7 +741,6 @@
   "trayServer": "Server",
   "rulesAction": "Action",
   "renameProfile": "Rename profile…",
-  "deleteProfile": "Delete profile",
   "deleteProfileTitle": "Delete this profile?",
   "deleteProfileMsg": "Its rules are deleted with it.",
   "trayProfile": "Routing profile",
@@ -792,9 +824,118 @@
   "preferServerDnsDesc": "OpenVPN profiles ask the DNS servers their VPN server pushes, through the tunnel; the DNS server above is used while it pushes none. Turn off to always use the DNS server above.",
   "fakeIpRange": "Fake IP range",
   "fakeIpRangeDefault": "{range} (default)",
-  "@fakeIpRangeDefault": {"placeholders": {"range": {"type": "String"}}},
+  "@fakeIpRangeDefault": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
   "fakeIpRangeNote": "An IPv4 range like 198.18.0.0/15, with a prefix from /8 to /16, that no network of yours uses: not a private, loopback or link-local range.",
   "fakeIpRangeError": "Not a range the service accepts (an IPv4 CIDR from /8 to /16, with no host bits, outside private ranges).",
   "fakeIp": "Fake IP",
-  "fakeIpDesc": "Answer names that go through a tunnel with fake addresses at once, and let the tunnel's side look the real address up. Off by default: tools show fake addresses, and rules that match IP addresses no longer match these names."
+  "fakeIpDesc": "Answer names that go through a tunnel with fake addresses at once, and let the tunnel's side look the real address up. Off by default: tools show fake addresses, and rules that match IP addresses no longer match these names.",
+  "latencyJustNow": "Just now",
+  "latencyMinutesAgo": "{n} min. ago",
+  "@latencyMinutesAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "latencyHoursAgo": "{n} h ago",
+  "@latencyHoursAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "autoName": "Auto",
+  "autoInfoTip": "How Auto works",
+  "autoInfoTitle": "How Auto works",
+  "autoInfoBody": "Auto chooses the server for you. It tests the servers of this group, keeps the best few as its active set, and sends your traffic through the best one.\n\nIt tests again on a schedule, even while the app is closed, and moves you only when another server is clearly better or the current one stops answering. Small differences don't move you, so connections aren't dropped for nothing.\n\nThe servers marked with a sparkle are in its active set. Choose any server from the list to leave Auto.",
+  "autoActiveTip": "In Auto's active set",
+  "autoTesting": "Testing servers…",
+  "autoUsing": "Using {name}",
+  "@autoUsing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "autoNoneAnswered": "No server answered; staying on {name}",
+  "@autoNoneAnswered": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "autoIdle": "Picks the best server of this group",
+  "autoModeFastest": "Fastest",
+  "autoModeFastestDesc": "The lowest delay. Moves when another server is clearly faster.",
+  "autoModeStable": "Stable",
+  "autoModeStableDesc": "Stays on its server until it stops answering. The fewest changes.",
+  "autoModeGaming": "Gaming",
+  "autoModeGamingDesc": "Low delay and steady. Tests every minute and counts jitter.",
+  "autoModeFirstAlive": "First alive",
+  "autoModeFirstAliveDesc": "The first server of your list that answers.",
+  "autoModeNew": "New mode…",
+  "autoModeEdit": "Edit this mode",
+  "autoModeDuplicate": "Duplicate this mode",
+  "autoModeDelete": "Delete this mode",
+  "autoModeCopy": "{name} copy",
+  "@autoModeCopy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "autoModeNewTitle": "New Auto mode",
+  "autoModeEditTitle": "Edit Auto mode",
+  "autoModeName": "Name",
+  "autoModeNameHint": "For example Night",
+  "autoModeStrategy": "How it chooses",
+  "autoModeActive": "Servers kept ready",
+  "autoModeActiveDesc": "The best few after each full test; only these are checked often.",
+  "autoModeTolMs": "Move only if faster by",
+  "autoModeTolPct": "and by this share of its delay",
+  "autoModeMinStay": "Stay at least",
+  "autoModeInterval": "Full test every",
+  "autoModeIntervalDefault": "The mode's own",
+  "autoModeJitter": "Weight of jitter",
+  "autoModeMaxSwitches": "Most moves per half hour",
+  "autoModeServers": "Servers",
+  "autoModeWhole": "The whole group",
+  "autoModeSubset": "Only the servers I choose",
+  "autoModeRisk": "Frequent tests use more data and battery, and can get a provider to limit you.",
+  "autoModeSecondsN": "{n} s",
+  "@autoModeSecondsN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "autoModeNeedsTwo": "Choose at least two servers, or the whole group.",
+  "autoModeRoundRobin": "Round robin",
+  "autoModeRoundRobinDesc": "Spreads connections over the best servers, one after another.",
+  "autoModeConsistentHash": "Same site, same server",
+  "autoModeConsistentHashDesc": "Spreads sites over the best servers; a site always uses the same one while the set stands.",
+  "autoModeSticky": "Sticky",
+  "autoModeStickyDesc": "A site keeps the server it was given for a while, then may take another.",
+  "autoModeStickyTtl": "Keep a site on its server for",
+  "autoSpreading": "Spreading over {n} servers",
+  "@autoSpreading": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "autoModePerConnectionNote": "This mode spreads connections over several servers at once. A site may see a different address than before, and a login can be asked to confirm again when its server changes."
 }

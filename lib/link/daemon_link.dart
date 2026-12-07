@@ -8,7 +8,7 @@ import '../core/platform.dart';
 
 /// The control API revision this app needs (`APIRevision` in core's supervisor/api). A service older than it would drop fields
 /// silently (proto3 ignores what it doesn't know), so the app refuses to send it a snapshot.
-const requiredApiRev = 30;
+const requiredApiRev = 33;
 
 /// One message either way: a snapshot carries every list's entries. The same bound as the service (`api.MaxMessage`).
 const maxMessage = 64 << 20;

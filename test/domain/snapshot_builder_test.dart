@@ -461,4 +461,49 @@ void overrideTests() {
     expect(on.tlsFragment, isTrue);
     expect(on.tlsRecordFragment, isTrue);
   });
+
+  group('auto select', () {
+    final servers = [for (var i = 1; i <= 4; i++) server('t$i', 'S$i'), server('o1', 'VPN', protocol: 'openvpn', options: '{}')];
+    const plan = AutoPlan(groupId: null, strategy: 'stable', activeCount: 3);
+
+    test('the group\'s usable servers are the members, in order, with no session protocol; the seed stays the saved choice', () {
+      final s = buildSnapshot(SnapshotInput(vpn: true, servers: servers, rules: const [], selectedId: 't2', auto: plan, testUrl: 'http://cp.cloudflare.com/generate_204', testTimeoutSec: 5)).snapshot;
+      expect(s.hasAuto(), isTrue);
+      expect(s.auto.strategy, 'stable');
+      expect(s.auto.activeCount, 3);
+      expect(s.auto.members, ['t1', 't2', 't3', 't4']);
+      expect(s.auto.url, 'http://cp.cloudflare.com/generate_204');
+      expect(s.auto.timeoutSec, 5);
+      expect(s.selected, 't2');
+    });
+
+    test('a subset narrows the members; fewer than two is no Auto; proxy mode and an off VPN send none', () {
+      const sub = AutoPlan(groupId: null, strategy: 'fastest', hasSubset: true, subset: {'t1', 't3', 'gone'});
+      expect(buildSnapshot(SnapshotInput(vpn: true, servers: servers, rules: const [], auto: sub)).snapshot.auto.members, ['t1', 't3']);
+      const one = AutoPlan(groupId: null, strategy: 'fastest', hasSubset: true, subset: {'t1'});
+      expect(buildSnapshot(SnapshotInput(vpn: true, servers: servers, rules: const [], auto: one)).snapshot.hasAuto(), isFalse);
+      expect(buildSnapshot(SnapshotInput(vpn: true, servers: servers, rules: const [], auto: plan, proxyPort: 7890, proxyPass: 'x', proxyUser: 'u')).snapshot.hasAuto(), isFalse);
+      expect(buildSnapshot(SnapshotInput(vpn: false, servers: servers, rules: const [], auto: plan)).snapshot.hasAuto(), isFalse);
+    });
+
+    test('a per-connection strategy and its TTL reach the spec', () {
+      const sticky = AutoPlan(groupId: null, strategy: 'sticky', stickyTtlS: 300);
+      final s = buildSnapshot(SnapshotInput(vpn: true, servers: servers, rules: const [], auto: sticky)).snapshot;
+      expect(s.auto.strategy, 'sticky');
+      expect(s.auto.stickyTtlSec, 300);
+    });
+
+    test('the latency options follow the test settings', () {
+      final s = buildSnapshot(SnapshotInput(vpn: true, servers: servers, rules: const [], testMethod: 'connect', testUrl: 'http://x.example/', testTimeoutSec: 4)).snapshot;
+      expect(s.latency.method, '');
+      expect(s.latency.timeoutMs, 4000);
+      final t = buildSnapshot(SnapshotInput(vpn: true, servers: servers, rules: const [], testMethod: 'tcp')).snapshot;
+      expect(t.latency.method, 'tcp');
+    });
+
+    test('only a group with three usable servers is eligible', () {
+      expect(autoMembers(servers, null).length, 4);
+      expect(autoMembers(servers.take(2), null).length < autoMinServers, isTrue);
+    });
+  });
 }

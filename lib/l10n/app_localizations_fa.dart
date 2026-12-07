@@ -927,7 +927,7 @@ class AppL10nFa extends AppL10n {
   String get testUrl => 'آدرس آزمون';
 
   @override
-  String get testUrlNote => 'یک آدرس https با پاسخ کوچک.';
+  String get testUrlNote => 'یک آدرس http یا https با پاسخ کوچک.';
 
   @override
   String get systemService => 'سرویس سیستم';
@@ -1331,7 +1331,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get testUrlError =>
-      'یک نشانی https وارد کنید، مانند https://example.com/generate_204.';
+      'یک نشانی http یا https وارد کنید، مانند http://example.com/generate_204.';
 
   @override
   String get serviceUpdateTitle => 'به‌روزرسانی سرویس';
@@ -1780,4 +1780,190 @@ class AppL10nFa extends AppL10n {
   @override
   String get fakeIpDesc =>
       'برای نام‌هایی که از تونل می‌گذرند بلافاصله نشانی جعلی برمی‌گرداند و نشانی واقعی را سمت تونل پیدا می‌کند. به‌صورت پیش‌فرض خاموش است: ابزارها نشانی جعلی نشان می‌دهند و قوانینی که با نشانی IP کار می‌کنند دیگر با این نام‌ها جور نمی‌شوند.';
+
+  @override
+  String get latencyJustNow => 'همین الان';
+
+  @override
+  String latencyMinutesAgo(int n) {
+    return '$n دقیقه پیش';
+  }
+
+  @override
+  String latencyHoursAgo(int n) {
+    return '$n ساعت پیش';
+  }
+
+  @override
+  String get autoName => 'خودکار';
+
+  @override
+  String get autoInfoTip => 'خودکار چطور کار می‌کند';
+
+  @override
+  String get autoInfoTitle => 'خودکار چطور کار می‌کند';
+
+  @override
+  String get autoInfoBody =>
+      'خودکار سرور را برای شما انتخاب می‌کند. سرورهای این گروه را می‌سنجد، چند سرور بهتر را در مجموعهٔ فعال نگه می‌دارد و ترافیک را از بهترین آن‌ها می‌گذراند.\n\nبه‌صورت زمان‌بندی‌شده دوباره می‌سنجد، حتی وقتی برنامه بسته است، و فقط وقتی شما را جابه‌جا می‌کند که سرور دیگری به‌وضوح بهتر باشد یا سرور فعلی پاسخ ندهد. تفاوت‌های کوچک جابه‌جایی ایجاد نمی‌کنند.\n\nسرورهای دارای نشان درخشان در مجموعهٔ فعال هستند. برای خروج از خودکار هر سروری را از فهرست انتخاب کنید.';
+
+  @override
+  String get autoActiveTip => 'در مجموعهٔ فعال خودکار';
+
+  @override
+  String get autoTesting => 'در حال سنجش سرورها…';
+
+  @override
+  String autoUsing(String name) {
+    return 'استفاده از $name';
+  }
+
+  @override
+  String autoNoneAnswered(String name) {
+    return 'هیچ سروری پاسخ نداد؛ روی $name می‌ماند';
+  }
+
+  @override
+  String get autoIdle => 'بهترین سرور این گروه را انتخاب می‌کند';
+
+  @override
+  String get autoModeFastest => 'سریع‌ترین';
+
+  @override
+  String get autoModeFastestDesc =>
+      'کمترین تأخیر. وقتی سرور دیگری به‌وضوح سریع‌تر باشد جابه‌جا می‌شود.';
+
+  @override
+  String get autoModeStable => 'پایدار';
+
+  @override
+  String get autoModeStableDesc =>
+      'تا وقتی سرور پاسخ می‌دهد روی آن می‌ماند. کمترین جابه‌جایی.';
+
+  @override
+  String get autoModeGaming => 'بازی';
+
+  @override
+  String get autoModeGamingDesc =>
+      'تأخیر کم و پایدار. هر دقیقه می‌سنجد و نوسان را حساب می‌کند.';
+
+  @override
+  String get autoModeFirstAlive => 'اولین سالم';
+
+  @override
+  String get autoModeFirstAliveDesc => 'اولین سرور فهرست شما که پاسخ بدهد.';
+
+  @override
+  String get autoModeNew => 'حالت جدید…';
+
+  @override
+  String get autoModeEdit => 'ویرایش این حالت';
+
+  @override
+  String get autoModeDuplicate => 'کپی این حالت';
+
+  @override
+  String get autoModeDelete => 'حذف این حالت';
+
+  @override
+  String autoModeCopy(String name) {
+    return 'کپی $name';
+  }
+
+  @override
+  String get autoModeNewTitle => 'حالت جدید خودکار';
+
+  @override
+  String get autoModeEditTitle => 'ویرایش حالت خودکار';
+
+  @override
+  String get autoModeName => 'نام';
+
+  @override
+  String get autoModeNameHint => 'مثلاً شب';
+
+  @override
+  String get autoModeStrategy => 'روش انتخاب';
+
+  @override
+  String get autoModeActive => 'سرورهای آماده';
+
+  @override
+  String get autoModeActiveDesc =>
+      'چند سرور بهتر پس از هر سنجش کامل؛ فقط همین‌ها مرتب بررسی می‌شوند.';
+
+  @override
+  String get autoModeTolMs => 'فقط اگر سریع‌تر باشد به اندازهٔ';
+
+  @override
+  String get autoModeTolPct => 'و به این سهم از تأخیر';
+
+  @override
+  String get autoModeMinStay => 'حداقل ماندن';
+
+  @override
+  String get autoModeInterval => 'سنجش کامل هر';
+
+  @override
+  String get autoModeIntervalDefault => 'پیش‌فرض حالت';
+
+  @override
+  String get autoModeJitter => 'وزن نوسان';
+
+  @override
+  String get autoModeMaxSwitches => 'بیشترین جابه‌جایی در نیم‌ساعت';
+
+  @override
+  String get autoModeServers => 'سرورها';
+
+  @override
+  String get autoModeWhole => 'کل گروه';
+
+  @override
+  String get autoModeSubset => 'فقط سرورهایی که انتخاب می‌کنم';
+
+  @override
+  String get autoModeRisk =>
+      'سنجش‌های پرتکرار داده و باتری بیشتری مصرف می‌کنند و ممکن است ارائه‌دهنده شما را محدود کند.';
+
+  @override
+  String autoModeSecondsN(int n) {
+    return '$n ثانیه';
+  }
+
+  @override
+  String get autoModeNeedsTwo => 'دست‌کم دو سرور یا کل گروه را انتخاب کنید.';
+
+  @override
+  String get autoModeRoundRobin => 'نوبتی';
+
+  @override
+  String get autoModeRoundRobinDesc =>
+      'اتصال‌ها را یکی‌یکی بین بهترین سرورها پخش می‌کند.';
+
+  @override
+  String get autoModeConsistentHash => 'هر سایت، یک سرور';
+
+  @override
+  String get autoModeConsistentHashDesc =>
+      'سایت‌ها را بین بهترین سرورها پخش می‌کند؛ تا وقتی مجموعه ثابت است هر سایت همیشه از همان یکی می‌گذرد.';
+
+  @override
+  String get autoModeSticky => 'چسبنده';
+
+  @override
+  String get autoModeStickyDesc =>
+      'هر سایت مدتی روی سروری که گرفته می‌ماند و بعد ممکن است سرور دیگری بگیرد.';
+
+  @override
+  String get autoModeStickyTtl => 'نگه داشتن سایت روی سرورش به مدت';
+
+  @override
+  String autoSpreading(int n) {
+    return 'پخش روی $n سرور';
+  }
+
+  @override
+  String get autoModePerConnectionNote =>
+      'این حالت اتصال‌ها را هم‌زمان بین چند سرور پخش می‌کند. ممکن است سایت‌ها آدرسی متفاوت از قبل ببینند و با عوض‌شدن سرور، ورود به حساب دوباره تأیید بخواهد.';
 }

@@ -12,14 +12,6 @@ abstract final class K {
   static const theme = PrefKey<String>('theme', 'system'); // system | light | dark
   static const locale = PrefKey<String>('locale', 'system'); // system | en | fa
   static const speedUnit = PrefKey<String>('speedUnit', 'bits'); // bits | bytes
-  static const smartSelect = PrefKey<bool>('smartSelect', false);
-  static const smartScope = PrefKey<String>('smartScope', 'all'); // all | group | list:<id>
-  static const smartLists = PrefKey<String>('smartLists', ''); // the custom lists (domain/smart_lists.dart), JSON
-  static const smartTolerance = PrefKey<int>('smartTolerance', 100);
-  static const smartInterval = PrefKey<int>('smartInterval', 30); // minutes between full checks; 0 never
-  static const smartHealth = PrefKey<int>('smartHealth', 30); // seconds between requests through the active server; 0 never
-  static const smartAfterTest = PrefKey<bool>('smartAfterTest', true);
-  static const smartOnNetwork = PrefKey<bool>('smartOnNetwork', true);
   static const showDisconnectMessage = PrefKey<bool>('showDisconnectMessage', false);
   static const tlsFragment = PrefKey<bool>('tlsFragment', false);
   static const tlsRecordFragment = PrefKey<bool>('tlsRecordFragment', false);
@@ -28,7 +20,6 @@ abstract final class K {
   static const alwaysOn = PrefKey<bool>('alwaysOn', false);
   static const disconnectOnSleep = PrefKey<bool>('disconnectOnSleep', false);
   static const launchAtLogin = PrefKey<bool>('launchAtLogin', false);
-  static const sortByPing = PrefKey<bool>('sortByPing', true);
   static const subAutoUpdate = PrefKey<bool>('subAutoUpdate', true);
   static const subInterval = PrefKey<int>('subInterval', 24);
   static const subOnOpen = PrefKey<bool>('subOnOpen', false);
@@ -54,7 +45,7 @@ abstract final class K {
   static const tunMtu = PrefKey<int>('tunMtu', 0);
   static const testMethod = PrefKey<String>('testMethod', 'connect'); // connect | tcp | icmp
   static const testTimeout = PrefKey<int>('testTimeout', 5);
-  static const testUrl = PrefKey<String>('testUrl', 'https://www.gstatic.com/generate_204');
+  static const testUrl = PrefKey<String>('testUrl', 'http://cp.cloudflare.com/generate_204');
   static const testCustomUrl = PrefKey<String>('testCustomUrl', ''); // the address behind the "Custom" choice
   static const autoUpdateCheck = PrefKey<bool>('autoUpdateCheck', true);
   static const autoUpdateDownload = PrefKey<bool>('autoUpdateDownload', true);
@@ -102,20 +93,35 @@ extension PrefsRef on WidgetRef {
 }
 
 /// What the user wants the service to run. These are the app's own state (not engine state): the snapshot is built from them.
-/// Ready-made test addresses; the field stays editable (the same list as the macOS app).
+/// Ready-made test addresses, the most used first (every one of them answers with an empty or tiny body; the first group are the
+/// endpoints phones and browsers themselves ask). The names are unique: a site that answers both on http and https is listed twice.
+/// Hiddify's list is covered, and Fedora and GNOME (a Linux desktop's own checks) kept.
 const testUrlPresets = <(String, String)>[
-  ('Google', 'https://www.gstatic.com/generate_204'),
-  ('Cloudflare', 'https://cp.cloudflare.com/generate_204'),
-  ('Apple', 'https://captive.apple.com/hotspot-detect.html'),
-  ('Google (www)', 'https://www.google.com/generate_204'),
-  ('Ubuntu', 'https://connectivity-check.ubuntu.com/'),
-  ('Fedora', 'https://fedoraproject.org/static/hotspot.txt'),
-  ('GNOME', 'https://nmcheck.gnome.org/check_network_status.txt'),
+  ('Cloudflare', 'http://cp.cloudflare.com/generate_204'),
+  ('Apple', 'http://captive.apple.com/hotspot-detect.html'),
+  ('Google', 'http://www.gstatic.com/generate_204'),
+  ('Google (HTTPS)', 'https://www.gstatic.com/generate_204'),
+  ('Google (Android)', 'http://connectivitycheck.gstatic.com/generate_204'),
+  ('Cloudflare (HTTPS)', 'https://cp.cloudflare.com/generate_204'),
+  ('Google (www)', 'http://www.google.com/generate_204'),
+  ('Google (www, HTTPS)', 'https://www.google.com/generate_204'),
+  ('Firefox', 'http://detectportal.firefox.com'),
+  ('Cloudflare DNS', 'http://1.1.1.1'),
+  ('Cloudflare DNS (HTTPS)', 'https://1.1.1.1'),
+  ('YouTube', 'https://redirector.googlevideo.com/generate_204'),
+  ('Kernel.org', 'http://kernel.org'),
+  ('Ubuntu', 'http://connectivity-check.ubuntu.com/'),
+  ('Fedora', 'http://fedoraproject.org/static/hotspot.txt'),
+  ('GNOME', 'http://nmcheck.gnome.org/check_network_status.txt'),
 ];
 
 abstract final class D {
   static const vpnOn = PrefKey<bool>('vpnOn', false);
   static const selectedServer = PrefKey<String>('selectedServer', '');
+
+  /// The group whose Auto row is selected: '' none, '-' the servers with no subscription, else the subscription id. Auto stays on until
+  /// another server is chosen. The mode is the group's chosen one (`AutoModes.chosen`).
+  static const autoGroup = PrefKey<String>('autoGroup', '');
   static const profile = PrefKey<String>('profile', 'p1');
 
   /// Proxy mode: a local SOCKS and HTTP proxy instead of the VPN. The password is a secret and is kept in `Secrets`.

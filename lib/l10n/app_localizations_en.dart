@@ -936,7 +936,7 @@ class AppL10nEn extends AppL10n {
   String get testUrl => 'Test address';
 
   @override
-  String get testUrlNote => 'An https address with a small reply.';
+  String get testUrlNote => 'An http or https address with a small reply.';
 
   @override
   String get systemService => 'System service';
@@ -1339,7 +1339,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get testUrlError =>
-      'Enter an https address, like https://example.com/generate_204.';
+      'Enter an http or https address, like http://example.com/generate_204.';
 
   @override
   String get serviceUpdateTitle => 'Update service';
@@ -1790,4 +1790,192 @@ class AppL10nEn extends AppL10n {
   @override
   String get fakeIpDesc =>
       'Answer names that go through a tunnel with fake addresses at once, and let the tunnel\'s side look the real address up. Off by default: tools show fake addresses, and rules that match IP addresses no longer match these names.';
+
+  @override
+  String get latencyJustNow => 'Just now';
+
+  @override
+  String latencyMinutesAgo(int n) {
+    return '$n min. ago';
+  }
+
+  @override
+  String latencyHoursAgo(int n) {
+    return '$n h ago';
+  }
+
+  @override
+  String get autoName => 'Auto';
+
+  @override
+  String get autoInfoTip => 'How Auto works';
+
+  @override
+  String get autoInfoTitle => 'How Auto works';
+
+  @override
+  String get autoInfoBody =>
+      'Auto chooses the server for you. It tests the servers of this group, keeps the best few as its active set, and sends your traffic through the best one.\n\nIt tests again on a schedule, even while the app is closed, and moves you only when another server is clearly better or the current one stops answering. Small differences don\'t move you, so connections aren\'t dropped for nothing.\n\nThe servers marked with a sparkle are in its active set. Choose any server from the list to leave Auto.';
+
+  @override
+  String get autoActiveTip => 'In Auto\'s active set';
+
+  @override
+  String get autoTesting => 'Testing servers…';
+
+  @override
+  String autoUsing(String name) {
+    return 'Using $name';
+  }
+
+  @override
+  String autoNoneAnswered(String name) {
+    return 'No server answered; staying on $name';
+  }
+
+  @override
+  String get autoIdle => 'Picks the best server of this group';
+
+  @override
+  String get autoModeFastest => 'Fastest';
+
+  @override
+  String get autoModeFastestDesc =>
+      'The lowest delay. Moves when another server is clearly faster.';
+
+  @override
+  String get autoModeStable => 'Stable';
+
+  @override
+  String get autoModeStableDesc =>
+      'Stays on its server until it stops answering. The fewest changes.';
+
+  @override
+  String get autoModeGaming => 'Gaming';
+
+  @override
+  String get autoModeGamingDesc =>
+      'Low delay and steady. Tests every minute and counts jitter.';
+
+  @override
+  String get autoModeFirstAlive => 'First alive';
+
+  @override
+  String get autoModeFirstAliveDesc =>
+      'The first server of your list that answers.';
+
+  @override
+  String get autoModeNew => 'New mode…';
+
+  @override
+  String get autoModeEdit => 'Edit this mode';
+
+  @override
+  String get autoModeDuplicate => 'Duplicate this mode';
+
+  @override
+  String get autoModeDelete => 'Delete this mode';
+
+  @override
+  String autoModeCopy(String name) {
+    return '$name copy';
+  }
+
+  @override
+  String get autoModeNewTitle => 'New Auto mode';
+
+  @override
+  String get autoModeEditTitle => 'Edit Auto mode';
+
+  @override
+  String get autoModeName => 'Name';
+
+  @override
+  String get autoModeNameHint => 'For example Night';
+
+  @override
+  String get autoModeStrategy => 'How it chooses';
+
+  @override
+  String get autoModeActive => 'Servers kept ready';
+
+  @override
+  String get autoModeActiveDesc =>
+      'The best few after each full test; only these are checked often.';
+
+  @override
+  String get autoModeTolMs => 'Move only if faster by';
+
+  @override
+  String get autoModeTolPct => 'and by this share of its delay';
+
+  @override
+  String get autoModeMinStay => 'Stay at least';
+
+  @override
+  String get autoModeInterval => 'Full test every';
+
+  @override
+  String get autoModeIntervalDefault => 'The mode\'s own';
+
+  @override
+  String get autoModeJitter => 'Weight of jitter';
+
+  @override
+  String get autoModeMaxSwitches => 'Most moves per half hour';
+
+  @override
+  String get autoModeServers => 'Servers';
+
+  @override
+  String get autoModeWhole => 'The whole group';
+
+  @override
+  String get autoModeSubset => 'Only the servers I choose';
+
+  @override
+  String get autoModeRisk =>
+      'Frequent tests use more data and battery, and can get a provider to limit you.';
+
+  @override
+  String autoModeSecondsN(int n) {
+    return '$n s';
+  }
+
+  @override
+  String get autoModeNeedsTwo =>
+      'Choose at least two servers, or the whole group.';
+
+  @override
+  String get autoModeRoundRobin => 'Round robin';
+
+  @override
+  String get autoModeRoundRobinDesc =>
+      'Spreads connections over the best servers, one after another.';
+
+  @override
+  String get autoModeConsistentHash => 'Same site, same server';
+
+  @override
+  String get autoModeConsistentHashDesc =>
+      'Spreads sites over the best servers; a site always uses the same one while the set stands.';
+
+  @override
+  String get autoModeSticky => 'Sticky';
+
+  @override
+  String get autoModeStickyDesc =>
+      'A site keeps the server it was given for a while, then may take another.';
+
+  @override
+  String get autoModeStickyTtl => 'Keep a site on its server for';
+
+  @override
+  String autoSpreading(int n) {
+    return 'Spreading over $n servers';
+  }
+
+  @override
+  String get autoModePerConnectionNote =>
+      'This mode spreads connections over several servers at once. A site may see a different address than before, and a login can be asked to confirm again when its server changes.';
 }

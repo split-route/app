@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/sync.dart';
 import '../link/daemon_link.dart';
 import '../models/models.dart';
+import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'prefs.dart';
 import 'services.dart';
 
@@ -30,7 +31,7 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
   ConnectionState build() {
     final r = _compute();
     final prefs = ref.read(prefsProvider);
-    final sel = prefs.get(D.selectedServer);
+    final sel = _selected(prefs, ref.read(syncProvider).status);
     if (r.phase == Phase.on) {
       _confirmedSel = sel;
     } else if (r.phase == Phase.connecting && _last?.phase == Phase.on && sel != _confirmedSel) {
@@ -42,6 +43,13 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     return _last = r;
   }
 
+  /// The server the connection is judged by: while Auto is on, the one it moved to (the saved choice is only where it started),
+  /// else the person's. Judging by the saved one would read an Auto move as a connection that never comes up.
+  static String _selected(Prefs prefs, pb.StatusResponse? status) {
+    if (prefs.get(D.autoGroup).isNotEmpty && status != null && status.hasAuto() && status.auto.current.isNotEmpty) return status.auto.current;
+    return prefs.get(D.selectedServer);
+  }
+
   ConnectionState _compute() {
     final prefs = ref.watch(prefsProvider);
     final sync = ref.watch(syncProvider);
@@ -50,7 +58,7 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     if (sync.link == LinkState.tooOld) return failed('service_old');
     final status = sync.status;
     if (sync.link != LinkState.up || status == null) return failed('service_down');
-    final sel = prefs.get(D.selectedServer);
+    final sel = _selected(prefs, status);
     if (sel.isEmpty) return failed('no_server');
     final problem = sync.problems[sel];
     if (problem != null) return failed(problem);

@@ -3783,6 +3783,1170 @@ class MetaCompanion extends UpdateCompanion<MetaData> {
   }
 }
 
+class $AutoModesTable extends AutoModes
+    with TableInfo<$AutoModesTable, AutoMode> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AutoModesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (length(id) BETWEEN 1 AND 32 AND id GLOB \'[a-z0-9]*\' AND id NOT GLOB \'*[^a-z0-9_-]*\')',
+  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
+    'group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES subscriptions (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 64,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _builtinMeta = const VerificationMeta(
+    'builtin',
+  );
+  @override
+  late final GeneratedColumn<bool> builtin = GeneratedColumn<bool>(
+    'builtin',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("builtin" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _chosenMeta = const VerificationMeta('chosen');
+  @override
+  late final GeneratedColumn<bool> chosen = GeneratedColumn<bool>(
+    'chosen',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("chosen" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _strategyMeta = const VerificationMeta(
+    'strategy',
+  );
+  @override
+  late final GeneratedColumn<String> strategy = GeneratedColumn<String>(
+    'strategy',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    $customConstraints: 'NOT NULL CHECK (strategy IN (\'fastest\',\'stable\',\'first_alive\',\'gaming\',\'round_robin\',\'consistent_hash\',\'sticky\'))',
+  );
+  static const VerificationMeta _activeCountMeta = const VerificationMeta(
+    'activeCount',
+  );
+  @override
+  late final GeneratedColumn<int> activeCount = GeneratedColumn<int>(
+    'active_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT 5 CHECK (active_count BETWEEN 1 AND 16)',
+    defaultValue: const CustomExpression('5'),
+  );
+  static const VerificationMeta _toleranceMsMeta = const VerificationMeta(
+    'toleranceMs',
+  );
+  @override
+  late final GeneratedColumn<int> toleranceMs = GeneratedColumn<int>(
+    'tolerance_ms',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT 30 CHECK (tolerance_ms BETWEEN 0 AND 5000)',
+    defaultValue: const CustomExpression('30'),
+  );
+  static const VerificationMeta _tolerancePctMeta = const VerificationMeta(
+    'tolerancePct',
+  );
+  @override
+  late final GeneratedColumn<int> tolerancePct = GeneratedColumn<int>(
+    'tolerance_pct',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT 20 CHECK (tolerance_pct BETWEEN 0 AND 100)',
+    defaultValue: const CustomExpression('20'),
+  );
+  static const VerificationMeta _minStaySMeta = const VerificationMeta(
+    'minStayS',
+  );
+  @override
+  late final GeneratedColumn<int> minStayS = GeneratedColumn<int>(
+    'min_stay_s',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT 60 CHECK (min_stay_s BETWEEN 0 AND 3600)',
+    defaultValue: const CustomExpression('60'),
+  );
+  static const VerificationMeta _intervalSMeta = const VerificationMeta(
+    'intervalS',
+  );
+  @override
+  late final GeneratedColumn<int> intervalS = GeneratedColumn<int>(
+    'interval_s',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints: 'NOT NULL DEFAULT 0 CHECK (interval_s = 0 OR interval_s BETWEEN 30 AND 86400)',
+    defaultValue: const CustomExpression('0'),
+  );
+  static const VerificationMeta _jitterWeightMeta = const VerificationMeta(
+    'jitterWeight',
+  );
+  @override
+  late final GeneratedColumn<int> jitterWeight = GeneratedColumn<int>(
+    'jitter_weight',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT 2 CHECK (jitter_weight BETWEEN 0 AND 5)',
+    defaultValue: const CustomExpression('2'),
+  );
+  static const VerificationMeta _maxSwitchesMeta = const VerificationMeta(
+    'maxSwitches',
+  );
+  @override
+  late final GeneratedColumn<int> maxSwitches = GeneratedColumn<int>(
+    'max_switches',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT 6 CHECK (max_switches BETWEEN 0 AND 30)',
+    defaultValue: const CustomExpression('6'),
+  );
+  static const VerificationMeta _stickyTtlSMeta = const VerificationMeta(
+    'stickyTtlS',
+  );
+  @override
+  late final GeneratedColumn<int> stickyTtlS = GeneratedColumn<int>(
+    'sticky_ttl_s',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    $customConstraints:
+        'NOT NULL DEFAULT 0 CHECK (sticky_ttl_s BETWEEN 0 AND 86400)',
+    defaultValue: const CustomExpression('0'),
+  );
+  static const VerificationMeta _hasSubsetMeta = const VerificationMeta(
+    'hasSubset',
+  );
+  @override
+  late final GeneratedColumn<bool> hasSubset = GeneratedColumn<bool>(
+    'has_subset',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_subset" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _positionMeta = const VerificationMeta(
+    'position',
+  );
+  @override
+  late final GeneratedColumn<int> position = GeneratedColumn<int>(
+    'position',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    groupId,
+    name,
+    builtin,
+    chosen,
+    strategy,
+    activeCount,
+    toleranceMs,
+    tolerancePct,
+    minStayS,
+    intervalS,
+    jitterWeight,
+    maxSwitches,
+    stickyTtlS,
+    hasSubset,
+    position,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'auto_modes';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AutoMode> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('builtin')) {
+      context.handle(
+        _builtinMeta,
+        builtin.isAcceptableOrUnknown(data['builtin']!, _builtinMeta),
+      );
+    }
+    if (data.containsKey('chosen')) {
+      context.handle(
+        _chosenMeta,
+        chosen.isAcceptableOrUnknown(data['chosen']!, _chosenMeta),
+      );
+    }
+    if (data.containsKey('strategy')) {
+      context.handle(
+        _strategyMeta,
+        strategy.isAcceptableOrUnknown(data['strategy']!, _strategyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_strategyMeta);
+    }
+    if (data.containsKey('active_count')) {
+      context.handle(
+        _activeCountMeta,
+        activeCount.isAcceptableOrUnknown(
+          data['active_count']!,
+          _activeCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tolerance_ms')) {
+      context.handle(
+        _toleranceMsMeta,
+        toleranceMs.isAcceptableOrUnknown(
+          data['tolerance_ms']!,
+          _toleranceMsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tolerance_pct')) {
+      context.handle(
+        _tolerancePctMeta,
+        tolerancePct.isAcceptableOrUnknown(
+          data['tolerance_pct']!,
+          _tolerancePctMeta,
+        ),
+      );
+    }
+    if (data.containsKey('min_stay_s')) {
+      context.handle(
+        _minStaySMeta,
+        minStayS.isAcceptableOrUnknown(data['min_stay_s']!, _minStaySMeta),
+      );
+    }
+    if (data.containsKey('interval_s')) {
+      context.handle(
+        _intervalSMeta,
+        intervalS.isAcceptableOrUnknown(data['interval_s']!, _intervalSMeta),
+      );
+    }
+    if (data.containsKey('jitter_weight')) {
+      context.handle(
+        _jitterWeightMeta,
+        jitterWeight.isAcceptableOrUnknown(
+          data['jitter_weight']!,
+          _jitterWeightMeta,
+        ),
+      );
+    }
+    if (data.containsKey('max_switches')) {
+      context.handle(
+        _maxSwitchesMeta,
+        maxSwitches.isAcceptableOrUnknown(
+          data['max_switches']!,
+          _maxSwitchesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sticky_ttl_s')) {
+      context.handle(
+        _stickyTtlSMeta,
+        stickyTtlS.isAcceptableOrUnknown(
+          data['sticky_ttl_s']!,
+          _stickyTtlSMeta,
+        ),
+      );
+    }
+    if (data.containsKey('has_subset')) {
+      context.handle(
+        _hasSubsetMeta,
+        hasSubset.isAcceptableOrUnknown(data['has_subset']!, _hasSubsetMeta),
+      );
+    }
+    if (data.containsKey('position')) {
+      context.handle(
+        _positionMeta,
+        position.isAcceptableOrUnknown(data['position']!, _positionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_positionMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AutoMode map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AutoMode(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_id'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      builtin: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}builtin'],
+      )!,
+      chosen: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}chosen'],
+      )!,
+      strategy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}strategy'],
+      )!,
+      activeCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}active_count'],
+      )!,
+      toleranceMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tolerance_ms'],
+      )!,
+      tolerancePct: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tolerance_pct'],
+      )!,
+      minStayS: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}min_stay_s'],
+      )!,
+      intervalS: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}interval_s'],
+      )!,
+      jitterWeight: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}jitter_weight'],
+      )!,
+      maxSwitches: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}max_switches'],
+      )!,
+      stickyTtlS: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sticky_ttl_s'],
+      )!,
+      hasSubset: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_subset'],
+      )!,
+      position: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position'],
+      )!,
+    );
+  }
+
+  @override
+  $AutoModesTable createAlias(String alias) {
+    return $AutoModesTable(attachedDatabase, alias);
+  }
+}
+
+class AutoMode extends DataClass implements Insertable<AutoMode> {
+  final String id;
+  final String? groupId;
+  final String name;
+  final bool builtin;
+  final bool chosen;
+
+  /// fastest | stable | first_alive | gaming, or per connection: round_robin | consistent_hash | sticky (the core's `AutoSpec.strategy`).
+  final String strategy;
+
+  /// The core's `AutoSpec` numbers; 0 where the core has a default (interval: the strategy's own).
+  final int activeCount;
+  final int toleranceMs;
+  final int tolerancePct;
+  final int minStayS;
+  final int intervalS;
+  final int jitterWeight;
+  final int maxSwitches;
+
+  /// sticky: seconds a site keeps its server without being used again; 0 is the core's ten minutes.
+  final int stickyTtlS;
+
+  /// True: only the servers in [AutoModeServers] are members. Kept apart from those rows, which a subscription's refresh can delete:
+  /// a subset that lost every server must not read as "the whole group".
+  final bool hasSubset;
+  final int position;
+  const AutoMode({
+    required this.id,
+    this.groupId,
+    required this.name,
+    required this.builtin,
+    required this.chosen,
+    required this.strategy,
+    required this.activeCount,
+    required this.toleranceMs,
+    required this.tolerancePct,
+    required this.minStayS,
+    required this.intervalS,
+    required this.jitterWeight,
+    required this.maxSwitches,
+    required this.stickyTtlS,
+    required this.hasSubset,
+    required this.position,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    if (!nullToAbsent || groupId != null) {
+      map['group_id'] = Variable<String>(groupId);
+    }
+    map['name'] = Variable<String>(name);
+    map['builtin'] = Variable<bool>(builtin);
+    map['chosen'] = Variable<bool>(chosen);
+    map['strategy'] = Variable<String>(strategy);
+    map['active_count'] = Variable<int>(activeCount);
+    map['tolerance_ms'] = Variable<int>(toleranceMs);
+    map['tolerance_pct'] = Variable<int>(tolerancePct);
+    map['min_stay_s'] = Variable<int>(minStayS);
+    map['interval_s'] = Variable<int>(intervalS);
+    map['jitter_weight'] = Variable<int>(jitterWeight);
+    map['max_switches'] = Variable<int>(maxSwitches);
+    map['sticky_ttl_s'] = Variable<int>(stickyTtlS);
+    map['has_subset'] = Variable<bool>(hasSubset);
+    map['position'] = Variable<int>(position);
+    return map;
+  }
+
+  AutoModesCompanion toCompanion(bool nullToAbsent) {
+    return AutoModesCompanion(
+      id: Value(id),
+      groupId: groupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(groupId),
+      name: Value(name),
+      builtin: Value(builtin),
+      chosen: Value(chosen),
+      strategy: Value(strategy),
+      activeCount: Value(activeCount),
+      toleranceMs: Value(toleranceMs),
+      tolerancePct: Value(tolerancePct),
+      minStayS: Value(minStayS),
+      intervalS: Value(intervalS),
+      jitterWeight: Value(jitterWeight),
+      maxSwitches: Value(maxSwitches),
+      stickyTtlS: Value(stickyTtlS),
+      hasSubset: Value(hasSubset),
+      position: Value(position),
+    );
+  }
+
+  factory AutoMode.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AutoMode(
+      id: serializer.fromJson<String>(json['id']),
+      groupId: serializer.fromJson<String?>(json['groupId']),
+      name: serializer.fromJson<String>(json['name']),
+      builtin: serializer.fromJson<bool>(json['builtin']),
+      chosen: serializer.fromJson<bool>(json['chosen']),
+      strategy: serializer.fromJson<String>(json['strategy']),
+      activeCount: serializer.fromJson<int>(json['activeCount']),
+      toleranceMs: serializer.fromJson<int>(json['toleranceMs']),
+      tolerancePct: serializer.fromJson<int>(json['tolerancePct']),
+      minStayS: serializer.fromJson<int>(json['minStayS']),
+      intervalS: serializer.fromJson<int>(json['intervalS']),
+      jitterWeight: serializer.fromJson<int>(json['jitterWeight']),
+      maxSwitches: serializer.fromJson<int>(json['maxSwitches']),
+      stickyTtlS: serializer.fromJson<int>(json['stickyTtlS']),
+      hasSubset: serializer.fromJson<bool>(json['hasSubset']),
+      position: serializer.fromJson<int>(json['position']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'groupId': serializer.toJson<String?>(groupId),
+      'name': serializer.toJson<String>(name),
+      'builtin': serializer.toJson<bool>(builtin),
+      'chosen': serializer.toJson<bool>(chosen),
+      'strategy': serializer.toJson<String>(strategy),
+      'activeCount': serializer.toJson<int>(activeCount),
+      'toleranceMs': serializer.toJson<int>(toleranceMs),
+      'tolerancePct': serializer.toJson<int>(tolerancePct),
+      'minStayS': serializer.toJson<int>(minStayS),
+      'intervalS': serializer.toJson<int>(intervalS),
+      'jitterWeight': serializer.toJson<int>(jitterWeight),
+      'maxSwitches': serializer.toJson<int>(maxSwitches),
+      'stickyTtlS': serializer.toJson<int>(stickyTtlS),
+      'hasSubset': serializer.toJson<bool>(hasSubset),
+      'position': serializer.toJson<int>(position),
+    };
+  }
+
+  AutoMode copyWith({
+    String? id,
+    Value<String?> groupId = const Value.absent(),
+    String? name,
+    bool? builtin,
+    bool? chosen,
+    String? strategy,
+    int? activeCount,
+    int? toleranceMs,
+    int? tolerancePct,
+    int? minStayS,
+    int? intervalS,
+    int? jitterWeight,
+    int? maxSwitches,
+    int? stickyTtlS,
+    bool? hasSubset,
+    int? position,
+  }) => AutoMode(
+    id: id ?? this.id,
+    groupId: groupId.present ? groupId.value : this.groupId,
+    name: name ?? this.name,
+    builtin: builtin ?? this.builtin,
+    chosen: chosen ?? this.chosen,
+    strategy: strategy ?? this.strategy,
+    activeCount: activeCount ?? this.activeCount,
+    toleranceMs: toleranceMs ?? this.toleranceMs,
+    tolerancePct: tolerancePct ?? this.tolerancePct,
+    minStayS: minStayS ?? this.minStayS,
+    intervalS: intervalS ?? this.intervalS,
+    jitterWeight: jitterWeight ?? this.jitterWeight,
+    maxSwitches: maxSwitches ?? this.maxSwitches,
+    stickyTtlS: stickyTtlS ?? this.stickyTtlS,
+    hasSubset: hasSubset ?? this.hasSubset,
+    position: position ?? this.position,
+  );
+  AutoMode copyWithCompanion(AutoModesCompanion data) {
+    return AutoMode(
+      id: data.id.present ? data.id.value : this.id,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      name: data.name.present ? data.name.value : this.name,
+      builtin: data.builtin.present ? data.builtin.value : this.builtin,
+      chosen: data.chosen.present ? data.chosen.value : this.chosen,
+      strategy: data.strategy.present ? data.strategy.value : this.strategy,
+      activeCount: data.activeCount.present
+          ? data.activeCount.value
+          : this.activeCount,
+      toleranceMs: data.toleranceMs.present
+          ? data.toleranceMs.value
+          : this.toleranceMs,
+      tolerancePct: data.tolerancePct.present
+          ? data.tolerancePct.value
+          : this.tolerancePct,
+      minStayS: data.minStayS.present ? data.minStayS.value : this.minStayS,
+      intervalS: data.intervalS.present ? data.intervalS.value : this.intervalS,
+      jitterWeight: data.jitterWeight.present
+          ? data.jitterWeight.value
+          : this.jitterWeight,
+      maxSwitches: data.maxSwitches.present
+          ? data.maxSwitches.value
+          : this.maxSwitches,
+      stickyTtlS: data.stickyTtlS.present
+          ? data.stickyTtlS.value
+          : this.stickyTtlS,
+      hasSubset: data.hasSubset.present ? data.hasSubset.value : this.hasSubset,
+      position: data.position.present ? data.position.value : this.position,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AutoMode(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('name: $name, ')
+          ..write('builtin: $builtin, ')
+          ..write('chosen: $chosen, ')
+          ..write('strategy: $strategy, ')
+          ..write('activeCount: $activeCount, ')
+          ..write('toleranceMs: $toleranceMs, ')
+          ..write('tolerancePct: $tolerancePct, ')
+          ..write('minStayS: $minStayS, ')
+          ..write('intervalS: $intervalS, ')
+          ..write('jitterWeight: $jitterWeight, ')
+          ..write('maxSwitches: $maxSwitches, ')
+          ..write('stickyTtlS: $stickyTtlS, ')
+          ..write('hasSubset: $hasSubset, ')
+          ..write('position: $position')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    groupId,
+    name,
+    builtin,
+    chosen,
+    strategy,
+    activeCount,
+    toleranceMs,
+    tolerancePct,
+    minStayS,
+    intervalS,
+    jitterWeight,
+    maxSwitches,
+    stickyTtlS,
+    hasSubset,
+    position,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AutoMode &&
+          other.id == this.id &&
+          other.groupId == this.groupId &&
+          other.name == this.name &&
+          other.builtin == this.builtin &&
+          other.chosen == this.chosen &&
+          other.strategy == this.strategy &&
+          other.activeCount == this.activeCount &&
+          other.toleranceMs == this.toleranceMs &&
+          other.tolerancePct == this.tolerancePct &&
+          other.minStayS == this.minStayS &&
+          other.intervalS == this.intervalS &&
+          other.jitterWeight == this.jitterWeight &&
+          other.maxSwitches == this.maxSwitches &&
+          other.stickyTtlS == this.stickyTtlS &&
+          other.hasSubset == this.hasSubset &&
+          other.position == this.position);
+}
+
+class AutoModesCompanion extends UpdateCompanion<AutoMode> {
+  final Value<String> id;
+  final Value<String?> groupId;
+  final Value<String> name;
+  final Value<bool> builtin;
+  final Value<bool> chosen;
+  final Value<String> strategy;
+  final Value<int> activeCount;
+  final Value<int> toleranceMs;
+  final Value<int> tolerancePct;
+  final Value<int> minStayS;
+  final Value<int> intervalS;
+  final Value<int> jitterWeight;
+  final Value<int> maxSwitches;
+  final Value<int> stickyTtlS;
+  final Value<bool> hasSubset;
+  final Value<int> position;
+  final Value<int> rowid;
+  const AutoModesCompanion({
+    this.id = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.builtin = const Value.absent(),
+    this.chosen = const Value.absent(),
+    this.strategy = const Value.absent(),
+    this.activeCount = const Value.absent(),
+    this.toleranceMs = const Value.absent(),
+    this.tolerancePct = const Value.absent(),
+    this.minStayS = const Value.absent(),
+    this.intervalS = const Value.absent(),
+    this.jitterWeight = const Value.absent(),
+    this.maxSwitches = const Value.absent(),
+    this.stickyTtlS = const Value.absent(),
+    this.hasSubset = const Value.absent(),
+    this.position = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AutoModesCompanion.insert({
+    required String id,
+    this.groupId = const Value.absent(),
+    required String name,
+    this.builtin = const Value.absent(),
+    this.chosen = const Value.absent(),
+    required String strategy,
+    this.activeCount = const Value.absent(),
+    this.toleranceMs = const Value.absent(),
+    this.tolerancePct = const Value.absent(),
+    this.minStayS = const Value.absent(),
+    this.intervalS = const Value.absent(),
+    this.jitterWeight = const Value.absent(),
+    this.maxSwitches = const Value.absent(),
+    this.stickyTtlS = const Value.absent(),
+    this.hasSubset = const Value.absent(),
+    required int position,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       strategy = Value(strategy),
+       position = Value(position);
+  static Insertable<AutoMode> custom({
+    Expression<String>? id,
+    Expression<String>? groupId,
+    Expression<String>? name,
+    Expression<bool>? builtin,
+    Expression<bool>? chosen,
+    Expression<String>? strategy,
+    Expression<int>? activeCount,
+    Expression<int>? toleranceMs,
+    Expression<int>? tolerancePct,
+    Expression<int>? minStayS,
+    Expression<int>? intervalS,
+    Expression<int>? jitterWeight,
+    Expression<int>? maxSwitches,
+    Expression<int>? stickyTtlS,
+    Expression<bool>? hasSubset,
+    Expression<int>? position,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (groupId != null) 'group_id': groupId,
+      if (name != null) 'name': name,
+      if (builtin != null) 'builtin': builtin,
+      if (chosen != null) 'chosen': chosen,
+      if (strategy != null) 'strategy': strategy,
+      if (activeCount != null) 'active_count': activeCount,
+      if (toleranceMs != null) 'tolerance_ms': toleranceMs,
+      if (tolerancePct != null) 'tolerance_pct': tolerancePct,
+      if (minStayS != null) 'min_stay_s': minStayS,
+      if (intervalS != null) 'interval_s': intervalS,
+      if (jitterWeight != null) 'jitter_weight': jitterWeight,
+      if (maxSwitches != null) 'max_switches': maxSwitches,
+      if (stickyTtlS != null) 'sticky_ttl_s': stickyTtlS,
+      if (hasSubset != null) 'has_subset': hasSubset,
+      if (position != null) 'position': position,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AutoModesCompanion copyWith({
+    Value<String>? id,
+    Value<String?>? groupId,
+    Value<String>? name,
+    Value<bool>? builtin,
+    Value<bool>? chosen,
+    Value<String>? strategy,
+    Value<int>? activeCount,
+    Value<int>? toleranceMs,
+    Value<int>? tolerancePct,
+    Value<int>? minStayS,
+    Value<int>? intervalS,
+    Value<int>? jitterWeight,
+    Value<int>? maxSwitches,
+    Value<int>? stickyTtlS,
+    Value<bool>? hasSubset,
+    Value<int>? position,
+    Value<int>? rowid,
+  }) {
+    return AutoModesCompanion(
+      id: id ?? this.id,
+      groupId: groupId ?? this.groupId,
+      name: name ?? this.name,
+      builtin: builtin ?? this.builtin,
+      chosen: chosen ?? this.chosen,
+      strategy: strategy ?? this.strategy,
+      activeCount: activeCount ?? this.activeCount,
+      toleranceMs: toleranceMs ?? this.toleranceMs,
+      tolerancePct: tolerancePct ?? this.tolerancePct,
+      minStayS: minStayS ?? this.minStayS,
+      intervalS: intervalS ?? this.intervalS,
+      jitterWeight: jitterWeight ?? this.jitterWeight,
+      maxSwitches: maxSwitches ?? this.maxSwitches,
+      stickyTtlS: stickyTtlS ?? this.stickyTtlS,
+      hasSubset: hasSubset ?? this.hasSubset,
+      position: position ?? this.position,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<String>(groupId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (builtin.present) {
+      map['builtin'] = Variable<bool>(builtin.value);
+    }
+    if (chosen.present) {
+      map['chosen'] = Variable<bool>(chosen.value);
+    }
+    if (strategy.present) {
+      map['strategy'] = Variable<String>(strategy.value);
+    }
+    if (activeCount.present) {
+      map['active_count'] = Variable<int>(activeCount.value);
+    }
+    if (toleranceMs.present) {
+      map['tolerance_ms'] = Variable<int>(toleranceMs.value);
+    }
+    if (tolerancePct.present) {
+      map['tolerance_pct'] = Variable<int>(tolerancePct.value);
+    }
+    if (minStayS.present) {
+      map['min_stay_s'] = Variable<int>(minStayS.value);
+    }
+    if (intervalS.present) {
+      map['interval_s'] = Variable<int>(intervalS.value);
+    }
+    if (jitterWeight.present) {
+      map['jitter_weight'] = Variable<int>(jitterWeight.value);
+    }
+    if (maxSwitches.present) {
+      map['max_switches'] = Variable<int>(maxSwitches.value);
+    }
+    if (stickyTtlS.present) {
+      map['sticky_ttl_s'] = Variable<int>(stickyTtlS.value);
+    }
+    if (hasSubset.present) {
+      map['has_subset'] = Variable<bool>(hasSubset.value);
+    }
+    if (position.present) {
+      map['position'] = Variable<int>(position.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AutoModesCompanion(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('name: $name, ')
+          ..write('builtin: $builtin, ')
+          ..write('chosen: $chosen, ')
+          ..write('strategy: $strategy, ')
+          ..write('activeCount: $activeCount, ')
+          ..write('toleranceMs: $toleranceMs, ')
+          ..write('tolerancePct: $tolerancePct, ')
+          ..write('minStayS: $minStayS, ')
+          ..write('intervalS: $intervalS, ')
+          ..write('jitterWeight: $jitterWeight, ')
+          ..write('maxSwitches: $maxSwitches, ')
+          ..write('stickyTtlS: $stickyTtlS, ')
+          ..write('hasSubset: $hasSubset, ')
+          ..write('position: $position, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AutoModeServersTable extends AutoModeServers
+    with TableInfo<$AutoModeServersTable, AutoModeServer> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AutoModeServersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _modeIdMeta = const VerificationMeta('modeId');
+  @override
+  late final GeneratedColumn<String> modeId = GeneratedColumn<String>(
+    'mode_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES auto_modes (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES servers (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [modeId, serverId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'auto_mode_servers';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AutoModeServer> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('mode_id')) {
+      context.handle(
+        _modeIdMeta,
+        modeId.isAcceptableOrUnknown(data['mode_id']!, _modeIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_modeIdMeta);
+    }
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_serverIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {modeId, serverId};
+  @override
+  AutoModeServer map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AutoModeServer(
+      modeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mode_id'],
+      )!,
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      )!,
+    );
+  }
+
+  @override
+  $AutoModeServersTable createAlias(String alias) {
+    return $AutoModeServersTable(attachedDatabase, alias);
+  }
+}
+
+class AutoModeServer extends DataClass implements Insertable<AutoModeServer> {
+  final String modeId;
+  final String serverId;
+  const AutoModeServer({required this.modeId, required this.serverId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['mode_id'] = Variable<String>(modeId);
+    map['server_id'] = Variable<String>(serverId);
+    return map;
+  }
+
+  AutoModeServersCompanion toCompanion(bool nullToAbsent) {
+    return AutoModeServersCompanion(
+      modeId: Value(modeId),
+      serverId: Value(serverId),
+    );
+  }
+
+  factory AutoModeServer.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AutoModeServer(
+      modeId: serializer.fromJson<String>(json['modeId']),
+      serverId: serializer.fromJson<String>(json['serverId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'modeId': serializer.toJson<String>(modeId),
+      'serverId': serializer.toJson<String>(serverId),
+    };
+  }
+
+  AutoModeServer copyWith({String? modeId, String? serverId}) => AutoModeServer(
+    modeId: modeId ?? this.modeId,
+    serverId: serverId ?? this.serverId,
+  );
+  AutoModeServer copyWithCompanion(AutoModeServersCompanion data) {
+    return AutoModeServer(
+      modeId: data.modeId.present ? data.modeId.value : this.modeId,
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AutoModeServer(')
+          ..write('modeId: $modeId, ')
+          ..write('serverId: $serverId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(modeId, serverId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AutoModeServer &&
+          other.modeId == this.modeId &&
+          other.serverId == this.serverId);
+}
+
+class AutoModeServersCompanion extends UpdateCompanion<AutoModeServer> {
+  final Value<String> modeId;
+  final Value<String> serverId;
+  final Value<int> rowid;
+  const AutoModeServersCompanion({
+    this.modeId = const Value.absent(),
+    this.serverId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AutoModeServersCompanion.insert({
+    required String modeId,
+    required String serverId,
+    this.rowid = const Value.absent(),
+  }) : modeId = Value(modeId),
+       serverId = Value(serverId);
+  static Insertable<AutoModeServer> custom({
+    Expression<String>? modeId,
+    Expression<String>? serverId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (modeId != null) 'mode_id': modeId,
+      if (serverId != null) 'server_id': serverId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AutoModeServersCompanion copyWith({
+    Value<String>? modeId,
+    Value<String>? serverId,
+    Value<int>? rowid,
+  }) {
+    return AutoModeServersCompanion(
+      modeId: modeId ?? this.modeId,
+      serverId: serverId ?? this.serverId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (modeId.present) {
+      map['mode_id'] = Variable<String>(modeId.value);
+    }
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AutoModeServersCompanion(')
+          ..write('modeId: $modeId, ')
+          ..write('serverId: $serverId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3792,6 +4956,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $RulesTable rules = $RulesTable(this);
   late final $TrafficBucketsTable trafficBuckets = $TrafficBucketsTable(this);
   late final $MetaTable meta = $MetaTable(this);
+  late final $AutoModesTable autoModes = $AutoModesTable(this);
+  late final $AutoModeServersTable autoModeServers = $AutoModeServersTable(
+    this,
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3803,6 +4971,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     rules,
     trafficBuckets,
     meta,
+    autoModes,
+    autoModeServers,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -3812,6 +4982,27 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('rules', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'subscriptions',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('auto_modes', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'auto_modes',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('auto_mode_servers', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'servers',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('auto_mode_servers', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -3879,6 +5070,24 @@ final class $$SubscriptionsTableReferences
     ).filter((f) => f.subscriptionId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_serversRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$AutoModesTable, List<AutoMode>>
+  _autoModesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.autoModes,
+    aliasName: 'subscriptions__id__auto_modes__group_id',
+  );
+
+  $$AutoModesTableProcessedTableManager get autoModesRefs {
+    final manager = $$AutoModesTableTableManager(
+      $_db,
+      $_db.autoModes,
+    ).filter((f) => f.groupId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_autoModesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -3990,6 +5199,31 @@ class $$SubscriptionsTableFilterComposer
           }) => $$ServersTableFilterComposer(
             $db: $db,
             $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> autoModesRefs(
+    Expression<bool> Function($$AutoModesTableFilterComposer f) f,
+  ) {
+    final $$AutoModesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.autoModes,
+      getReferencedColumn: (t) => t.groupId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AutoModesTableFilterComposer(
+            $db: $db,
+            $table: $db.autoModes,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4187,6 +5421,31 @@ class $$SubscriptionsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> autoModesRefs<T extends Object>(
+    Expression<T> Function($$AutoModesTableAnnotationComposer a) f,
+  ) {
+    final $$AutoModesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.autoModes,
+      getReferencedColumn: (t) => t.groupId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AutoModesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.autoModes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$SubscriptionsTableTableManager
@@ -4202,7 +5461,7 @@ class $$SubscriptionsTableTableManager
           $$SubscriptionsTableUpdateCompanionBuilder,
           (Subscription, $$SubscriptionsTableReferences),
           Subscription,
-          PrefetchHooks Function({bool serversRefs})
+          PrefetchHooks Function({bool serversRefs, bool autoModesRefs})
         > {
   $$SubscriptionsTableTableManager(_$AppDatabase db, $SubscriptionsTable table)
     : super(
@@ -4299,37 +5558,61 @@ class $$SubscriptionsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({serversRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (serversRefs) db.servers],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (serversRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Subscription,
-                      $SubscriptionsTable,
-                      Server,
-                      $ServersTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$SubscriptionsTableReferences
-                          ._serversRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$SubscriptionsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).serversRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'subscription_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({serversRefs = false, autoModesRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (serversRefs) db.servers,
+                    if (autoModesRefs) db.autoModes,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (serversRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Subscription,
+                          $SubscriptionsTable,
+                          Server,
+                          $ServersTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SubscriptionsTableReferences
+                              ._serversRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SubscriptionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).serversRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'subscription_id',
+                          typedResults: items,
+                        ),
+                      if (autoModesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Subscription,
+                          $SubscriptionsTable,
+                          AutoMode,
+                          $AutoModesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$SubscriptionsTableReferences
+                              ._autoModesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$SubscriptionsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).autoModesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'group_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -4346,7 +5629,7 @@ typedef $$SubscriptionsTableProcessedTableManager =
       $$SubscriptionsTableUpdateCompanionBuilder,
       (Subscription, $$SubscriptionsTableReferences),
       Subscription,
-      PrefetchHooks Function({bool serversRefs})
+      PrefetchHooks Function({bool serversRefs, bool autoModesRefs})
     >;
 typedef $$ServersTableCreateCompanionBuilder = ServersCompanion Function({
   required String id,
@@ -4421,6 +5704,26 @@ final class $$ServersTableReferences
     ).filter((f) => f.serverId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_rulesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$AutoModeServersTable, List<AutoModeServer>>
+  _autoModeServersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.autoModeServers,
+    aliasName: 'servers__id__auto_mode_servers__server_id',
+  );
+
+  $$AutoModeServersTableProcessedTableManager get autoModeServersRefs {
+    final manager = $$AutoModeServersTableTableManager(
+      $_db,
+      $_db.autoModeServers,
+    ).filter((f) => f.serverId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _autoModeServersRefsTable($_db),
+    );
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -4545,6 +5848,31 @@ class $$ServersTableFilterComposer
           }) => $$RulesTableFilterComposer(
             $db: $db,
             $table: $db.rules,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> autoModeServersRefs(
+    Expression<bool> Function($$AutoModeServersTableFilterComposer f) f,
+  ) {
+    final $$AutoModeServersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.autoModeServers,
+      getReferencedColumn: (t) => t.serverId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AutoModeServersTableFilterComposer(
+            $db: $db,
+            $table: $db.autoModeServers,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -4760,6 +6088,31 @@ class $$ServersTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> autoModeServersRefs<T extends Object>(
+    Expression<T> Function($$AutoModeServersTableAnnotationComposer a) f,
+  ) {
+    final $$AutoModeServersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.autoModeServers,
+      getReferencedColumn: (t) => t.serverId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AutoModeServersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.autoModeServers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ServersTableTableManager
@@ -4775,7 +6128,11 @@ class $$ServersTableTableManager
           $$ServersTableUpdateCompanionBuilder,
           (Server, $$ServersTableReferences),
           Server,
-          PrefetchHooks Function({bool subscriptionId, bool rulesRefs})
+          PrefetchHooks Function({
+            bool subscriptionId,
+            bool rulesRefs,
+            bool autoModeServersRefs,
+          })
         > {
   $$ServersTableTableManager(_$AppDatabase db, $ServersTable table)
     : super(
@@ -4868,63 +6225,90 @@ class $$ServersTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({subscriptionId = false, rulesRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [if (rulesRefs) db.rules],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (subscriptionId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.subscriptionId,
-                        referencedTable: $$ServersTableReferences
-                            ._subscriptionIdTable(db),
-                        referencedColumn: $$ServersTableReferences
-                            ._subscriptionIdTable(db)
-                            .id,
-                      ) as T;
-                    }
+          prefetchHooksCallback:
+              ({
+                subscriptionId = false,
+                rulesRefs = false,
+                autoModeServersRefs = false,
+              }) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (rulesRefs) db.rules,
+                    if (autoModeServersRefs) db.autoModeServers,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (subscriptionId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.subscriptionId,
+                            referencedTable: $$ServersTableReferences
+                                ._subscriptionIdTable(db),
+                            referencedColumn: $$ServersTableReferences
+                                ._subscriptionIdTable(db)
+                                .id,
+                          ) as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (rulesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Server,
+                          $ServersTable,
+                          Rule,
+                          $RulesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ServersTableReferences
+                              ._rulesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ServersTableReferences(db, table, p0).rulesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'server_id',
+                          typedResults: items,
+                        ),
+                      if (autoModeServersRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Server,
+                          $ServersTable,
+                          AutoModeServer,
+                          $AutoModeServersTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ServersTableReferences
+                              ._autoModeServersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ServersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).autoModeServersRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'server_id',
+                          typedResults: items,
+                        ),
+                    ];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (rulesRefs)
-                    await $_getPrefetchedDataByColumns<
-                      Server,
-                      $ServersTable,
-                      Rule,
-                      $RulesTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$ServersTableReferences._rulesRefsTable(
-                        db,
-                      ),
-                      managerFromTypedResult: (p0) =>
-                          $$ServersTableReferences(db, table, p0).rulesRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'server_id',
-                      typedResults: items,
-                    ),
-                ];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -4941,7 +6325,11 @@ typedef $$ServersTableProcessedTableManager =
       $$ServersTableUpdateCompanionBuilder,
       (Server, $$ServersTableReferences),
       Server,
-      PrefetchHooks Function({bool subscriptionId, bool rulesRefs})
+      PrefetchHooks Function({
+        bool subscriptionId,
+        bool rulesRefs,
+        bool autoModeServersRefs,
+      })
     >;
 typedef $$ProfilesTableCreateCompanionBuilder = ProfilesCompanion Function({
   required String id,
@@ -6251,6 +7639,983 @@ typedef $$MetaTableProcessedTableManager =
       MetaData,
       PrefetchHooks Function()
     >;
+typedef $$AutoModesTableCreateCompanionBuilder = AutoModesCompanion Function({
+  required String id,
+  Value<String?> groupId,
+  required String name,
+  Value<bool> builtin,
+  Value<bool> chosen,
+  required String strategy,
+  Value<int> activeCount,
+  Value<int> toleranceMs,
+  Value<int> tolerancePct,
+  Value<int> minStayS,
+  Value<int> intervalS,
+  Value<int> jitterWeight,
+  Value<int> maxSwitches,
+  Value<int> stickyTtlS,
+  Value<bool> hasSubset,
+  required int position,
+  Value<int> rowid,
+});
+typedef $$AutoModesTableUpdateCompanionBuilder = AutoModesCompanion Function({
+  Value<String> id,
+  Value<String?> groupId,
+  Value<String> name,
+  Value<bool> builtin,
+  Value<bool> chosen,
+  Value<String> strategy,
+  Value<int> activeCount,
+  Value<int> toleranceMs,
+  Value<int> tolerancePct,
+  Value<int> minStayS,
+  Value<int> intervalS,
+  Value<int> jitterWeight,
+  Value<int> maxSwitches,
+  Value<int> stickyTtlS,
+  Value<bool> hasSubset,
+  Value<int> position,
+  Value<int> rowid,
+});
+
+final class $$AutoModesTableReferences
+    extends BaseReferences<_$AppDatabase, $AutoModesTable, AutoMode> {
+  $$AutoModesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $SubscriptionsTable _groupIdTable(_$AppDatabase db) =>
+      db.subscriptions.createAlias('auto_modes__group_id__subscriptions__id');
+
+  $$SubscriptionsTableProcessedTableManager? get groupId {
+    final $_column = $_itemColumn<String>('group_id');
+    if ($_column == null) return null;
+    final manager = $$SubscriptionsTableTableManager(
+      $_db,
+      $_db.subscriptions,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_groupIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static MultiTypedResultKey<$AutoModeServersTable, List<AutoModeServer>>
+  _autoModeServersRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.autoModeServers,
+    aliasName: 'auto_modes__id__auto_mode_servers__mode_id',
+  );
+
+  $$AutoModeServersTableProcessedTableManager get autoModeServersRefs {
+    final manager = $$AutoModeServersTableTableManager(
+      $_db,
+      $_db.autoModeServers,
+    ).filter((f) => f.modeId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _autoModeServersRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$AutoModesTableFilterComposer
+    extends Composer<_$AppDatabase, $AutoModesTable> {
+  $$AutoModesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get builtin => $composableBuilder(
+    column: $table.builtin,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get chosen => $composableBuilder(
+    column: $table.chosen,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get strategy => $composableBuilder(
+    column: $table.strategy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get activeCount => $composableBuilder(
+    column: $table.activeCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get toleranceMs => $composableBuilder(
+    column: $table.toleranceMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tolerancePct => $composableBuilder(
+    column: $table.tolerancePct,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get minStayS => $composableBuilder(
+    column: $table.minStayS,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get intervalS => $composableBuilder(
+    column: $table.intervalS,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get jitterWeight => $composableBuilder(
+    column: $table.jitterWeight,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get maxSwitches => $composableBuilder(
+    column: $table.maxSwitches,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get stickyTtlS => $composableBuilder(
+    column: $table.stickyTtlS,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hasSubset => $composableBuilder(
+    column: $table.hasSubset,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$SubscriptionsTableFilterComposer get groupId {
+    final $$SubscriptionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.subscriptions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubscriptionsTableFilterComposer(
+            $db: $db,
+            $table: $db.subscriptions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<bool> autoModeServersRefs(
+    Expression<bool> Function($$AutoModeServersTableFilterComposer f) f,
+  ) {
+    final $$AutoModeServersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.autoModeServers,
+      getReferencedColumn: (t) => t.modeId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AutoModeServersTableFilterComposer(
+            $db: $db,
+            $table: $db.autoModeServers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$AutoModesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AutoModesTable> {
+  $$AutoModesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get builtin => $composableBuilder(
+    column: $table.builtin,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get chosen => $composableBuilder(
+    column: $table.chosen,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get strategy => $composableBuilder(
+    column: $table.strategy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get activeCount => $composableBuilder(
+    column: $table.activeCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get toleranceMs => $composableBuilder(
+    column: $table.toleranceMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get tolerancePct => $composableBuilder(
+    column: $table.tolerancePct,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get minStayS => $composableBuilder(
+    column: $table.minStayS,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get intervalS => $composableBuilder(
+    column: $table.intervalS,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get jitterWeight => $composableBuilder(
+    column: $table.jitterWeight,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get maxSwitches => $composableBuilder(
+    column: $table.maxSwitches,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get stickyTtlS => $composableBuilder(
+    column: $table.stickyTtlS,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hasSubset => $composableBuilder(
+    column: $table.hasSubset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get position => $composableBuilder(
+    column: $table.position,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$SubscriptionsTableOrderingComposer get groupId {
+    final $$SubscriptionsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.subscriptions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubscriptionsTableOrderingComposer(
+            $db: $db,
+            $table: $db.subscriptions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AutoModesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AutoModesTable> {
+  $$AutoModesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<bool> get builtin =>
+      $composableBuilder(column: $table.builtin, builder: (column) => column);
+
+  GeneratedColumn<bool> get chosen =>
+      $composableBuilder(column: $table.chosen, builder: (column) => column);
+
+  GeneratedColumn<String> get strategy =>
+      $composableBuilder(column: $table.strategy, builder: (column) => column);
+
+  GeneratedColumn<int> get activeCount => $composableBuilder(
+    column: $table.activeCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get toleranceMs => $composableBuilder(
+    column: $table.toleranceMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get tolerancePct => $composableBuilder(
+    column: $table.tolerancePct,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get minStayS =>
+      $composableBuilder(column: $table.minStayS, builder: (column) => column);
+
+  GeneratedColumn<int> get intervalS =>
+      $composableBuilder(column: $table.intervalS, builder: (column) => column);
+
+  GeneratedColumn<int> get jitterWeight => $composableBuilder(
+    column: $table.jitterWeight,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get maxSwitches => $composableBuilder(
+    column: $table.maxSwitches,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get stickyTtlS => $composableBuilder(
+    column: $table.stickyTtlS,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get hasSubset =>
+      $composableBuilder(column: $table.hasSubset, builder: (column) => column);
+
+  GeneratedColumn<int> get position =>
+      $composableBuilder(column: $table.position, builder: (column) => column);
+
+  $$SubscriptionsTableAnnotationComposer get groupId {
+    final $$SubscriptionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.subscriptions,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SubscriptionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.subscriptions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  Expression<T> autoModeServersRefs<T extends Object>(
+    Expression<T> Function($$AutoModeServersTableAnnotationComposer a) f,
+  ) {
+    final $$AutoModeServersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.autoModeServers,
+      getReferencedColumn: (t) => t.modeId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AutoModeServersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.autoModeServers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$AutoModesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AutoModesTable,
+          AutoMode,
+          $$AutoModesTableFilterComposer,
+          $$AutoModesTableOrderingComposer,
+          $$AutoModesTableAnnotationComposer,
+          $$AutoModesTableCreateCompanionBuilder,
+          $$AutoModesTableUpdateCompanionBuilder,
+          (AutoMode, $$AutoModesTableReferences),
+          AutoMode,
+          PrefetchHooks Function({bool groupId, bool autoModeServersRefs})
+        > {
+  $$AutoModesTableTableManager(_$AppDatabase db, $AutoModesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AutoModesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AutoModesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AutoModesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String?> groupId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<bool> builtin = const Value.absent(),
+                Value<bool> chosen = const Value.absent(),
+                Value<String> strategy = const Value.absent(),
+                Value<int> activeCount = const Value.absent(),
+                Value<int> toleranceMs = const Value.absent(),
+                Value<int> tolerancePct = const Value.absent(),
+                Value<int> minStayS = const Value.absent(),
+                Value<int> intervalS = const Value.absent(),
+                Value<int> jitterWeight = const Value.absent(),
+                Value<int> maxSwitches = const Value.absent(),
+                Value<int> stickyTtlS = const Value.absent(),
+                Value<bool> hasSubset = const Value.absent(),
+                Value<int> position = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AutoModesCompanion(
+                id: id,
+                groupId: groupId,
+                name: name,
+                builtin: builtin,
+                chosen: chosen,
+                strategy: strategy,
+                activeCount: activeCount,
+                toleranceMs: toleranceMs,
+                tolerancePct: tolerancePct,
+                minStayS: minStayS,
+                intervalS: intervalS,
+                jitterWeight: jitterWeight,
+                maxSwitches: maxSwitches,
+                stickyTtlS: stickyTtlS,
+                hasSubset: hasSubset,
+                position: position,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String?> groupId = const Value.absent(),
+                required String name,
+                Value<bool> builtin = const Value.absent(),
+                Value<bool> chosen = const Value.absent(),
+                required String strategy,
+                Value<int> activeCount = const Value.absent(),
+                Value<int> toleranceMs = const Value.absent(),
+                Value<int> tolerancePct = const Value.absent(),
+                Value<int> minStayS = const Value.absent(),
+                Value<int> intervalS = const Value.absent(),
+                Value<int> jitterWeight = const Value.absent(),
+                Value<int> maxSwitches = const Value.absent(),
+                Value<int> stickyTtlS = const Value.absent(),
+                Value<bool> hasSubset = const Value.absent(),
+                required int position,
+                Value<int> rowid = const Value.absent(),
+              }) => AutoModesCompanion.insert(
+                id: id,
+                groupId: groupId,
+                name: name,
+                builtin: builtin,
+                chosen: chosen,
+                strategy: strategy,
+                activeCount: activeCount,
+                toleranceMs: toleranceMs,
+                tolerancePct: tolerancePct,
+                minStayS: minStayS,
+                intervalS: intervalS,
+                jitterWeight: jitterWeight,
+                maxSwitches: maxSwitches,
+                stickyTtlS: stickyTtlS,
+                hasSubset: hasSubset,
+                position: position,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AutoModesTable, AutoMode>(table),
+                  $$AutoModesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({groupId = false, autoModeServersRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (autoModeServersRefs) db.autoModeServers,
+                  ],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (groupId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.groupId,
+                            referencedTable: $$AutoModesTableReferences
+                                ._groupIdTable(db),
+                            referencedColumn: $$AutoModesTableReferences
+                                ._groupIdTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (autoModeServersRefs)
+                        await $_getPrefetchedDataByColumns<
+                          AutoMode,
+                          $AutoModesTable,
+                          AutoModeServer,
+                          $AutoModeServersTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AutoModesTableReferences
+                              ._autoModeServersRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AutoModesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).autoModeServersRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'mode_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$AutoModesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AutoModesTable,
+      AutoMode,
+      $$AutoModesTableFilterComposer,
+      $$AutoModesTableOrderingComposer,
+      $$AutoModesTableAnnotationComposer,
+      $$AutoModesTableCreateCompanionBuilder,
+      $$AutoModesTableUpdateCompanionBuilder,
+      (AutoMode, $$AutoModesTableReferences),
+      AutoMode,
+      PrefetchHooks Function({bool groupId, bool autoModeServersRefs})
+    >;
+typedef $$AutoModeServersTableCreateCompanionBuilder =
+    AutoModeServersCompanion Function({
+      required String modeId,
+      required String serverId,
+      Value<int> rowid,
+    });
+typedef $$AutoModeServersTableUpdateCompanionBuilder =
+    AutoModeServersCompanion Function({
+      Value<String> modeId,
+      Value<String> serverId,
+      Value<int> rowid,
+    });
+
+final class $$AutoModeServersTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $AutoModeServersTable, AutoModeServer> {
+  $$AutoModeServersTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $AutoModesTable _modeIdTable(_$AppDatabase db) =>
+      db.autoModes.createAlias('auto_mode_servers__mode_id__auto_modes__id');
+
+  $$AutoModesTableProcessedTableManager get modeId {
+    final $_column = $_itemColumn<String>('mode_id')!;
+
+    final manager = $$AutoModesTableTableManager(
+      $_db,
+      $_db.autoModes,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_modeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ServersTable _serverIdTable(_$AppDatabase db) =>
+      db.servers.createAlias('auto_mode_servers__server_id__servers__id');
+
+  $$ServersTableProcessedTableManager get serverId {
+    final $_column = $_itemColumn<String>('server_id')!;
+
+    final manager = $$ServersTableTableManager(
+      $_db,
+      $_db.servers,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_serverIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AutoModeServersTableFilterComposer
+    extends Composer<_$AppDatabase, $AutoModeServersTable> {
+  $$AutoModeServersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$AutoModesTableFilterComposer get modeId {
+    final $$AutoModesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.modeId,
+      referencedTable: $db.autoModes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AutoModesTableFilterComposer(
+            $db: $db,
+            $table: $db.autoModes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ServersTableFilterComposer get serverId {
+    final $$ServersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serverId,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableFilterComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AutoModeServersTableOrderingComposer
+    extends Composer<_$AppDatabase, $AutoModeServersTable> {
+  $$AutoModeServersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$AutoModesTableOrderingComposer get modeId {
+    final $$AutoModesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.modeId,
+      referencedTable: $db.autoModes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AutoModesTableOrderingComposer(
+            $db: $db,
+            $table: $db.autoModes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ServersTableOrderingComposer get serverId {
+    final $$ServersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serverId,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableOrderingComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AutoModeServersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AutoModeServersTable> {
+  $$AutoModeServersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$AutoModesTableAnnotationComposer get modeId {
+    final $$AutoModesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.modeId,
+      referencedTable: $db.autoModes,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AutoModesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.autoModes,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ServersTableAnnotationComposer get serverId {
+    final $$ServersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serverId,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AutoModeServersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AutoModeServersTable,
+          AutoModeServer,
+          $$AutoModeServersTableFilterComposer,
+          $$AutoModeServersTableOrderingComposer,
+          $$AutoModeServersTableAnnotationComposer,
+          $$AutoModeServersTableCreateCompanionBuilder,
+          $$AutoModeServersTableUpdateCompanionBuilder,
+          (AutoModeServer, $$AutoModeServersTableReferences),
+          AutoModeServer,
+          PrefetchHooks Function({bool modeId, bool serverId})
+        > {
+  $$AutoModeServersTableTableManager(
+    _$AppDatabase db,
+    $AutoModeServersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AutoModeServersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AutoModeServersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AutoModeServersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> modeId = const Value.absent(),
+                Value<String> serverId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AutoModeServersCompanion(
+                modeId: modeId,
+                serverId: serverId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String modeId,
+                required String serverId,
+                Value<int> rowid = const Value.absent(),
+              }) => AutoModeServersCompanion.insert(
+                modeId: modeId,
+                serverId: serverId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AutoModeServersTable, AutoModeServer>(table),
+                  $$AutoModeServersTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({modeId = false, serverId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (modeId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.modeId,
+                        referencedTable: $$AutoModeServersTableReferences
+                            ._modeIdTable(db),
+                        referencedColumn: $$AutoModeServersTableReferences
+                            ._modeIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (serverId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.serverId,
+                        referencedTable: $$AutoModeServersTableReferences
+                            ._serverIdTable(db),
+                        referencedColumn: $$AutoModeServersTableReferences
+                            ._serverIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AutoModeServersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AutoModeServersTable,
+      AutoModeServer,
+      $$AutoModeServersTableFilterComposer,
+      $$AutoModeServersTableOrderingComposer,
+      $$AutoModeServersTableAnnotationComposer,
+      $$AutoModeServersTableCreateCompanionBuilder,
+      $$AutoModeServersTableUpdateCompanionBuilder,
+      (AutoModeServer, $$AutoModeServersTableReferences),
+      AutoModeServer,
+      PrefetchHooks Function({bool modeId, bool serverId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6266,4 +8631,8 @@ class $AppDatabaseManager {
   $$TrafficBucketsTableTableManager get trafficBuckets =>
       $$TrafficBucketsTableTableManager(_db, _db.trafficBuckets);
   $$MetaTableTableManager get meta => $$MetaTableTableManager(_db, _db.meta);
+  $$AutoModesTableTableManager get autoModes =>
+      $$AutoModesTableTableManager(_db, _db.autoModes);
+  $$AutoModeServersTableTableManager get autoModeServers =>
+      $$AutoModeServersTableTableManager(_db, _db.autoModeServers);
 }

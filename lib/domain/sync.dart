@@ -14,6 +14,9 @@ abstract interface class ServiceApi {
   Future<pb.TestResponse> test(List<String> ids, {String method = '', String url = '', int timeoutMs = 0});
   Future<pb.TrafficResponse> traffic({int sinceBucket = 0, int sinceSpeedMs = 0});
   Future<pb.ExitIpResponse> exitIp();
+
+  /// Asks the service to measure the default server now; the result arrives in its status.
+  Future<void> runLatency();
   Future<pb.ServerCountriesResponse> serverCountries(List<String> ids);
   Future<pb.RouteResult> routeTest(String query);
   Future<pb.LogsResponse> logs();
@@ -46,6 +49,8 @@ class LinkedService implements ServiceApi {
       link.supervisor.traffic(pb.TrafficRequest(sinceBucket: Int64(sinceBucket), sinceSpeedMs: Int64(sinceSpeedMs)));
   @override
   Future<pb.ExitIpResponse> exitIp() => link.supervisor.exitIp(pb.ExitIpRequest());
+  @override
+  Future<void> runLatency() => link.supervisor.runLatency(pb.RunLatencyRequest()).then((_) {});
   @override
   Future<pb.ServerCountriesResponse> serverCountries(List<String> ids) => link.supervisor.serverCountries(pb.ServerCountriesRequest(ids: ids));
   @override

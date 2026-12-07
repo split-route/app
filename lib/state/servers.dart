@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grpc/grpc.dart' show GrpcError;
 
 import '../domain/describe.dart';
-import '../domain/smart_lists.dart';
 import '../domain/server_form.dart' as form;
 import '../domain/subscription_sync.dart';
 import '../models/models.dart';
@@ -20,7 +19,6 @@ import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'connection.dart';
 import 'prefs.dart';
 import 'services.dart';
-import 'smart_select.dart';
 
 // ───────────────────────── Servers
 
@@ -29,6 +27,9 @@ class ServersState {
     required this.servers,
     required this.subscriptions,
     this.selectedId,
+    this.autoGroup = '',
+    this.autoActive = const {},
+    this.autoChecking = false,
     this.testing = const {},
     this.pings = const {},
     this.pingErrors = const {},
@@ -41,6 +42,13 @@ class ServersState {
   final List<Server> servers;
   final List<Subscription> subscriptions;
   final String? selectedId;
+
+  /// The group whose Auto row is selected ('' none, '-' the servers with no subscription, else the subscription id).
+  final String autoGroup;
+
+  /// The servers in Auto's active set (the best few it keeps current), from the service.
+  final Set<String> autoActive;
+  final bool autoChecking;
 
   /// Group ids being tested; `''` is the hand-added group and `'*'` is every server.
   final Set<String> testing;
@@ -84,6 +92,9 @@ class ServersState {
         servers: servers ?? this.servers,
         subscriptions: subscriptions ?? this.subscriptions,
         selectedId: selectedId ?? this.selectedId,
+        autoGroup: autoGroup,
+        autoActive: autoActive,
+        autoChecking: autoChecking,
         testing: testing ?? this.testing,
         pings: pings ?? this.pings,
         pingErrors: pingErrors ?? this.pingErrors,
@@ -98,6 +109,8 @@ class ServersNotifier extends Notifier<ServersState> {
   // What lives only in the UI; the notifier outlives the rebuilds that follow a change in the database.
   var _pings = <String, int?>{};
   var _pingErrors = <String, String>{};
+  var _autoPassAt = 0; // the last full pass of Auto whose numbers were taken
+  var _imported = false; // the service's last results are read once, at the start
   var _testing = <String>{};
   var _updating = <String>{};
   var _query = '';
@@ -114,7 +127,53 @@ class ServersNotifier extends Notifier<ServersState> {
     ref.watch(syncProvider.select((s) => ([for (final e in s.status?.tunnels.entries ?? const <MapEntry<String, pb.TunnelStatus>>[]) if (e.value.state == 'failed' || e.value.state == 'needs_auth') e.key]..sort()).join(',')));
     ref.watch(secretsChangesProvider);
     final secrets = ref.read(secretsProvider);
+    final autoGroup = ref.watch(prefsProvider.select((p) => p.get(D.autoGroup)));
+    // Auto's live state comes from the service: the server it is on, its active set, whether a pass is running.
+    final autoKey = ref.watch(syncProvider.select((s) {
+      final a = s.status?.hasAuto() == true ? s.status!.auto : null;
+      return a == null ? '' : '${a.current}|${a.active.join(',')}|${a.checking}|${a.passAtMs}';
+    }));
+    var active = const <String>{};
+    var checking = false;
+    var autoCurrent = '';
+    if (autoGroup.isNotEmpty && autoKey.isNotEmpty) {
+      final parts = autoKey.split('|');
+      autoCurrent = parts[0];
+      active = parts[1].isEmpty ? const {} : parts[1].split(',').toSet();
+      checking = parts[2] == 'true';
+      // A full pass of Auto finished: its numbers are the newest for the group, so they are shown (and the list sorted by them).
+      // A test the person runs after that is shown over them, until the next pass.
+      final at = int.tryParse(parts[3]) ?? 0;
+      if (at > _autoPassAt) {
+        _autoPassAt = at;
+        final a = ref.read(syncProvider).status?.auto;
+        if (a != null) {
+          _pings = {..._pings, for (final e in a.results.entries) e.key: e.value > 0 ? e.value : null};
+          for (final e in a.results.entries) {
+            if (e.value > 0) _pingErrors = {..._pingErrors}..remove(e.key);
+          }
+        }
+      }
+    }
+    // The test results are the app's own. Once, when the service is first heard, the last ones it holds are taken (the numbers measured
+    // while the app was closed); after that the app shows what it measured itself and the service's records are not read again.
+    if (!_imported && ref.watch(syncProvider.select((s) => s.status != null))) {
+      _imported = true;
+      final wanted = ref.read(prefsProvider).get(K.testMethod) == 'connect' ? '' : ref.read(prefsProvider).get(K.testMethod);
+      for (final e in ref.read(syncProvider).status!.tested.entries) {
+        if (e.value.method != wanted && !(wanted == '' && e.value.method == 'connect')) continue;
+        if (_pings.containsKey(e.key)) continue;
+        final ok = e.value.error.isEmpty && e.value.ms > 0;
+        _pings = {..._pings, e.key: ok ? e.value.ms : null};
+        if (!ok && e.value.error != 'Timeout' && e.value.error.isNotEmpty) {
+          _pingErrors = {..._pingErrors, e.key: e.value.detail.isNotEmpty ? e.value.detail : e.value.error};
+        }
+      }
+    }
     return ServersState(
+      autoGroup: autoGroup,
+      autoActive: active,
+      autoChecking: checking,
       servers: [
         for (final r in rows)
           Server(
@@ -142,7 +201,8 @@ class ServersNotifier extends Notifier<ServersState> {
             updatedMinutesAgo: s.updatedAt == null ? 0 : DateTime.now().difference(s.updatedAt!).inMinutes,
           ),
       ],
-      selectedId: selected.isEmpty && rows.isNotEmpty ? rows.first.id : selected,
+      // While Auto is on, the server in use is the one it moved to.
+      selectedId: autoCurrent.isNotEmpty ? autoCurrent : (selected.isEmpty && rows.isNotEmpty ? rows.first.id : selected),
       testing: _testing,
       pings: _pings,
       pingErrors: _pingErrors,
@@ -172,7 +232,19 @@ class ServersNotifier extends Notifier<ServersState> {
     if (rows.isNotEmpty && !rows.any((x) => x.id == active)) select(rows.first.id);
   }
 
-  void select(String id) => ref.read(prefsProvider.notifier).set(D.selectedServer, id);
+  /// Chooses a server. This is the only way out of Auto: its row is left when another server is chosen.
+  Future<void> select(String id) async {
+    final prefs = ref.read(prefsProvider.notifier);
+    if (ref.read(prefsProvider).get(D.autoGroup).isNotEmpty) await prefs.set(D.autoGroup, '');
+    await prefs.set(D.selectedServer, id);
+  }
+
+  /// Selects a group's Auto row: the group's chosen mode moves the default route from now on.
+  Future<void> selectAuto(String? groupId) async {
+    final repo = ref.read(repoProvider);
+    await repo.ensureAutoModes(groupId);
+    await ref.read(prefsProvider.notifier).set(D.autoGroup, groupId ?? '-');
+  }
   void setQuery(String q) {
     _query = q;
     state = state.copyWith(query: q);
@@ -184,9 +256,6 @@ class ServersNotifier extends Notifier<ServersState> {
   }
 
   void clearMessage() => _set(clearMessage: true);
-
-  /// Shows numbers measured elsewhere (Auto Select's check) on the rows, as a manual test's.
-  void recordPings(Map<String, int?> results) => _set(pings: {..._pings, ...results});
 
   /// Removes a server. Returns why it can't be, or null.
   /// Why these servers can't be deleted: the active (selected) server is never removed, the connection would be left with none.
@@ -210,7 +279,6 @@ class ServersNotifier extends Notifier<ServersState> {
       return e.message;
     }
     await ref.read(secretsProvider).removeServer(id);
-    await _pruneSmartLists();
     if (ref.read(prefsProvider).get(D.selectedServer) == id) ref.read(prefsProvider.notifier).set(D.selectedServer, '');
     return null;
   }
@@ -236,16 +304,6 @@ class ServersNotifier extends Notifier<ServersState> {
       }
     }
     return left.isEmpty ? null : why;
-  }
-
-  /// A removed server leaves every custom list; a list left empty that was in use sends Auto Select back to every server.
-  Future<void> _pruneSmartLists() async {
-    final prefs = ref.read(prefsProvider.notifier);
-    final p = ref.read(prefsProvider);
-    final existing = {for (final s in await _repo.servers()) s.id};
-    final lists = withoutServers(decodeSmartLists(p.get(K.smartLists)), existing);
-    await prefs.set(K.smartLists, encodeSmartLists(lists));
-    await prefs.set(K.smartScope, validScope(p.get(K.smartScope), lists));
   }
 
   /// Tests servers one per call, eight at a time. A "connect" test goes through the engine, so it needs the connection on; the
@@ -290,7 +348,6 @@ class ServersNotifier extends Notifier<ServersState> {
 
     await Future.wait([for (var i = 0; i < 8; i++) worker()]);
     _set(testing: {..._testing}..remove(key));
-    if (all) unawaited(ref.read(smartSelectProvider.notifier).applyAfterTest());
   }
 
   /// True when the connection is on, turning it on and waiting (up to 30 s) when it is off.

@@ -20,6 +20,8 @@ class FakeSupervisor extends SupervisorServiceBase {
   }
 
   @override
+  Future<RunLatencyResponse> runLatency(ServiceCall call, RunLatencyRequest request) async => RunLatencyResponse();
+  @override
   Future<AnswerResponse> answer(ServiceCall call, AnswerRequest request) async => AnswerResponse();
   @override
   Future<TestResponse> test(ServiceCall call, TestRequest request) async => TestResponse();

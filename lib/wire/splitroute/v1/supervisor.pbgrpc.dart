@@ -96,6 +96,13 @@ class SupervisorClient extends $grpc.Client {
     return $createUnaryCall(_$exitIp, request, options: options);
   }
 
+  $grpc.ResponseFuture<$0.RunLatencyResponse> runLatency(
+    $0.RunLatencyRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$runLatency, request, options: options);
+  }
+
   /// Restart makes the service exit so its supervisor (launchd, systemd) starts the updated binary.
   $grpc.ResponseFuture<$0.RestartResponse> restart(
     $0.RestartRequest request, {
@@ -155,6 +162,11 @@ class SupervisorClient extends $grpc.Client {
           '/splitroute.v1.Supervisor/ExitIp',
           ($0.ExitIpRequest value) => value.writeToBuffer(),
           $0.ExitIpResponse.fromBuffer);
+  static final _$runLatency =
+      $grpc.ClientMethod<$0.RunLatencyRequest, $0.RunLatencyResponse>(
+          '/splitroute.v1.Supervisor/RunLatency',
+          ($0.RunLatencyRequest value) => value.writeToBuffer(),
+          $0.RunLatencyResponse.fromBuffer);
   static final _$restart =
       $grpc.ClientMethod<$0.RestartRequest, $0.RestartResponse>(
           '/splitroute.v1.Supervisor/Restart',
@@ -237,6 +249,13 @@ abstract class SupervisorServiceBase extends $grpc.Service {
         false,
         ($core.List<$core.int> value) => $0.ExitIpRequest.fromBuffer(value),
         ($0.ExitIpResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.RunLatencyRequest, $0.RunLatencyResponse>(
+        'RunLatency',
+        runLatency_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.RunLatencyRequest.fromBuffer(value),
+        ($0.RunLatencyResponse value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.RestartRequest, $0.RestartResponse>(
         'Restart',
         restart_Pre,
@@ -326,6 +345,14 @@ abstract class SupervisorServiceBase extends $grpc.Service {
 
   $async.Future<$0.ExitIpResponse> exitIp(
       $grpc.ServiceCall call, $0.ExitIpRequest request);
+
+  $async.Future<$0.RunLatencyResponse> runLatency_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.RunLatencyRequest> $request) async {
+    return runLatency($call, await $request);
+  }
+
+  $async.Future<$0.RunLatencyResponse> runLatency(
+      $grpc.ServiceCall call, $0.RunLatencyRequest request);
 
   $async.Future<$0.RestartResponse> restart_Pre($grpc.ServiceCall $call,
       $async.Future<$0.RestartRequest> $request) async {

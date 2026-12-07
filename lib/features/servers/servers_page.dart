@@ -18,20 +18,19 @@ import '../../core/widgets/toast.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
-import '../../state/prefs.dart';
+import '../../state/services.dart' show serverRowsProvider, syncProvider;
 import '../shared/actions.dart';
-import '../../domain/smart_lists.dart';
 import 'add_flow.dart' show showAddServers;
 import 'server_dialogs.dart' show showSubscriptionDialog;
 import 'server_editor.dart';
-import 'smart_list_dialog.dart';
+import 'auto_select.dart';
 import 'sign_in.dart';
 
 class ServersPage extends ConsumerWidget {
   const ServersPage({super.key});
 
   /// Servers of one group, filtered and, after a test, sorted by ping (failures last, untested after).
-  List<Server> _visible(List<Server> all, ServersState st, bool sortByPing) {
+  List<Server> _visible(List<Server> all, ServersState st) {
     final q = st.query.trim().toLowerCase();
     var out = all.where((s) => q.isEmpty || s.name.toLowerCase().contains(q) || s.protocol.toLowerCase().contains(q)).toList();
     final f = st.pingFilter;
@@ -42,7 +41,7 @@ class ServersPage extends ConsumerWidget {
         return ms != null && (f == 0 || ms < f);
       }).toList();
     }
-    if (sortByPing && out.any((s) => st.pings.containsKey(s.id))) {
+    if (out.any((s) => st.pings.containsKey(s.id))) {
       int rank(Server s) => !st.pings.containsKey(s.id) ? 2000000 : (st.pings[s.id] ?? 1000000);
       final idx = {for (var i = 0; i < out.length; i++) out[i].id: i};
       out.sort((a, b) {
@@ -58,12 +57,11 @@ class ServersPage extends ConsumerWidget {
     final c = context.c;
     final l = AppL10n.of(context);
     final st = ref.watch(serversProvider);
-    final sortByPing = ref.pref(K.sortByPing);
     final searching = st.query.trim().isNotEmpty || st.pingFilter != null;
     // The servers added by hand always come first, then each subscription.
     final groups = <({Subscription? sub, List<Server> servers})>[
-      (sub: null, servers: _visible(st.servers.where((s) => s.groupId == null).toList(), st, sortByPing)),
-      for (final sub in st.subscriptions) (sub: sub, servers: _visible(st.servers.where((s) => s.groupId == sub.id).toList(), st, sortByPing)),
+      (sub: null, servers: _visible(st.servers.where((s) => s.groupId == null).toList(), st)),
+      for (final sub in st.subscriptions) (sub: sub, servers: _visible(st.servers.where((s) => s.groupId == sub.id).toList(), st)),
     ].where((g) => g.servers.isNotEmpty || (!searching && (g.sub != null || st.servers.any((s) => s.groupId == null)))).toList();
     final empty = st.servers.isEmpty && st.subscriptions.isEmpty;
     final visibleCount = groups.fold<int>(0, (n, g) => n + g.servers.length);
@@ -145,7 +143,7 @@ class _LatencyFilter extends StatelessWidget {
   }
 }
 
-/// Connection over Auto Select, one card.
+/// The connection, one card.
 class _ConnectionCard extends ConsumerWidget {
   const _ConnectionCard();
 
@@ -155,8 +153,6 @@ class _ConnectionCard extends ConsumerWidget {
     final l = AppL10n.of(context);
     final conn = ref.watch(connectionProvider);
     final st = ref.watch(serversProvider);
-    final smart = ref.pref(K.smartSelect);
-    final scope = ref.pref(K.smartScope);
     final on = conn.phase == Phase.on;
     final wantsOn = conn.phase == Phase.on || conn.phase == Phase.connecting;
     final title = switch (conn.phase) {
@@ -248,105 +244,10 @@ class _ConnectionCard extends ConsumerWidget {
               ],
             ),
           ),
-          const Hairline(),
-          if (context.isCompact)
-            const _AutoSelectRow()
-          else
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: [
-                  _SwitchIcon(on: smart && on, on_: LucideIcons.zap, off: LucideIcons.zapOff, size: 26, tone: c.accent),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(l.autoSelect, style: AppText.body.copyWith(color: c.ink)),
-                        Text(l.autoSelectDesc, style: AppText.secondary.copyWith(color: c.inkSecondary)),
-                      ],
-                    ),
-                  ),
-                  ..._scopeControls(context, ref, l, scope, on: smart && on, enabled: st.servers.isNotEmpty),
-                ],
-              ),
-            ),
         ],
       ),
     );
   }
-}
-
-/// Where Auto Select looks: every server, the active group, or one of the person's own lists (with edit and delete beside it).
-/// With [on] false Auto Select is off, and Off is the chosen option: choosing any other option turns it on there.
-List<Widget> _scopeControls(BuildContext context, WidgetRef ref, AppL10n l, String scope, {required bool on, required bool enabled}) {
-  const newList = '\u0000new';
-  const off = '\u0000off';
-  final lists = decodeSmartLists(ref.watch(prefsProvider.select((p) => p.get(K.smartLists))));
-  final shown = validScope(scope, lists);
-  final id = listIdOf(shown);
-  final active = id == null ? null : lists.where((x) => x.id == id).firstOrNull;
-  final phone = context.isCompact;
-  Future<void> deleteList(String id) async {
-    final rest = [
-      for (final x in lists)
-        if (x.id != id) x,
-    ];
-    await ref.read(prefsProvider.notifier).set(K.smartLists, encodeSmartLists(rest));
-    await ref.read(prefsProvider.notifier).set(K.smartScope, 'all');
-  }
-
-  return [
-    SelectMenu<String>(
-      compactIcon: LucideIcons.settings2,
-      title: l.autoSelect,
-      enabled: enabled,
-      options: [off, 'all', 'group', for (final x in lists) scopeOfList(x.id), newList],
-      selected: on ? shown : off,
-      decorate: (v) => v == off ? (icon: LucideIcons.zapOff, tone: context.c.inkSecondary) : null,
-      label: (v) {
-        if (v == off) return l.off;
-        if (v == 'group') return l.scopeGroup;
-        if (v == newList) return l.scopeNewList;
-        final lid = listIdOf(v);
-        return lid == null ? l.scopeAll : (lists.where((x) => x.id == lid).firstOrNull?.name ?? l.scopeAll);
-      },
-      onChanged: (v) {
-        if (v == off) {
-          setAutoSelect(ref, false);
-        } else if (v == newList) {
-          showSmartList(context);
-        } else {
-          ref.setPref(K.smartScope, v);
-          setAutoSelect(ref, true);
-        }
-      },
-      // A phone has no room for the two buttons beside the control, so they are in its sheet.
-      footer: phone && active != null
-          ? [
-              const MenuDivider<String>(),
-              MenuOption<String>(
-                null,
-                l.smartListEditTip,
-                icon: LucideIcons.pencil,
-                onTap: () => showSmartList(context, editing: active.id),
-              ),
-              MenuOption<String>(null, l.smartListDeleteTip, icon: LucideIcons.trash2, tone: context.c.danger, tintLabel: true, onTap: () => deleteList(active.id)),
-            ]
-          : null,
-    ),
-    if (active != null && !phone && on) ...[
-      const SizedBox(width: 6),
-      RoundButton(
-        icon: LucideIcons.pencil,
-        size: 28,
-        tooltip: l.smartListEditTip,
-        onPressed: () => showSmartList(context, editing: active.id),
-      ),
-      const SizedBox(width: 4),
-      RoundButton(icon: LucideIcons.trash2, size: 28, tooltip: l.smartListDeleteTip, onPressed: () => deleteList(active.id)),
-    ],
-  ];
 }
 
 /// The HH:MM:SS of the clock, in the surrounding text style.
@@ -368,112 +269,6 @@ class _SessionClockPlainState extends State<SessionClockPlain> {
       style: DefaultTextStyle.of(context).style.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
     ),
   );
-}
-
-/// A phone's Auto Select row: a badge says whether it is on, and the row opens a sheet of the choices, Off first (the others are where
-/// it looks: every server, the group, one of the person's own lists).
-class _AutoSelectRow extends ConsumerWidget {
-  const _AutoSelectRow();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.c;
-    final l = AppL10n.of(context);
-    const off = '\u0000off';
-    const newList = '\u0000new';
-    final st = ref.watch(serversProvider);
-    final smart = ref.pref(K.smartSelect);
-    final scope = ref.pref(K.smartScope);
-    final lists = decodeSmartLists(ref.watch(prefsProvider.select((p) => p.get(K.smartLists))));
-    final on = smart && ref.watch(connectionProvider.select((x) => x.phase == Phase.on));
-    final shown = validScope(scope, lists);
-    final id = listIdOf(shown);
-    final active = id == null ? null : lists.where((x) => x.id == id).firstOrNull;
-    String label(String v) {
-      if (v == off) return l.off;
-      if (v == 'group') return l.scopeGroup;
-      if (v == newList) return l.scopeNewList;
-      final lid = listIdOf(v);
-      return lid == null ? l.scopeAll : (lists.where((x) => x.id == lid).firstOrNull?.name ?? l.scopeAll);
-    }
-
-    final choices = ['all', 'group', for (final x in lists) scopeOfList(x.id)];
-    final current = on ? shown : off;
-    return AppMenuButton<String>(
-      title: l.autoSelect,
-      enabled: st.servers.isNotEmpty,
-      entries: [
-        MenuOption<String>(off, l.off, icon: LucideIcons.zapOff, selected: current == off),
-        const MenuDivider<String>(),
-        for (final v in choices) MenuOption<String>(v, label(v), selected: current == v),
-        MenuOption<String>(newList, label(newList), icon: LucideIcons.plus, tone: c.accent),
-        if (active != null) ...[
-          const MenuDivider<String>(),
-          MenuOption<String>(
-            null,
-            l.smartListEditTip,
-            icon: LucideIcons.pencil,
-            onTap: () => showSmartList(context, editing: active.id),
-          ),
-          MenuOption<String>(
-            null,
-            l.smartListDeleteTip,
-            icon: LucideIcons.trash2,
-            tone: c.danger,
-            tintLabel: true,
-            onTap: () async {
-              await ref
-                  .read(prefsProvider.notifier)
-                  .set(
-                    K.smartLists,
-                    encodeSmartLists([
-                      for (final x in lists)
-                        if (x.id != active.id) x,
-                    ]),
-                  );
-              await ref.read(prefsProvider.notifier).set(K.smartScope, 'all');
-            },
-          ),
-        ],
-      ],
-      onSelected: (v) {
-        if (v == off) {
-          setAutoSelect(ref, false);
-        } else if (v == newList) {
-          showSmartList(context);
-        } else {
-          ref.setPref(K.smartScope, v);
-          setAutoSelect(ref, true);
-        }
-      },
-      builder: (context, open, hover) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            _SwitchIcon(on: on, on_: LucideIcons.zap, off: LucideIcons.zapOff, size: 26, tone: c.accent),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l.autoSelect, style: AppText.body.copyWith(color: c.ink)),
-                  Text(
-                    on ? label(shown) : l.autoSelectDesc,
-                    style: AppText.secondary.copyWith(color: c.inkSecondary),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            Chip2(on ? l.on : l.off, tone: on ? c.success : c.inkSecondary),
-            const SizedBox(width: 6),
-            Icon(Directionality.of(context) == TextDirection.rtl ? LucideIcons.chevronLeft : LucideIcons.chevronRight, size: 14, color: c.inkSecondary),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// Connect or Disconnect, a pill: red with a stop square while the VPN is on or coming up, the accent with a power icon otherwise.
@@ -727,6 +522,8 @@ class _GroupPanel extends ConsumerWidget {
                             child: Text(l.groupEmpty, style: AppText.body.copyWith(color: c.inkSecondary)),
                           ),
                         ),
+                      // The Auto row sits above the servers, apart from the search, the filter and the sort.
+                      if (!searching && autoEligible(ref.watch(serverRowsProvider).value ?? const [], sub?.id)) ...[const Hairline(), AutoRow(groupId: sub?.id)],
                       for (final s in servers) ...[const Hairline(), _ServerRow(server: s)],
                     ],
                   ),
@@ -806,7 +603,8 @@ class _ServerRow extends ConsumerWidget {
     final c = context.c;
     final l = AppL10n.of(context);
     // Only this row's own part of the state: a test updates every row's ping, and each row rebuilds only when its own changes.
-    final (selected, hasPing, ms, pingError) = ref.watch(serversProvider.select((s) => (s.selectedId == server.id, s.pings.containsKey(server.id), s.pings[server.id], s.pingErrors[server.id])));
+    final pooled = ref.watch(syncProvider.select((s) => s.status?.hasAuto() == true && s.status!.auto.pooled));
+    final (selected, hasPing, ms, pingError, inAuto) = ref.watch(serversProvider.select((s) => (s.selectedId == server.id && s.autoGroup.isEmpty, s.pings.containsKey(server.id), s.pings[server.id], s.pingErrors[server.id], s.autoGroup.isNotEmpty && s.autoActive.contains(server.id) ? (s.selectedId == server.id ? 2 : 1) : 0)));
     return Pressable(
       onTap: () {
         ref.read(serversProvider.notifier).select(server.id);
@@ -850,6 +648,8 @@ class _ServerRow extends ConsumerWidget {
                 ],
               ),
             ),
+            // With a per-connection mode every server of the set carries traffic: all of them are in use.
+            if (inAuto > 0) AutoActiveMark(inUse: inAuto == 2 || pooled),
             if (hasPing)
               Padding(
                 padding: const EdgeInsetsDirectional.only(start: 8, end: 6),

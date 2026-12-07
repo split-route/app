@@ -13,7 +13,6 @@ import 'state/automation.dart';
 import 'state/native_events.dart';
 import 'state/prefs.dart';
 import 'state/services.dart';
-import 'state/smart_select.dart';
 
 class SplitrouteApp extends ConsumerWidget {
   const SplitrouteApp({super.key});
@@ -25,7 +24,6 @@ class SplitrouteApp extends ConsumerWidget {
     ref.watch(trafficLogProvider);
     ref.watch(latencyProvider);
     ref.watch(automationProvider);
-    ref.watch(smartSelectProvider);
     ref.watch(nativeEventsProvider);
     ref.watch(androidNotificationProvider);
     final theme = ref.pref(K.theme);

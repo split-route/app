@@ -35,6 +35,9 @@ class FakeService implements ServiceApi {
   double _down = 3e6, _up = 3e5;
   bool down = false;
 
+  /// Set: Auto select has moved the route to this tunnel (the others, loaded, read as disconnected like the real service's).
+  String? autoCurrent;
+
   /// A server's time in ms for `test`; null in the map is a miss, an absent key is the random default.
   final latency = <String, int?>{};
 
@@ -45,10 +48,11 @@ class FakeService implements ServiceApi {
     final r = pb.StatusResponse(version: 'fake', apiRev: requiredApiRev, bootId: _bootId, running: s?.vpn ?? false);
     if (s != null && s.vpn) {
       for (final t in s.tunnels) {
-        final state = t.id == s.selected ? (t.needsAuth && t.password.isEmpty ? 'needs_auth' : 'connected') : 'ready';
+        final state = autoCurrent != null ? (t.id == autoCurrent ? 'connected' : 'disconnected') : t.id == s.selected ? (t.needsAuth && t.password.isEmpty ? 'needs_auth' : 'connected') : 'ready';
         r.tunnels[t.id] = pb.TunnelStatus(state: state);
       }
       if (r.tunnels.values.any((t) => t.state == 'connected')) r.connectedSinceMs = Int64(connectedSince);
+      if (autoCurrent != null) r.auto = pb.AutoStatus(current: autoCurrent);
     }
     return r;
   }
@@ -79,6 +83,9 @@ class FakeService implements ServiceApi {
 
   @override
   Future<pb.ExitIpResponse> exitIp() async => pb.ExitIpResponse(ip: '185.1.2.3', country: 'DE');
+  int latencyRuns = 0;
+  @override
+  Future<void> runLatency() async => latencyRuns++;
   @override
   Future<pb.ServerCountriesResponse> serverCountries(List<String> ids) async => pb.ServerCountriesResponse();
   @override

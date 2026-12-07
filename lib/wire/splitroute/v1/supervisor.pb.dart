@@ -143,6 +143,8 @@ class Snapshot extends $pb.GeneratedMessage {
     ProxySpec? proxy,
     $core.bool? tlsFragment,
     $core.bool? tlsRecordFragment,
+    AutoSpec? auto,
+    LatencySpec? latency,
   }) {
     final result = Snapshot._();
     if (vpn != null) result.vpn = vpn;
@@ -166,6 +168,8 @@ class Snapshot extends $pb.GeneratedMessage {
     if (proxy != null) result.proxy = proxy;
     if (tlsFragment != null) result.tlsFragment = tlsFragment;
     if (tlsRecordFragment != null) result.tlsRecordFragment = tlsRecordFragment;
+    if (auto != null) result.auto = auto;
+    if (latency != null) result.latency = latency;
     return result;
   }
 
@@ -209,6 +213,10 @@ class Snapshot extends $pb.GeneratedMessage {
         subBuilder: ProxySpec.$_createMessage)
     ..aOB(20, _omitFieldNames ? '' : 'tlsFragment')
     ..aOB(21, _omitFieldNames ? '' : 'tlsRecordFragment')
+    ..aOM<AutoSpec>(22, _omitFieldNames ? '' : 'auto',
+        subBuilder: AutoSpec.$_createMessage)
+    ..aOM<LatencySpec>(23, _omitFieldNames ? '' : 'latency',
+        subBuilder: LatencySpec.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -409,6 +417,28 @@ class Snapshot extends $pb.GeneratedMessage {
   $core.bool hasTlsRecordFragment() => $_has(20);
   @$pb.TagNumber(21)
   void clearTlsRecordFragment() => $_clearField(21);
+
+  @$pb.TagNumber(22)
+  AutoSpec get auto => $_getN(21);
+  @$pb.TagNumber(22)
+  set auto(AutoSpec value) => $_setField(22, value);
+  @$pb.TagNumber(22)
+  $core.bool hasAuto() => $_has(21);
+  @$pb.TagNumber(22)
+  void clearAuto() => $_clearField(22);
+  @$pb.TagNumber(22)
+  AutoSpec ensureAuto() => $_ensure(21);
+
+  @$pb.TagNumber(23)
+  LatencySpec get latency => $_getN(22);
+  @$pb.TagNumber(23)
+  set latency(LatencySpec value) => $_setField(23, value);
+  @$pb.TagNumber(23)
+  $core.bool hasLatency() => $_has(22);
+  @$pb.TagNumber(23)
+  void clearLatency() => $_clearField(23);
+  @$pb.TagNumber(23)
+  LatencySpec ensureLatency() => $_ensure(22);
 }
 
 class FinalSpec extends $pb.GeneratedMessage {
@@ -591,6 +621,189 @@ class DnsSpec extends $pb.GeneratedMessage {
   $core.bool hasPath() => $_has(5);
   @$pb.TagNumber(6)
   void clearPath() => $_clearField(6);
+}
+
+/// Auto select: the service tests the members, keeps the best few as the active set, and moves the default route to the best one.
+/// The app owns the choice of members and options; the service owns the testing and the switching.
+class AutoSpec extends $pb.GeneratedMessage {
+  factory AutoSpec({
+    $core.String? strategy,
+    $core.Iterable<$core.String>? members,
+    $core.int? activeCount,
+    $core.int? toleranceMs,
+    $core.int? tolerancePct,
+    $core.int? minStaySec,
+    $core.int? intervalSec,
+    $core.int? jitterWeight,
+    $core.int? maxSwitches,
+    $core.String? url,
+    $core.int? timeoutSec,
+    $core.int? stickyTtlSec,
+  }) {
+    final result = AutoSpec._();
+    if (strategy != null) result.strategy = strategy;
+    if (members != null) result.members.addAll(members);
+    if (activeCount != null) result.activeCount = activeCount;
+    if (toleranceMs != null) result.toleranceMs = toleranceMs;
+    if (tolerancePct != null) result.tolerancePct = tolerancePct;
+    if (minStaySec != null) result.minStaySec = minStaySec;
+    if (intervalSec != null) result.intervalSec = intervalSec;
+    if (jitterWeight != null) result.jitterWeight = jitterWeight;
+    if (maxSwitches != null) result.maxSwitches = maxSwitches;
+    if (url != null) result.url = url;
+    if (timeoutSec != null) result.timeoutSec = timeoutSec;
+    if (stickyTtlSec != null) result.stickyTtlSec = stickyTtlSec;
+    return result;
+  }
+
+  AutoSpec._();
+
+  factory AutoSpec.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AutoSpec()..mergeFromBuffer(data, registry);
+  factory AutoSpec.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AutoSpec()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AutoSpec',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: AutoSpec.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'strategy')
+    ..pPS(2, _omitFieldNames ? '' : 'members')
+    ..aI(3, _omitFieldNames ? '' : 'activeCount')
+    ..aI(4, _omitFieldNames ? '' : 'toleranceMs')
+    ..aI(5, _omitFieldNames ? '' : 'tolerancePct')
+    ..aI(6, _omitFieldNames ? '' : 'minStaySec')
+    ..aI(7, _omitFieldNames ? '' : 'intervalSec')
+    ..aI(8, _omitFieldNames ? '' : 'jitterWeight')
+    ..aI(9, _omitFieldNames ? '' : 'maxSwitches')
+    ..aOS(10, _omitFieldNames ? '' : 'url')
+    ..aI(11, _omitFieldNames ? '' : 'timeoutSec')
+    ..aI(12, _omitFieldNames ? '' : 'stickyTtlSec')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AutoSpec clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AutoSpec copyWith(void Function(AutoSpec) updates) =>
+      super.copyWith((message) => updates(message as AutoSpec)) as AutoSpec;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use AutoSpec() / AutoSpec.new instead')
+  static AutoSpec create() => AutoSpec._();
+  static $pb.GeneratedMessage $_createMessage() => AutoSpec._();
+  @$core.override
+  AutoSpec createEmptyInstance() => AutoSpec._();
+  @$core.pragma('dart2js:noInline')
+  static AutoSpec getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AutoSpec>(AutoSpec.$_createMessage);
+  static AutoSpec? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get strategy => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set strategy($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasStrategy() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearStrategy() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get members => $_getList(1);
+
+  @$pb.TagNumber(3)
+  $core.int get activeCount => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set activeCount($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasActiveCount() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearActiveCount() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get toleranceMs => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set toleranceMs($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasToleranceMs() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearToleranceMs() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.int get tolerancePct => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set tolerancePct($core.int value) => $_setSignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasTolerancePct() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearTolerancePct() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.int get minStaySec => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set minStaySec($core.int value) => $_setSignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasMinStaySec() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearMinStaySec() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.int get intervalSec => $_getIZ(6);
+  @$pb.TagNumber(7)
+  set intervalSec($core.int value) => $_setSignedInt32(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasIntervalSec() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearIntervalSec() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.int get jitterWeight => $_getIZ(7);
+  @$pb.TagNumber(8)
+  set jitterWeight($core.int value) => $_setSignedInt32(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasJitterWeight() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearJitterWeight() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.int get maxSwitches => $_getIZ(8);
+  @$pb.TagNumber(9)
+  set maxSwitches($core.int value) => $_setSignedInt32(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasMaxSwitches() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearMaxSwitches() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.String get url => $_getSZ(9);
+  @$pb.TagNumber(10)
+  set url($core.String value) => $_setString(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasUrl() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearUrl() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.int get timeoutSec => $_getIZ(10);
+  @$pb.TagNumber(11)
+  set timeoutSec($core.int value) => $_setSignedInt32(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasTimeoutSec() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearTimeoutSec() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $core.int get stickyTtlSec => $_getIZ(11);
+  @$pb.TagNumber(12)
+  set stickyTtlSec($core.int value) => $_setSignedInt32(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasStickyTtlSec() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearStickyTtlSec() => $_clearField(12);
 }
 
 /// A local SOCKS and HTTP proxy that carries traffic the way the tun would. The credentials travel here: never log a message.
@@ -1285,6 +1498,9 @@ class StatusResponse extends $pb.GeneratedMessage {
     $core.String? error,
     $core.String? unavailable,
     KillSwitchStatus? killSwitch,
+    AutoStatus? auto,
+    LatencyStatus? latency,
+    $core.Iterable<$core.MapEntry<$core.String, TestRecord>>? tested,
   }) {
     final result = StatusResponse._();
     if (version != null) result.version = version;
@@ -1300,6 +1516,9 @@ class StatusResponse extends $pb.GeneratedMessage {
     if (error != null) result.error = error;
     if (unavailable != null) result.unavailable = unavailable;
     if (killSwitch != null) result.killSwitch = killSwitch;
+    if (auto != null) result.auto = auto;
+    if (latency != null) result.latency = latency;
+    if (tested != null) result.tested.addEntries(tested);
     return result;
   }
 
@@ -1338,6 +1557,17 @@ class StatusResponse extends $pb.GeneratedMessage {
     ..aOS(12, _omitFieldNames ? '' : 'unavailable')
     ..aOM<KillSwitchStatus>(13, _omitFieldNames ? '' : 'killSwitch',
         subBuilder: KillSwitchStatus.$_createMessage)
+    ..aOM<AutoStatus>(14, _omitFieldNames ? '' : 'auto',
+        subBuilder: AutoStatus.$_createMessage)
+    ..aOM<LatencyStatus>(15, _omitFieldNames ? '' : 'latency',
+        subBuilder: LatencyStatus.$_createMessage)
+    ..m<$core.String, TestRecord>(16, _omitFieldNames ? '' : 'tested',
+        entryClassName: 'StatusResponse.TestedEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.OM,
+        valueCreator: TestRecord.$_createMessage,
+        valueDefaultOrMaker: TestRecord.getDefault,
+        packageName: const $pb.PackageName('splitroute.v1'))
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1466,6 +1696,606 @@ class StatusResponse extends $pb.GeneratedMessage {
   void clearKillSwitch() => $_clearField(13);
   @$pb.TagNumber(13)
   KillSwitchStatus ensureKillSwitch() => $_ensure(12);
+
+  @$pb.TagNumber(14)
+  AutoStatus get auto => $_getN(13);
+  @$pb.TagNumber(14)
+  set auto(AutoStatus value) => $_setField(14, value);
+  @$pb.TagNumber(14)
+  $core.bool hasAuto() => $_has(13);
+  @$pb.TagNumber(14)
+  void clearAuto() => $_clearField(14);
+  @$pb.TagNumber(14)
+  AutoStatus ensureAuto() => $_ensure(13);
+
+  @$pb.TagNumber(15)
+  LatencyStatus get latency => $_getN(14);
+  @$pb.TagNumber(15)
+  set latency(LatencyStatus value) => $_setField(15, value);
+  @$pb.TagNumber(15)
+  $core.bool hasLatency() => $_has(14);
+  @$pb.TagNumber(15)
+  void clearLatency() => $_clearField(15);
+  @$pb.TagNumber(15)
+  LatencyStatus ensureLatency() => $_ensure(14);
+
+  @$pb.TagNumber(16)
+  $pb.PbMap<$core.String, TestRecord> get tested => $_getMap(15);
+}
+
+/// How the default tunnel is measured: ten requests, every interval, when the connection comes up and when the tunnel changes.
+class TestRecord extends $pb.GeneratedMessage {
+  factory TestRecord({
+    $core.int? ms,
+    $core.String? error,
+    $core.String? detail,
+    $fixnum.Int64? atMs,
+    $core.String? method,
+    $core.String? url,
+  }) {
+    final result = TestRecord._();
+    if (ms != null) result.ms = ms;
+    if (error != null) result.error = error;
+    if (detail != null) result.detail = detail;
+    if (atMs != null) result.atMs = atMs;
+    if (method != null) result.method = method;
+    if (url != null) result.url = url;
+    return result;
+  }
+
+  TestRecord._();
+
+  factory TestRecord.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      TestRecord()..mergeFromBuffer(data, registry);
+  factory TestRecord.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      TestRecord()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'TestRecord',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: TestRecord.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'ms')
+    ..aOS(2, _omitFieldNames ? '' : 'error')
+    ..aOS(3, _omitFieldNames ? '' : 'detail')
+    ..aInt64(4, _omitFieldNames ? '' : 'atMs')
+    ..aOS(5, _omitFieldNames ? '' : 'method')
+    ..aOS(6, _omitFieldNames ? '' : 'url')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TestRecord clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TestRecord copyWith(void Function(TestRecord) updates) =>
+      super.copyWith((message) => updates(message as TestRecord)) as TestRecord;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use TestRecord() / TestRecord.new instead')
+  static TestRecord create() => TestRecord._();
+  static $pb.GeneratedMessage $_createMessage() => TestRecord._();
+  @$core.override
+  TestRecord createEmptyInstance() => TestRecord._();
+  @$core.pragma('dart2js:noInline')
+  static TestRecord getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<TestRecord>(TestRecord.$_createMessage);
+  static TestRecord? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get ms => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set ms($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasMs() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearMs() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get error => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set error($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasError() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearError() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get detail => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set detail($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasDetail() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearDetail() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get atMs => $_getI64(3);
+  @$pb.TagNumber(4)
+  set atMs($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasAtMs() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearAtMs() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get method => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set method($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasMethod() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearMethod() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get url => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set url($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasUrl() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearUrl() => $_clearField(6);
+}
+
+class LatencySpec extends $pb.GeneratedMessage {
+  factory LatencySpec({
+    $core.String? method,
+    $core.String? url,
+    $core.int? timeoutMs,
+    $core.int? intervalSec,
+  }) {
+    final result = LatencySpec._();
+    if (method != null) result.method = method;
+    if (url != null) result.url = url;
+    if (timeoutMs != null) result.timeoutMs = timeoutMs;
+    if (intervalSec != null) result.intervalSec = intervalSec;
+    return result;
+  }
+
+  LatencySpec._();
+
+  factory LatencySpec.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      LatencySpec()..mergeFromBuffer(data, registry);
+  factory LatencySpec.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      LatencySpec()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'LatencySpec',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: LatencySpec.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'method')
+    ..aOS(2, _omitFieldNames ? '' : 'url')
+    ..aI(3, _omitFieldNames ? '' : 'timeoutMs')
+    ..aI(4, _omitFieldNames ? '' : 'intervalSec')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  LatencySpec clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  LatencySpec copyWith(void Function(LatencySpec) updates) =>
+      super.copyWith((message) => updates(message as LatencySpec))
+          as LatencySpec;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use LatencySpec() / LatencySpec.new instead')
+  static LatencySpec create() => LatencySpec._();
+  static $pb.GeneratedMessage $_createMessage() => LatencySpec._();
+  @$core.override
+  LatencySpec createEmptyInstance() => LatencySpec._();
+  @$core.pragma('dart2js:noInline')
+  static LatencySpec getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<LatencySpec>(
+          LatencySpec.$_createMessage);
+  static LatencySpec? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get method => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set method($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasMethod() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearMethod() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get url => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set url($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasUrl() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearUrl() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get timeoutMs => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set timeoutMs($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTimeoutMs() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTimeoutMs() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get intervalSec => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set intervalSec($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasIntervalSec() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearIntervalSec() => $_clearField(4);
+}
+
+class LatencyStatus extends $pb.GeneratedMessage {
+  factory LatencyStatus({
+    $core.String? tunnel,
+    $fixnum.Int64? atMs,
+    $core.int? pingMs,
+    $core.int? jitterMs,
+    $core.int? lossPct,
+    $core.int? sent,
+    $core.bool? running,
+  }) {
+    final result = LatencyStatus._();
+    if (tunnel != null) result.tunnel = tunnel;
+    if (atMs != null) result.atMs = atMs;
+    if (pingMs != null) result.pingMs = pingMs;
+    if (jitterMs != null) result.jitterMs = jitterMs;
+    if (lossPct != null) result.lossPct = lossPct;
+    if (sent != null) result.sent = sent;
+    if (running != null) result.running = running;
+    return result;
+  }
+
+  LatencyStatus._();
+
+  factory LatencyStatus.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      LatencyStatus()..mergeFromBuffer(data, registry);
+  factory LatencyStatus.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      LatencyStatus()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'LatencyStatus',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: LatencyStatus.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'tunnel')
+    ..aInt64(2, _omitFieldNames ? '' : 'atMs')
+    ..aI(3, _omitFieldNames ? '' : 'pingMs')
+    ..aI(4, _omitFieldNames ? '' : 'jitterMs')
+    ..aI(5, _omitFieldNames ? '' : 'lossPct')
+    ..aI(6, _omitFieldNames ? '' : 'sent')
+    ..aOB(7, _omitFieldNames ? '' : 'running')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  LatencyStatus clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  LatencyStatus copyWith(void Function(LatencyStatus) updates) =>
+      super.copyWith((message) => updates(message as LatencyStatus))
+          as LatencyStatus;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use LatencyStatus() / LatencyStatus.new instead')
+  static LatencyStatus create() => LatencyStatus._();
+  static $pb.GeneratedMessage $_createMessage() => LatencyStatus._();
+  @$core.override
+  LatencyStatus createEmptyInstance() => LatencyStatus._();
+  @$core.pragma('dart2js:noInline')
+  static LatencyStatus getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<LatencyStatus>(
+          LatencyStatus.$_createMessage);
+  static LatencyStatus? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get tunnel => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set tunnel($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasTunnel() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearTunnel() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get atMs => $_getI64(1);
+  @$pb.TagNumber(2)
+  set atMs($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasAtMs() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearAtMs() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get pingMs => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set pingMs($core.int value) => $_setSignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasPingMs() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearPingMs() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get jitterMs => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set jitterMs($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasJitterMs() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearJitterMs() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.int get lossPct => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set lossPct($core.int value) => $_setSignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasLossPct() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearLossPct() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.int get sent => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set sent($core.int value) => $_setSignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasSent() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearSent() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.bool get running => $_getBF(6);
+  @$pb.TagNumber(7)
+  set running($core.bool value) => $_setBool(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasRunning() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearRunning() => $_clearField(7);
+}
+
+class RunLatencyRequest extends $pb.GeneratedMessage {
+  factory RunLatencyRequest() => RunLatencyRequest._();
+
+  RunLatencyRequest._();
+
+  factory RunLatencyRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RunLatencyRequest()..mergeFromBuffer(data, registry);
+  factory RunLatencyRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RunLatencyRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RunLatencyRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: RunLatencyRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RunLatencyRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RunLatencyRequest copyWith(void Function(RunLatencyRequest) updates) =>
+      super.copyWith((message) => updates(message as RunLatencyRequest))
+          as RunLatencyRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use RunLatencyRequest() / RunLatencyRequest.new instead')
+  static RunLatencyRequest create() => RunLatencyRequest._();
+  static $pb.GeneratedMessage $_createMessage() => RunLatencyRequest._();
+  @$core.override
+  RunLatencyRequest createEmptyInstance() => RunLatencyRequest._();
+  @$core.pragma('dart2js:noInline')
+  static RunLatencyRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<RunLatencyRequest>(
+          RunLatencyRequest.$_createMessage);
+  static RunLatencyRequest? _defaultInstance;
+}
+
+class RunLatencyResponse extends $pb.GeneratedMessage {
+  factory RunLatencyResponse() => RunLatencyResponse._();
+
+  RunLatencyResponse._();
+
+  factory RunLatencyResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RunLatencyResponse()..mergeFromBuffer(data, registry);
+  factory RunLatencyResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      RunLatencyResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RunLatencyResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: RunLatencyResponse.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RunLatencyResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RunLatencyResponse copyWith(void Function(RunLatencyResponse) updates) =>
+      super.copyWith((message) => updates(message as RunLatencyResponse))
+          as RunLatencyResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use RunLatencyResponse() / RunLatencyResponse.new instead')
+  static RunLatencyResponse create() => RunLatencyResponse._();
+  static $pb.GeneratedMessage $_createMessage() => RunLatencyResponse._();
+  @$core.override
+  RunLatencyResponse createEmptyInstance() => RunLatencyResponse._();
+  @$core.pragma('dart2js:noInline')
+  static RunLatencyResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RunLatencyResponse>(
+          RunLatencyResponse.$_createMessage);
+  static RunLatencyResponse? _defaultInstance;
+}
+
+class AutoStatus extends $pb.GeneratedMessage {
+  factory AutoStatus({
+    $core.String? current,
+    $core.Iterable<$core.String>? active,
+    $core.Iterable<$core.MapEntry<$core.String, $core.int>>? results,
+    $fixnum.Int64? passAtMs,
+    $core.bool? checking,
+    $core.String? note,
+    $core.String? switchFrom,
+    $core.String? switchReason,
+    $fixnum.Int64? switchAtMs,
+    $core.bool? pooled,
+  }) {
+    final result = AutoStatus._();
+    if (current != null) result.current = current;
+    if (active != null) result.active.addAll(active);
+    if (results != null) result.results.addEntries(results);
+    if (passAtMs != null) result.passAtMs = passAtMs;
+    if (checking != null) result.checking = checking;
+    if (note != null) result.note = note;
+    if (switchFrom != null) result.switchFrom = switchFrom;
+    if (switchReason != null) result.switchReason = switchReason;
+    if (switchAtMs != null) result.switchAtMs = switchAtMs;
+    if (pooled != null) result.pooled = pooled;
+    return result;
+  }
+
+  AutoStatus._();
+
+  factory AutoStatus.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AutoStatus()..mergeFromBuffer(data, registry);
+  factory AutoStatus.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AutoStatus()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AutoStatus',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: AutoStatus.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'current')
+    ..pPS(2, _omitFieldNames ? '' : 'active')
+    ..m<$core.String, $core.int>(3, _omitFieldNames ? '' : 'results',
+        entryClassName: 'AutoStatus.ResultsEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.O3,
+        packageName: const $pb.PackageName('splitroute.v1'))
+    ..aInt64(4, _omitFieldNames ? '' : 'passAtMs')
+    ..aOB(5, _omitFieldNames ? '' : 'checking')
+    ..aOS(6, _omitFieldNames ? '' : 'note')
+    ..aOS(7, _omitFieldNames ? '' : 'switchFrom')
+    ..aOS(8, _omitFieldNames ? '' : 'switchReason')
+    ..aInt64(9, _omitFieldNames ? '' : 'switchAtMs')
+    ..aOB(10, _omitFieldNames ? '' : 'pooled')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AutoStatus clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AutoStatus copyWith(void Function(AutoStatus) updates) =>
+      super.copyWith((message) => updates(message as AutoStatus)) as AutoStatus;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use AutoStatus() / AutoStatus.new instead')
+  static AutoStatus create() => AutoStatus._();
+  static $pb.GeneratedMessage $_createMessage() => AutoStatus._();
+  @$core.override
+  AutoStatus createEmptyInstance() => AutoStatus._();
+  @$core.pragma('dart2js:noInline')
+  static AutoStatus getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AutoStatus>(AutoStatus.$_createMessage);
+  static AutoStatus? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get current => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set current($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasCurrent() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearCurrent() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get active => $_getList(1);
+
+  @$pb.TagNumber(3)
+  $pb.PbMap<$core.String, $core.int> get results => $_getMap(2);
+
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get passAtMs => $_getI64(3);
+  @$pb.TagNumber(4)
+  set passAtMs($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasPassAtMs() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearPassAtMs() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.bool get checking => $_getBF(4);
+  @$pb.TagNumber(5)
+  set checking($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasChecking() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearChecking() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get note => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set note($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasNote() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearNote() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get switchFrom => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set switchFrom($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasSwitchFrom() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearSwitchFrom() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.String get switchReason => $_getSZ(7);
+  @$pb.TagNumber(8)
+  set switchReason($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasSwitchReason() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearSwitchReason() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $fixnum.Int64 get switchAtMs => $_getI64(8);
+  @$pb.TagNumber(9)
+  set switchAtMs($fixnum.Int64 value) => $_setInt64(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasSwitchAtMs() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearSwitchAtMs() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.bool get pooled => $_getBF(9);
+  @$pb.TagNumber(10)
+  set pooled($core.bool value) => $_setBool(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasPooled() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearPooled() => $_clearField(10);
 }
 
 class TunnelStatus extends $pb.GeneratedMessage {

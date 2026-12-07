@@ -110,6 +110,22 @@ const Snapshot$json = {
       '10': 'tlsRecordFragment'
     },
     {
+      '1': 'latency',
+      '3': 23,
+      '4': 1,
+      '5': 11,
+      '6': '.splitroute.v1.LatencySpec',
+      '10': 'latency'
+    },
+    {
+      '1': 'auto',
+      '3': 22,
+      '4': 1,
+      '5': 11,
+      '6': '.splitroute.v1.AutoSpec',
+      '10': 'auto'
+    },
+    {
       '1': 'proxy',
       '3': 19,
       '4': 1,
@@ -134,8 +150,10 @@ final $typed_data.Uint8List snapshotDescriptor = $convert.base64Decode(
     'xhbhgQIAEoCFINa2lsbFN3aXRjaExhbhIzCgd0dW5uZWxzGBEgAygLMhkuc3BsaXRyb3V0ZS52'
     'MS5UdW5uZWxTcGVjUgd0dW5uZWxzEi0KBWxpc3RzGBIgAygLMhcuc3BsaXRyb3V0ZS52MS5MaX'
     'N0U3BlY1IFbGlzdHMSIQoMdGxzX2ZyYWdtZW50GBQgASgIUgt0bHNGcmFnbWVudBIuChN0bHNf'
-    'cmVjb3JkX2ZyYWdtZW50GBUgASgIUhF0bHNSZWNvcmRGcmFnbWVudBIuCgVwcm94eRgTIAEoCz'
-    'IYLnNwbGl0cm91dGUudjEuUHJveHlTcGVjUgVwcm94eQ==');
+    'cmVjb3JkX2ZyYWdtZW50GBUgASgIUhF0bHNSZWNvcmRGcmFnbWVudBI0CgdsYXRlbmN5GBcgAS'
+    'gLMhouc3BsaXRyb3V0ZS52MS5MYXRlbmN5U3BlY1IHbGF0ZW5jeRIrCgRhdXRvGBYgASgLMhcu'
+    'c3BsaXRyb3V0ZS52MS5BdXRvU3BlY1IEYXV0bxIuCgVwcm94eRgTIAEoCzIYLnNwbGl0cm91dG'
+    'UudjEuUHJveHlTcGVjUgVwcm94eQ==');
 
 @$core.Deprecated('Use finalSpecDescriptor instead')
 const FinalSpec$json = {
@@ -169,6 +187,36 @@ final $typed_data.Uint8List dnsSpecDescriptor = $convert.base64Decode(
     'CgdEbnNTcGVjEhIKBHR5cGUYASABKAlSBHR5cGUSFgoGc2VydmVyGAIgASgJUgZzZXJ2ZXISIg'
     'oNZmFrZV9pcF9yYW5nZRgDIAEoCVILZmFrZUlwUmFuZ2USFwoHZmFrZV9pcBgEIAEoCFIGZmFr'
     'ZUlwEhIKBHBvcnQYBSABKA1SBHBvcnQSEgoEcGF0aBgGIAEoCVIEcGF0aA==');
+
+@$core.Deprecated('Use autoSpecDescriptor instead')
+const AutoSpec$json = {
+  '1': 'AutoSpec',
+  '2': [
+    {'1': 'strategy', '3': 1, '4': 1, '5': 9, '10': 'strategy'},
+    {'1': 'members', '3': 2, '4': 3, '5': 9, '10': 'members'},
+    {'1': 'active_count', '3': 3, '4': 1, '5': 5, '10': 'activeCount'},
+    {'1': 'tolerance_ms', '3': 4, '4': 1, '5': 5, '10': 'toleranceMs'},
+    {'1': 'tolerance_pct', '3': 5, '4': 1, '5': 5, '10': 'tolerancePct'},
+    {'1': 'min_stay_sec', '3': 6, '4': 1, '5': 5, '10': 'minStaySec'},
+    {'1': 'interval_sec', '3': 7, '4': 1, '5': 5, '10': 'intervalSec'},
+    {'1': 'jitter_weight', '3': 8, '4': 1, '5': 5, '10': 'jitterWeight'},
+    {'1': 'max_switches', '3': 9, '4': 1, '5': 5, '10': 'maxSwitches'},
+    {'1': 'url', '3': 10, '4': 1, '5': 9, '10': 'url'},
+    {'1': 'timeout_sec', '3': 11, '4': 1, '5': 5, '10': 'timeoutSec'},
+    {'1': 'sticky_ttl_sec', '3': 12, '4': 1, '5': 5, '10': 'stickyTtlSec'},
+  ],
+};
+
+/// Descriptor for `AutoSpec`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List autoSpecDescriptor = $convert.base64Decode(
+    'CghBdXRvU3BlYxIaCghzdHJhdGVneRgBIAEoCVIIc3RyYXRlZ3kSGAoHbWVtYmVycxgCIAMoCV'
+    'IHbWVtYmVycxIhCgxhY3RpdmVfY291bnQYAyABKAVSC2FjdGl2ZUNvdW50EiEKDHRvbGVyYW5j'
+    'ZV9tcxgEIAEoBVILdG9sZXJhbmNlTXMSIwoNdG9sZXJhbmNlX3BjdBgFIAEoBVIMdG9sZXJhbm'
+    'NlUGN0EiAKDG1pbl9zdGF5X3NlYxgGIAEoBVIKbWluU3RheVNlYxIhCgxpbnRlcnZhbF9zZWMY'
+    'ByABKAVSC2ludGVydmFsU2VjEiMKDWppdHRlcl93ZWlnaHQYCCABKAVSDGppdHRlcldlaWdodB'
+    'IhCgxtYXhfc3dpdGNoZXMYCSABKAVSC21heFN3aXRjaGVzEhAKA3VybBgKIAEoCVIDdXJsEh8K'
+    'C3RpbWVvdXRfc2VjGAsgASgFUgp0aW1lb3V0U2VjEiQKDnN0aWNreV90dGxfc2VjGAwgASgFUg'
+    'xzdGlja3lUdGxTZWM=');
 
 @$core.Deprecated('Use proxySpecDescriptor instead')
 const ProxySpec$json = {
@@ -358,8 +406,32 @@ const StatusResponse$json = {
       '6': '.splitroute.v1.KillSwitchStatus',
       '10': 'killSwitch'
     },
+    {
+      '1': 'auto',
+      '3': 14,
+      '4': 1,
+      '5': 11,
+      '6': '.splitroute.v1.AutoStatus',
+      '10': 'auto'
+    },
+    {
+      '1': 'tested',
+      '3': 16,
+      '4': 3,
+      '5': 11,
+      '6': '.splitroute.v1.StatusResponse.TestedEntry',
+      '10': 'tested'
+    },
+    {
+      '1': 'latency',
+      '3': 15,
+      '4': 1,
+      '5': 11,
+      '6': '.splitroute.v1.LatencyStatus',
+      '10': 'latency'
+    },
   ],
-  '3': [StatusResponse_TunnelsEntry$json],
+  '3': [StatusResponse_TunnelsEntry$json, StatusResponse_TestedEntry$json],
 };
 
 @$core.Deprecated('Use statusResponseDescriptor instead')
@@ -379,6 +451,23 @@ const StatusResponse_TunnelsEntry$json = {
   '7': {'7': true},
 };
 
+@$core.Deprecated('Use statusResponseDescriptor instead')
+const StatusResponse_TestedEntry$json = {
+  '1': 'TestedEntry',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+    {
+      '1': 'value',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.splitroute.v1.TestRecord',
+      '10': 'value'
+    },
+  ],
+  '7': {'7': true},
+};
+
 /// Descriptor for `StatusResponse`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List statusResponseDescriptor = $convert.base64Decode(
     'Cg5TdGF0dXNSZXNwb25zZRIYCgd2ZXJzaW9uGAEgASgJUgd2ZXJzaW9uEhcKB2FwaV9yZXYYAi'
@@ -390,9 +479,134 @@ final $typed_data.Uint8List statusResponseDescriptor = $convert.base64Decode(
     'ZWN0ZWRfc2luY2VfbXMYCSABKANSEGNvbm5lY3RlZFNpbmNlTXMSGgoId2FybmluZ3MYCiADKA'
     'lSCHdhcm5pbmdzEhQKBWVycm9yGAsgASgJUgVlcnJvchIgCgt1bmF2YWlsYWJsZRgMIAEoCVIL'
     'dW5hdmFpbGFibGUSQAoLa2lsbF9zd2l0Y2gYDSABKAsyHy5zcGxpdHJvdXRlLnYxLktpbGxTd2'
-    'l0Y2hTdGF0dXNSCmtpbGxTd2l0Y2gaVwoMVHVubmVsc0VudHJ5EhAKA2tleRgBIAEoCVIDa2V5'
-    'EjEKBXZhbHVlGAIgASgLMhsuc3BsaXRyb3V0ZS52MS5UdW5uZWxTdGF0dXNSBXZhbHVlOgI4AQ'
-    '==');
+    'l0Y2hTdGF0dXNSCmtpbGxTd2l0Y2gSLQoEYXV0bxgOIAEoCzIZLnNwbGl0cm91dGUudjEuQXV0'
+    'b1N0YXR1c1IEYXV0bxJBCgZ0ZXN0ZWQYECADKAsyKS5zcGxpdHJvdXRlLnYxLlN0YXR1c1Jlc3'
+    'BvbnNlLlRlc3RlZEVudHJ5UgZ0ZXN0ZWQSNgoHbGF0ZW5jeRgPIAEoCzIcLnNwbGl0cm91dGUu'
+    'djEuTGF0ZW5jeVN0YXR1c1IHbGF0ZW5jeRpXCgxUdW5uZWxzRW50cnkSEAoDa2V5GAEgASgJUg'
+    'NrZXkSMQoFdmFsdWUYAiABKAsyGy5zcGxpdHJvdXRlLnYxLlR1bm5lbFN0YXR1c1IFdmFsdWU6'
+    'AjgBGlQKC1Rlc3RlZEVudHJ5EhAKA2tleRgBIAEoCVIDa2V5Ei8KBXZhbHVlGAIgASgLMhkuc3'
+    'BsaXRyb3V0ZS52MS5UZXN0UmVjb3JkUgV2YWx1ZToCOAE=');
+
+@$core.Deprecated('Use testRecordDescriptor instead')
+const TestRecord$json = {
+  '1': 'TestRecord',
+  '2': [
+    {'1': 'ms', '3': 1, '4': 1, '5': 5, '10': 'ms'},
+    {'1': 'error', '3': 2, '4': 1, '5': 9, '10': 'error'},
+    {'1': 'detail', '3': 3, '4': 1, '5': 9, '10': 'detail'},
+    {'1': 'at_ms', '3': 4, '4': 1, '5': 3, '10': 'atMs'},
+    {'1': 'method', '3': 5, '4': 1, '5': 9, '10': 'method'},
+    {'1': 'url', '3': 6, '4': 1, '5': 9, '10': 'url'},
+  ],
+};
+
+/// Descriptor for `TestRecord`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List testRecordDescriptor = $convert.base64Decode(
+    'CgpUZXN0UmVjb3JkEg4KAm1zGAEgASgFUgJtcxIUCgVlcnJvchgCIAEoCVIFZXJyb3ISFgoGZG'
+    'V0YWlsGAMgASgJUgZkZXRhaWwSEwoFYXRfbXMYBCABKANSBGF0TXMSFgoGbWV0aG9kGAUgASgJ'
+    'UgZtZXRob2QSEAoDdXJsGAYgASgJUgN1cmw=');
+
+@$core.Deprecated('Use latencySpecDescriptor instead')
+const LatencySpec$json = {
+  '1': 'LatencySpec',
+  '2': [
+    {'1': 'method', '3': 1, '4': 1, '5': 9, '10': 'method'},
+    {'1': 'url', '3': 2, '4': 1, '5': 9, '10': 'url'},
+    {'1': 'timeout_ms', '3': 3, '4': 1, '5': 5, '10': 'timeoutMs'},
+    {'1': 'interval_sec', '3': 4, '4': 1, '5': 5, '10': 'intervalSec'},
+  ],
+};
+
+/// Descriptor for `LatencySpec`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List latencySpecDescriptor = $convert.base64Decode(
+    'CgtMYXRlbmN5U3BlYxIWCgZtZXRob2QYASABKAlSBm1ldGhvZBIQCgN1cmwYAiABKAlSA3VybB'
+    'IdCgp0aW1lb3V0X21zGAMgASgFUgl0aW1lb3V0TXMSIQoMaW50ZXJ2YWxfc2VjGAQgASgFUgtp'
+    'bnRlcnZhbFNlYw==');
+
+@$core.Deprecated('Use latencyStatusDescriptor instead')
+const LatencyStatus$json = {
+  '1': 'LatencyStatus',
+  '2': [
+    {'1': 'tunnel', '3': 1, '4': 1, '5': 9, '10': 'tunnel'},
+    {'1': 'at_ms', '3': 2, '4': 1, '5': 3, '10': 'atMs'},
+    {'1': 'ping_ms', '3': 3, '4': 1, '5': 5, '10': 'pingMs'},
+    {'1': 'jitter_ms', '3': 4, '4': 1, '5': 5, '10': 'jitterMs'},
+    {'1': 'loss_pct', '3': 5, '4': 1, '5': 5, '10': 'lossPct'},
+    {'1': 'sent', '3': 6, '4': 1, '5': 5, '10': 'sent'},
+    {'1': 'running', '3': 7, '4': 1, '5': 8, '10': 'running'},
+  ],
+};
+
+/// Descriptor for `LatencyStatus`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List latencyStatusDescriptor = $convert.base64Decode(
+    'Cg1MYXRlbmN5U3RhdHVzEhYKBnR1bm5lbBgBIAEoCVIGdHVubmVsEhMKBWF0X21zGAIgASgDUg'
+    'RhdE1zEhcKB3BpbmdfbXMYAyABKAVSBnBpbmdNcxIbCglqaXR0ZXJfbXMYBCABKAVSCGppdHRl'
+    'ck1zEhkKCGxvc3NfcGN0GAUgASgFUgdsb3NzUGN0EhIKBHNlbnQYBiABKAVSBHNlbnQSGAoHcn'
+    'VubmluZxgHIAEoCFIHcnVubmluZw==');
+
+@$core.Deprecated('Use runLatencyRequestDescriptor instead')
+const RunLatencyRequest$json = {
+  '1': 'RunLatencyRequest',
+};
+
+/// Descriptor for `RunLatencyRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List runLatencyRequestDescriptor =
+    $convert.base64Decode('ChFSdW5MYXRlbmN5UmVxdWVzdA==');
+
+@$core.Deprecated('Use runLatencyResponseDescriptor instead')
+const RunLatencyResponse$json = {
+  '1': 'RunLatencyResponse',
+};
+
+/// Descriptor for `RunLatencyResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List runLatencyResponseDescriptor =
+    $convert.base64Decode('ChJSdW5MYXRlbmN5UmVzcG9uc2U=');
+
+@$core.Deprecated('Use autoStatusDescriptor instead')
+const AutoStatus$json = {
+  '1': 'AutoStatus',
+  '2': [
+    {'1': 'current', '3': 1, '4': 1, '5': 9, '10': 'current'},
+    {'1': 'active', '3': 2, '4': 3, '5': 9, '10': 'active'},
+    {
+      '1': 'results',
+      '3': 3,
+      '4': 3,
+      '5': 11,
+      '6': '.splitroute.v1.AutoStatus.ResultsEntry',
+      '10': 'results'
+    },
+    {'1': 'pass_at_ms', '3': 4, '4': 1, '5': 3, '10': 'passAtMs'},
+    {'1': 'checking', '3': 5, '4': 1, '5': 8, '10': 'checking'},
+    {'1': 'note', '3': 6, '4': 1, '5': 9, '10': 'note'},
+    {'1': 'switch_from', '3': 7, '4': 1, '5': 9, '10': 'switchFrom'},
+    {'1': 'switch_reason', '3': 8, '4': 1, '5': 9, '10': 'switchReason'},
+    {'1': 'switch_at_ms', '3': 9, '4': 1, '5': 3, '10': 'switchAtMs'},
+    {'1': 'pooled', '3': 10, '4': 1, '5': 8, '10': 'pooled'},
+  ],
+  '3': [AutoStatus_ResultsEntry$json],
+};
+
+@$core.Deprecated('Use autoStatusDescriptor instead')
+const AutoStatus_ResultsEntry$json = {
+  '1': 'ResultsEntry',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+    {'1': 'value', '3': 2, '4': 1, '5': 5, '10': 'value'},
+  ],
+  '7': {'7': true},
+};
+
+/// Descriptor for `AutoStatus`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List autoStatusDescriptor = $convert.base64Decode(
+    'CgpBdXRvU3RhdHVzEhgKB2N1cnJlbnQYASABKAlSB2N1cnJlbnQSFgoGYWN0aXZlGAIgAygJUg'
+    'ZhY3RpdmUSQAoHcmVzdWx0cxgDIAMoCzImLnNwbGl0cm91dGUudjEuQXV0b1N0YXR1cy5SZXN1'
+    'bHRzRW50cnlSB3Jlc3VsdHMSHAoKcGFzc19hdF9tcxgEIAEoA1IIcGFzc0F0TXMSGgoIY2hlY2'
+    'tpbmcYBSABKAhSCGNoZWNraW5nEhIKBG5vdGUYBiABKAlSBG5vdGUSHwoLc3dpdGNoX2Zyb20Y'
+    'ByABKAlSCnN3aXRjaEZyb20SIwoNc3dpdGNoX3JlYXNvbhgIIAEoCVIMc3dpdGNoUmVhc29uEi'
+    'AKDHN3aXRjaF9hdF9tcxgJIAEoA1IKc3dpdGNoQXRNcxIWCgZwb29sZWQYCiABKAhSBnBvb2xl'
+    'ZBo6CgxSZXN1bHRzRW50cnkSEAoDa2V5GAEgASgJUgNrZXkSFAoFdmFsdWUYAiABKAVSBXZhbH'
+    'VlOgI4AQ==');
 
 @$core.Deprecated('Use tunnelStatusDescriptor instead')
 const TunnelStatus$json = {

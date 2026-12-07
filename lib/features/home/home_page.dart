@@ -112,7 +112,8 @@ class _HomePageState extends ConsumerState<HomePage> {
     final servers = ref.watch(serversProvider);
     final server = servers.selected;
     final rules = ref.watch(rulesProvider);
-    final smartWanted = ref.pref(K.smartSelect);
+    final killOn = ref.pref(K.killSwitch);
+    final proxy = ref.pref(D.proxyMode);
 
     final phase = conn.phase;
     final on = phase == Phase.on;
@@ -222,17 +223,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                     const SizedBox(width: 12),
                     Expanded(
                       child: StatusTile(
-                        title: l.autoSelect,
-                        icon: LucideIcons.zap,
+                        title: l.killSwitch,
+                        icon: LucideIcons.shieldBan,
                         tone: c.accent,
-                        value: smartWanted && on,
-                        idle: !on,
-                        enabled: servers.servers.isNotEmpty,
-                        tooltip: l.autoSelectHint,
-                        onChanged: () => setAutoSelect(
-                          ref,
-                          !(smartWanted && on),
-                        ),
+                        value: killOn && !proxy,
+                        enabled: !proxy,
+                        tooltip: l.killSwitchRowDesc,
+                        onChanged: () => setKillSwitch(context, ref, !killOn),
                       ),
                     ),
                   ],
