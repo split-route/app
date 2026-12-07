@@ -341,6 +341,9 @@ class AppL10nFa extends AppL10n {
   String get unlimited => 'نامحدود';
 
   @override
+  String get usageTitle => 'مصرف';
+
+  @override
   String dataUsed(String amount) {
     return '$amount مصرف شده';
   }
@@ -1998,5 +2001,33 @@ class AppL10nFa extends AppL10n {
   String get tools => 'ابزارها';
 
   @override
-  String get toolsComingSoon => 'به‌زودی';
+  String get toolSpeedTest => 'تست سرعت';
+
+  @override
+  String get toolSpeedTestDesc => 'سرعت دانلود و آپلود را با Speedtest بسنجید.';
+
+  @override
+  String get toolDnsLeak => 'تست نشت DNS';
+
+  @override
+  String get toolDnsLeakDesc =>
+      'ببینید مرورگر شما از کدام سرورهای DNS می‌پرسد و مطمئن شوید مال اپراتور شما نیست.';
+
+  @override
+  String get toolWebrtcLeak => 'تست نشت WebRTC';
+
+  @override
+  String get toolWebrtcLeakDesc =>
+      'ببینید مرورگر شما آدرس واقعی‌تان را از راه WebRTC نشان می‌دهد یا نه.';
+
+  @override
+  String get toolIpCheck => 'آدرس IP';
+
+  @override
+  String get toolIpCheckDesc =>
+      'آدرس و موقعیتی را که وب‌سایت‌ها از شما می‌بینند ببینید.';
+
+  @override
+  String get toolsNote =>
+      'هر ابزار یک وب‌سایت را در مرورگر شما باز می‌کند. در حالت پروکسی مرورگر فقط وقتی از VPN می‌گذرد که از پروکسی استفاده کند، پس ممکن است آدرس واقعی شما را نشان دهد.';
 }

@@ -126,6 +126,8 @@ class ServersNotifier extends Notifier<ServersState> {
     final selected = ref.watch(prefsProvider.select((p) => p.get(D.selectedServer)));
     // Rebuilt when a server's sign-in is refused (the service reports it failed); the sync itself changes every poll.
     ref.watch(syncProvider.select((s) => ([for (final e in s.status?.tunnels.entries ?? const <MapEntry<String, pb.TunnelStatus>>[]) if (e.value.state == 'failed' || e.value.state == 'needs_auth') e.key]..sort()).join(',')));
+    // A test's lookup of where a server's traffic leaves: its country is kept in the row, so flags stay across runs and the next test can change them.
+    ref.listen(syncProvider.select((s) => s.status?.exits), (_, e) => unawaited(_keepExits(e ?? const {})));
     ref.watch(secretsChangesProvider);
     final secrets = ref.read(secretsProvider);
     final autoGroup = ref.watch(prefsProvider.select((p) => p.get(D.autoGroup)));
@@ -182,7 +184,9 @@ class ServersNotifier extends Notifier<ServersState> {
             // A provider's name that starts with a flag says the country itself: it is shown without the flag, and the flag is used as is.
             name: leadingFlag(r.name)?.name ?? r.name,
             protocol: describeProtocol(r.protocol, r.options),
-            flag: leadingFlag(r.name)?.flag ?? flagOf(r.country),
+            // The country kept for the server (the flag in its name, the address's, then where its traffic left from after a test), until
+            // that is stored: the flag in the name (England's has no code, so it stays this way).
+            flag: flagOf(r.country).ifEmpty(leadingFlag(r.name)?.flag ?? ''),
             groupId: r.subscriptionId,
             cdn: r.country == 'XC',
             needsAuth: r.needsAuth && (secrets.isRefused(r.id) || secrets.serverSecret(r.id) == null),
@@ -309,10 +313,10 @@ class ServersNotifier extends Notifier<ServersState> {
 
   /// Tests servers one per call, eight at a time. A "connect" test goes through the engine, so it needs the connection on; the
   /// TCP and ping methods time the server itself and need nothing.
-  Future<void> test({String? groupId, bool all = false, String? serverId}) async {
-    final key = all ? '*' : (serverId ?? groupId ?? '');
+  Future<void> test({String? groupId, bool all = false, String? serverId, List<String>? ids}) async {
+    final key = all ? '*' : (ids != null ? 'added' : (serverId ?? groupId ?? ''));
     if (_testing.contains(key)) return;
-    final targets = [for (final s in state.servers) if (serverId != null ? s.id == serverId : (all || s.groupId == groupId)) s.id];
+    final targets = ids ?? [for (final s in state.servers) if (serverId != null ? s.id == serverId : (all || s.groupId == groupId)) s.id];
     if (targets.isEmpty) return;
     _set(testing: {..._testing, key});
     final p = ref.read(prefsProvider);
@@ -401,8 +405,9 @@ class ServersNotifier extends Notifier<ServersState> {
   Future<({int added, List<String> skipped})> addFromText(String text, {String? subscriptionId}) async {
     final nodes = await ref.read(apiProvider).parseLinks(text);
     var added = 0;
+    final ids = <String>[];
     for (final n in nodes.nodes) {
-      await _repo.addServer(
+      final row = await _repo.addServer(
         name: n.name,
         protocol: n.protocol,
         options: utf8.decode(n.options),
@@ -410,9 +415,11 @@ class ServersNotifier extends Notifier<ServersState> {
         sourceSha: hashOptions(utf8.decode(n.options)),
         warning: n.warning,
       );
+      ids.add(row.id);
       added++;
     }
     if (added > 0) await _ensureSelected();
+    unawaited(_testAdded(ids));
     return (added: added, skipped: [for (final s in nodes.skipped) '${s.label}: ${s.reason}']);
   }
 
@@ -429,6 +436,30 @@ class ServersNotifier extends Notifier<ServersState> {
       warning: check.scripts.isEmpty ? '' : 'Runs ${check.scripts.join(', ')}',
     );
     if (ref.read(prefsProvider).get(D.selectedServer).isEmpty) select(s.id);
+    unawaited(_testAdded([s.id]));
+  }
+
+  /// Writes the country a test found for each server into its row (the exit's country wins over the guess made from the address).
+  Future<void> _keepExits(Map<String, pb.ExitInfo> exits) async {
+    try {
+      if (exits.isEmpty) return;
+      for (final s in await _repo.servers()) {
+        final c = exits[s.id]?.country ?? '';
+        if (c.isNotEmpty && c != s.country) await _repo.updateServer(s.id, ServersCompanion(country: Value(c), countryAt: Value(DateTime.now())));
+      }
+    } catch (_) {
+      // A courtesy; the next change of the exits writes it again.
+    }
+  }
+
+  /// Tests servers just added, once the service has them (it learns them from the next snapshot).
+  Future<void> _testAdded(List<String> ids) async {
+    if (ids.isEmpty) return;
+    final before = ref.read(syncProvider).pushes;
+    for (var i = 0; i < 25 && ref.read(syncProvider).pushes == before; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    await test(ids: ids);
   }
 
   final _locateTried = <String, DateTime>{};
@@ -440,13 +471,21 @@ class ServersNotifier extends Notifier<ServersState> {
     try {
       final now = DateTime.now();
       final servers = (await _repo.servers())
-          .where((s) => leadingFlag(s.name) == null && (s.country.isEmpty || s.countryAt == null) && now.difference(_locateTried[s.id] ?? DateTime.fromMillisecondsSinceEpoch(0)) > const Duration(hours: 1))
+          .where((s) => (s.country.isEmpty || s.countryAt == null) && now.difference(_locateTried[s.id] ?? DateTime.fromMillisecondsSinceEpoch(0)) > const Duration(hours: 1))
           .toList();
       for (final s in servers) {
         _locateTried[s.id] = now;
       }
+      // A name that starts with a country's flag is trusted: that is the country, no lookup.
+      final named = <String>{};
+      for (final s in servers) {
+        final code = flagEmojiCode(leadingFlag(s.name)?.flag ?? '');
+        if (code == null) continue;
+        named.add(s.id);
+        await _repo.updateServer(s.id, ServersCompanion(country: Value(code), countryAt: Value(DateTime.now())));
+      }
       for (var i = 0; i < servers.length; i += 40) {
-        final batch = servers.skip(i).take(40).toList();
+        final batch = servers.skip(i).where((s) => !named.contains(s.id)).take(40).toList();
         final r = await ref.read(apiProvider).serverCountries([for (final s in batch) s.id]);
         for (final s in batch) {
           final c = r.countries[s.id];
@@ -505,6 +544,7 @@ class ServersNotifier extends Notifier<ServersState> {
       _set(message: why);
       return null;
     }
+    unawaited(_testAdded([for (final s in await _repo.servers()) if (s.subscriptionId == row.id) s.id]));
     return Subscription(id: row.id, name: row.name);
   }
 
@@ -606,3 +646,7 @@ class ServersNotifier extends Notifier<ServersState> {
 
 final serversProvider = NotifierProvider<ServersNotifier, ServersState>(ServersNotifier.new);
 
+
+extension on String {
+  String ifEmpty(String other) => isEmpty ? other : this;
+}

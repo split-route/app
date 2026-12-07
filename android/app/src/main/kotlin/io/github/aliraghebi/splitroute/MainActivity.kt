@@ -79,6 +79,8 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                 }
+                // Whether a connection is up or coming up (the service stays alive when the app is closed). An API-only service is not.
+                "vpnActive" -> result.success(CoreService.instance?.isForeground == true)
                 // The VPN notification follows the connection: its title, the speeds, the time connected, or gone when it ends.
                 "notify" -> {
                     CoreService.instance?.update(

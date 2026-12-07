@@ -14,12 +14,23 @@ class Hairline extends StatelessWidget {
   final double indent;
 
   @override
-  Widget build(BuildContext context) => Container(height: 1, margin: EdgeInsetsDirectional.only(start: indent), color: context.c.hairline.withValues(alpha: 0.7));
+  Widget build(BuildContext context) => Container(
+    height: 1,
+    margin: EdgeInsetsDirectional.only(start: indent),
+    color: context.c.hairline.withValues(alpha: 0.7),
+  );
 }
 
 /// A card: a solid surface with an edge. Rows inside are separated by `Hairline`s.
 class Panel extends StatelessWidget {
-  const Panel({super.key, required this.child, this.radius = Radii.panel, this.color, this.borderColor, this.padding});
+  const Panel({
+    super.key,
+    required this.child,
+    this.radius = Radii.panel,
+    this.color,
+    this.borderColor,
+    this.padding,
+  });
   final Widget child;
   final double radius;
   final Color? color;
@@ -46,8 +57,21 @@ class Panel extends StatelessWidget {
 
 /// Hover, press and keyboard focus for anything clickable, with the pointer cursor and Enter/Space.
 class Pressable extends StatefulWidget {
-  const Pressable({super.key, required this.builder, this.onTap, this.semanticLabel, this.tooltip, this.behavior = HitTestBehavior.opaque});
-  final Widget Function(BuildContext context, bool hover, bool pressed, bool focused) builder;
+  const Pressable({
+    super.key,
+    required this.builder,
+    this.onTap,
+    this.semanticLabel,
+    this.tooltip,
+    this.behavior = HitTestBehavior.opaque,
+  });
+  final Widget Function(
+    BuildContext context,
+    bool hover,
+    bool pressed,
+    bool focused,
+  )
+  builder;
   final VoidCallback? onTap;
   final String? semanticLabel;
   final String? tooltip;
@@ -65,39 +89,71 @@ class _PressableState extends State<Pressable> {
     final enabled = widget.onTap != null;
     Widget w = FocusableActionDetector(
       enabled: enabled,
-      mouseCursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      mouseCursor: enabled
+          ? SystemMouseCursors.click
+          : SystemMouseCursors.basic,
       onShowHoverHighlight: (v) => setState(() => _hover = v),
       onShowFocusHighlight: (v) => setState(() => _focused = v),
-      actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => widget.onTap?.call())},
+      actions: {
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) => widget.onTap?.call(),
+        ),
+      },
       child: GestureDetector(
         behavior: widget.behavior,
         onTapDown: enabled ? (_) => setState(() => _pressed = true) : null,
         onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
         onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
         onTap: widget.onTap,
-        child: widget.builder(context, _hover && enabled, _pressed && enabled, _focused && enabled),
+        child: widget.builder(
+          context,
+          _hover && enabled,
+          _pressed && enabled,
+          _focused && enabled,
+        ),
       ),
     );
     if (widget.semanticLabel != null) {
-      w = Semantics(button: true, enabled: enabled, label: widget.semanticLabel, excludeSemantics: true, onTap: widget.onTap, child: w);
+      w = Semantics(
+        button: true,
+        enabled: enabled,
+        label: widget.semanticLabel,
+        excludeSemantics: true,
+        onTap: widget.onTap,
+        child: w,
+      );
     }
     if (widget.tooltip != null) w = Tooltip(message: widget.tooltip!, child: w);
     return w;
   }
 }
 
-Widget focusRing(BuildContext context, bool focused, Widget child, {double radius = 8}) => DecoratedBox(
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: focused ? context.c.accent : Colors.transparent, width: 2),
-      ),
-      child: child,
-    );
+Widget focusRing(
+  BuildContext context,
+  bool focused,
+  Widget child, {
+  double radius = 8,
+}) => DecoratedBox(
+  position: DecorationPosition.foreground,
+  decoration: BoxDecoration(
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(
+      color: focused ? context.c.accent : Colors.transparent,
+      width: 2,
+    ),
+  ),
+  child: child,
+);
 
 /// A switch that is sure of its state while a change is applied (`pending`): it shows the new value and ignores taps.
 class AppSwitch extends StatelessWidget {
-  const AppSwitch({super.key, required this.value, required this.onChanged, this.pending = false, this.label});
+  const AppSwitch({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.pending = false,
+    this.label,
+  });
   final bool value;
   final ValueChanged<bool>? onChanged;
   final bool pending;
@@ -123,10 +179,17 @@ class AppSwitch extends StatelessWidget {
               width: 40,
               height: 24,
               padding: const EdgeInsets.all(3),
-              alignment: value ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+              alignment: value
+                  ? AlignmentDirectional.centerEnd
+                  : AlignmentDirectional.centerStart,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                color: value ? c.accent : Color.alphaBlend(c.control, c.inkSecondary.withValues(alpha: 0.28)),
+                color: value
+                    ? c.accent
+                    : Color.alphaBlend(
+                        c.control,
+                        c.inkSecondary.withValues(alpha: 0.28),
+                      ),
               ),
               child: AnimatedContainer(
                 duration: kFast,
@@ -135,10 +198,22 @@ class AppSwitch extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(9),
                   color: Colors.white,
-                  boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3, offset: Offset(0, 1))],
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x33000000),
+                      blurRadius: 3,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
                 ),
                 child: pending
-                    ? const Padding(padding: EdgeInsets.all(4), child: CircularProgressIndicator(strokeWidth: 1.6, color: Color(0xFF8A94A6)))
+                    ? const Padding(
+                        padding: EdgeInsets.all(4),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.6,
+                          color: Color(0xFF8A94A6),
+                        ),
+                      )
                     : null,
               ),
             ),
@@ -153,7 +228,16 @@ class AppSwitch extends StatelessWidget {
 enum ButtonKind { solid, outline, danger, plain }
 
 class AppButton extends StatelessWidget {
-  const AppButton(this.label, {super.key, this.onPressed, this.kind = ButtonKind.outline, this.icon, this.busy = false, this.compact = false, this.height});
+  const AppButton(
+    this.label, {
+    super.key,
+    this.onPressed,
+    this.kind = ButtonKind.outline,
+    this.icon,
+    this.busy = false,
+    this.compact = false,
+    this.height,
+  });
   final String label;
   final VoidCallback? onPressed;
   final ButtonKind kind;
@@ -178,13 +262,20 @@ class AppButton extends StatelessWidget {
           final fg = solid
               ? Colors.white
               : kind == ButtonKind.danger
-                  ? c.danger
-                  : kind == ButtonKind.plain
-                      ? c.accent
-                      : c.ink;
+              ? c.danger
+              : kind == ButtonKind.plain
+              ? c.accent
+              : c.ink;
           final bg = solid
-              ? Color.lerp(c.accent, c.accentDeep, pressed ? 0.7 : (hover ? 0.25 : 0))!
-              : Color.alphaBlend(pressed ? c.control : (hover ? c.hover : Colors.transparent), Colors.transparent);
+              ? Color.lerp(
+                  c.accent,
+                  c.accentDeep,
+                  pressed ? 0.7 : (hover ? 0.25 : 0),
+                )!
+              : Color.alphaBlend(
+                  pressed ? c.control : (hover ? c.hover : Colors.transparent),
+                  Colors.transparent,
+                );
           return focusRing(
             context,
             focused,
@@ -195,16 +286,33 @@ class AppButton extends StatelessWidget {
               decoration: BoxDecoration(
                 color: bg,
                 borderRadius: BorderRadius.circular(8),
-                border: kind == ButtonKind.outline || kind == ButtonKind.danger ? Border.all(color: kind == ButtonKind.danger ? c.danger.withValues(alpha: 0.5) : c.hairline) : null,
+                border: kind == ButtonKind.outline || kind == ButtonKind.danger
+                    ? Border.all(
+                        color: kind == ButtonKind.danger
+                            ? c.danger.withValues(alpha: 0.5)
+                            : c.hairline,
+                      )
+                    : null,
               ),
-              child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-                if (busy)
-                  SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: fg))
-                else if (icon != null)
-                  Icon(icon, size: 15, color: fg),
-                if (busy || icon != null) const SizedBox(width: 6),
-                Text(label, style: AppText.bodyStrong.copyWith(color: fg)),
-              ]),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (busy)
+                    SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.8,
+                        color: fg,
+                      ),
+                    )
+                  else if (icon != null)
+                    Icon(icon, size: 15, color: fg),
+                  if (busy || icon != null) const SizedBox(width: 6),
+                  Text(label, style: AppText.bodyStrong.copyWith(color: fg)),
+                ],
+              ),
             ),
           );
         },
@@ -215,7 +323,17 @@ class AppButton extends StatelessWidget {
 
 /// The round button of the top bar and of row ends.
 class RoundButton extends StatelessWidget {
-  const RoundButton({super.key, required this.icon, required this.onPressed, required this.tooltip, this.size = 34, this.busy = false, this.color, this.active = false, this.solid = false});
+  const RoundButton({
+    super.key,
+    required this.icon,
+    required this.onPressed,
+    required this.tooltip,
+    this.size = 34,
+    this.busy = false,
+    this.color,
+    this.active = false,
+    this.solid = false,
+  });
   final IconData icon;
   final VoidCallback? onPressed;
   final String tooltip;
@@ -246,16 +364,46 @@ class RoundButton extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: solid
-                  ? Color.lerp(c.accent, c.accentDeep, pressed ? 0.7 : (hover ? 0.3 : 0))
+                  ? Color.lerp(
+                      c.accent,
+                      c.accentDeep,
+                      pressed ? 0.7 : (hover ? 0.3 : 0),
+                    )
                   : active
-                      ? c.accent.withValues(alpha: 0.16)
-                      : Color.alphaBlend(pressed ? c.control : (hover ? c.hover : Colors.transparent), c.control),
+                  ? c.accent.withValues(alpha: 0.16)
+                  : Color.alphaBlend(
+                      pressed
+                          ? c.control
+                          : (hover ? c.hover : Colors.transparent),
+                      c.control,
+                    ),
             ),
             child: AnimatedSwitcher(
               duration: kFast,
               child: busy
-                  ? SizedBox(key: const ValueKey('busy'), width: 14, height: 14, child: Center(child: SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 1.8, color: c.inkSecondary))))
-                  : Icon(icon, key: ValueKey(icon.codePoint), size: size * 0.44, color: solid ? Colors.white : (color ?? (active ? c.accent : c.ink))),
+                  ? SizedBox(
+                      key: const ValueKey('busy'),
+                      width: 14,
+                      height: 14,
+                      child: Center(
+                        child: SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.8,
+                            color: c.inkSecondary,
+                          ),
+                        ),
+                      ),
+                    )
+                  : Icon(
+                      icon,
+                      key: ValueKey(icon.codePoint),
+                      size: size * 0.44,
+                      color: solid
+                          ? Colors.white
+                          : (color ?? (active ? c.accent : c.ink)),
+                    ),
             ),
           ),
           radius: size / 2,
@@ -267,24 +415,47 @@ class RoundButton extends StatelessWidget {
 
 /// A rounded square holding an icon, tinted with its color.
 class IconTile extends StatelessWidget {
-  const IconTile({super.key, required this.icon, required this.tone, this.size = 28});
+  const IconTile({
+    super.key,
+    required this.icon,
+    required this.tone,
+    this.size = 28,
+  });
   final IconData icon;
   final Color tone;
   final double size;
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
+    duration: kMed,
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: tone.withValues(alpha: 0.14),
+      borderRadius: BorderRadius.circular(size * 0.28),
+    ),
+    child: Center(
+      child: AnimatedSwitcher(
         duration: kMed,
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(size * 0.28)),
-        child: Center(child: AnimatedSwitcher(duration: kMed, child: Icon(icon, key: ValueKey('$icon$tone'), size: size * 0.52, color: tone))),
-      );
+        child: Icon(
+          icon,
+          key: ValueKey('$icon$tone'),
+          size: size * 0.52,
+          color: tone,
+        ),
+      ),
+    ),
+  );
 }
 
 /// A colored capsule with a dot, like "Protected".
 class StatusPill extends StatefulWidget {
-  const StatusPill({super.key, required this.text, required this.tone, this.blink = false});
+  const StatusPill({
+    super.key,
+    required this.text,
+    required this.tone,
+    this.blink = false,
+  });
   final String text;
   final Color tone;
   final bool blink;
@@ -293,8 +464,12 @@ class StatusPill extends StatefulWidget {
   State<StatusPill> createState() => _StatusPillState();
 }
 
-class _StatusPillState extends State<StatusPill> with SingleTickerProviderStateMixin {
-  late final AnimationController _ctl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+class _StatusPillState extends State<StatusPill>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
 
   @override
   void initState() {
@@ -320,18 +495,39 @@ class _StatusPillState extends State<StatusPill> with SingleTickerProviderStateM
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-        duration: kMed,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(color: widget.tone.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          FadeTransition(
-            opacity: Tween(begin: 1.0, end: 0.25).animate(_ctl),
-            child: AnimatedContainer(duration: kMed, width: 8, height: 8, decoration: BoxDecoration(color: widget.tone, shape: BoxShape.circle)),
+    duration: kMed,
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+    decoration: BoxDecoration(
+      color: widget.tone.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FadeTransition(
+          opacity: Tween(begin: 1.0, end: 0.25).animate(_ctl),
+          child: AnimatedContainer(
+            duration: kMed,
+            width: 8,
+            height: 8,
+            decoration: BoxDecoration(
+              color: widget.tone,
+              shape: BoxShape.circle,
+            ),
           ),
-          const SizedBox(width: 8),
-          AnimatedSwitcher(duration: kFast, child: Text(widget.text, key: ValueKey(widget.text), style: fontStyle(12, 600, widget.tone))),
-        ]),
-      );
+        ),
+        const SizedBox(width: 8),
+        AnimatedSwitcher(
+          duration: kFast,
+          child: Text(
+            widget.text,
+            key: ValueKey(widget.text),
+            style: fontStyle(12, 600, widget.tone),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 /// A small chip: "ON", a count, a latency.
@@ -343,11 +539,11 @@ class Chip2 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-        duration: kMed,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
-        child: Text(text, style: (mono ? AppText.mono(11.5, 600) : fontStyle(11, 700, null, 0.4)).copyWith(color: tone)),
-      );
+    duration: kMed,
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
+    child: Text(text, style: (mono ? AppText.mono(11.5, 600) : fontStyle(11, 700, null, 0.4)).copyWith(color: tone)),
+  );
 }
 
 /// A note line under a card: a warning or an error.
@@ -359,16 +555,28 @@ class NoteLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = error ? context.c.danger : context.c.warning;
-    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Icon(LucideIcons.triangleAlert, size: 14, color: tone),
-      const SizedBox(width: 8),
-      Expanded(child: Text(text, style: AppText.secondary.copyWith(color: tone))),
-    ]);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(LucideIcons.triangleAlert, size: 14, color: tone),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(text, style: AppText.secondary.copyWith(color: tone)),
+        ),
+      ],
+    );
   }
 }
 
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.icon, required this.title, required this.message, this.action, this.onAction});
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.action,
+    this.onAction,
+  });
   final IconData icon;
   final String title;
   final String message;
@@ -383,19 +591,36 @@ class EmptyState extends StatelessWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              width: 56,
-              height: 56,
-              decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
-              child: Icon(icon, color: c.accent, size: 26),
-            ),
-            const SizedBox(height: 16),
-            Text(title, style: AppText.heading.copyWith(color: c.ink), textAlign: TextAlign.center),
-            const SizedBox(height: 6),
-            Text(message, style: AppText.body.copyWith(color: c.inkSecondary), textAlign: TextAlign.center),
-            if (action != null) ...[const SizedBox(height: 18), AppButton(action!, kind: ButtonKind.solid, onPressed: onAction)],
-          ]),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  color: c.accent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(icon, color: c.accent, size: 26),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                style: AppText.heading.copyWith(color: c.ink),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                message,
+                style: AppText.body.copyWith(color: c.inkSecondary),
+                textAlign: TextAlign.center,
+              ),
+              if (action != null) ...[
+                const SizedBox(height: 18),
+                AppButton(action!, kind: ButtonKind.solid, onPressed: onAction),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -404,7 +629,21 @@ class EmptyState extends StatelessWidget {
 
 /// A single-line text field in the look of the app.
 class AppField extends StatelessWidget {
-  const AppField({super.key, this.controller, this.hint, this.obscure = false, this.onChanged, this.mono = false, this.maxLines = 1, this.minLines, this.autofocus = false, this.suffix, this.onSubmitted, this.inputFormatters, this.textAlign = TextAlign.start});
+  const AppField({
+    super.key,
+    this.controller,
+    this.hint,
+    this.obscure = false,
+    this.onChanged,
+    this.mono = false,
+    this.maxLines = 1,
+    this.minLines,
+    this.autofocus = false,
+    this.suffix,
+    this.onSubmitted,
+    this.inputFormatters,
+    this.textAlign = TextAlign.start,
+  });
   final TextEditingController? controller;
   final String? hint;
   final bool obscure;
@@ -421,9 +660,13 @@ class AppField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final style = (mono ? AppText.mono(13, 500) : AppText.body).copyWith(color: c.ink);
-    OutlineInputBorder border(Color col, [double w = 1]) =>
-        OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: col, width: w));
+    final style = (mono ? AppText.mono(13, 500) : AppText.body).copyWith(
+      color: c.ink,
+    );
+    OutlineInputBorder border(Color col, [double w = 1]) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: BorderSide(color: col, width: w),
+    );
     return TextField(
       controller: controller,
       obscureText: obscure,
@@ -442,7 +685,10 @@ class AppField extends StatelessWidget {
         hintStyle: style.copyWith(color: c.inkSecondary.withValues(alpha: 0.7)),
         filled: true,
         fillColor: c.inset,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 10,
+        ),
         enabledBorder: border(c.hairline),
         focusedBorder: border(c.accent, 1.5),
         border: border(c.hairline),

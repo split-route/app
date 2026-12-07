@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/flag_icon.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -230,7 +231,7 @@ class _ActionMenu extends ConsumerWidget {
         MenuOption('active', l.activeServer, icon: LucideIcons.shield, tone: c.success, selected: action == RuleAction.tunnel && serverId == null),
         for (final g in groupServers(servers, subscriptions)) ...[
           MenuHeader(g.title ?? l.addedServers),
-          for (final s in g.servers) MenuOption('s:${s.id}', s.name, leading: Text(s.flag), selected: action == RuleAction.tunnel && serverId == s.id),
+          for (final s in g.servers) MenuOption('s:${s.id}', s.name, leading: FlagIcon(s.flag, size: 18, cdn: s.cdn), selected: action == RuleAction.tunnel && serverId == s.id),
         ],
       ],
       builder: (context, open, hover) => Container(

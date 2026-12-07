@@ -721,6 +721,12 @@ abstract class AppL10n {
   /// **'Unlimited'**
   String get unlimited;
 
+  /// No description provided for @usageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Usage'**
+  String get usageTitle;
+
   /// No description provided for @dataUsed.
   ///
   /// In en, this message translates to:
@@ -3655,11 +3661,59 @@ abstract class AppL10n {
   /// **'Tools'**
   String get tools;
 
-  /// No description provided for @toolsComingSoon.
+  /// No description provided for @toolSpeedTest.
   ///
   /// In en, this message translates to:
-  /// **'Coming soon'**
-  String get toolsComingSoon;
+  /// **'Speed test'**
+  String get toolSpeedTest;
+
+  /// No description provided for @toolSpeedTestDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Measure download and upload speed with Speedtest.'**
+  String get toolSpeedTestDesc;
+
+  /// No description provided for @toolDnsLeak.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS leak test'**
+  String get toolDnsLeak;
+
+  /// No description provided for @toolDnsLeakDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'See which DNS servers your browser asks, to check that they are not your provider\'s.'**
+  String get toolDnsLeakDesc;
+
+  /// No description provided for @toolWebrtcLeak.
+  ///
+  /// In en, this message translates to:
+  /// **'WebRTC leak test'**
+  String get toolWebrtcLeak;
+
+  /// No description provided for @toolWebrtcLeakDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'See whether your browser reveals your real address through WebRTC.'**
+  String get toolWebrtcLeakDesc;
+
+  /// No description provided for @toolIpCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'IP address'**
+  String get toolIpCheck;
+
+  /// No description provided for @toolIpCheckDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'See the address and location websites see for you.'**
+  String get toolIpCheckDesc;
+
+  /// No description provided for @toolsNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Each tool opens a website in your browser. In proxy mode the browser only goes through the VPN if it uses the proxy, so it may show your real address.'**
+  String get toolsNote;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

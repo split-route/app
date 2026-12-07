@@ -55,6 +55,9 @@ class CoreService : VpnService() {
     private val nm by lazy { getSystemService(NotificationManager::class.java) }
     private var foreground = false
 
+    /** Whether the VPN (or proxy) is up or coming up: the foreground notification is shown from a real start until it ends. */
+    val isForeground: Boolean get() = foreground
+
     override fun onCreate() {
         super.onCreate()
         instance = this

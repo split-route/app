@@ -342,6 +342,9 @@ class AppL10nEn extends AppL10n {
   String get unlimited => 'Unlimited';
 
   @override
+  String get usageTitle => 'Usage';
+
+  @override
   String dataUsed(String amount) {
     return '$amount used';
   }
@@ -2015,5 +2018,34 @@ class AppL10nEn extends AppL10n {
   String get tools => 'Tools';
 
   @override
-  String get toolsComingSoon => 'Coming soon';
+  String get toolSpeedTest => 'Speed test';
+
+  @override
+  String get toolSpeedTestDesc =>
+      'Measure download and upload speed with Speedtest.';
+
+  @override
+  String get toolDnsLeak => 'DNS leak test';
+
+  @override
+  String get toolDnsLeakDesc =>
+      'See which DNS servers your browser asks, to check that they are not your provider\'s.';
+
+  @override
+  String get toolWebrtcLeak => 'WebRTC leak test';
+
+  @override
+  String get toolWebrtcLeakDesc =>
+      'See whether your browser reveals your real address through WebRTC.';
+
+  @override
+  String get toolIpCheck => 'IP address';
+
+  @override
+  String get toolIpCheckDesc =>
+      'See the address and location websites see for you.';
+
+  @override
+  String get toolsNote =>
+      'Each tool opens a website in your browser. In proxy mode the browser only goes through the VPN if it uses the proxy, so it may show your real address.';
 }

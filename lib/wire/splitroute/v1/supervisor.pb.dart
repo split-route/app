@@ -1502,6 +1502,7 @@ class StatusResponse extends $pb.GeneratedMessage {
     LatencyStatus? latency,
     $core.Iterable<$core.MapEntry<$core.String, TestRecord>>? tested,
     ExitStatus? exit,
+    $core.Iterable<$core.MapEntry<$core.String, ExitInfo>>? exits,
   }) {
     final result = StatusResponse._();
     if (version != null) result.version = version;
@@ -1521,6 +1522,7 @@ class StatusResponse extends $pb.GeneratedMessage {
     if (latency != null) result.latency = latency;
     if (tested != null) result.tested.addEntries(tested);
     if (exit != null) result.exit = exit;
+    if (exits != null) result.exits.addEntries(exits);
     return result;
   }
 
@@ -1572,6 +1574,13 @@ class StatusResponse extends $pb.GeneratedMessage {
         packageName: const $pb.PackageName('splitroute.v1'))
     ..aOM<ExitStatus>(17, _omitFieldNames ? '' : 'exit',
         subBuilder: ExitStatus.$_createMessage)
+    ..m<$core.String, ExitInfo>(18, _omitFieldNames ? '' : 'exits',
+        entryClassName: 'StatusResponse.ExitsEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.OM,
+        valueCreator: ExitInfo.$_createMessage,
+        valueDefaultOrMaker: ExitInfo.getDefault,
+        packageName: const $pb.PackageName('splitroute.v1'))
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1736,6 +1745,100 @@ class StatusResponse extends $pb.GeneratedMessage {
   void clearExit() => $_clearField(17);
   @$pb.TagNumber(17)
   ExitStatus ensureExit() => $_ensure(16);
+
+  @$pb.TagNumber(18)
+  $pb.PbMap<$core.String, ExitInfo> get exits => $_getMap(17);
+}
+
+class ExitInfo extends $pb.GeneratedMessage {
+  factory ExitInfo({
+    $core.String? ip,
+    $core.String? country,
+    $core.String? provider,
+    $fixnum.Int64? atMs,
+  }) {
+    final result = ExitInfo._();
+    if (ip != null) result.ip = ip;
+    if (country != null) result.country = country;
+    if (provider != null) result.provider = provider;
+    if (atMs != null) result.atMs = atMs;
+    return result;
+  }
+
+  ExitInfo._();
+
+  factory ExitInfo.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ExitInfo()..mergeFromBuffer(data, registry);
+  factory ExitInfo.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ExitInfo()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ExitInfo',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: ExitInfo.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'ip')
+    ..aOS(2, _omitFieldNames ? '' : 'country')
+    ..aOS(3, _omitFieldNames ? '' : 'provider')
+    ..aInt64(4, _omitFieldNames ? '' : 'atMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ExitInfo clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ExitInfo copyWith(void Function(ExitInfo) updates) =>
+      super.copyWith((message) => updates(message as ExitInfo)) as ExitInfo;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ExitInfo() / ExitInfo.new instead')
+  static ExitInfo create() => ExitInfo._();
+  static $pb.GeneratedMessage $_createMessage() => ExitInfo._();
+  @$core.override
+  ExitInfo createEmptyInstance() => ExitInfo._();
+  @$core.pragma('dart2js:noInline')
+  static ExitInfo getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ExitInfo>(ExitInfo.$_createMessage);
+  static ExitInfo? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get ip => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set ip($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasIp() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearIp() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get country => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set country($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasCountry() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearCountry() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get provider => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set provider($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasProvider() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearProvider() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $fixnum.Int64 get atMs => $_getI64(3);
+  @$pb.TagNumber(4)
+  set atMs($fixnum.Int64 value) => $_setInt64(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasAtMs() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearAtMs() => $_clearField(4);
 }
 
 class ExitStatus extends $pb.GeneratedMessage {
@@ -1744,12 +1847,14 @@ class ExitStatus extends $pb.GeneratedMessage {
     $core.String? country,
     $core.String? tunnel,
     $fixnum.Int64? atMs,
+    $core.String? provider,
   }) {
     final result = ExitStatus._();
     if (ip != null) result.ip = ip;
     if (country != null) result.country = country;
     if (tunnel != null) result.tunnel = tunnel;
     if (atMs != null) result.atMs = atMs;
+    if (provider != null) result.provider = provider;
     return result;
   }
 
@@ -1770,6 +1875,7 @@ class ExitStatus extends $pb.GeneratedMessage {
     ..aOS(2, _omitFieldNames ? '' : 'country')
     ..aOS(3, _omitFieldNames ? '' : 'tunnel')
     ..aInt64(4, _omitFieldNames ? '' : 'atMs')
+    ..aOS(5, _omitFieldNames ? '' : 'provider')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1827,6 +1933,15 @@ class ExitStatus extends $pb.GeneratedMessage {
   $core.bool hasAtMs() => $_has(3);
   @$pb.TagNumber(4)
   void clearAtMs() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get provider => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set provider($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasProvider() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearProvider() => $_clearField(5);
 }
 
 /// How the default tunnel is measured: ten requests, every interval, when the connection comes up and when the tunnel changes.
@@ -3891,10 +4006,12 @@ class ExitIpResponse extends $pb.GeneratedMessage {
   factory ExitIpResponse({
     $core.String? ip,
     $core.String? country,
+    $core.String? provider,
   }) {
     final result = ExitIpResponse._();
     if (ip != null) result.ip = ip;
     if (country != null) result.country = country;
+    if (provider != null) result.provider = provider;
     return result;
   }
 
@@ -3913,6 +4030,7 @@ class ExitIpResponse extends $pb.GeneratedMessage {
       createEmptyInstance: ExitIpResponse.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'ip')
     ..aOS(2, _omitFieldNames ? '' : 'country')
+    ..aOS(3, _omitFieldNames ? '' : 'provider')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3954,6 +4072,15 @@ class ExitIpResponse extends $pb.GeneratedMessage {
   $core.bool hasCountry() => $_has(1);
   @$pb.TagNumber(2)
   void clearCountry() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get provider => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set provider($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasProvider() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearProvider() => $_clearField(3);
 }
 
 class RestartRequest extends $pb.GeneratedMessage {

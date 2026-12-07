@@ -26,8 +26,14 @@ Future<void> main() async {
   if (isDesktop) await _showWindow(prefs);
   final support = await getApplicationSupportDirectory();
   androidSocketDir = support.path;
-  // The core is part of the app on Android: start it unless the VPN permission is still to be asked (Home asks, on a tap).
-  if (isAndroid) await ServiceInstaller.startCore(ask: false);
+  // The core is part of the app on Android. Opening the app only starts its control API (servers can be added and tested): the VPN starts
+  // when the person taps Connect, which is also when the system's VPN permission is asked, the first time. A connection that was never
+  // ended by the person but is not running now (the phone was restarted, the system ended the app, another VPN took over) is off: it
+  // must not start by itself and take the VPN from another app.
+  if (isAndroid) {
+    if (!await ServiceInstaller.vpnActive()) await prefs.setBool(D.vpnOn.name, false);
+    await ServiceInstaller.startCore(ask: false, apiOnly: true);
+  }
   final database = await AppDatabase.open();
   // Settings that no longer exist: the old default route and routing's off switch.
   if (prefs.containsKey('finalAction')) {

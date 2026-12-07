@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:text_roller/text_roller.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/widgets/flag_icon.dart';
 import '../../core/format.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
@@ -522,7 +523,6 @@ class _GroupPanel extends ConsumerWidget {
     final title = sub?.name ?? l.addedServers;
     final testing = st.testing.contains(gid) || st.testing.contains('*');
     final updating = sub != null && st.updating.contains(sub!.id);
-    final phone = context.isCompact;
     return Panel(
       child: Column(
         children: [
@@ -560,34 +560,13 @@ class _GroupPanel extends ConsumerWidget {
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
-                              // Collapsed, a subscription shows only its server count, like a group without one.
-                              AnimatedSize(
-                                duration: kFast,
-                                alignment: Alignment.topLeft,
-                                child: AnimatedSwitcher(
-                                  duration: kFast,
-                                  layoutBuilder: (current, previous) => Stack(
-                                    alignment: Alignment.topLeft,
-                                    children: [...previous, ?current],
+                              Padding(
+                                padding: const EdgeInsets.only(top: 3),
+                                child: Text(
+                                  l.serverCount(servers.length),
+                                  style: AppText.secondary.copyWith(
+                                    color: c.inkSecondary,
                                   ),
-                                  child: sub != null && !collapsed
-                                      ? _Usage(
-                                          key: const ValueKey('usage'),
-                                          sub: sub!,
-                                          count: servers.length,
-                                        )
-                                      : Padding(
-                                          key: const ValueKey('count'),
-                                          padding: const EdgeInsets.only(
-                                            top: 3,
-                                          ),
-                                          child: Text(
-                                            l.serverCount(servers.length),
-                                            style: AppText.secondary.copyWith(
-                                              color: c.inkSecondary,
-                                            ),
-                                          ),
-                                        ),
                                 ),
                               ),
                             ],
@@ -601,8 +580,8 @@ class _GroupPanel extends ConsumerWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Desktop has room: test, update and support are buttons. A phone keeps test and support in the menu (update stays a button).
-                    if (!phone && servers.isNotEmpty) ...[
+                    // Test, update and support are buttons on every layout.
+                    if (servers.isNotEmpty) ...[
                       RoundButton(
                         icon: LucideIcons.gauge,
                         size: 30,
@@ -624,9 +603,9 @@ class _GroupPanel extends ConsumerWidget {
                             .read(serversProvider.notifier)
                             .updateSubscription(sub!.id),
                       ),
-                      SizedBox(width: phone ? 8 : 4),
+                      const SizedBox(width: 4),
                     ],
-                    if (sub != null && !phone && sub!.supportUrl.isNotEmpty) ...[
+                    if (sub != null && sub!.supportUrl.isNotEmpty) ...[
                       RoundButton(
                         icon: LucideIcons.headphones,
                         size: 30,
@@ -641,15 +620,6 @@ class _GroupPanel extends ConsumerWidget {
                     AppMenuButton<String>(
                       title: title,
                       entries: [
-                        if (phone && servers.isNotEmpty)
-                          MenuOption<String>(
-                            null,
-                            l.testGroup,
-                            icon: LucideIcons.gauge,
-                            onTap: () => ref
-                                .read(serversProvider.notifier)
-                                .test(groupId: sub?.id),
-                          ),
                         if (sub == null && servers.isNotEmpty)
                           MenuOption<String>(
                             null,
@@ -694,16 +664,6 @@ class _GroupPanel extends ConsumerWidget {
                                 mode: LaunchMode.externalApplication,
                               ),
                             ),
-                          if (phone && sub!.supportUrl.isNotEmpty)
-                            MenuOption<String>(
-                              null,
-                              l.supportLink,
-                              icon: LucideIcons.headphones,
-                              onTap: () => launchUrl(
-                                Uri.parse(sub!.supportUrl),
-                                mode: LaunchMode.externalApplication,
-                              ),
-                            ),
                           MenuOption<String>(
                             null,
                             l.editSubscription,
@@ -745,7 +705,7 @@ class _GroupPanel extends ConsumerWidget {
                         child: RoundButton(
                           icon: LucideIcons.ellipsis,
                           size: 30,
-                          busy: phone && (testing || updating),
+
                           active: open || hover,
                           tooltip: l.more,
                           onPressed: () {},
@@ -765,6 +725,7 @@ class _GroupPanel extends ConsumerWidget {
                 ? const SizedBox(width: double.infinity)
                 : Column(
                     children: [
+                      if (sub != null) _Usage(sub: sub!),
                       if (servers.isEmpty)
                         Padding(
                           padding: const EdgeInsets.all(16),
@@ -800,13 +761,12 @@ class _GroupPanel extends ConsumerWidget {
   }
 }
 
-/// A subscription in two lines: data used of the total with what is left under it (a ring with the percent used when there is a limit,
-/// the drive icon and "∞" when there is none), and beside it the days left with the server count under. An expiry more than a year
-/// away says nothing a person needs, so it is left out.
+/// A subscription's data and time, under its header: the ring with the percent used and "used / total" beside it, the days left in
+/// small type under that (no limit: a full ring with "∞" and what was used). An expiry more than a year away says nothing a person
+/// needs, so it is left out; with neither, nothing shows.
 class _Usage extends StatelessWidget {
-  const _Usage({super.key, required this.sub, required this.count});
+  const _Usage({required this.sub});
   final Subscription sub;
-  final int count;
 
   @override
   Widget build(BuildContext context) {
@@ -834,114 +794,94 @@ class _Usage extends StatelessWidget {
             c.danger,
           );
     final used = sub.usedGb;
+    if (used == null && expiry == null) return const SizedBox.shrink();
     final dataTone = share == null
         ? c.inkSecondary
         : (share < 0.05
               ? c.danger
               : (share < 0.15 ? c.warning : c.inkSecondary));
-    final small = AppText.secondary.copyWith(color: c.inkSecondary);
-
-    Widget line(IconData icon, String text, Color tone) => Row(
-      mainAxisSize: MainAxisSize.min,
+    return Column(
       children: [
-        Icon(icon, size: 13, color: tone),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            text,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: AppText.secondary.copyWith(color: tone),
-          ),
-        ),
-      ],
-    );
-
-    // Nothing is claimed that was not read: no usage figure, no data block. A limit shows the ring (percent used inside) with what is
-    // left on top and the used of the total under it; no limit shows a full ring with "∞", "Unlimited" and what was used.
-    final Widget? data = used == null
-        ? null
-        : Row(
-            mainAxisSize: MainAxisSize.min,
+        Padding(
+          // The same columns as the Auto and server rows: a 16 radio, then the 27 icon box, then the text.
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
             children: [
-              _UsageRing(
-                left: share ?? 1,
-                color: dataTone,
-                unlimited: share == null,
+              const SizedBox(width: 24),
+              SizedBox(
+                width: 27,
+                child: Icon(LucideIcons.chartPie, size: 18, color: c.inkSecondary),
               ),
-              const SizedBox(width: 6),
-              Flexible(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      share == null
-                          ? l.unlimited
-                          : (share <= 0
-                                ? l.usedUp
-                                : l.dataLeft(
-                                    bytesText((sub.totalGb! - used) * 1e9),
-                                  )),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.secondary.copyWith(color: dataTone),
-                    ),
-                    Text(
-                      share == null
-                          ? l.dataUsed(bytesText(used * 1e9))
-                          : usageText(used * 1e9, sub.totalGb! * 1e9),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppText.secondary.copyWith(
-                        color: c.inkSecondary,
-                        fontSize: 10,
+              const SizedBox(width: 8),
+              Text(
+                l.usageTitle,
+                maxLines: 1,
+                style: AppText.secondary.copyWith(color: c.inkSecondary),
+              ),
+              const SizedBox(width: 12),
+              // The data sits at the end of the row.
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (used != null) ...[
+                        _UsageRing(
+                          used: share == null ? 1 : 1 - share,
+                          color: dataTone,
+                          unlimited: share == null,
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (used != null)
+                              Text(
+                                share == null
+                                    ? l.dataUsed(bytesText(used * 1e9))
+                                    : usageText(used * 1e9, sub.totalGb! * 1e9),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.secondary.copyWith(color: dataTone),
+                              ),
+                            if (expiry != null)
+                              Text(
+                                expiry.$1,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: AppText.secondary.copyWith(
+                                  color: expiry.$2,
+                                  fontSize: 11,
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
-          );
-    // Only the server count: the same plain line a collapsed header has, with no icon.
-    if (data == null && expiry == null) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 3),
-        child: Text(l.serverCount(count), style: small),
-      );
-    }
-    final rest = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (expiry != null)
-          line(LucideIcons.calendarClock, expiry.$1, expiry.$2),
-        line(LucideIcons.server, l.serverCount(count), c.inkSecondary),
+          ),
+        ),
+        const Hairline(),
       ],
-    );
-    return Padding(
-      padding: const EdgeInsets.only(top: 3),
-      child: Row(
-        children: [
-          if (data != null) ...[
-            Flexible(child: data),
-            const SizedBox(width: 28),
-          ],
-          Flexible(child: rest),
-        ],
-      ),
     );
   }
 }
 
-/// A small ring filled to what is [left] (0..1) with that percent inside.
+/// A small ring filled to what is [used] (0..1) with that percent inside.
 class _UsageRing extends StatelessWidget {
   const _UsageRing({
-    required this.left,
+    required this.used,
     required this.color,
     this.unlimited = false,
   });
-  final double left;
+  final double used;
   final Color color;
 
   /// No limit: the ring is full and holds the infinity sign, not a percent.
@@ -953,12 +893,12 @@ class _UsageRing extends StatelessWidget {
       width: 28,
       height: 28,
       child: CustomPaint(
-        painter: _RingPainter(left, color, color.withValues(alpha: 0.2)),
+        painter: _RingPainter(used, color, color.withValues(alpha: 0.2)),
         child: Center(
           child: unlimited
               ? Icon(LucideIcons.infinity, size: 14, color: color)
               : Text(
-                  '${(left * 100).round()}',
+                  '${(used * 100).round()}',
                   style: TextStyle(
                     fontSize: 9,
                     height: 1,
@@ -1058,9 +998,9 @@ class _ServerRow extends ConsumerWidget {
                 const SizedBox(width: 8),
                 SizedBox(
                   width: 27,
-                  child: Text(
-                    server.flag,
-                    style: const TextStyle(fontSize: 19),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FlagIcon(server.flag, size: 22, cdn: server.cdn),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1198,7 +1138,9 @@ class _ServerRow extends ConsumerWidget {
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: _autoGold,
-                    borderRadius: const BorderRadiusDirectional.horizontal(end: Radius.circular(2)),
+                    borderRadius: const BorderRadiusDirectional.horizontal(
+                      end: Radius.circular(2),
+                    ),
                   ),
                 ),
               ),

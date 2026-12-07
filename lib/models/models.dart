@@ -12,7 +12,8 @@ class Server {
   final String name;
   final String protocol;
 
-  /// A flag emoji, or `☁️` for a server behind a CDN.
+  /// A flag emoji: the country the server's traffic leaves from when the service has looked it up, else the one its name starts with, else
+  /// where its address is. Empty when none is known.
   final String flag;
 
   /// The subscription's id, or null for a server added by hand.

@@ -431,6 +431,14 @@ const StatusResponse$json = {
       '10': 'latency'
     },
     {
+      '1': 'exits',
+      '3': 18,
+      '4': 3,
+      '5': 11,
+      '6': '.splitroute.v1.StatusResponse.ExitsEntry',
+      '10': 'exits'
+    },
+    {
       '1': 'exit',
       '3': 17,
       '4': 1,
@@ -439,7 +447,11 @@ const StatusResponse$json = {
       '10': 'exit'
     },
   ],
-  '3': [StatusResponse_TunnelsEntry$json, StatusResponse_TestedEntry$json],
+  '3': [
+    StatusResponse_TunnelsEntry$json,
+    StatusResponse_TestedEntry$json,
+    StatusResponse_ExitsEntry$json
+  ],
 };
 
 @$core.Deprecated('Use statusResponseDescriptor instead')
@@ -476,6 +488,23 @@ const StatusResponse_TestedEntry$json = {
   '7': {'7': true},
 };
 
+@$core.Deprecated('Use statusResponseDescriptor instead')
+const StatusResponse_ExitsEntry$json = {
+  '1': 'ExitsEntry',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+    {
+      '1': 'value',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.splitroute.v1.ExitInfo',
+      '10': 'value'
+    },
+  ],
+  '7': {'7': true},
+};
+
 /// Descriptor for `StatusResponse`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List statusResponseDescriptor = $convert.base64Decode(
     'Cg5TdGF0dXNSZXNwb25zZRIYCgd2ZXJzaW9uGAEgASgJUgd2ZXJzaW9uEhcKB2FwaV9yZXYYAi'
@@ -490,11 +519,30 @@ final $typed_data.Uint8List statusResponseDescriptor = $convert.base64Decode(
     'l0Y2hTdGF0dXNSCmtpbGxTd2l0Y2gSLQoEYXV0bxgOIAEoCzIZLnNwbGl0cm91dGUudjEuQXV0'
     'b1N0YXR1c1IEYXV0bxJBCgZ0ZXN0ZWQYECADKAsyKS5zcGxpdHJvdXRlLnYxLlN0YXR1c1Jlc3'
     'BvbnNlLlRlc3RlZEVudHJ5UgZ0ZXN0ZWQSNgoHbGF0ZW5jeRgPIAEoCzIcLnNwbGl0cm91dGUu'
-    'djEuTGF0ZW5jeVN0YXR1c1IHbGF0ZW5jeRItCgRleGl0GBEgASgLMhkuc3BsaXRyb3V0ZS52MS'
-    '5FeGl0U3RhdHVzUgRleGl0GlcKDFR1bm5lbHNFbnRyeRIQCgNrZXkYASABKAlSA2tleRIxCgV2'
-    'YWx1ZRgCIAEoCzIbLnNwbGl0cm91dGUudjEuVHVubmVsU3RhdHVzUgV2YWx1ZToCOAEaVAoLVG'
-    'VzdGVkRW50cnkSEAoDa2V5GAEgASgJUgNrZXkSLwoFdmFsdWUYAiABKAsyGS5zcGxpdHJvdXRl'
-    'LnYxLlRlc3RSZWNvcmRSBXZhbHVlOgI4AQ==');
+    'djEuTGF0ZW5jeVN0YXR1c1IHbGF0ZW5jeRI+CgVleGl0cxgSIAMoCzIoLnNwbGl0cm91dGUudj'
+    'EuU3RhdHVzUmVzcG9uc2UuRXhpdHNFbnRyeVIFZXhpdHMSLQoEZXhpdBgRIAEoCzIZLnNwbGl0'
+    'cm91dGUudjEuRXhpdFN0YXR1c1IEZXhpdBpXCgxUdW5uZWxzRW50cnkSEAoDa2V5GAEgASgJUg'
+    'NrZXkSMQoFdmFsdWUYAiABKAsyGy5zcGxpdHJvdXRlLnYxLlR1bm5lbFN0YXR1c1IFdmFsdWU6'
+    'AjgBGlQKC1Rlc3RlZEVudHJ5EhAKA2tleRgBIAEoCVIDa2V5Ei8KBXZhbHVlGAIgASgLMhkuc3'
+    'BsaXRyb3V0ZS52MS5UZXN0UmVjb3JkUgV2YWx1ZToCOAEaUQoKRXhpdHNFbnRyeRIQCgNrZXkY'
+    'ASABKAlSA2tleRItCgV2YWx1ZRgCIAEoCzIXLnNwbGl0cm91dGUudjEuRXhpdEluZm9SBXZhbH'
+    'VlOgI4AQ==');
+
+@$core.Deprecated('Use exitInfoDescriptor instead')
+const ExitInfo$json = {
+  '1': 'ExitInfo',
+  '2': [
+    {'1': 'ip', '3': 1, '4': 1, '5': 9, '10': 'ip'},
+    {'1': 'country', '3': 2, '4': 1, '5': 9, '10': 'country'},
+    {'1': 'provider', '3': 3, '4': 1, '5': 9, '10': 'provider'},
+    {'1': 'at_ms', '3': 4, '4': 1, '5': 3, '10': 'atMs'},
+  ],
+};
+
+/// Descriptor for `ExitInfo`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List exitInfoDescriptor = $convert.base64Decode(
+    'CghFeGl0SW5mbxIOCgJpcBgBIAEoCVICaXASGAoHY291bnRyeRgCIAEoCVIHY291bnRyeRIaCg'
+    'hwcm92aWRlchgDIAEoCVIIcHJvdmlkZXISEwoFYXRfbXMYBCABKANSBGF0TXM=');
 
 @$core.Deprecated('Use exitStatusDescriptor instead')
 const ExitStatus$json = {
@@ -504,13 +552,15 @@ const ExitStatus$json = {
     {'1': 'country', '3': 2, '4': 1, '5': 9, '10': 'country'},
     {'1': 'tunnel', '3': 3, '4': 1, '5': 9, '10': 'tunnel'},
     {'1': 'at_ms', '3': 4, '4': 1, '5': 3, '10': 'atMs'},
+    {'1': 'provider', '3': 5, '4': 1, '5': 9, '10': 'provider'},
   ],
 };
 
 /// Descriptor for `ExitStatus`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List exitStatusDescriptor = $convert.base64Decode(
     'CgpFeGl0U3RhdHVzEg4KAmlwGAEgASgJUgJpcBIYCgdjb3VudHJ5GAIgASgJUgdjb3VudHJ5Eh'
-    'YKBnR1bm5lbBgDIAEoCVIGdHVubmVsEhMKBWF0X21zGAQgASgDUgRhdE1z');
+    'YKBnR1bm5lbBgDIAEoCVIGdHVubmVsEhMKBWF0X21zGAQgASgDUgRhdE1zEhoKCHByb3ZpZGVy'
+    'GAUgASgJUghwcm92aWRlcg==');
 
 @$core.Deprecated('Use testRecordDescriptor instead')
 const TestRecord$json = {
@@ -1002,13 +1052,14 @@ const ExitIpResponse$json = {
   '2': [
     {'1': 'ip', '3': 1, '4': 1, '5': 9, '10': 'ip'},
     {'1': 'country', '3': 2, '4': 1, '5': 9, '10': 'country'},
+    {'1': 'provider', '3': 3, '4': 1, '5': 9, '10': 'provider'},
   ],
 };
 
 /// Descriptor for `ExitIpResponse`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List exitIpResponseDescriptor = $convert.base64Decode(
     'Cg5FeGl0SXBSZXNwb25zZRIOCgJpcBgBIAEoCVICaXASGAoHY291bnRyeRgCIAEoCVIHY291bn'
-    'RyeQ==');
+    'RyeRIaCghwcm92aWRlchgDIAEoCVIIcHJvdmlkZXI=');
 
 @$core.Deprecated('Use restartRequestDescriptor instead')
 const RestartRequest$json = {

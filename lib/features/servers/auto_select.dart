@@ -93,7 +93,10 @@ class AutoRow extends ConsumerWidget {
     final c = context.c;
     final l = AppL10n.of(context);
     // Auto's own color: gold, a shade darker on a light surface to stay readable.
-    final gold = Theme.of(context).brightness == Brightness.dark ? const Color(0xFFE9B949) : const Color(0xFFA87408);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final gold = dark ? const Color(0xFFE9B949) : const Color(0xFFA87408);
+    // The subtitle: the same gold, muted.
+    final goldDim = dark ? const Color(0xFFA68C52) : const Color(0xFF8A6D2A);
     final key = autoKey(groupId);
     final selected = ref.watch(serversProvider.select((s) => s.autoGroup == key));
     final checking = ref.watch(serversProvider.select((s) => s.autoChecking));
@@ -145,7 +148,7 @@ class AutoRow extends ConsumerWidget {
                 children: [
                   Text(l.autoName, style: AppText.bodyStrong.copyWith(color: gold), maxLines: 1, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 1),
-                  Text(sub, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(sub, style: AppText.secondary.copyWith(color: goldDim), maxLines: 1, overflow: TextOverflow.ellipsis),
                 ],
               ),
             ),
@@ -177,8 +180,9 @@ class _Mark extends StatelessWidget {
         duration: kFast,
         width: 16,
         height: 16,
-        decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: active ? c.accent : (hover ? c.inkSecondary : c.hairline), width: 1.6)),
-        child: active ? Center(child: Container(width: 8, height: 8, decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle))) : null,
+        decoration: BoxDecoration(shape: BoxShape.circle, // The same colors as a server row's radio.
+        border: Border.all(color: active ? c.accent : (hover ? c.accent.withValues(alpha: 0.7) : c.inkSecondary.withValues(alpha: 0.45)), width: 1.4)),
+        child: active ? Center(child: Container(width: 10, height: 10, decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle))) : null,
       ),
     );
   }

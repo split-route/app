@@ -5,9 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // ───────────────────────── Navigation
 
-enum Destination { home, servers, routing, statistics, general, advanced, about }
+enum Destination { home, servers, routing, statistics, tools, general, advanced, about }
 
-const mainPages = [Destination.home, Destination.servers, Destination.routing, Destination.statistics];
+const mainPages = [Destination.home, Destination.servers, Destination.routing, Destination.statistics, Destination.tools];
 const settingsPages = [Destination.general, Destination.advanced, Destination.about];
 
 /// The open page, and the one before it (the page change slides toward the new one, in the sidebar's order).

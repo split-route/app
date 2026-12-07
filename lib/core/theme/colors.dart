@@ -121,6 +121,7 @@ class AppColors extends ThemeExtension<AppColors> {
   static const tileGeneral = Color(0xFF7C7C84);
   static const tileAdvanced = Color(0xFF5B5FC7);
   static const tileAbout = Color(0xFF1F9FD8);
+  static const tileTools = Color(0xFFE8892B);
 
   @override
   AppColors copyWith({

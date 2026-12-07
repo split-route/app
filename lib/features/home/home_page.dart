@@ -37,7 +37,7 @@ const _copyDuration = Duration(milliseconds: 1500);
 /// Looked up when the connection comes up or the server changes.
 /// Retries a few times, never on every connection poll.
 /// Kept alive (not auto-disposed): leaving Home and coming back shows the address at once instead of looking it up again.
-final exitIpProvider = FutureProvider<({String ip, String country})?>((ref) async {
+final exitIpProvider = FutureProvider<({String ip, String country, String provider})?>((ref) async {
   final phase = ref.watch(connectionProvider.select((c) => c.phase));
   ref.watch(prefsProvider.select((p) => p.get(D.selectedServer)));
   // The address follows the server Auto moves to. A pool has none to look up: its connections leave through several.
@@ -48,13 +48,13 @@ final exitIpProvider = FutureProvider<({String ip, String country})?>((ref) asyn
 
   // A service with rev 34 looks it up itself and keeps it in its status, so the app has it the moment it opens. It is the answer only
   // while it is for the server the route is on; otherwise (or on an older service) the app asks.
-  final kept = ref.watch(syncProvider.select((s) => s.status?.hasExit() == true ? (ip: s.status!.exit.ip, country: s.status!.exit.country, tunnel: s.status!.exit.tunnel) : (ip: '', country: '', tunnel: '')));
-  if (kept.ip.isNotEmpty && kept.tunnel == ref.read(effectiveServerIdProvider)) return (ip: kept.ip, country: kept.country);
+  final kept = ref.watch(syncProvider.select((s) => s.status?.hasExit() == true ? (ip: s.status!.exit.ip, country: s.status!.exit.country, provider: s.status!.exit.provider, tunnel: s.status!.exit.tunnel) : (ip: '', country: '', provider: '', tunnel: '')));
+  if (kept.ip.isNotEmpty && kept.tunnel == ref.read(effectiveServerIdProvider)) return (ip: kept.ip, country: kept.country, provider: kept.provider);
 
   for (var i = 0; i < 4; i++) {
     try {
       final result = await ref.read(apiProvider).exitIp();
-      if (result.ip.isNotEmpty) return (ip: result.ip, country: result.country);
+      if (result.ip.isNotEmpty) return (ip: result.ip, country: result.country, provider: result.provider);
     } catch (_) {
       // Retry transient service or network failures.
     }
@@ -214,6 +214,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 canCopy: canCopy,
                 ip: ip.value?.ip,
                 exitFlag: flagOf(ip.value?.country ?? ''),
+                exitNetwork: ip.value?.provider ?? '',
               );
 
               final speed = Row(
@@ -235,7 +236,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 tone: AppColors.tileStats,
                 onTap: () => nav.go(Destination.statistics),
               );
-              final toolsTile = NavTile(title: l.tools, icon: LucideIcons.wrench, tone: c.accent, note: l.toolsComingSoon);
+              final toolsTile = NavTile(title: l.tools, icon: LucideIcons.wrench, tone: c.accent, onTap: () => nav.go(Destination.tools));
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -332,6 +333,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         required bool canCopy,
         required String? ip,
         required String exitFlag,
+        required String exitNetwork,
       }) {
     final c = context.c;
     final l = AppL10n.of(context);
@@ -456,7 +458,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             child: DetailRow(
               label: l.homeServer,
               value: poolText ?? server?.name ?? l.noneSelected,
-              badge: poolText != null ? null : server?.flag,
+              icon: LucideIcons.server,
               tone: c.success,
               trailing: chevron,
             ),
@@ -469,6 +471,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               value: ipText,
               mono: on && canCopy,
               badge: on && exitFlag.isNotEmpty ? exitFlag : null,
+              network: on ? exitNetwork : '',
               tone: c.accent,
               skeleton: !on,
             ),

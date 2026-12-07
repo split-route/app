@@ -41,6 +41,9 @@ class ServiceInstaller {
     return await _core.invokeMethod<bool>('start', {'ask': ask, 'api_only': apiOnly, 'vpn': vpn, 'socket': defaultSocketPath(), 'version': kAppVersion}) ?? false;
   }
 
+  /// Android: whether a connection is up or coming up in the running core (false when the core is not running, or only serves its API).
+  static Future<bool> vpnActive() async => await _core.invokeMethod<bool>('vpnActive') ?? false;
+
   /// Runs `splitrouted <verb>` as root, after the OS asks the person. Returns why it failed, or null.
   Future<String?> _run(String verb) async {
     final bin = binary;

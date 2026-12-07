@@ -13,7 +13,7 @@ class LatencyState {
   const LatencyState({this.running = false, this.progress = 0, this.result});
   final bool running;
 
-  /// Requests sent in the run, 0 to 10.
+  /// Requests sent in the run, 0 to 3.
   final int progress;
   final LatencyResult? result;
 }
@@ -30,8 +30,8 @@ final effectiveServerIdProvider = Provider<String>((ref) {
 /// there is no one server or exit address to show.
 final autoPooledProvider = Provider<bool>((ref) => ref.watch(syncProvider.select((s) => s.status?.hasAuto() == true && s.status!.auto.pooled)));
 
-/// What the card shows: the service's own measurement of the default server (ten requests: when the connection comes up, when the
-/// server changes, every ten minutes, and when asked), never one the app makes. A result for another server than the current one is
+/// What the card shows: the service's own measurement of the default server (three requests: when the connection comes up, when the
+/// server changes, every five minutes, and when asked), never one the app makes. A result for another server than the current one is
 /// not shown. The service keeps the last one, so the card has it when the app opens.
 class LatencyNotifier extends Notifier<LatencyState> {
   bool _asked = false;

@@ -146,6 +146,7 @@
     }
   },
   "unlimited": "Unlimited",
+  "usageTitle": "Usage",
   "dataUsed": "{amount} used",
   "@dataUsed": {
     "placeholders": {
@@ -961,5 +962,13 @@
   },
   "autoModePerConnectionNote": "This mode spreads connections over several servers at once. A site may see a different address than before, and a login can be asked to confirm again when its server changes.",
   "tools": "Tools",
-  "toolsComingSoon": "Coming soon"
+  "toolSpeedTest": "Speed test",
+  "toolSpeedTestDesc": "Measure download and upload speed with Speedtest.",
+  "toolDnsLeak": "DNS leak test",
+  "toolDnsLeakDesc": "See which DNS servers your browser asks, to check that they are not your provider's.",
+  "toolWebrtcLeak": "WebRTC leak test",
+  "toolWebrtcLeakDesc": "See whether your browser reveals your real address through WebRTC.",
+  "toolIpCheck": "IP address",
+  "toolIpCheckDesc": "See the address and location websites see for you.",
+  "toolsNote": "Each tool opens a website in your browser. In proxy mode the browser only goes through the VPN if it uses the proxy, so it may show your real address."
 }

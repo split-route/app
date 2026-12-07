@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:text_roller/text_roller.dart';
 
+import '../../core/widgets/flag_icon.dart';
 import '../../core/format.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -199,11 +200,14 @@ class _SessionClockState extends State<SessionClock> {
 
 /// A row of the server box: a badge, a label over a value, and what trails.
 class DetailRow extends StatelessWidget {
-  const DetailRow({super.key, required this.label, required this.value, this.mono = false, this.badge, this.icon, required this.tone, this.skeleton = false, this.trailing});
+  const DetailRow({super.key, required this.label, required this.value, this.mono = false, this.badge, this.network = '', this.icon, required this.tone, this.skeleton = false, this.trailing});
   final String label;
   final String value;
   final bool mono;
   final String? badge;
+
+  /// The key of the network the address belongs to: its mark is drawn at the flag's corner.
+  final String network;
   final IconData? icon;
   final Color tone;
   final bool skeleton;
@@ -229,15 +233,14 @@ class DetailRow extends StatelessWidget {
                     height: 24,
                     decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(6)),
                   )
+                : badge != null
+                ? Center(child: FlagIcon(badge!, size: 24, network: network))
                 : Container(
                     width: 30,
                     height: 24,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
-                    child: Text(
-                      badge ?? '—',
-                      style: TextStyle(fontSize: badge == null ? 12 : 15, color: c.inkSecondary),
-                    ),
+                    child: Text('—', style: TextStyle(fontSize: 12, color: c.inkSecondary)),
                   ),
           ),
           const SizedBox(width: 14),
@@ -478,8 +481,13 @@ class LatencyBadge extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ms = ref.watch(latencyProvider.select((s) => s.result?.pingMs ?? 0));
-    if (ms <= 0) return const SizedBox.shrink();
-    return Chip2('$ms ms', tone: latencyTone(context.c, ms));
+    // Fades in when the first result lands, and out when it goes.
+    return AnimatedSwitcher(
+      duration: kMed,
+      child: ms <= 0
+          ? const SizedBox.shrink(key: ValueKey('none'))
+          : Chip2('$ms ms', key: const ValueKey('ms'), tone: latencyTone(context.c, ms)),
+    );
   }
 }
 

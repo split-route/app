@@ -60,6 +60,8 @@ dependencies:
       url: https://github.com/aliraghebi/text_roller.git
       ref: main
   mobile_scanner: ^7.5.0
+  world_flags: ^3.7.0
+  flutter_svg: ^2.5.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -89,6 +91,8 @@ flutter:
     - assets/fonts/OFL-Inter.txt
     - assets/fonts/OFL-Vazirmatn.txt
     - assets/app_icon.png
+    # Logos of the networks an exit address can belong to (Simple Icons, CC0)
+    - assets/images/orgs/
 
   # Inter (OFL) is a variable font; weights come from the `wght` axis (see lib/core/theme/type.dart).
   fonts:

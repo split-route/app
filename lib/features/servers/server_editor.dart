@@ -7,6 +7,7 @@ import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/flag_icon.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -240,7 +241,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
         _kind.isEmpty ? '' : _kind,
         r?.options ?? '{}',
       ),
-      leading: Text(s.flag, style: const TextStyle(fontSize: 26)),
+      leading: FlagIcon(s.flag, size: 28, cdn: s.cdn),
       width: 640,
       actions: [
         if (!context.isCompact) deleteButton,

@@ -16,6 +16,7 @@ import '../settings/about_page.dart';
 import '../settings/advanced_page.dart';
 import '../settings/general_page.dart';
 import '../statistics/statistics_page.dart';
+import '../tools/tools_page.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/native_events.dart';
@@ -76,6 +77,7 @@ class Shell extends ConsumerWidget {
           Destination.servers => const ServersPage(),
           Destination.routing => const RoutingPage(),
           Destination.statistics => const StatisticsPage(),
+          Destination.tools => const ToolsPage(),
           Destination.general => const GeneralPage(),
           Destination.advanced => const AdvancedPage(),
           Destination.about => const AboutPage(),

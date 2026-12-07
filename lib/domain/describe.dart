@@ -40,12 +40,20 @@ String describeProtocol(String protocol, String options) {
   return name;
 }
 
-/// The flag of a two-letter country code. `XC` (behind a CDN: the edge isn't the server) is a cloud, and unknown is empty.
+/// The flag of a two-letter country code. `XC` (behind a CDN: the edge isn't the server) and unknown are empty.
 String flagOf(String country) {
-  if (country == 'XC') return '☁️';
+  if (country == 'XC') return '';
   if (country.length != 2 || !RegExp(r'^[A-Za-z]{2}$').hasMatch(country)) return '';
   final up = country.toUpperCase();
   return String.fromCharCodes([for (final c in up.codeUnits) 0x1F1E6 + c - 0x41]);
+}
+
+/// The country code a flag emoji spells (two regional indicator letters), or null for anything else.
+String? flagEmojiCode(String emoji) {
+  final r = emoji.runes.toList();
+  if (r.length != 2 || !r.every((c) => c >= 0x1F1E6 && c <= 0x1F1FF))
+    return null;
+  return String.fromCharCodes([for (final c in r) 0x41 + c - 0x1F1E6]);
 }
 
 /// A name that starts with a flag emoji names its own country: a country flag (two regional indicator letters) or a regional one
