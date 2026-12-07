@@ -7,6 +7,7 @@ import '../../core/platform.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../link/daemon_link.dart' show LinkState;
+import '../../link/service_installer.dart';
 import '../../state/native_events.dart' show launchAtLoginProvider;
 import '../../domain/sync.dart' show SyncState;
 import '../../state/services.dart';
@@ -86,8 +87,27 @@ class GeneralPage extends ConsumerWidget {
             ),
           ),
         ]),
+<<<<<<< HEAD
         if (up) ...[
           SettingsSection(title: l.killSwitch, footer: isAndroid ? l.killSwitchNoteAndroid : l.killSwitchNote, children: [
+||||||| parent of ec8bdd8 (ui changes)
+        if (up && !isAndroid) ...[
+          SettingsSection(title: l.killSwitch, footer: l.killSwitchNote, children: [
+=======
+        // Android has no kill switch an app can arm: the system's own (always-on VPN, block connections without VPN) is the user's.
+        if (isAndroid)
+          SettingsSection(title: l.killSwitch, children: [
+            FormRow(
+              title: l.androidKillSwitchTitle,
+              subtitle: l.androidKillSwitchDesc,
+              onTap: () => ServiceInstaller.openVpnSettings(),
+              stack: false,
+              trailing: Icon(LucideIcons.externalLink, size: 16, color: c.inkSecondary),
+            ),
+          ]),
+        if (up && !isAndroid) ...[
+          SettingsSection(title: l.killSwitch, footer: l.killSwitchNote, children: [
+>>>>>>> ec8bdd8 (ui changes)
             ToggleRow(
               title: l.killSwitchRowTitle,
               subtitle: _killSwitchLine(l, p.get(K.killSwitch), sync),

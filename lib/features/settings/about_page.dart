@@ -1,4 +1,3 @@
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -197,7 +196,7 @@ class _AboutPageState extends ConsumerState<AboutPage> {
           children: [
             FormRow(
               title: l.checkUpdates,
-              subtitle: _downloading
+              subtitle: _downloading && _update != null
                   ? l.updateDownloading(
                       _update!.version,
                       ((_progress ?? 0) * 100).round(),
@@ -238,14 +237,16 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                         compact: true,
                         onPressed: () => launchUrl(Uri.parse(_update!.url)),
                       ),
-                    const SizedBox(width: 8),
                   ],
-                  AppButton(
-                    l.checkUpdates,
-                    busy: _checking,
-                    compact: true,
-                    onPressed: _check,
-                  ),
+                  // With an update found there is nothing left to check: checking again would drop the found version, and a download
+                  // in progress with it.
+                  if (_update == null)
+                    AppButton(
+                      l.checkUpdates,
+                      busy: _checking,
+                      compact: true,
+                      onPressed: _check,
+                    ),
                 ],
               ),
             ),

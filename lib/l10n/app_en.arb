@@ -495,6 +495,8 @@
   "killSwitchRowTitle": "Block traffic if the connection drops",
   "killSwitchRowDesc": "Blocks the network if the server drops, instead of using your normal connection.",
   "killSwitchLanDesc": "Keep printers and your router reachable.",
+  "androidKillSwitchTitle": "Block connections without VPN",
+  "androidKillSwitchDesc": "Android does this itself: open its VPN settings, choose this app, and turn on Always-on VPN and Block connections without VPN.",
   "killSwitchNote": "Stays on after a restart until you connect. Programs running as root can bypass it.",
   "killSwitchStopTitle": "Disconnect and lift the kill switch?",
   "killSwitchStopMsg": "The kill switch is on. Disconnecting also lifts its block until you connect again, so your traffic will use your normal connection.",

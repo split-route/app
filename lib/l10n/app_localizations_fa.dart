@@ -1091,6 +1091,13 @@ class AppL10nFa extends AppL10n {
   String get killSwitchLanDesc => 'چاپگرها و مسیریاب شما در دسترس می‌مانند.';
 
   @override
+  String get androidKillSwitchTitle => 'مسدود کردن اتصال‌ها بدون وی‌پی‌ان';
+
+  @override
+  String get androidKillSwitchDesc =>
+      'این کار را خود اندروید انجام می‌دهد: تنظیمات وی‌پی‌ان آن را باز کنید، این برنامه را انتخاب کنید و «همیشه روشن» و «مسدود کردن اتصال‌ها بدون وی‌پی‌ان» را روشن کنید.';
+
+  @override
   String get killSwitchNote =>
       'پس از راه‌اندازی مجدد تا زمان اتصال فعال می‌ماند. برنامه‌هایی که با دسترسی root اجرا می‌شوند می‌توانند آن را دور بزنند.';
 

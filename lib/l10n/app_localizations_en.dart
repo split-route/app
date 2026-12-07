@@ -1100,6 +1100,13 @@ class AppL10nEn extends AppL10n {
   String get killSwitchLanDesc => 'Keep printers and your router reachable.';
 
   @override
+  String get androidKillSwitchTitle => 'Block connections without VPN';
+
+  @override
+  String get androidKillSwitchDesc =>
+      'Android does this itself: open its VPN settings, choose this app, and turn on Always-on VPN and Block connections without VPN.';
+
+  @override
   String get killSwitchNote =>
       'Stays on after a restart until you connect. Programs running as root can bypass it.';
 

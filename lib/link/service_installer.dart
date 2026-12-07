@@ -33,10 +33,21 @@ class ServiceInstaller {
 
   static const _core = MethodChannel('splitroute/core');
 
+<<<<<<< HEAD
   /// Android: starts the core inside the app (asking for the VPN permission when `ask`). Whether it started.
   ///
   /// [vpn] false is proxy mode: no tunnel, so no VPN permission to ask for; the core runs as a foreground service all the same.
   static Future<bool> startCore({bool ask = true, bool apiOnly = false, bool vpn = true}) async {
+||||||| parent of ec8bdd8 (ui changes)
+  /// Android: starts the engine inside the app (asking for the VPN permission when `ask`). Whether it started.
+  static Future<bool> startEngine({bool ask = true, bool apiOnly = false}) async {
+=======
+  /// Android: opens the system's VPN settings, where Always-on VPN and "Block connections without VPN" (the kill switch) are.
+  static Future<void> openVpnSettings() => _engine.invokeMethod<void>('vpnSettings');
+
+  /// Android: starts the engine inside the app (asking for the VPN permission when `ask`). Whether it started.
+  static Future<bool> startEngine({bool ask = true, bool apiOnly = false}) async {
+>>>>>>> ec8bdd8 (ui changes)
     if (androidSocketDir == null) return false;
     return await _core.invokeMethod<bool>('start', {'ask': ask, 'api_only': apiOnly, 'vpn': vpn, 'socket': defaultSocketPath(), 'version': kAppVersion}) ?? false;
   }

@@ -2065,6 +2065,18 @@ abstract class AppL10n {
   /// **'Keep printers and your router reachable.'**
   String get killSwitchLanDesc;
 
+  /// No description provided for @androidKillSwitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Block connections without VPN'**
+  String get androidKillSwitchTitle;
+
+  /// No description provided for @androidKillSwitchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Android does this itself: open its VPN settings, choose this app, and turn on Always-on VPN and Block connections without VPN.'**
+  String get androidKillSwitchDesc;
+
   /// No description provided for @killSwitchNote.
   ///
   /// In en, this message translates to:
