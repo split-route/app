@@ -60,6 +60,8 @@ void main() {
     expect(saved['server'], 'b.example');
     expect(saved['unshown_key'], {'keep': 1});
     expect(saved['uuid'], 'u-1');
+    // The test that follows a save waits for the service to have the change, then for the connection it turns on.
+    await t.pump(const Duration(seconds: 40));
 
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(milliseconds: 10));

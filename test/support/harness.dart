@@ -47,6 +47,7 @@ class FakeService implements ServiceApi {
   final countries = <String, String>{};
   Completer<void>? countriesGate;
   var countriesAsked = 0;
+  void Function(List<String> ids)? onCountries;
 
   @override
   Future<pb.StatusResponse?> status() async {
@@ -102,6 +103,7 @@ class FakeService implements ServiceApi {
   @override
   Future<pb.ServerCountriesResponse> serverCountries(List<String> ids) async {
     countriesAsked++;
+    onCountries?.call(ids);
     await countriesGate?.future;
     return pb.ServerCountriesResponse(countries: [for (final id in ids) if (countries[id] != null) MapEntry(id, countries[id]!)]);
   }

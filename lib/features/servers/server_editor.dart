@@ -159,8 +159,6 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
             r.id,
             db.ServersCompanion(
               serverOverride: Value(o),
-              country: const Value(''),
-              countryAt: const Value(null),
             ),
           );
           changed = true;
@@ -182,8 +180,6 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
           db.ServersCompanion(
             protocol: Value(nodes.nodes.first.protocol),
             options: Value(utf8.decode(nodes.nodes.first.options)),
-            country: const Value(''),
-            countryAt: const Value(null),
           ),
         );
         changed = true;
@@ -193,7 +189,11 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
         changed = true;
       }
       // A server that failed on its old options is tried again with the new ones.
-      if (changed) ref.read(syncProvider.notifier).sync.retry([r.id]);
+      // Its flag stays until that test finds the new exit.
+      if (changed) {
+        ref.read(syncProvider.notifier).sync.retry([r.id]);
+        unawaited(ref.read(serversProvider.notifier).testAfterSync([r.id]));
+      }
       if (mounted) Navigator.pop(context);
     } on StoreError catch (e) {
       if (mounted) setState(() => _error = e.message);

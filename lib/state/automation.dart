@@ -50,7 +50,7 @@ class AutomationNotifier extends Notifier<void> {
       if (due.isNotEmpty) await ref.read(prefsProvider.notifier).set(K.subLast, now.millisecondsSinceEpoch);
       for (final id in due) {
         _attempt[id] = now;
-        await ref.read(serversProvider.notifier).updateSubscription(id);
+        await ref.read(serversProvider.notifier).updateSubscription(id, auto: true);
       }
     }
     _opened = true;

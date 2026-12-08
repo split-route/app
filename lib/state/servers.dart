@@ -344,8 +344,10 @@ class ServersNotifier extends Notifier<ServersState> {
   }
 
   /// Tests servers, all through the engine, so it needs the connection on. One run at a time: while one runs, another is refused.
-  Future<void> test({String? groupId, bool all = false, String? serverId, List<String>? ids}) async {
+  /// [connect] false: only while the connection is already on (a test nobody asked for never turns the VPN on).
+  Future<void> test({String? groupId, bool all = false, String? serverId, List<String>? ids, bool connect = true}) async {
     if (_testing.isNotEmpty) return;
+    if (!connect && ref.read(connectionProvider).phase != Phase.on) return;
     final key = all ? '*' : (ids != null ? 'added' : (serverId ?? groupId ?? ''));
     final targets = ids ?? [for (final s in state.servers) if (serverId != null ? s.id == serverId : (all || s.groupId == groupId)) s.id];
     if (targets.isEmpty) return;
@@ -466,7 +468,7 @@ class ServersNotifier extends Notifier<ServersState> {
       added++;
     }
     if (added > 0) await _ensureSelected();
-    unawaited(_testAdded(ids));
+    unawaited(testAfterSync(ids));
     return (added: added, skipped: [for (final s in nodes.skipped) '${s.label}: ${s.reason}']);
   }
 
@@ -483,7 +485,7 @@ class ServersNotifier extends Notifier<ServersState> {
       warning: check.scripts.isEmpty ? '' : 'Runs ${check.scripts.join(', ')}',
     );
     if (ref.read(prefsProvider).get(D.selectedServer).isEmpty) select(s.id);
-    unawaited(_testAdded([s.id]));
+    unawaited(testAfterSync([s.id]));
   }
 
   /// Writes the country a test found for each server into its row (the exit's country wins over the guess made from the address).
@@ -499,30 +501,26 @@ class ServersNotifier extends Notifier<ServersState> {
     }
   }
 
-  /// Tests servers just added, once the service has them (it learns them from the next snapshot).
-  Future<void> _testAdded(List<String> ids) async {
+  /// Tests servers just added or changed, once the service has them (it learns them from the next snapshot). A test that passes
+  /// also finds the server's exit, which sets its flag.
+  Future<void> testAfterSync(List<String> ids, {bool connect = true}) async {
     if (ids.isEmpty) return;
     final before = ref.read(syncProvider).pushes;
-    for (var i = 0; i < 25 && ref.read(syncProvider).pushes == before; i++) {
+    for (var i = 0; i < 25 && ref.mounted && ref.read(syncProvider).pushes == before; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
-    await test(ids: ids);
+    if (ref.mounted) await test(ids: ids, connect: connect);
   }
 
-  final _locateTried = <String, DateTime>{};
+  final _locateTried = <String>{};
 
-  /// The country of each server, for the flags: the service looks the address up offline, a batch at a time. It knows the servers
-  /// only from the snapshot it was last given, so this runs after each accepted snapshot, not when the row is added. A server
-  /// that gets no answer is asked again after an hour. A server whose exit is known keeps the exit's country (_keepExits).
+  /// A first flag for a server that has none (just added, or never tested): the service looks the address up offline (DB-IP and the
+  /// CDN list), a batch at a time. It knows the servers only from the snapshot it was last given, so this runs after each accepted
+  /// snapshot, not when the row is added. Each server is asked once per run. A saved flag is never changed here: only a test's exit
+  /// changes it (_keepExits).
   Future<void> _locate() async {
     try {
-      final now = DateTime.now();
-      final servers = (await _repo.servers())
-          .where((s) => (s.country.isEmpty || s.countryAt == null) && now.difference(_locateTried[s.id] ?? DateTime.fromMillisecondsSinceEpoch(0)) > const Duration(hours: 1))
-          .toList();
-      for (final s in servers) {
-        _locateTried[s.id] = now;
-      }
+      final servers = (await _repo.servers()).where((s) => s.country.isEmpty && _locateTried.add(s.id)).toList();
       // A name that starts with a country's flag is trusted: that is the country, no lookup.
       final named = <String>{};
       for (final s in servers) {
@@ -594,12 +592,12 @@ class ServersNotifier extends Notifier<ServersState> {
       _set(message: why);
       return null;
     }
-    unawaited(_testAdded([for (final s in await _repo.servers()) if (s.subscriptionId == row.id) s.id]));
     return Subscription(id: row.id, name: row.name);
   }
 
   /// [first] is the answer a new subscription was checked with, so the first fill does not ask the provider twice.
-  Future<void> updateSubscription(String id, {bool nameFromHeaders = false, ({FetchResult res, pb.Nodes parsed})? first}) async {
+  /// [auto]: the scheduled update, which tests what changed only while connected.
+  Future<void> updateSubscription(String id, {bool nameFromHeaders = false, ({FetchResult res, pb.Nodes parsed})? first, bool auto = false}) async {
     if (_updating.contains(id)) return;
     _set(updating: {..._updating, id});
     try {
@@ -626,16 +624,20 @@ class ServersNotifier extends Notifier<ServersState> {
           for (final s in all) ?s.via,
         },
       );
+      final changed = <String>[...plan.update.keys];
       for (final n in plan.add) {
-        await _repo.addServer(name: n.name, protocol: n.protocol, options: utf8.decode(n.options), subscriptionId: id, sourceSha: hashOptions(utf8.decode(n.options)), warning: n.warning);
+        final row = await _repo.addServer(name: n.name, protocol: n.protocol, options: utf8.decode(n.options), subscriptionId: id, sourceSha: hashOptions(utf8.decode(n.options)), warning: n.warning);
+        changed.add(row.id);
       }
+      // A changed server keeps its flag: only a test's exit changes a saved country (_keepExits).
       for (final e in plan.update.entries) {
-        await _repo.updateServer(e.key, ServersCompanion(options: Value(utf8.decode(e.value.options)), sourceSha: Value(hashOptions(utf8.decode(e.value.options))), country: const Value(''), countryAt: const Value(null)));
+        await _repo.updateServer(e.key, ServersCompanion(options: Value(utf8.decode(e.value.options)), sourceSha: Value(hashOptions(utf8.decode(e.value.options)))));
       }
       for (final r in plan.remove) {
         await _repo.removeServer(r);
       }
       await _ensureSelected();
+      unawaited(testAfterSync(changed, connect: !auto)); // new and changed servers; the rest keep their results
       final u = parseUserinfo(res.headers['subscription-userinfo']);
       final title = nameFromHeaders ? subscriptionTitle(res.headers) : null;
       if (title != null) await _repo.renameSubscription(id, title);
