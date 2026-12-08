@@ -3,8 +3,8 @@ import 'dart:io' show Platform;
 /// A build made without a release version: `flutter run` and local builds. Developer details (raw errors) show only here.
 const kDevelopBuild = !bool.hasEnvironment('APP_VERSION');
 
-/// The release passes the version it is built as (`--dart-define=APP_VERSION=`); a development build says 0.3.0.
-const kAppVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.3.0');
+/// The release passes the version it is built as (`--dart-define=APP_VERSION=`); a development build says 0.4.0.
+const kAppVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.4.0');
 
 /// The sing-box version a provider is told to expect: many panels pick the configuration format from the client's User-Agent, and the
 /// engine reads sing-box's own formats.
