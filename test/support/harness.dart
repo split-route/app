@@ -42,11 +42,18 @@ class FakeService implements ServiceApi {
   /// A server's time in ms for `test`; null in the map is a miss, an absent key is the random default.
   final latency = <String, int?>{};
 
+  /// What status reports as each server's exit, and what serverCountries answers (after [countriesGate], when one is set).
+  final exits = <String, pb.ExitInfo>{};
+  final countries = <String, String>{};
+  Completer<void>? countriesGate;
+  var countriesAsked = 0;
+
   @override
   Future<pb.StatusResponse?> status() async {
     if (down) return null;
     final s = applied;
     final r = pb.StatusResponse(version: 'fake', apiRev: requiredApiRev, bootId: _bootId, running: s?.vpn ?? false);
+    r.exits.addAll(exits);
     if (s != null && s.vpn) {
       for (final t in s.tunnels) {
         final state = autoCurrent != null ? (t.id == autoCurrent ? 'connected' : 'disconnected') : t.id == s.selected ? (t.needsAuth && t.password.isEmpty ? 'needs_auth' : 'connected') : 'ready';
@@ -93,7 +100,11 @@ class FakeService implements ServiceApi {
   @override
   Future<void> runLatency() async => latencyRuns++;
   @override
-  Future<pb.ServerCountriesResponse> serverCountries(List<String> ids) async => pb.ServerCountriesResponse();
+  Future<pb.ServerCountriesResponse> serverCountries(List<String> ids) async {
+    countriesAsked++;
+    await countriesGate?.future;
+    return pb.ServerCountriesResponse(countries: [for (final id in ids) if (countries[id] != null) MapEntry(id, countries[id]!)]);
+  }
   @override
   Future<pb.RouteResult> routeTest(String query) async => pb.RouteResult(kind: 'default', action: 'tunnel');
   @override

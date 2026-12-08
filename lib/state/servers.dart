@@ -513,7 +513,7 @@ class ServersNotifier extends Notifier<ServersState> {
 
   /// The country of each server, for the flags: the service looks the address up offline, a batch at a time. It knows the servers
   /// only from the snapshot it was last given, so this runs after each accepted snapshot, not when the row is added. A server
-  /// that gets no answer is asked again after an hour.
+  /// that gets no answer is asked again after an hour. A server whose exit is known keeps the exit's country (_keepExits).
   Future<void> _locate() async {
     try {
       final now = DateTime.now();
@@ -534,9 +534,11 @@ class ServersNotifier extends Notifier<ServersState> {
       for (var i = 0; i < servers.length; i += 40) {
         final batch = servers.skip(i).where((s) => !named.contains(s.id)).take(40).toList();
         final r = await ref.read(apiProvider).serverCountries([for (final s in batch) s.id]);
+        // Read after the lookup: a test that finished meanwhile wrote the exit's country, which an address guess must not replace.
+        final exits = ref.read(syncProvider).status?.exits ?? const {};
         for (final s in batch) {
           final c = r.countries[s.id];
-          if (c != null) await _repo.updateServer(s.id, ServersCompanion(country: Value(c), countryAt: Value(DateTime.now())));
+          if (c != null && (exits[s.id]?.country ?? '').isEmpty) await _repo.updateServer(s.id, ServersCompanion(country: Value(c), countryAt: Value(DateTime.now())));
         }
       }
     } catch (_) {
