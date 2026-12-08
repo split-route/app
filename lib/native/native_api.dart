@@ -59,7 +59,12 @@ abstract interface class NativeApi {
   /// The app is being quit (⌘Q, the menu, the dock); it must answer with [replyQuit].
   Stream<void> get quitRequests;
 
-  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items});
+  /// [since] is when the connection came up (null while not connected): the menu's `stat.time` item counts from it, written into
+  /// [timeTitle] at `{time}`. [speedView] puts the speeds beside the icon while connected.
+  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items, DateTime? since, String timeTitle, bool speedView});
+
+  /// The current speeds, already written out: [line] for the menu's `stat.speed` item, [up] and [down] for beside the icon.
+  Future<void> setTraySpeed({required String line, required String up, required String down});
   Future<void> showWindow();
   Future<void> replyQuit(bool allow);
 
@@ -106,8 +111,18 @@ class MethodChannelNative implements NativeApi {
   Stream<void> get quitRequests => _quit.stream;
 
   @override
-  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items}) =>
-      _ch.invokeMethod('tray.set', {'icon': icon, 'tooltip': tooltip, 'items': [for (final i in items) i.toJson()]});
+  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items, DateTime? since, String timeTitle = '{time}', bool speedView = false}) =>
+      _ch.invokeMethod('tray.set', {
+        'icon': icon,
+        'tooltip': tooltip,
+        'items': [for (final i in items) i.toJson()],
+        'sinceMs': since?.millisecondsSinceEpoch ?? 0,
+        'timeTitle': timeTitle,
+        'speedView': speedView,
+      });
+  @override
+  Future<void> setTraySpeed({required String line, required String up, required String down}) =>
+      _ch.invokeMethod('tray.speed', {'line': line, 'up': up, 'down': down});
   @override
   Future<void> showWindow() => _ch.invokeMethod('window.show');
   @override
@@ -135,7 +150,9 @@ class NoNative implements NativeApi {
   @override
   Stream<void> get quitRequests => const Stream.empty();
   @override
-  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items}) async {}
+  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items, DateTime? since, String timeTitle = '{time}', bool speedView = false}) async {}
+  @override
+  Future<void> setTraySpeed({required String line, required String up, required String down}) async {}
   @override
   Future<void> showWindow() async {}
   @override

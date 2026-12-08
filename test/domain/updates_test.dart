@@ -86,7 +86,7 @@ void main() {
       '1.2.0',
     );
     expect(
-      [ok?.zip?.path.endsWith('.zip'), ok?.sha256?.path.endsWith('.sha256')],
+      [ok?.asset?.path.endsWith('.zip'), ok?.sha256?.path.endsWith('.sha256')],
       [true, true],
     );
     // An address elsewhere, or with a port or credentials, is dropped; a release with only one of the two offers neither.
@@ -101,10 +101,10 @@ void main() {
         _F(200, body(bad, '$base/Splitroute_1.3.0_macos.zip.sha256')),
         '1.2.0',
       );
-      expect([u?.zip, u?.sha256], [null, null], reason: bad);
+      expect([u?.asset, u?.sha256], [null, null], reason: bad);
     }
     expect(
-      (await checkForUpdate(_F(200, '{"tag_name":"v1.3.0"}'), '1.2.0'))?.zip,
+      (await checkForUpdate(_F(200, '{"tag_name":"v1.3.0"}'), '1.2.0'))?.asset,
       isNull,
     );
   });

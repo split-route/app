@@ -66,7 +66,6 @@ const Snapshot$json = {
     {'1': 'tls_fingerprint', '3': 9, '4': 1, '5': 9, '10': 'tlsFingerprint'},
     {'1': 'retry', '3': 10, '4': 3, '5': 9, '10': 'retry'},
     {'1': 'load_all', '3': 11, '4': 1, '5': 8, '10': 'loadAll'},
-    {'1': 'bootstrap', '3': 12, '4': 1, '5': 9, '10': 'bootstrap'},
     {
       '1': 'dns',
       '3': 13,
@@ -134,6 +133,10 @@ const Snapshot$json = {
       '10': 'proxy'
     },
   ],
+  '9': [
+    {'1': 12, '2': 13},
+  ],
+  '10': ['bootstrap'],
 };
 
 /// Descriptor for `Snapshot`. Decode as a `google.protobuf.DescriptorProto`.
@@ -144,16 +147,16 @@ final $typed_data.Uint8List snapshotDescriptor = $convert.base64Decode(
     'Jsb2NrX3N0dW4YBiABKAhSCWJsb2NrU3R1bhIUCgVzdGF0cxgHIAEoCFIFc3RhdHMSHQoKYmxv'
     'Y2tfaXB2NhgIIAEoCFIJYmxvY2tJcHY2EicKD3Rsc19maW5nZXJwcmludBgJIAEoCVIOdGxzRm'
     'luZ2VycHJpbnQSFAoFcmV0cnkYCiADKAlSBXJldHJ5EhkKCGxvYWRfYWxsGAsgASgIUgdsb2Fk'
-    'QWxsEhwKCWJvb3RzdHJhcBgMIAEoCVIJYm9vdHN0cmFwEigKA2RucxgNIAEoCzIWLnNwbGl0cm'
-    '91dGUudjEuRG5zU3BlY1IDZG5zEigKA3R1bhgOIAEoCzIWLnNwbGl0cm91dGUudjEuVHVuU3Bl'
-    'Y1IDdHVuEh8KC2tpbGxfc3dpdGNoGA8gASgIUgpraWxsU3dpdGNoEiYKD2tpbGxfc3dpdGNoX2'
-    'xhbhgQIAEoCFINa2lsbFN3aXRjaExhbhIzCgd0dW5uZWxzGBEgAygLMhkuc3BsaXRyb3V0ZS52'
-    'MS5UdW5uZWxTcGVjUgd0dW5uZWxzEi0KBWxpc3RzGBIgAygLMhcuc3BsaXRyb3V0ZS52MS5MaX'
-    'N0U3BlY1IFbGlzdHMSIQoMdGxzX2ZyYWdtZW50GBQgASgIUgt0bHNGcmFnbWVudBIuChN0bHNf'
-    'cmVjb3JkX2ZyYWdtZW50GBUgASgIUhF0bHNSZWNvcmRGcmFnbWVudBI0CgdsYXRlbmN5GBcgAS'
-    'gLMhouc3BsaXRyb3V0ZS52MS5MYXRlbmN5U3BlY1IHbGF0ZW5jeRIrCgRhdXRvGBYgASgLMhcu'
-    'c3BsaXRyb3V0ZS52MS5BdXRvU3BlY1IEYXV0bxIuCgVwcm94eRgTIAEoCzIYLnNwbGl0cm91dG'
-    'UudjEuUHJveHlTcGVjUgVwcm94eQ==');
+    'QWxsEigKA2RucxgNIAEoCzIWLnNwbGl0cm91dGUudjEuRG5zU3BlY1IDZG5zEigKA3R1bhgOIA'
+    'EoCzIWLnNwbGl0cm91dGUudjEuVHVuU3BlY1IDdHVuEh8KC2tpbGxfc3dpdGNoGA8gASgIUgpr'
+    'aWxsU3dpdGNoEiYKD2tpbGxfc3dpdGNoX2xhbhgQIAEoCFINa2lsbFN3aXRjaExhbhIzCgd0dW'
+    '5uZWxzGBEgAygLMhkuc3BsaXRyb3V0ZS52MS5UdW5uZWxTcGVjUgd0dW5uZWxzEi0KBWxpc3Rz'
+    'GBIgAygLMhcuc3BsaXRyb3V0ZS52MS5MaXN0U3BlY1IFbGlzdHMSIQoMdGxzX2ZyYWdtZW50GB'
+    'QgASgIUgt0bHNGcmFnbWVudBIuChN0bHNfcmVjb3JkX2ZyYWdtZW50GBUgASgIUhF0bHNSZWNv'
+    'cmRGcmFnbWVudBI0CgdsYXRlbmN5GBcgASgLMhouc3BsaXRyb3V0ZS52MS5MYXRlbmN5U3BlY1'
+    'IHbGF0ZW5jeRIrCgRhdXRvGBYgASgLMhcuc3BsaXRyb3V0ZS52MS5BdXRvU3BlY1IEYXV0bxIu'
+    'CgVwcm94eRgTIAEoCzIYLnNwbGl0cm91dGUudjEuUHJveHlTcGVjUgVwcm94eUoECAwQDVIJYm'
+    '9vdHN0cmFw');
 
 @$core.Deprecated('Use finalSpecDescriptor instead')
 const FinalSpec$json = {

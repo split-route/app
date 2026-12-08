@@ -885,15 +885,6 @@ class AppL10nFa extends AppL10n {
   String get serverAccess => 'دسترسی به سرور';
 
   @override
-  String get bootstrap => 'یافتن نام سرورها با';
-
-  @override
-  String get bootstrapAuto => 'خودکار';
-
-  @override
-  String get bootstrapSystem => 'حل‌کننده سیستم';
-
-  @override
   String get tlsFingerprint => 'اثر انگشت TLS';
 
   @override
@@ -1276,20 +1267,7 @@ class AppL10nFa extends AppL10n {
   String get soon => 'به‌زودی';
 
   @override
-  String get bootstrapDesc =>
-      'نام سرورها چگونه پیدا شوند. اگر سرورها با «connection reset» شکست می‌خورند آن را تغییر دهید.';
-
-  @override
   String get fingerprintDesc => 'سرورهای TLS را شبیه یک مرورگر نشان می‌دهد.';
-
-  @override
-  String get resolverCloudflare => 'Cloudflare (‎1.1.1.1)';
-
-  @override
-  String get resolverGoogle => 'Google (‎8.8.8.8)';
-
-  @override
-  String get resolverQuad9 => 'Quad9 (‎9.9.9.9)';
 
   @override
   String get resolverCustom => 'سفارشی…';
@@ -1653,6 +1631,9 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get trayConnecting => 'در حال اتصال…';
+
+  @override
+  String get traySpeedView => 'نمایش سرعت در نوار منو';
 
   @override
   String get quitTitle => 'از Splitroute خارج می‌شوید؟';

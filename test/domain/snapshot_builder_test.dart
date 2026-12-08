@@ -384,7 +384,7 @@ void overrideTests() {
   });
 
   // The raw defaults of the settings screen must be accepted by the service (core: Snapshot.Validate allows only '' as the
-  // default of dns type, tun stack and bootstrap).
+  // default of dns type and tun stack).
   test('the settings defaults map to the spellings the service accepts', () {
     final s = buildSnapshot(
       SnapshotInput(
@@ -393,13 +393,11 @@ void overrideTests() {
         rules: const [],
         dnsType: 'udp',
         tunStack: 'system',
-        bootstrap: 'auto',
         serviceRev: 25,
       ),
     ).snapshot;
     expect(s.hasDns(), isFalse);
     expect(s.hasTun(), isFalse);
-    expect(s.bootstrap, '');
     final d = buildSnapshot(
       SnapshotInput(
         vpn: true,
@@ -409,13 +407,12 @@ void overrideTests() {
         dnsServer: '9.9.9.9',
         tunStack: 'gvisor',
         tunMtu: 1400,
-        bootstrap: '8.8.8.8',
         serviceRev: 25,
       ),
     ).snapshot;
     expect(
-      [d.dns.type, d.dns.server, d.tun.stack, d.tun.mtu, d.bootstrap],
-      ['tls', '9.9.9.9', 'gvisor', 1400, '8.8.8.8'],
+      [d.dns.type, d.dns.server, d.tun.stack, d.tun.mtu],
+      ['tls', '9.9.9.9', 'gvisor', 1400],
     );
   });
 

@@ -35,7 +35,6 @@ abstract final class K {
   static const blockIpv6 = PrefKey<bool>('blockIpv6', true);
   static const blockStun = PrefKey<bool>('blockStun', false);
   static const blockQuic = PrefKey<bool>('blockQuic', false);
-  static const bootstrap = PrefKey<String>('bootstrap', 'auto');
   static const tlsFingerprint = PrefKey<String>('tlsFingerprint', '');
   static const dnsType = PrefKey<String>('dnsType', 'tcp');
   static const dnsServer = PrefKey<String>('dnsServer', '8.8.8.8');
@@ -94,8 +93,9 @@ extension PrefsRef on WidgetRef {
 /// Ready-made test addresses, the most used first (every one of them answers with an empty or tiny body; the first group are the
 /// endpoints phones and browsers themselves ask). The names are unique: a site that answers both on http and https is listed twice.
 /// Hiddify's list is covered, and Fedora and GNOME (a Linux desktop's own checks) kept.
-/// How long a server test waits for an answer. Fixed: a CDN-fronted server can take several seconds for a first handshake.
-const testTimeoutSec = 5;
+/// How long each try of a server test waits for an answer. Fixed: a CDN-fronted server can take several seconds for a first handshake,
+/// and a name with several addresses may spend sing-box's 5s connect timeout on one that is blocked before it dials the next.
+const testTimeoutSec = 10;
 
 const testUrlPresets = <(String, String)>[
   ('Apple', 'http://captive.apple.com/hotspot-detect.html'),
@@ -118,6 +118,9 @@ const testUrlPresets = <(String, String)>[
 
 abstract final class D {
   static const vpnOn = PrefKey<bool>('vpnOn', false);
+
+  /// The speeds beside the menu bar icon while connected (macOS, like Shadowrocket's speed view).
+  static const traySpeed = PrefKey<bool>('traySpeed', false);
   static const selectedServer = PrefKey<String>('selectedServer', '');
 
   /// The group whose Auto row is selected: '' none, '-' the servers with no subscription, else the subscription id. Auto stays on until

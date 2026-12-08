@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Installs the app's own updates, downloaded from its GitHub releases; the system asks the person each time. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
         android:label="@string/app_name"
         android:name="${applicationName}"
@@ -58,6 +60,7 @@
                 android:name="flutter_deeplinking_enabled"
                 android:value="false"/>
         </activity>
+        <receiver android:name=".InstallResult" android:exported="false"/>
         <service
             android:name=".CoreService"
             android:exported="false"

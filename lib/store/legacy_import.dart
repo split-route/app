@@ -323,8 +323,6 @@ class LegacyImporter {
       if (prof != null) await setPref(D.profile, prof);
       await setPref(K.killSwitch, (s['kill_switch'] as int? ?? 0) == 1);
       await setPref(K.killSwitchLan, (s['kill_switch_lan'] as int? ?? 1) == 1);
-      final b = s['bootstrap'] as String? ?? '';
-      await setPref(K.bootstrap, b.isEmpty ? 'auto' : b);
       await setPref(K.blockQuic, (s['block_quic'] as int? ?? 0) == 1);
       await setPref(K.blockStun, (s['block_stun'] as int? ?? 0) == 1);
       await setPref(K.blockIpv6, (s['block_ipv6'] as int? ?? 1) == 1);

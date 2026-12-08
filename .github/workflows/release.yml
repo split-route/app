@@ -191,6 +191,8 @@ jobs:
           flutter build apk --release --target-platform android-arm64 --build-name "$VERSION" --build-number "$BUILD_NUMBER" --dart-define="APP_VERSION=$VERSION"
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk "dist/Splitroute_${VERSION}_android.apk"
+          # The app's updater downloads the APK only with its checksum file beside it.
+          (cd dist && sha256sum "Splitroute_${VERSION}_android.apk" > "Splitroute_${VERSION}_android.apk.sha256")
 
       - name: Remove the signing key
         if: always()
@@ -207,4 +209,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.v.outputs.version }}
-        run: gh release upload "v$VERSION" "dist/Splitroute_${VERSION}_android.apk" --clobber
+        run: gh release upload "v$VERSION" "dist/Splitroute_${VERSION}_android.apk" "dist/Splitroute_${VERSION}_android.apk.sha256" --clobber

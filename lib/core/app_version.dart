@@ -8,7 +8,7 @@ const kAppVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.3.0')
 
 /// The sing-box version a provider is told to expect: many panels pick the configuration format from the client's User-Agent, and the
 /// engine reads sing-box's own formats.
-const kSingBoxVersion = '1.14.0';
+const kSingBoxVersion = '1.14.8';
 
 /// What the app's own downloads say they are unless a subscription sets its own User-Agent. It starts the way sing-box's own client
 /// apps do ("SFA/<version> (<build>; sing-box <version>)"): panels (Hiddify's among them) match the client by the start and serve the

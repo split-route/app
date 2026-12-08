@@ -117,7 +117,6 @@ const _snapshotPrefs = <PrefKey<dynamic>>[
   K.blockIpv6,
   K.blockStun,
   K.blockQuic,
-  K.bootstrap,
   K.tlsFingerprint, K.tlsFragment, K.tlsRecordFragment, //
   K.dnsType, K.dnsServer, K.preferServerDns, K.fakeIp, K.fakeIpRange, K.tunMtu,
   D.proxyMode, D.proxyPort, D.proxyLan, D.proxyAuth, D.proxyUser,
@@ -310,9 +309,6 @@ class SyncNotifier extends Notifier<SyncState> {
         tlsFingerprint: p.get(K.tlsFingerprint),
         tlsFragment: p.get(K.tlsFragment),
         tlsRecordFragment: p.get(K.tlsRecordFragment),
-        bootstrap: const {'auto', 'system'}.contains(p.get(K.bootstrap))
-            ? p.get(K.bootstrap)
-            : (canonicalResolver(p.get(K.bootstrap)) ?? 'auto'),
         // A stored address the service would refuse is sent as the default: one bad setting must not stop the VPN. A stored URL
         // carries its own protocol.
         dnsType: _dnsEndpoint(p)?.type ?? p.get(K.dnsType),

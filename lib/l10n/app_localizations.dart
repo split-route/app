@@ -1693,24 +1693,6 @@ abstract class AppL10n {
   /// **'Server access'**
   String get serverAccess;
 
-  /// No description provided for @bootstrap.
-  ///
-  /// In en, this message translates to:
-  /// **'Find server names with'**
-  String get bootstrap;
-
-  /// No description provided for @bootstrapAuto.
-  ///
-  /// In en, this message translates to:
-  /// **'Automatic'**
-  String get bootstrapAuto;
-
-  /// No description provided for @bootstrapSystem.
-  ///
-  /// In en, this message translates to:
-  /// **'System resolver'**
-  String get bootstrapSystem;
-
   /// No description provided for @tlsFingerprint.
   ///
   /// In en, this message translates to:
@@ -2383,35 +2365,11 @@ abstract class AppL10n {
   /// **'Soon'**
   String get soon;
 
-  /// No description provided for @bootstrapDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'How server names are looked up. Change it if servers fail with \"connection reset\".'**
-  String get bootstrapDesc;
-
   /// No description provided for @fingerprintDesc.
   ///
   /// In en, this message translates to:
   /// **'Make TLS servers look like a browser.'**
   String get fingerprintDesc;
-
-  /// No description provided for @resolverCloudflare.
-  ///
-  /// In en, this message translates to:
-  /// **'Cloudflare (1.1.1.1)'**
-  String get resolverCloudflare;
-
-  /// No description provided for @resolverGoogle.
-  ///
-  /// In en, this message translates to:
-  /// **'Google (8.8.8.8)'**
-  String get resolverGoogle;
-
-  /// No description provided for @resolverQuad9.
-  ///
-  /// In en, this message translates to:
-  /// **'Quad9 (9.9.9.9)'**
-  String get resolverQuad9;
 
   /// No description provided for @resolverCustom.
   ///
@@ -3054,6 +3012,12 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Connecting…'**
   String get trayConnecting;
+
+  /// No description provided for @traySpeedView.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Speed in Menu Bar'**
+  String get traySpeedView;
 
   /// No description provided for @quitTitle.
   ///

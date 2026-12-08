@@ -217,6 +217,9 @@ class FakeNative implements NativeApi {
   List<TrayItem> items = const [];
   String icon = '';
   String tooltip = '';
+  DateTime? since;
+  bool speedView = false;
+  final speeds = <(String, String, String)>[];
 
   @override
   Stream<String> get trayActions => tray.stream;
@@ -227,11 +230,16 @@ class FakeNative implements NativeApi {
   @override
   Stream<void> get quitRequests => quits.stream;
   @override
-  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items}) async {
+  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items, DateTime? since, String timeTitle = '{time}', bool speedView = false}) async {
     this.icon = icon;
     this.tooltip = tooltip;
     this.items = items;
+    this.since = since;
+    this.speedView = speedView;
   }
+
+  @override
+  Future<void> setTraySpeed({required String line, required String up, required String down}) async => speeds.add((line, up, down));
 
   @override
   Future<void> showWindow() async => windowShown++;

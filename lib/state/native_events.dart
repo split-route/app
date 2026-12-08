@@ -3,10 +3,12 @@ import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/format.dart';
 import '../l10n/app_localizations.dart';
 import '../link/daemon_link.dart';
 import '../models/models.dart';
 import '../native/native_api.dart';
+import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'app_state.dart';
 import '../domain/server_groups.dart';
 import 'prefs.dart';
@@ -83,12 +85,14 @@ class NativeEventsNotifier extends Notifier<void> {
       _native.trayActions.listen((id) => unawaited(_trayAction(id))),
       _native.quitRequests.listen((_) => unawaited(_quitRequested())),
       _native.power.listen((e) => unawaited(_power(e))),
+      // The service pushes a speed a second while its stream is open: written out here, shown by the menu bar item.
+      ref.read(syncProvider.notifier).speeds.listen(_speed),
     ]);
     // The menu follows the connection, the servers and the few switches it holds.
     void refresh<T>(T? a, T b) => _scheduleTray();
     ref.listen(connectionProvider, refresh);
     ref.listen(serversProvider.select((s) => (s.servers.length, s.selectedId)), refresh);
-    ref.listen(prefsProvider.select((p) => (p.get(D.profile), p.get(K.locale), p.get(D.vpnOn))), refresh);
+    ref.listen(prefsProvider.select((p) => (p.get(D.profile), p.get(K.locale), p.get(D.vpnOn), p.get(D.traySpeed))), refresh);
     ref.listen(rulesProvider.select((s) => [for (final x in s.profiles) x.name].join('\u0000')), refresh);
     _scheduleTray();
   }
@@ -96,6 +100,12 @@ class NativeEventsNotifier extends Notifier<void> {
   void _scheduleTray() {
     _trayTimer?.cancel();
     _trayTimer = Timer(const Duration(milliseconds: 120), _updateTray);
+  }
+
+  void _speed(pb.SpeedSample s) {
+    if (ref.read(connectionProvider).phase != Phase.on) return;
+    final t = traySpeedTexts(s.down.toDouble(), s.up.toDouble(), ref.read(prefsProvider).get(K.speedUnit) == 'bytes' ? SpeedUnit.bytes : SpeedUnit.bits);
+    unawaited(_native.setTraySpeed(line: t.line, up: t.up, down: t.down));
   }
 
   void _updateTray() {
@@ -117,8 +127,17 @@ class NativeEventsNotifier extends Notifier<void> {
         Phase.off => ref.read(syncProvider).link == LinkState.up ? 'off' : 'down',
       },
       tooltip: status,
+      since: conn.phase == Phase.on ? conn.since : null,
+      timeTitle: l.trayConnectedTo('{time}'),
+      speedView: p.get(D.traySpeed),
       items: [
-        TrayItem('status', status, enabled: false),
+        // Connected, the status line is the time (counted by the native side; the server is in the tooltip and the Servers menu) and
+        // the speeds come under it from [_speed].
+        if (conn.phase == Phase.on) ...[
+          TrayItem('stat.time', status, enabled: false),
+          const TrayItem('stat.speed', '', enabled: false),
+        ] else
+          TrayItem('status', status, enabled: false),
         const TrayItem.separator(),
         TrayItem('toggle', conn.phase == Phase.off || conn.phase == Phase.failed ? l.connect : l.disconnect, enabled: servers.servers.isNotEmpty),
         const TrayItem.separator(),
@@ -130,6 +149,7 @@ class NativeEventsNotifier extends Notifier<void> {
           for (final x in ref.read(rulesProvider).profiles) TrayItem('profile:${x.id}', x.name, checked: x.id == p.get(D.profile)),
         ]),
         const TrayItem.separator(),
+        TrayItem('speedView', l.traySpeedView, checked: p.get(D.traySpeed), key: 'k'),
         TrayItem('open', l.trayOpen),
         TrayItem('quit', l.trayQuit, key: 'q'),
       ],
@@ -149,6 +169,8 @@ class NativeEventsNotifier extends Notifier<void> {
         }
       case 'open':
         await _native.showWindow();
+      case 'speedView':
+        await ref.read(prefsProvider.notifier).set(D.traySpeed, !ref.read(prefsProvider).get(D.traySpeed));
       case 'quit':
         // Through the system, like ⌘Q: it asks back (quitRequests) and the answer below ends the app. Replying with no request in
         // flight does nothing, which is why the menu's Quit used to do nothing.
@@ -232,6 +254,16 @@ class NativeEventsNotifier extends Notifier<void> {
 final nativeEventsProvider = NotifierProvider<NativeEventsNotifier, void>(NativeEventsNotifier.new);
 
 /// The servers of the tray's submenu: a header per group and the servers under it, 60 in all.
+/// The speeds as the menu bar item shows them: [line] in the menu, [up] and [down] beside the icon, short (`1.2Mbps↑`).
+({String line, String up, String down}) traySpeedTexts(double down, double up, SpeedUnit unit) {
+  String compact(double v) {
+    final p = speedParts(v, unit);
+    return '${p.value}${p.unit}';
+  }
+
+  return (line: '↓ ${speedText(down, unit)}   ↑ ${speedText(up, unit)}', up: '${compact(up)}↑', down: '${compact(down)}↓');
+}
+
 List<TrayItem> _trayServers(ServersState st, AppL10n l) {
   var left = 60;
   final out = <TrayItem>[];

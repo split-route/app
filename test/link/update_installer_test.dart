@@ -67,7 +67,7 @@ Future<File> _zipOfApp(
 UpdateInfo _info(String version) => UpdateInfo(
   version,
   releasesPage,
-  zip: Uri.parse(
+  asset: Uri.parse(
     'https://github.com/split-route/app/releases/download/v$version/x.zip',
   ),
   sha256: Uri.parse(
@@ -160,6 +160,42 @@ void main() {
         contains('mv "\$old" "\$dest"'),
         startsWith('#!/bin/sh'),
       ),
+    );
+  });
+
+  test('android stages the checked APK, hands it to the system installer, and refuses a damaged one', () async {
+    final apk = File(p.join(tmp.path, 'in.apk'))..writeAsBytesSync([1, 2, 3]);
+    final sum = sha256.convert([1, 2, 3]).toString();
+    final calls = <List<String>>[];
+    UpdateInstaller android(String checksum) => UpdateInstaller(
+      fetcher: _Fetch(checksum),
+      downloader: _Down(apk),
+      root: Directory(p.join(tmp.path, 'Updates')),
+      bundle: null,
+      android: true,
+      installApk: (path, version) async {
+        calls.add([path, version]);
+        return 'started';
+      },
+    );
+
+    final bad = android('${'0' * 64}  x.apk');
+    await expectLater(bad.download(_info('9.9.9')), throwsA(isA<FetchError>()));
+    expect(bad.dir('9.9.9').existsSync(), isFalse);
+
+    final u = android('$sum  Splitroute_9.9.9_android.apk');
+    expect(u.blockedReason(), isNull);
+    final staged = await u.download(_info('9.9.9'));
+    expect(staged.path, u.stagedApk('9.9.9').path);
+    expect(u.ready('1.0.0'), '9.9.9');
+    await u.install('9.9.9', '1.0.0');
+    expect(calls, [
+      [u.stagedApk('9.9.9').path, '9.9.9'],
+    ]);
+    await expectLater(
+      u.install('9.9.9', '9.9.9'),
+      throwsA(isA<FetchError>()),
+      reason: 'not newer',
     );
   });
 }

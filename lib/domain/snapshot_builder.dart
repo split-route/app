@@ -30,7 +30,6 @@ class SnapshotInput {
     this.tlsFingerprint = '',
     this.tlsFragment = false,
     this.tlsRecordFragment = false,
-    this.bootstrap = '',
     this.dnsType = '',
     this.dnsServer = '',
     this.dnsPort = 0,
@@ -72,7 +71,6 @@ class SnapshotInput {
   final String? selectedId;
   final bool blockQuic, blockStun, blockIpv6, stats, tlsFragment, tlsRecordFragment;
   final String tlsFingerprint,
-      bootstrap,
       dnsType,
       dnsServer,
       dnsPath,
@@ -262,7 +260,6 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
     tlsFingerprint: i.tlsFingerprint,
     tlsFragment: i.tlsFragment,
     tlsRecordFragment: i.tlsRecordFragment,
-    bootstrap: i.bootstrap == 'auto' ? '' : i.bootstrap,
     // The kill switch guards the tun; the service refuses it with the proxy.
     killSwitch: i.killSwitch && i.proxyPort == 0,
     killSwitchLan: i.killSwitchLan && i.proxyPort == 0,

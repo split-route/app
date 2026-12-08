@@ -112,7 +112,6 @@ void main() {
         // The raw defaults of the settings screen: the service accepts only its own spelling of them.
         dnsType: 'udp',
         tunStack: 'system',
-        bootstrap: 'auto',
         serviceRev: requiredApiRev,
       ),
     );

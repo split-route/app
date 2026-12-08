@@ -133,7 +133,6 @@ class Snapshot extends $pb.GeneratedMessage {
     $core.String? tlsFingerprint,
     $core.Iterable<$core.String>? retry,
     $core.bool? loadAll,
-    $core.String? bootstrap,
     DnsSpec? dns,
     TunSpec? tun,
     $core.bool? killSwitch,
@@ -158,7 +157,6 @@ class Snapshot extends $pb.GeneratedMessage {
     if (tlsFingerprint != null) result.tlsFingerprint = tlsFingerprint;
     if (retry != null) result.retry.addAll(retry);
     if (loadAll != null) result.loadAll = loadAll;
-    if (bootstrap != null) result.bootstrap = bootstrap;
     if (dns != null) result.dns = dns;
     if (tun != null) result.tun = tun;
     if (killSwitch != null) result.killSwitch = killSwitch;
@@ -198,7 +196,6 @@ class Snapshot extends $pb.GeneratedMessage {
     ..aOS(9, _omitFieldNames ? '' : 'tlsFingerprint')
     ..pPS(10, _omitFieldNames ? '' : 'retry')
     ..aOB(11, _omitFieldNames ? '' : 'loadAll')
-    ..aOS(12, _omitFieldNames ? '' : 'bootstrap')
     ..aOM<DnsSpec>(13, _omitFieldNames ? '' : 'dns',
         subBuilder: DnsSpec.$_createMessage)
     ..aOM<TunSpec>(14, _omitFieldNames ? '' : 'tun',
@@ -334,111 +331,102 @@ class Snapshot extends $pb.GeneratedMessage {
   @$pb.TagNumber(11)
   void clearLoadAll() => $_clearField(11);
 
-  @$pb.TagNumber(12)
-  $core.String get bootstrap => $_getSZ(11);
-  @$pb.TagNumber(12)
-  set bootstrap($core.String value) => $_setString(11, value);
-  @$pb.TagNumber(12)
-  $core.bool hasBootstrap() => $_has(11);
-  @$pb.TagNumber(12)
-  void clearBootstrap() => $_clearField(12);
-
   @$pb.TagNumber(13)
-  DnsSpec get dns => $_getN(12);
+  DnsSpec get dns => $_getN(11);
   @$pb.TagNumber(13)
   set dns(DnsSpec value) => $_setField(13, value);
   @$pb.TagNumber(13)
-  $core.bool hasDns() => $_has(12);
+  $core.bool hasDns() => $_has(11);
   @$pb.TagNumber(13)
   void clearDns() => $_clearField(13);
   @$pb.TagNumber(13)
-  DnsSpec ensureDns() => $_ensure(12);
+  DnsSpec ensureDns() => $_ensure(11);
 
   @$pb.TagNumber(14)
-  TunSpec get tun => $_getN(13);
+  TunSpec get tun => $_getN(12);
   @$pb.TagNumber(14)
   set tun(TunSpec value) => $_setField(14, value);
   @$pb.TagNumber(14)
-  $core.bool hasTun() => $_has(13);
+  $core.bool hasTun() => $_has(12);
   @$pb.TagNumber(14)
   void clearTun() => $_clearField(14);
   @$pb.TagNumber(14)
-  TunSpec ensureTun() => $_ensure(13);
+  TunSpec ensureTun() => $_ensure(12);
 
   @$pb.TagNumber(15)
-  $core.bool get killSwitch => $_getBF(14);
+  $core.bool get killSwitch => $_getBF(13);
   @$pb.TagNumber(15)
-  set killSwitch($core.bool value) => $_setBool(14, value);
+  set killSwitch($core.bool value) => $_setBool(13, value);
   @$pb.TagNumber(15)
-  $core.bool hasKillSwitch() => $_has(14);
+  $core.bool hasKillSwitch() => $_has(13);
   @$pb.TagNumber(15)
   void clearKillSwitch() => $_clearField(15);
 
   @$pb.TagNumber(16)
-  $core.bool get killSwitchLan => $_getBF(15);
+  $core.bool get killSwitchLan => $_getBF(14);
   @$pb.TagNumber(16)
-  set killSwitchLan($core.bool value) => $_setBool(15, value);
+  set killSwitchLan($core.bool value) => $_setBool(14, value);
   @$pb.TagNumber(16)
-  $core.bool hasKillSwitchLan() => $_has(15);
+  $core.bool hasKillSwitchLan() => $_has(14);
   @$pb.TagNumber(16)
   void clearKillSwitchLan() => $_clearField(16);
 
   @$pb.TagNumber(17)
-  $pb.PbList<TunnelSpec> get tunnels => $_getList(16);
+  $pb.PbList<TunnelSpec> get tunnels => $_getList(15);
 
   @$pb.TagNumber(18)
-  $pb.PbList<ListSpec> get lists => $_getList(17);
+  $pb.PbList<ListSpec> get lists => $_getList(16);
 
   @$pb.TagNumber(19)
-  ProxySpec get proxy => $_getN(18);
+  ProxySpec get proxy => $_getN(17);
   @$pb.TagNumber(19)
   set proxy(ProxySpec value) => $_setField(19, value);
   @$pb.TagNumber(19)
-  $core.bool hasProxy() => $_has(18);
+  $core.bool hasProxy() => $_has(17);
   @$pb.TagNumber(19)
   void clearProxy() => $_clearField(19);
   @$pb.TagNumber(19)
-  ProxySpec ensureProxy() => $_ensure(18);
+  ProxySpec ensureProxy() => $_ensure(17);
 
   @$pb.TagNumber(20)
-  $core.bool get tlsFragment => $_getBF(19);
+  $core.bool get tlsFragment => $_getBF(18);
   @$pb.TagNumber(20)
-  set tlsFragment($core.bool value) => $_setBool(19, value);
+  set tlsFragment($core.bool value) => $_setBool(18, value);
   @$pb.TagNumber(20)
-  $core.bool hasTlsFragment() => $_has(19);
+  $core.bool hasTlsFragment() => $_has(18);
   @$pb.TagNumber(20)
   void clearTlsFragment() => $_clearField(20);
 
   @$pb.TagNumber(21)
-  $core.bool get tlsRecordFragment => $_getBF(20);
+  $core.bool get tlsRecordFragment => $_getBF(19);
   @$pb.TagNumber(21)
-  set tlsRecordFragment($core.bool value) => $_setBool(20, value);
+  set tlsRecordFragment($core.bool value) => $_setBool(19, value);
   @$pb.TagNumber(21)
-  $core.bool hasTlsRecordFragment() => $_has(20);
+  $core.bool hasTlsRecordFragment() => $_has(19);
   @$pb.TagNumber(21)
   void clearTlsRecordFragment() => $_clearField(21);
 
   @$pb.TagNumber(22)
-  AutoSpec get auto => $_getN(21);
+  AutoSpec get auto => $_getN(20);
   @$pb.TagNumber(22)
   set auto(AutoSpec value) => $_setField(22, value);
   @$pb.TagNumber(22)
-  $core.bool hasAuto() => $_has(21);
+  $core.bool hasAuto() => $_has(20);
   @$pb.TagNumber(22)
   void clearAuto() => $_clearField(22);
   @$pb.TagNumber(22)
-  AutoSpec ensureAuto() => $_ensure(21);
+  AutoSpec ensureAuto() => $_ensure(20);
 
   @$pb.TagNumber(23)
-  LatencySpec get latency => $_getN(22);
+  LatencySpec get latency => $_getN(21);
   @$pb.TagNumber(23)
   set latency(LatencySpec value) => $_setField(23, value);
   @$pb.TagNumber(23)
-  $core.bool hasLatency() => $_has(22);
+  $core.bool hasLatency() => $_has(21);
   @$pb.TagNumber(23)
   void clearLatency() => $_clearField(23);
   @$pb.TagNumber(23)
-  LatencySpec ensureLatency() => $_ensure(22);
+  LatencySpec ensureLatency() => $_ensure(21);
 }
 
 class FinalSpec extends $pb.GeneratedMessage {

@@ -13,19 +13,21 @@ import 'state/automation.dart';
 import 'state/native_events.dart';
 import 'state/prefs.dart';
 import 'state/services.dart';
+import 'state/updates.dart';
 
 class SplitrouteApp extends ConsumerWidget {
   const SplitrouteApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // What runs for as long as the app does: the service sync, the traffic log, the latency card and the automatic updates.
+    // What runs for as long as the app does: the service sync, the traffic log, the latency card, the automatic updates and the app's update check.
     ref.watch(syncProvider);
     ref.watch(trafficLogProvider);
     ref.watch(latencyProvider);
     ref.watch(automationProvider);
     ref.watch(nativeEventsProvider);
     ref.watch(androidNotificationProvider);
+    ref.listen(updateProvider, (_, _) {}); // kept alive without rebuilding the app on every download tick
     final theme = ref.pref(K.theme);
     final locale = ref.pref(K.locale);
     return MaterialApp(

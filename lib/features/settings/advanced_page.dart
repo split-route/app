@@ -137,16 +137,6 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
           ]),
           SettingsSection(title: l.serverAccess, children: [
             FormRow(
-              title: l.bootstrap,
-              subtitle: l.bootstrapDesc,
-              trailing: SelectMenu<String>(
-                options: const ['auto', '1.1.1.1', '8.8.8.8', '9.9.9.9', 'system'],
-                selected: p.get(K.bootstrap),
-                label: (v) => switch (v) { 'auto' => l.bootstrapAuto, 'system' => l.bootstrapSystem, '1.1.1.1' => l.resolverCloudflare, '8.8.8.8' => l.resolverGoogle, _ => l.resolverQuad9 },
-                onChanged: (v) => set(K.bootstrap, v),
-              ),
-            ),
-            FormRow(
               title: l.tlsFingerprint,
               subtitle: l.fingerprintDesc,
               trailing: SelectMenu<String>(

@@ -2,15 +2,18 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
 import '../domain/updates.dart';
 import '../net/http.dart';
 import '../core/platform.dart';
 
-/// Downloads a release of the app, checks it against the checksum the release publishes, and swaps it in. The proof is the checksum
-/// only (it comes from the same release as the file, so it finds a damaged download, not a replaced release). Nothing here runs
-/// unless the person pressed Download or Install. macOS only: other systems are sent to the release page.
+/// Downloads a release of the app, checks it against the checksum the release publishes, and installs it. The proof is the checksum
+/// only (it comes from the same release as the file, so it finds a damaged download, not a replaced release); on Android the system
+/// also refuses an APK that is not signed with this app's key. Nothing here runs unless the person pressed Download or Install, or
+/// turned on automatic downloads. macOS swaps the app bundle; Android hands the APK to the system installer; other systems are sent
+/// to the release page.
 class UpdateInstaller {
   UpdateInstaller({
     required this.fetcher,
@@ -18,7 +21,10 @@ class UpdateInstaller {
     required this.root,
     String? bundle,
     this.runSwap = _spawn,
-  }) : bundle = bundle ?? runningBundle();
+    bool? android,
+    this.installApk = _installApk,
+  }) : bundle = bundle ?? runningBundle(),
+       android = android ?? isAndroid;
 
   final Fetcher fetcher;
   final Downloader downloader;
@@ -32,7 +38,23 @@ class UpdateInstaller {
   /// Starts the swap script detached; a test gives a fake.
   final Future<void> Function(List<String> args) runSwap;
 
+  /// Whether this is the Android app: an APK is staged and handed to the system's installer.
+  final bool android;
+
+  /// Hands a staged APK to the system's installer (MainActivity's `installApk`): "started" when the system asks the person to
+  /// confirm, "permission" when the person must first allow this app to install apps. A test gives a fake.
+  final Future<String> Function(String path, String version) installApk;
+
+  static const _core = MethodChannel('splitroute/core');
+  static Future<String> _installApk(String path, String version) async =>
+      await _core.invokeMethod<String>('installApk', {
+        'path': path,
+        'version': version,
+      }) ??
+      'failed';
+
   static const maxZip = 400 << 20;
+  static const maxApk = 200 << 20;
 
   /// The `.app` the running executable is inside, or null for a development run.
   static String? runningBundle() {
@@ -44,9 +66,14 @@ class UpdateInstaller {
   Directory dir(String version) => Directory(p.join(root.path, version));
   Directory staged(String version) =>
       Directory(p.join(dir(version).path, 'Splitroute.app'));
+  File stagedApk(String version) =>
+      File(p.join(dir(version).path, 'Splitroute.apk'));
+  bool _isStaged(String version) =>
+      android ? stagedApk(version).existsSync() : staged(version).existsSync();
 
   /// Why this copy can't update itself, or null when it can.
   String? blockedReason() {
+    if (android) return null; // the system installer decides, and refuses an APK signed with another key
     if (!isMacOS)
       return 'Updating in the app is only available on macOS. Install the update from the release page.';
     final b = bundle;
@@ -81,7 +108,7 @@ class UpdateInstaller {
     String? best;
     for (final e in root.listSync().whereType<Directory>()) {
       final name = p.basename(e.path);
-      if (!isNewer(name, current) || !staged(name).existsSync()) {
+      if (!isNewer(name, current) || !_isStaged(name)) {
         e.deleteSync(recursive: true);
       } else if (best == null || isNewer(name, best)) {
         best = name;
@@ -93,12 +120,13 @@ class UpdateInstaller {
     return best;
   }
 
-  /// Downloads, checks and stages [info]; returns the staged app. Anything that fails leaves nothing behind.
-  Future<Directory> download(
+  /// Downloads, checks and stages [info]; returns the staged app (the bundle on macOS, the APK on Android). Anything that fails leaves
+  /// nothing behind.
+  Future<FileSystemEntity> download(
     UpdateInfo info, {
     void Function(double?)? progress,
   }) async {
-    final zipUrl = info.zip, shaUrl = info.sha256;
+    final zipUrl = info.asset, shaUrl = info.sha256;
     if (zipUrl == null || shaUrl == null)
       throw const FetchError(
         'This release has no app archive to download. Get it from the release page.',
@@ -112,6 +140,20 @@ class UpdateInstaller {
       final want = shaFile.status == 200 ? parseChecksum(shaFile.text) : null;
       if (want == null)
         throw const FetchError("The checksum of the update can't be read.");
+      if (android) {
+        final apk = File(p.join(d.path, 'download.apk'));
+        await downloader.download(
+          zipUrl,
+          apk,
+          limit: maxApk,
+          progress: progress,
+        );
+        if (await _sha256(apk) != want)
+          throw const FetchError(
+            "The download is damaged (its checksum doesn't match). Try again.",
+          );
+        return await apk.rename(stagedApk(info.version).path);
+      }
       final zip = File(p.join(d.path, 'Splitroute.zip'));
       await downloader.download(zipUrl, zip, limit: maxZip, progress: progress);
       if (await _sha256(zip) != want)
@@ -207,6 +249,26 @@ if mv "$tmp" "$dest"; then rm -rf "$old" "$work"; else mv "$old" "$dest"; rm -rf
     if (why != null) throw FetchError(why);
     if (!isNewer(version, current))
       throw const FetchError('That is not a newer version.');
+    if (android) {
+      final apk = stagedApk(version);
+      if (!apk.existsSync())
+        throw const FetchError('The update is not downloaded.');
+      switch (await installApk(apk.path, version)) {
+        case 'started':
+          return;
+        case 'permission':
+          throw const FetchError(
+            'Allow Splitroute to install apps in the screen that opened, then press Install again.',
+          );
+        case 'mismatch':
+          if (apk.existsSync()) apk.deleteSync();
+          throw const FetchError(
+            'The downloaded file is not this app at that version.',
+          );
+        default:
+          throw const FetchError("The system installer couldn't be started.");
+      }
+    }
     final app = staged(version);
     if (!app.existsSync())
       throw const FetchError('The update is not downloaded.');

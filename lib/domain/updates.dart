@@ -1,14 +1,15 @@
 import 'dart:convert';
 
+import '../core/platform.dart';
 import '../net/http.dart';
 
 class UpdateInfo {
-  const UpdateInfo(this.version, this.url, {this.zip, this.sha256});
+  const UpdateInfo(this.version, this.url, {this.asset, this.sha256});
   final String version;
 
-  /// The zipped app and its checksum file, when the release has both (an older release is installed by hand). Both are on this
-  /// project's GitHub releases, https only.
-  final Uri? zip, sha256;
+  /// This system's package of the app ([assetName]: the zipped app on macOS, the APK on Android) and its checksum file, when the
+  /// release has both (an older release is installed by hand). Both are on this project's GitHub releases, https only.
+  final Uri? asset, sha256;
 
   /// The release page, which must be on this project's GitHub: the app never opens an address the answer chose.
   final String url;
@@ -21,6 +22,13 @@ const releasesPage = 'https://github.com/split-route/app/releases';
 
 /// The name of a release's zipped app, which is also the name of its checksum file without ".sha256".
 String zipName(String version) => 'Splitroute_${version}_macos.zip';
+
+/// The name of a release's Android app, which is also the name of its checksum file without ".sha256".
+String apkName(String version) => 'Splitroute_${version}_android.apk';
+
+/// The package this system installs: the APK on Android, the zipped app elsewhere (only macOS installs it itself).
+String assetName(String version) =>
+    isAndroid ? apkName(version) : zipName(version);
 
 /// A release asset's address: https on this project's GitHub releases only, so the answer can't point the download elsewhere.
 Uri? assetUrl(Object? s) {
@@ -59,7 +67,11 @@ bool isNewer(String latest, String current) {
 }
 
 /// The newest release, or null when this is it. Throws a [FetchError] when GitHub can't be reached.
-Future<UpdateInfo?> checkForUpdate(Fetcher f, String current) async {
+Future<UpdateInfo?> checkForUpdate(
+  Fetcher f,
+  String current, {
+  String Function(String version) name = assetName,
+}) async {
   final r = await f.get(
     Uri.parse(releasesApi),
     limit: 1 << 20,
@@ -83,14 +95,14 @@ Future<UpdateInfo?> checkForUpdate(Fetcher f, String current) async {
     return null;
   }
 
-  final zip = asset(zipName(version));
-  final sha = asset('${zipName(version)}.sha256');
+  final file = asset(name(version));
+  final sha = asset('${name(version)}.sha256');
   return UpdateInfo(
     version,
     page is String && page.startsWith('https://github.com/split-route/app/')
         ? page
         : releasesPage,
-    zip: zip != null && sha != null ? zip : null,
-    sha256: zip != null && sha != null ? sha : null,
+    asset: file != null && sha != null ? file : null,
+    sha256: file != null && sha != null ? sha : null,
   );
 }

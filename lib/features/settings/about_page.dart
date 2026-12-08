@@ -8,21 +8,13 @@ import '../../core/widgets/basics.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
 
-import 'package:url_launcher/url_launcher.dart';
-
-import '../../domain/updates.dart';
-import '../../net/http.dart' show FetchError;
+import '../shared/update_widgets.dart';
 import '../shell/legacy_offer.dart';
 import '../../state/prefs.dart';
-import '../../state/services.dart'
-    show
-        fetcherProvider,
-        legacyRootProvider,
-        nativeProvider,
-        updateInstallerProvider;
+import '../../state/services.dart' show legacyRootProvider;
+import '../../state/updates.dart';
 
 import '../../core/app_version.dart';
-import '../../core/platform.dart';
 
 export '../../core/app_version.dart' show kAppVersion;
 
@@ -33,103 +25,14 @@ class AboutPage extends ConsumerStatefulWidget {
 }
 
 class _AboutPageState extends ConsumerState<AboutPage> {
-  bool _checking = false;
-  bool _checked = false;
-  UpdateInfo? _update;
-  String? _failure;
-  bool _staged =
-      false; // the found version is downloaded and checked, ready to install
-  double? _progress; // a download is running (null with _downloading: its size isn't known)
-  bool _downloading = false, _installing = false;
-
-  /// An update the app can download and install itself (macOS, and a release that has the archive and its checksum).
-  bool get _selfInstall =>
-      isMacOS && _update?.zip != null && _update?.sha256 != null;
-
-  Future<void> _download() async {
-    final u = _update;
-    if (u == null) return;
-    final installer = ref.read(updateInstallerProvider);
-    final blocked = installer.blockedReason();
-    if (blocked != null) {
-      setState(() => _failure = blocked);
-      return;
-    }
-    setState(() {
-      _downloading = true;
-      _progress = 0;
-      _failure = null;
-    });
-    try {
-      await installer.download(
-        u,
-        progress: (v) {
-          if (mounted) setState(() => _progress = v);
-        },
-      );
-      if (mounted) setState(() => _staged = true);
-    } on FetchError catch (e) {
-      if (mounted) setState(() => _failure = e.message);
-    } finally {
-      if (mounted) setState(() => _downloading = false);
-    }
-  }
-
-  Future<void> _install() async {
-    final u = _update;
-    if (u == null) return;
-    setState(() {
-      _installing = true;
-      _failure = null;
-    });
-    try {
-      await ref.read(updateInstallerProvider).install(u.version, kAppVersion);
-      await ref
-          .read(nativeProvider)
-          .terminateApp(); // the swap script waits for this process to end
-    } on FetchError catch (e) {
-      if (mounted) setState(() => _failure = e.message);
-    } finally {
-      if (mounted) setState(() => _installing = false);
-    }
-  }
-
-  Future<void> _check() async {
-    setState(() {
-      _checking = true;
-      _checked = false;
-      _update = null;
-      _failure = null;
-      _staged = false;
-    });
-    UpdateInfo? found;
-    String? failure;
-    try {
-      found = await checkForUpdate(ref.read(fetcherProvider), kAppVersion);
-    } on FetchError catch (e) {
-      failure = e.message;
-    }
-    if (mounted) {
-      setState(() {
-        _checking = false;
-        _checked = failure == null && found == null;
-        _update = found;
-        _failure = failure;
-        _staged =
-            found != null &&
-            isMacOS &&
-            ref.read(updateInstallerProvider).ready(kAppVersion) ==
-                found.version;
-      });
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
     final p = ref.watch(prefsProvider);
     final set = ref.read(prefsProvider.notifier).set;
+    final u = ref.watch(updateProvider);
+    final up = ref.read(updateProvider.notifier);
     return settingsPage(
       context,
       title: l.about,
@@ -196,56 +99,19 @@ class _AboutPageState extends ConsumerState<AboutPage> {
           children: [
             FormRow(
               title: l.checkUpdates,
-              subtitle: _downloading && _update != null
-                  ? l.updateDownloading(
-                      _update!.version,
-                      ((_progress ?? 0) * 100).round(),
-                    )
-                  : _failure != null && _update != null
-                  ? l.updateFailed(_failure!)
-                  : _staged
-                  ? l.updateReady(_update!.version)
-                  : _update != null
-                  ? l.updateAvailable(_update!.version)
-                  : (_failure != null
-                        ? l.updateCheckFailed(_failure!)
-                        : (_checked ? l.upToDate : null)),
+              subtitle: updateLine(l, u) ?? (u.checked ? l.upToDate : null),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (_update != null) ...[
-                    if (_selfInstall)
-                      _staged
-                          ? AppButton(
-                              l.installUpdate,
-                              kind: ButtonKind.solid,
-                              compact: true,
-                              busy: _installing,
-                              onPressed: _install,
-                            )
-                          : AppButton(
-                              l.downloadUpdate,
-                              kind: ButtonKind.solid,
-                              compact: true,
-                              busy: _downloading,
-                              onPressed: _download,
-                            )
-                    else
-                      AppButton(
-                        l.openReleasePage,
-                        kind: ButtonKind.solid,
-                        compact: true,
-                        onPressed: () => launchUrl(Uri.parse(_update!.url)),
-                      ),
-                  ],
+                  if (u.info != null) UpdateButton(u),
                   // With an update found there is nothing left to check: checking again would drop the found version, and a download
                   // in progress with it.
-                  if (_update == null)
+                  if (u.info == null)
                     AppButton(
                       l.checkUpdates,
-                      busy: _checking,
+                      busy: u.checking,
                       compact: true,
-                      onPressed: _check,
+                      onPressed: up.check,
                     ),
                 ],
               ),

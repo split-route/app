@@ -24,6 +24,7 @@ import '../servers/auto_select.dart' show autoModeLabel;
 import '../../state/services.dart' show apiProvider, installerProvider, syncProvider;
 import '../servers/add_flow.dart' show canScanQr, scanQrAndImport, showAddServers;
 import '../servers/sign_in.dart';
+import '../shared/update_widgets.dart';
 import '../shared/actions.dart';
 import 'home_widgets.dart';
 
@@ -242,6 +243,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  const UpdateBanner(),
                   hero,
                   const SizedBox(height: 14),
                   if (wide)

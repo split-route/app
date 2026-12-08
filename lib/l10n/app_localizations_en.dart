@@ -894,15 +894,6 @@ class AppL10nEn extends AppL10n {
   String get serverAccess => 'Server access';
 
   @override
-  String get bootstrap => 'Find server names with';
-
-  @override
-  String get bootstrapAuto => 'Automatic';
-
-  @override
-  String get bootstrapSystem => 'System resolver';
-
-  @override
   String get tlsFingerprint => 'TLS fingerprint';
 
   @override
@@ -1284,20 +1275,7 @@ class AppL10nEn extends AppL10n {
   String get soon => 'Soon';
 
   @override
-  String get bootstrapDesc =>
-      'How server names are looked up. Change it if servers fail with \"connection reset\".';
-
-  @override
   String get fingerprintDesc => 'Make TLS servers look like a browser.';
-
-  @override
-  String get resolverCloudflare => 'Cloudflare (1.1.1.1)';
-
-  @override
-  String get resolverGoogle => 'Google (8.8.8.8)';
-
-  @override
-  String get resolverQuad9 => 'Quad9 (9.9.9.9)';
 
   @override
   String get resolverCustom => 'Custom…';
@@ -1662,6 +1640,9 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get trayConnecting => 'Connecting…';
+
+  @override
+  String get traySpeedView => 'Show Speed in Menu Bar';
 
   @override
   String get quitTitle => 'Quit Splitroute?';

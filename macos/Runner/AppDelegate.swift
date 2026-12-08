@@ -11,6 +11,19 @@ final class NativeBridge: NSObject {
   static let shared = NativeBridge()
   private var channel: FlutterMethodChannel?
   private var item: NSStatusItem?
+  /// What the menu bar item shows while connected: the icon's state, when the connection came up (the clock counts from it), whether
+  /// the speeds sit beside the icon, and the last speeds Dart wrote out.
+  private var iconState = "off"
+  private var tip: String?
+  private var since: Date?
+  private var timeTitle = "{time}"
+  private var speedView = false
+  private var speedLine = ""
+  private var speedUp = ""
+  private var speedDown = ""
+  /// The menu's live items (ids `stat.time`, `stat.speed`): their titles change in place, so an open menu updates and stays open.
+  private var statItems: [String: NSMenuItem] = [:]
+  private var clock: Timer?
   private var monitor: NWPathMonitor?
   private var signature: String?
   /// Set once Dart has answered a quit request: the next terminate goes through.
@@ -37,7 +50,16 @@ final class NativeBridge: NSObject {
     case "tray.set":
       setTray(args ?? [:])
       result(nil)
+    case "tray.speed":
+      speedLine = args?["line"] as? String ?? ""
+      speedUp = args?["up"] as? String ?? ""
+      speedDown = args?["down"] as? String ?? ""
+      statItems["stat.speed"]?.title = speedLine
+      if speedView && since != nil { drawButton() }
+      result(nil)
     case "tray.hide":
+      clock?.invalidate()
+      clock = nil
       if let i = item { NSStatusBar.system.removeStatusItem(i); item = nil }
       result(nil)
     case "window.show":
@@ -81,9 +103,78 @@ final class NativeBridge: NSObject {
     if item == nil {
       item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     }
-    item?.button?.image = Self.menuBarIcon(state: m["icon"] as? String ?? "off", tip: m["tooltip"] as? String)
-    item?.button?.toolTip = m["tooltip"] as? String
+    iconState = m["icon"] as? String ?? "off"
+    tip = m["tooltip"] as? String
+    let ms = (m["sinceMs"] as? NSNumber)?.int64Value ?? 0
+    let wasOn = since != nil
+    since = ms > 0 ? Date(timeIntervalSince1970: TimeInterval(ms) / 1000) : nil
+    if since == nil || !wasOn { speedLine = ""; speedUp = ""; speedDown = "" } // a new connection starts from nothing
+    timeTitle = m["timeTitle"] as? String ?? "{time}"
+    speedView = m["speedView"] as? Bool ?? false
+    item?.button?.toolTip = tip
+    statItems = [:]
     item?.menu = buildMenu((m["items"] as? [[String: Any]]) ?? [])
+    tick()
+    statItems["stat.speed"]?.title = speedLine.isEmpty ? "↓ –   ↑ –" : speedLine
+    drawButton()
+    // The clock runs here, not in Dart, and in the common run loop mode, so it keeps counting while the menu is open.
+    clock?.invalidate()
+    clock = nil
+    if since != nil {
+      let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
+      RunLoop.main.add(t, forMode: .common)
+      clock = t
+    }
+  }
+
+  /// The time connected, `HH:MM:SS` like the app's own (format.dart `uptime`).
+  private func tick() {
+    guard let since, let mi = statItems["stat.time"] else { return }
+    let s = max(0, Int(Date().timeIntervalSince(since)))
+    let t = String(format: "%02d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60)
+    mi.title = timeTitle.replacingOccurrences(of: "{time}", with: t)
+  }
+
+  /// The icon alone, or with the speeds beside it while connected and the speed view is on.
+  private func drawButton() {
+    guard let item else { return }
+    if speedView && since != nil {
+      let img = Self.speedImage(state: iconState, tip: tip, up: speedUp.isEmpty ? "0↑" : speedUp, down: speedDown.isEmpty ? "0↓" : speedDown)
+      item.length = img.size.width
+      item.button?.image = img
+    } else {
+      item.length = NSStatusItem.squareLength
+      item.button?.image = Self.menuBarIcon(state: iconState, tip: tip)
+    }
+  }
+
+  private static let speedFont = NSFont.monospacedDigitSystemFont(ofSize: 9, weight: .medium)
+  /// The widest speed text, so the item keeps one width and the menu bar does not shift as the numbers change.
+  private static let speedWidth = ceil(max(
+    ("888.8Mbps↓" as NSString).size(withAttributes: [.font: speedFont]).width,
+    ("888.8MB/s↓" as NSString).size(withAttributes: [.font: speedFont]).width))
+
+  /// The icon with two lines of speeds after it, up on top (Shadowrocket's speed view). Drawn at display time in the menu bar's own
+  /// text color, so it reads on a light or a dark bar.
+  static func speedImage(state: String, tip: String?, up: String, down: String) -> NSImage {
+    let icon = menuBarIcon(state: state, tip: tip)
+    let gap: CGFloat = 3
+    let height = NSStatusBar.system.thickness
+    let size = NSSize(width: icon.size.width + gap + speedWidth + 2, height: height)
+    let img = NSImage(size: size, flipped: false) { _ in
+      icon.draw(in: NSRect(x: 0, y: (height - icon.size.height) / 2, width: icon.size.width, height: icon.size.height))
+      let style = NSMutableParagraphStyle()
+      style.alignment = .right
+      let attrs: [NSAttributedString.Key: Any] = [.font: speedFont, .foregroundColor: NSColor.labelColor, .paragraphStyle: style]
+      let lineH = ceil(speedFont.ascender - speedFont.descender)
+      let x = icon.size.width + gap
+      let mid = height / 2
+      (up as NSString).draw(in: NSRect(x: x, y: mid - 1, width: speedWidth, height: lineH), withAttributes: attrs)
+      (down as NSString).draw(in: NSRect(x: x, y: mid - lineH + 1, width: speedWidth, height: lineH), withAttributes: attrs)
+      return true
+    }
+    img.isTemplate = false
+    return img
   }
 
   /// The menu bar icon of the Swift app: the branch symbol and a small dot, green when connected, orange when something is wrong or
@@ -124,6 +215,7 @@ final class NativeBridge: NSObject {
       if d["separator"] as? Bool == true { m.addItem(.separator()); continue }
       if d["header"] as? Bool == true { m.addItem(NSMenuItem.sectionHeader(title: d["title"] as? String ?? "")); continue }
       let mi = NSMenuItem(title: d["title"] as? String ?? "", action: #selector(menuClicked(_:)), keyEquivalent: d["key"] as? String ?? "")
+      if let id = d["id"] as? String, id.hasPrefix("stat.") { statItems[id] = mi }
       mi.target = self
       mi.representedObject = d["id"] as? String
       mi.isEnabled = d["enabled"] as? Bool ?? true

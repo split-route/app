@@ -1,12 +1,18 @@
 package io.github.aliraghebi.splitroute
 
 import android.app.Activity
+import android.app.PendingIntent
 import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.net.VpnService
+import android.net.Uri
+import java.io.File
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -120,9 +126,43 @@ class MainActivity : FlutterActivity() {
                     stopService(Intent(this, CoreService::class.java))
                     result.success(null)
                 }
+                // A downloaded update (the app checked its checksum): "started" when the system shows its confirmation, "permission" when
+                // the person must first allow this app to install apps, "mismatch" when the file is not this app at that version.
+                "installApk" -> result.success(
+                    try {
+                        installApk(File(call.argument<String>("path") ?: ""), call.argument<String>("version") ?: "")
+                    } catch (e: Exception) {
+                        "failed"
+                    },
+                )
                 else -> result.notImplemented()
             }
         }
+    }
+
+    private fun installApk(apk: File, version: String): String {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !packageManager.canRequestPackageInstalls()) {
+            startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+            return "permission"
+        }
+        // The system refuses an APK signed with another key; this only stops a wrong file before the person is asked.
+        @Suppress("DEPRECATION")
+        val info = packageManager.getPackageArchiveInfo(apk.path, 0)
+        if (info?.packageName != packageName || info.versionName != version) return "mismatch"
+        val installer = packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply { setAppPackageName(packageName) }
+        val id = installer.createSession(params)
+        installer.openSession(id).use { session ->
+            session.openWrite("update.apk", 0, apk.length()).use { out ->
+                apk.inputStream().use { it.copyTo(out) }
+                session.fsync(out)
+            }
+            // Mutable: the system adds the status and the confirmation intent to it.
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
+            val done = PendingIntent.getBroadcast(this, id, Intent(this, InstallResult::class.java), flags)
+            session.commit(done.intentSender)
+        }
+        return "started"
     }
 
     private fun launch(call: MethodCall, apiOnly: Boolean = false): Boolean {
@@ -158,5 +198,15 @@ class MainActivity : FlutterActivity() {
         private const val REQUEST_VPN = 1
         private const val REQUEST_NOTIFICATIONS = 2
         private const val MAX_LINK = 256 * 1024
+    }
+}
+
+/** The system installer's answer to [MainActivity.installApk]: it asks the person to confirm by an intent this app must start. */
+class InstallResult : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE) != PackageInstaller.STATUS_PENDING_USER_ACTION) return
+        @Suppress("DEPRECATION")
+        val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
+        context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

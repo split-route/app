@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:splitroute/core/format.dart';
 import 'package:splitroute/native/native_api.dart' show TrayItem;
 import 'package:splitroute/models/models.dart';
 import 'package:splitroute/state/app_state.dart';
@@ -105,7 +106,7 @@ void main() {
     expect(native.icon, 'off');
     native.tray.add('toggle');
     await until(() => native.icon == 'on', ms: 6000);
-    expect(native.items.firstWhere((i) => i.id == 'status').title, contains('Frankfurt 01'));
+    expect(native.tooltip, contains('Frankfurt 01'));
     // Auto Select under Servers, the routing profile under it; routing itself has no switch.
     final ids = [for (final i in native.items) i.id];
     expect(ids.indexOf('profiles'), ids.indexOf('servers') + 1);
@@ -116,5 +117,33 @@ void main() {
     await until(() => native.items.firstWhere((i) => i.id == 'profiles').submenu!.firstWhere((i) => i.checked).id == profiles.firstWhere((i) => !i.checked).id);
     native.tray.add('server:s2');
     await until(() => c.read(prefsProvider).get(D.selectedServer) == 's2');
+  });
+
+  test('connected, the menu has the time and the speeds under the status; the speed view is a switch, off at first', () async {
+    final (_, native, c) = await setup({});
+    await until(() => native.items.isNotEmpty);
+    expect(native.items.map((i) => i.id), isNot(contains('stat.time')), reason: 'nothing to count while not connected');
+    expect(native.since, isNull);
+    expect(native.speedView, isFalse);
+    native.tray.add('toggle');
+    await until(() => native.icon == 'on', ms: 6000);
+    await until(() => native.since != null);
+    final ids = [for (final i in native.items) i.id];
+    expect(ids.sublist(0, 2), ['stat.time', 'stat.speed'], reason: 'the time takes the status line');
+    expect(native.items.where((i) => i.id.startsWith('stat.')).every((i) => !i.enabled), isTrue);
+    native.tray.add('speedView');
+    await until(() => native.speedView);
+    expect(c.read(prefsProvider).get(D.traySpeed), isTrue);
+    expect(native.items.firstWhere((i) => i.id == 'speedView').checked, isTrue);
+    native.tray.add('speedView');
+    await until(() => !native.speedView);
+  });
+
+  test('the speeds are written short beside the icon, in the unit of the settings', () {
+    final bits = traySpeedTexts(1500000, 25000, SpeedUnit.bits);
+    expect(bits.line, '↓ 12.0 Mbps   ↑ 200 Kbps');
+    expect([bits.up, bits.down], ['200Kbps↑', '12.0Mbps↓']);
+    final bytes = traySpeedTexts(0, 1234, SpeedUnit.bytes);
+    expect([bytes.up, bytes.down], ['1.23KB/s↑', '0B/s↓']);
   });
 }
