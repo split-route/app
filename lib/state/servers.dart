@@ -129,6 +129,13 @@ class ServersNotifier extends Notifier<ServersState> {
     // A test's lookup of where a server's traffic leaves: its country is kept in the row, so flags stay across runs and the next test can change them.
     ref.listen(syncProvider.select((s) => s.status?.exits), (_, e) => unawaited(_keepExits(e ?? const {})));
     ref.watch(secretsChangesProvider);
+    // The connection going off ends the tests: they run through it, and a run left waiting holds the buttons and the service.
+    ref.listen(connectionProvider.select((c) => c.phase), (prev, next) {
+      if ((prev == Phase.on || prev == Phase.connecting) && (next == Phase.off || next == Phase.failed)) cancelTests();
+    });
+    // Auto's own tests, as the service makes them: each is the real answer of that server (a time, Timeout or the failure), shown at once.
+    final autoTests = ref.read(syncProvider.notifier).autoTests.listen(_onAutoTest);
+    ref.onDispose(autoTests.cancel);
     final secrets = ref.read(secretsProvider);
     final autoGroup = ref.watch(prefsProvider.select((p) => p.get(D.autoGroup)));
     // Auto's live state comes from the service: the server it is on, its active set, whether a pass is running.
@@ -162,10 +169,11 @@ class ServersNotifier extends Notifier<ServersState> {
     // while the app was closed); after that the app shows what it measured itself and the service's records are not read again.
     if (!_imported && ref.watch(syncProvider.select((s) => s.status != null))) {
       _imported = true;
-      final wanted = ref.read(prefsProvider).get(K.testMethod) == 'connect' ? '' : ref.read(prefsProvider).get(K.testMethod);
       for (final e in ref.read(syncProvider).status!.tested.entries) {
-        if (e.value.method != wanted && !(wanted == '' && e.value.method == 'connect')) continue;
+        if (e.value.method != '' && e.value.method != 'connect') continue;
         if (_pings.containsKey(e.key)) continue;
+        // An old answer says nothing about the server now: only those from the last hour are shown.
+        if (DateTime.now().millisecondsSinceEpoch - e.value.atMs.toInt() > const Duration(hours: 1).inMilliseconds) continue;
         final ok = e.value.error.isEmpty && e.value.ms > 0;
         _pings = {..._pings, e.key: ok ? e.value.ms : null};
         if (!ok && e.value.error != 'Timeout' && e.value.error.isNotEmpty) {
@@ -216,6 +224,20 @@ class ServersNotifier extends Notifier<ServersState> {
       updating: _updating,
       message: _message,
     );
+  }
+
+  void _onAutoTest(pb.AutoTest e) {
+    final t = e.result;
+    final ms = t.error.isEmpty && t.ms > 0 ? t.ms : null;
+    // "The VPN is off" says nothing about the server itself: the last answer stays. "Not loaded" is shown: Auto could not test it.
+    if (ms == null && t.error == 'The VPN is off') return;
+    final errors = {..._pingErrors};
+    if (ms != null || t.error.isEmpty || t.error == 'Timeout') {
+      errors.remove(e.id);
+    } else {
+      errors[e.id] = t.detail.isNotEmpty ? '${t.error}: ${t.detail}' : t.error;
+    }
+    _set(pings: {..._pings, e.id: ms}, pingErrors: errors);
   }
 
   void _set({Set<String>? testing, Map<String, int?>? pings, Map<String, String>? pingErrors, Set<String>? updating, String? message, bool clearMessage = false}) {
@@ -311,24 +333,34 @@ class ServersNotifier extends Notifier<ServersState> {
     return left.isEmpty ? null : why;
   }
 
-  /// Tests servers one per call, eight at a time. A "connect" test goes through the engine, so it needs the connection on; the
-  /// TCP and ping methods time the server itself and need nothing.
+  /// Completes when the running tests are to stop (the connection went off): each run holds the one it started with.
+  var _stop = Completer<void>();
+
+  /// Ends the tests that run: the service drops what has not answered, nothing is recorded for it, and the buttons are free again.
+  void cancelTests() {
+    if (!_stop.isCompleted) _stop.complete();
+    _stop = Completer<void>();
+    if (_testing.isNotEmpty) _set(testing: <String>{});
+  }
+
+  /// Tests servers, all through the engine, so it needs the connection on. One run at a time: while one runs, another is refused.
   Future<void> test({String? groupId, bool all = false, String? serverId, List<String>? ids}) async {
+    if (_testing.isNotEmpty) return;
     final key = all ? '*' : (ids != null ? 'added' : (serverId ?? groupId ?? ''));
-    if (_testing.contains(key)) return;
     final targets = ids ?? [for (final s in state.servers) if (serverId != null ? s.id == serverId : (all || s.groupId == groupId)) s.id];
     if (targets.isEmpty) return;
+    final stop = _stop;
+    bool stopped() => stop.isCompleted;
     _set(testing: {..._testing, key});
     final p = ref.read(prefsProvider);
-    final method = p.get(K.testMethod);
     final api = ref.read(apiProvider);
-    // A "connect" test goes through the engine: with the connection off it is turned on first (and left on), instead of every server
-    // showing Failed.
-    if (method == 'connect' && !await _connected()) {
-      _set(testing: {..._testing}..remove(key), message: 'Could not connect, so the servers were not tested.');
+    // With the connection off it is turned on first (and left on), instead of every server showing Failed.
+    if (!await _connected(stop)) {
+      if (!stopped()) _set(testing: {..._testing}..remove(key), message: 'Could not connect, so the servers were not tested.');
       return;
     }
     void record(String id, int? ms, String? why) {
+      if (stopped()) return; // a test cut short says nothing about the server
       if (why != null) debugPrint('test $id: $why');
       final errors = {..._pingErrors};
       why == null ? errors.remove(id) : errors[id] = why;
@@ -339,13 +371,29 @@ class ServersNotifier extends Notifier<ServersState> {
     // what has not answered is tested the old way, one call each.
     final pending = [...targets];
     if ((ref.read(syncProvider).status?.apiRev ?? 0) >= streamApiRev) {
-      try {
-        await for (final e in api.testStream(pending, method: method == 'connect' ? '' : method, url: p.get(K.testUrl), timeoutMs: p.get(K.testTimeout) * 1000)) {
+      final done = Completer<void>();
+      final sub = api.testStream(pending, url: p.get(K.testUrl), timeoutMs: testTimeoutSec * 1000).listen(
+        (e) {
           pending.remove(e.id);
           final t = e.result;
           final ms = t.error.isEmpty && t.ms > 0 ? t.ms : null;
           record(e.id, ms, ms == null && t.error.isNotEmpty && t.error != 'Timeout' ? (t.detail.isNotEmpty ? '${t.error}: ${t.detail}' : t.error) : null);
-        }
+        },
+        onError: (Object e, StackTrace st) {
+          if (!done.isCompleted) done.completeError(e, st);
+        },
+        onDone: () {
+          if (!done.isCompleted) done.complete();
+        },
+        cancelOnError: true,
+      );
+      // Cancelling the call ends the run in the service too (it drops what has not answered).
+      unawaited(stop.future.then((_) {
+        unawaited(sub.cancel());
+        if (!done.isCompleted) done.complete();
+      }));
+      try {
+        await done.future;
       } on GrpcError catch (e) {
         debugPrint('test stream: $e');
         if (e.code == StatusCode.deadlineExceeded) {
@@ -361,12 +409,12 @@ class ServersNotifier extends Notifier<ServersState> {
     }
     var next = 0;
     Future<void> worker() async {
-      while (next < pending.length) {
+      while (next < pending.length && !stopped()) {
         final id = pending[next++];
         int? ms;
         String? why;
         try {
-          final r = await api.test([id], method: method == 'connect' ? '' : method, url: p.get(K.testUrl), timeoutMs: p.get(K.testTimeout) * 1000);
+          final r = await api.test([id], url: p.get(K.testUrl), timeoutMs: testTimeoutSec * 1000);
           final t = r.results[id];
           ms = t != null && t.error.isEmpty && t.ms > 0 ? t.ms : null;
           if (ms == null && t != null && t.error.isNotEmpty && t.error != 'Timeout') why = t.detail.isNotEmpty ? '${t.error}: ${t.detail}' : t.error;
@@ -380,16 +428,15 @@ class ServersNotifier extends Notifier<ServersState> {
     }
 
     await Future.wait([for (var i = 0; i < 8; i++) worker()]);
-    _set(testing: {..._testing}..remove(key));
+    if (!stopped()) _set(testing: {..._testing}..remove(key));
   }
 
-  /// True when the connection is on, turning it on and waiting (up to 30 s) when it is off.
-  Future<bool> _connected() async {
+  Future<bool> _connected(Completer<void> stop) async {
     final conn = ref.read(connectionProvider.notifier);
     if (ref.read(connectionProvider).phase == Phase.on) return true;
     if (ref.read(connectionProvider).phase != Phase.connecting) conn.toggle();
     await Future<void>.delayed(const Duration(milliseconds: 300));
-    for (var i = 0; i < 150; i++) {
+    for (var i = 0; i < 150 && !stop.isCompleted; i++) {
       final phase = ref.read(connectionProvider).phase;
       if (phase == Phase.on) return true;
       if (phase == Phase.failed || phase == Phase.off && i > 5) return false;
@@ -505,13 +552,14 @@ class ServersNotifier extends Notifier<ServersState> {
       _set(message: 'A subscription address must be an http or https address.');
       return null;
     }
-    // The name: what was typed, else the one after # in the address, else what the provider says (set after the first fetch), else its host.
+    // The name: what was typed, else the provider's profile-title (set after the first fetch), else the text after # in the address, else
+    // its host. The fragment only names the group until the provider's own title replaces it.
     var fragment = uri.fragment;
     try {
       fragment = Uri.decodeComponent(fragment);
     } catch (_) {}
-    fragment = fragment.trim();
-    final typed = name.trim().isNotEmpty ? name.trim() : fragment;
+    final typed = name.trim();
+    final fallback = fragment.trim().isNotEmpty ? fragment.trim() : uri.host;
     // Nothing is created until the provider has answered with servers: a failed try leaves no empty group behind, and the caller keeps the
     // address to fix.
     final ({FetchResult res, pb.Nodes parsed}) first;
@@ -531,7 +579,7 @@ class ServersNotifier extends Notifier<ServersState> {
       _set(message: e is GrpcError ? e.message ?? 'The service refused it.' : 'Could not read the subscription.');
       return null;
     }
-    final row = await _repo.addSubscription(typed.isEmpty ? uri.host : typed);
+    final row = await _repo.addSubscription(typed.isEmpty ? fallback : typed);
     await ref.read(secretsProvider).saveSubscriptionUrl(row.id, url.trim());
     await _repo.updateSubscription(row.id, SubscriptionsCompanion(userAgent: Value(userAgent), maxServers: Value(max), includeFilter: Value(include), excludeFilter: Value(exclude), udpRelay: Value(udpRelay), allowInsecure: Value(allowInsecure), tcpFastOpen: Value(tcpFastOpen)));
     await updateSubscription(row.id, nameFromHeaders: typed.isEmpty, first: first);

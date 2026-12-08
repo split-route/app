@@ -110,7 +110,7 @@ const _snapshotPrefs = <PrefKey<dynamic>>[
   D.vpnOn,
   D.selectedServer,
   D.autoGroup,
-  K.testMethod, K.testUrl, K.testTimeout,
+  K.testUrl,
   D.profile, //
   K.killSwitch,
   K.killSwitchLan,
@@ -137,6 +137,11 @@ class SyncNotifier extends Notifier<SyncState> {
   /// The per-second speeds the service pushes (empty while the stream is down).
   Stream<pb.SpeedSample> get speeds => _speeds.stream;
 
+  final _autoTests = StreamController<pb.AutoTest>.broadcast();
+
+  /// Auto select's own test results, each as the service has it (empty while the stream is down or the service is older than rev 35).
+  Stream<pb.AutoTest> get autoTests => _autoTests.stream;
+
   /// A connectivity test sets this: the service then loads every server, OpenVPN ones too.
   set loadAll(bool v) {
     sync.loadAll = v;
@@ -160,6 +165,7 @@ class SyncNotifier extends Notifier<SyncState> {
       _pauseTimer?.cancel();
       _lifecycle?.dispose();
       unawaited(_speeds.close());
+      unawaited(_autoTests.close());
       sync.dispose();
     });
 
@@ -204,6 +210,7 @@ class SyncNotifier extends Notifier<SyncState> {
       onEvent: (e) {
         if (e.hasStatus()) unawaited(sync.onStatus(e.status));
         if (e.hasSpeed()) _speeds.add(e.speed);
+        if (e.hasAutoTest()) _autoTests.add(e.autoTest);
       },
       onLive: (v) {
         ref.read(watchLiveProvider.notifier).set(v);
@@ -289,9 +296,8 @@ class SyncNotifier extends Notifier<SyncState> {
     return buildSnapshot(
       SnapshotInput(
         auto: auto,
-        testMethod: p.get(K.testMethod),
         testUrl: p.get(K.testUrl),
-        testTimeoutSec: p.get(K.testTimeout),
+        testTimeoutSec: testTimeoutSec,
         vpn: p.get(D.vpnOn),
         servers: servers,
         rules: rules,

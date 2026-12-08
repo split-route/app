@@ -1484,6 +1484,15 @@ const WatchEvent$json = {
       '9': 0,
       '10': 'heartbeat'
     },
+    {
+      '1': 'auto_test',
+      '3': 4,
+      '4': 1,
+      '5': 11,
+      '6': '.splitroute.v1.AutoTest',
+      '9': 0,
+      '10': 'autoTest'
+    },
   ],
   '8': [
     {'1': 'event'},
@@ -1495,7 +1504,30 @@ final $typed_data.Uint8List watchEventDescriptor = $convert.base64Decode(
     'CgpXYXRjaEV2ZW50EjcKBnN0YXR1cxgBIAEoCzIdLnNwbGl0cm91dGUudjEuU3RhdHVzUmVzcG'
     '9uc2VIAFIGc3RhdHVzEjIKBXNwZWVkGAIgASgLMhouc3BsaXRyb3V0ZS52MS5TcGVlZFNhbXBs'
     'ZUgAUgVzcGVlZBI4CgloZWFydGJlYXQYAyABKAsyGC5zcGxpdHJvdXRlLnYxLkhlYXJ0YmVhdE'
-    'gAUgloZWFydGJlYXRCBwoFZXZlbnQ=');
+    'gAUgloZWFydGJlYXQSNgoJYXV0b190ZXN0GAQgASgLMhcuc3BsaXRyb3V0ZS52MS5BdXRvVGVz'
+    'dEgAUghhdXRvVGVzdEIHCgVldmVudA==');
+
+@$core.Deprecated('Use autoTestDescriptor instead')
+const AutoTest$json = {
+  '1': 'AutoTest',
+  '2': [
+    {'1': 'id', '3': 1, '4': 1, '5': 9, '10': 'id'},
+    {
+      '1': 'result',
+      '3': 2,
+      '4': 1,
+      '5': 11,
+      '6': '.splitroute.v1.TestResult',
+      '10': 'result'
+    },
+    {'1': 'at_ms', '3': 3, '4': 1, '5': 3, '10': 'atMs'},
+  ],
+};
+
+/// Descriptor for `AutoTest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List autoTestDescriptor = $convert.base64Decode(
+    'CghBdXRvVGVzdBIOCgJpZBgBIAEoCVICaWQSMQoGcmVzdWx0GAIgASgLMhkuc3BsaXRyb3V0ZS'
+    '52MS5UZXN0UmVzdWx0UgZyZXN1bHQSEwoFYXRfbXMYAyABKANSBGF0TXM=');
 
 @$core.Deprecated('Use heartbeatDescriptor instead')
 const Heartbeat$json = {

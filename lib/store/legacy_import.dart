@@ -373,10 +373,6 @@ class LegacyImporter {
     if (lists != null) await setPref(K.ruleInterval, lists);
     final q = s('quitAction');
     if (q != null) await setPref(K.quitAction, const {'turnOff': 'disconnect', 'keep': 'keep'}[q] ?? 'ask');
-    final method = s('testMethod');
-    if (method != null && const {'connect', 'tcp', 'icmp'}.contains(method)) await setPref(K.testMethod, method);
-    final timeout = i('testTimeout');
-    if (timeout != null) await setPref(K.testTimeout, timeout);
     final url = s('testURL');
     if (url != null) await setPref(K.testUrl, url);
     final custom = s('testCustomURL');

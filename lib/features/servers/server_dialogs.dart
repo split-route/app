@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_version.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
@@ -88,24 +87,6 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
     super.initState();
     _subUrl.text = widget.url;
     _paste.text = widget.text;
-    _urlChanged(widget.url);
-  }
-
-  /// The name the address itself gives (the text after #), put in the name field while the person has not typed one of their own.
-  String _autoName = '';
-
-  void _urlChanged(String url) {
-    final frag = Uri.tryParse(url.trim())?.fragment ?? '';
-    var name = frag;
-    try {
-      name = Uri.decodeComponent(frag);
-    } catch (_) {}
-    name = name.trim();
-    if (_subName.text.trim().isEmpty || _subName.text == _autoName) {
-      _subName.text = name;
-    }
-    _autoName = name;
-    setState(() {});
   }
 
   @override
@@ -239,8 +220,8 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                   _Tab.subscription => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Labeled(l.subscriptionUrl, AppField(controller: _subUrl, hint: 'https://', onChanged: (_) => setState(() {}))),
                       Labeled(l.subscriptionName, AppField(controller: _subName)),
-                      Labeled(l.subscriptionUrl, AppField(controller: _subUrl, hint: 'https://', onChanged: _urlChanged)),
                       Pressable(
                         onTap: () => setState(() => _advanced = !_advanced),
                         builder: (_, _, _, _) => Padding(
@@ -259,7 +240,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                         ),
                       ),
                       if (_advanced) ...[
-                        Labeled(l.userAgent, AppField(controller: _ua, hint: defaultUserAgent)),
+                        Labeled(l.userAgent, AppField(controller: _ua, hint: 'ExampleClient/1.0')),
                         Labeled(l.maxServers, AppField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
                         Labeled(l.includeFilter, AppField(controller: _include, mono: true, hint: '^(DE|NL)')),
                         Labeled(l.excludeFilter, AppField(controller: _exclude, mono: true, hint: 'test|expired')),
@@ -396,7 +377,7 @@ class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
             l.subscriptionUrl,
             AppField(controller: _url),
           ),
-          Labeled(l.userAgent, AppField(controller: _ua, hint: defaultUserAgent)),
+          Labeled(l.userAgent, AppField(controller: _ua, hint: 'ExampleClient/1.0')),
           Labeled(l.maxServers, AppField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
           Labeled(l.includeFilter, AppField(controller: _include, mono: true, hint: '^(DE|NL)')),
           Labeled(l.excludeFilter, AppField(controller: _exclude, mono: true, hint: 'test|expired')),

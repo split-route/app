@@ -103,14 +103,12 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
     });
     String text;
     try {
-      final method = p.get(K.testMethod);
       final r = await ref
           .read(apiProvider)
           .test(
             [widget.server.id],
-            method: method == 'connect' ? '' : method,
             url: p.get(K.testUrl),
-            timeoutMs: p.get(K.testTimeout) * 1000,
+            timeoutMs: testTimeoutSec * 1000,
           );
       final t = r.results[widget.server.id];
       text = t != null && t.error.isEmpty && t.ms > 0

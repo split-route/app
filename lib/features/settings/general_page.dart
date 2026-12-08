@@ -12,8 +12,9 @@ import '../../state/native_events.dart' show launchAtLoginProvider;
 import '../../domain/sync.dart' show SyncState;
 import '../../state/services.dart';
 
-import '../../core/widgets/basics.dart' show AppButton;
+import '../../core/widgets/basics.dart' show AppButton, RoundButton;
 import '../../core/widgets/controls.dart';
+import '../../core/widgets/dialogs.dart';
 import '../shared/actions.dart' show setKillSwitch;
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
@@ -49,6 +50,24 @@ class GeneralPage extends ConsumerWidget {
     final warnings = sync.status?.warnings ?? const <String>[];
     final up = sync.link == LinkState.up;
     final c = context.c;
+
+    // The test address: a preset, or a custom one that is shown and edited beside the menu.
+    final testUrl = p.get(K.testUrl);
+    final preset = testUrlPresets.where((e) => e.$2 == testUrl).map((e) => e.$1).firstOrNull;
+    final urlChoice = preset ?? l.testUrlCustom;
+    String? checkUrl(String v) {
+      final u = Uri.tryParse(v.trim());
+      return u != null && (u.scheme == 'http' || u.scheme == 'https') && u.host.isNotEmpty && u.userInfo.isEmpty && v.trim().length <= 2048 ? null : l.testUrlError;
+    }
+
+    Future<void> editUrl() async {
+      final v = await showValueDialog(context, title: l.testUrl, hint: 'http://example.com/generate_204', note: l.testUrlNote, current: preset == null ? testUrl : p.get(K.testCustomUrl), mono: true, check: checkUrl);
+      if (v != null) {
+        set(K.testCustomUrl, v);
+        set(K.testUrl, v);
+      }
+    }
+
     return settingsPage(
       context,
       title: l.general,
@@ -98,9 +117,9 @@ class GeneralPage extends ConsumerWidget {
             ToggleRow(title: l.killSwitchLan, subtitle: l.killSwitchLanDesc, value: p.get(K.killSwitchLan), enabled: p.get(K.killSwitch), onChanged: (v) => set(K.killSwitchLan, v)),
             if (isAndroid) const _SystemVpnRow(),
           ]),
-          // Waking, sleeping and "always on" are the desktop's: Android has its own Always-on VPN (the row above).
-          if (!isAndroid)
           SettingsSection(title: l.connection, children: [
+            // Waking, sleeping and "always on" are the desktop's: Android has its own Always-on VPN (the row above).
+            if (!isAndroid) ...[
             ToggleRow(title: l.alwaysOn, subtitle: l.alwaysOnDesc, value: p.get(K.alwaysOn), onChanged: (v) => set(K.alwaysOn, v)),
             ToggleRow(
               title: l.disconnectOnSleep,
@@ -110,6 +129,28 @@ class GeneralPage extends ConsumerWidget {
               onChanged: (v) => set(K.disconnectOnSleep, v),
             ),
             ToggleRow(title: l.showDisconnectMessage, value: p.get(K.showDisconnectMessage), enabled: p.get(K.disconnectOnSleep) && !p.get(K.killSwitch), onChanged: (v) => set(K.showDisconnectMessage, v)),
+            ],
+            FormRow(
+              title: l.testUrl,
+              subtitle: testUrl,
+              subtitleLines: 1,
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                SelectMenu<String>(
+                  options: [for (final e in testUrlPresets) e.$1, l.testUrlCustom],
+                  selected: urlChoice,
+                  label: (v) => v,
+                  subtitleOf: (v) => testUrlPresets.where((e) => e.$1 == v).map((e) => e.$2).firstOrNull,
+                  onChanged: (v) {
+                    final hit = testUrlPresets.where((e) => e.$1 == v).firstOrNull;
+                    hit != null ? set(K.testUrl, hit.$2) : editUrl();
+                  },
+                ),
+                if (preset == null) ...[
+                  const SizedBox(width: 8),
+                  RoundButton(icon: LucideIcons.pencil, size: 28, tooltip: l.testUrlEdit, onPressed: editUrl),
+                ],
+              ]),
+            ),
           ]),
         ],
         if (!isAndroid)

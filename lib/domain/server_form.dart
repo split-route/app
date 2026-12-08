@@ -14,7 +14,7 @@ class Choice {
   final String value, label;
 }
 
-enum Kind { text, secret, toggle, list, pem, int, choice, segmented, chips, stepper }
+enum Kind { text, secret, toggle, list, pem, map, int, choice, segmented, chips, stepper }
 
 class Field {
   const Field(
@@ -26,6 +26,7 @@ class Field {
     this.advanced = false,
     this.optional = false,
     this.ints = false,
+    this.hostApart = false,
     this.choices = const [],
     this.chips = const [],
     this.range = (0, 0),
@@ -49,6 +50,9 @@ class Field {
 
   /// A list whose values are numbers (WireGuard's `reserved` is three bytes).
   final bool ints;
+
+  /// A map of headers whose Host has a field of its own: the text leaves it out and a write keeps it.
+  final bool hostApart;
   final List<Choice> choices;
   final List<String> chips;
   final (int, int) range;
@@ -115,6 +119,43 @@ List<String> listOf(Options o, List<String> path) {
 
 String listText(Options o, List<String> path) => listOf(o, path).join(', ');
 String pemText(Options o, List<String> path) => listOf(o, path).join('\n');
+
+bool _isHost(String k) => k.toLowerCase() == 'host';
+
+/// A map of headers as text, one "Name: value" a line; a header with several values is a line for each. [hostApart] leaves Host out.
+String headersText(Options o, List<String> path, {bool hostApart = false}) {
+  final m = value(o, path);
+  if (m is! Map) return '';
+  final lines = <String>[];
+  m.forEach((k, v) {
+    if (hostApart && _isHost('$k')) return;
+    for (final x in v is List ? v : [v]) {
+      lines.add('$k: $x');
+    }
+  });
+  return lines.join('\n');
+}
+
+/// The text back into the map: a name repeated makes a list of values; a line with no colon is not a header yet and is kept out.
+void setHeaders(Options o, List<String> path, String text, {bool hostApart = false}) {
+  final out = <String, dynamic>{};
+  final old = value(o, path);
+  if (hostApart && old is Map) {
+    old.forEach((k, v) {
+      if (_isHost('$k')) out['$k'] = v;
+    });
+  }
+  for (final line in text.split('\n')) {
+    final i = line.indexOf(':');
+    if (i <= 0) continue;
+    final k = line.substring(0, i).trim();
+    final v = line.substring(i + 1).trim();
+    if (k.isEmpty || (hostApart && _isHost(k))) continue;
+    final cur = out[k];
+    out[k] = cur == null ? v : (cur is List ? [...cur, v] : [cur, v]);
+  }
+  set(o, path, out.isEmpty ? null : out);
+}
 
 /// Sets the value at [path], creating the objects and lists on the way; null removes it and what it leaves empty.
 void set(Options o, List<String> path, dynamic v) {
@@ -366,6 +407,7 @@ List<Field> _credentials(String kind) {
         Field('Version', ['version'], Kind.choice, choices: _same(['4', '6']), apply: (o, v) => set(o, ['version'], int.tryParse(v))),
         _secret('Pre-shared key', ['psk']),
         Field('Obfuscation', ['obfs_mode'], Kind.choice, choices: _c([('', 'None'), ('http', 'HTTP'), ('tls', 'TLS')])),
+        Field('Mode', ['mode'], Kind.choice, choices: _c([('', 'Default'), ('unshaped', 'Unshaped'), ('unsafe-raw', 'Unsafe raw')]), advanced: true, visible: (o) => value(o, ['version']) == 6),
         Field('Obfuscation host', ['obfs_host'], Kind.text, placeholder: 'example.com', visible: (o) => string(o, ['obfs_mode']).isNotEmpty),
         _secret('User key', ['userkey'], optional: true, advanced: true),
         const Field('Reuse connections', ['reuse'], Kind.toggle, advanced: true),
@@ -506,18 +548,33 @@ List<Field> _transport() {
   Field tp(String title, String key, Kind kind, String t, {String placeholder = '', bool advanced = false, (int, int) range = (0, 0), int start = 0, int step = 1}) =>
       Field(title, ['transport', key], kind, placeholder: placeholder, advanced: advanced, range: range, start: start, step: step, visible: (o) => isT(t, o));
   return [
-    Field('Network', ['transport', 'type'], Kind.segmented, choices: _networks, apply: (o, v) => set(o, ['transport'], v.isEmpty ? null : {'type': v})),
+    Field('Network', ['transport', 'type'], Kind.segmented, choices: _networks, apply: (o, v) {
+      // Path and headers mean the same to WebSocket, HTTP and HTTP upgrade: they stay when the person moves between them.
+      const shared = {'ws', 'http', 'httpupgrade'};
+      final from = string(o, ['transport', 'type']);
+      final keep = <String, dynamic>{};
+      if (shared.contains(from) && shared.contains(v)) {
+        for (final k in ['path', 'headers']) {
+          final x = value(o, ['transport', k]);
+          if (x != null) keep[k] = x;
+        }
+      }
+      set(o, ['transport'], v.isEmpty ? null : {'type': v, ...keep});
+    }),
     tp('Path', 'path', Kind.text, 'ws', placeholder: '/'),
     Field('Host header', ['transport', 'headers', 'Host'], Kind.text, placeholder: 'Same as the address', visible: (o) => isT('ws', o)),
+    Field('Headers', ['transport', 'headers'], Kind.map, hostApart: true, placeholder: 'User-Agent: Mozilla/5.0', advanced: true, visible: (o) => isT('ws', o)),
     tp('Early data size', 'max_early_data', Kind.stepper, 'ws', advanced: true, range: (0, 65536), start: 2048, step: 256),
     tp('Early data header', 'early_data_header_name', Kind.text, 'ws', placeholder: 'Sec-WebSocket-Protocol', advanced: true),
     tp('Host', 'host', Kind.list, 'http', placeholder: 'example.com'),
     tp('Path', 'path', Kind.text, 'http', placeholder: '/'),
     tp('Method', 'method', Kind.text, 'http', placeholder: 'GET', advanced: true),
+    Field('Headers', ['transport', 'headers'], Kind.map, placeholder: 'User-Agent: Mozilla/5.0', advanced: true, visible: (o) => isT('http', o)),
     tp('Idle timeout', 'idle_timeout', Kind.text, 'http', placeholder: '15s', advanced: true),
     tp('Ping timeout', 'ping_timeout', Kind.text, 'http', placeholder: '15s', advanced: true),
     tp('Host', 'host', Kind.text, 'httpupgrade', placeholder: 'Same as the address'),
     tp('Path', 'path', Kind.text, 'httpupgrade', placeholder: '/'),
+    Field('Headers', ['transport', 'headers'], Kind.map, placeholder: 'User-Agent: Mozilla/5.0', advanced: true, visible: (o) => isT('httpupgrade', o)),
     tp('Service name', 'service_name', Kind.text, 'grpc'),
     tp('Idle timeout', 'idle_timeout', Kind.text, 'grpc', placeholder: '15s', advanced: true),
     tp('Ping timeout', 'ping_timeout', Kind.text, 'grpc', placeholder: '15s', advanced: true),

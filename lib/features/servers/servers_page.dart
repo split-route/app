@@ -16,6 +16,7 @@ import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../core/widgets/toast.dart';
+import '../../core/app_version.dart' show kDevelopBuild;
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
@@ -127,8 +128,9 @@ class ServersPage extends ConsumerWidget {
                     icon: LucideIcons.gauge,
                     tooltip: l.testServers,
                     busy: st.testing.contains('*'),
-                    onPressed: () =>
-                        ref.read(serversProvider.notifier).test(all: true),
+                    onPressed: st.testing.isNotEmpty && !st.testing.contains('*')
+                        ? null
+                        : () => ref.read(serversProvider.notifier).test(all: true),
                   ),
                 if (!phone) _LatencyFilter(value: st.pingFilter),
                 RoundButton(
@@ -170,8 +172,9 @@ class ServersPage extends ConsumerWidget {
                   icon: LucideIcons.gauge,
                   tooltip: l.testServers,
                   busy: st.testing.contains('*'),
-                  onPressed: () =>
-                      ref.read(serversProvider.notifier).test(all: true),
+                  onPressed: st.testing.isNotEmpty && !st.testing.contains('*')
+                      ? null
+                      : () => ref.read(serversProvider.notifier).test(all: true),
                 ),
               ],
             ),
@@ -587,9 +590,11 @@ class _GroupPanel extends ConsumerWidget {
                         size: 30,
                         busy: testing,
                         tooltip: l.testGroup,
-                        onPressed: () => ref
-                            .read(serversProvider.notifier)
-                            .test(groupId: sub?.id),
+                        onPressed: st.testing.isNotEmpty && !testing
+                            ? null
+                            : () => ref
+                                  .read(serversProvider.notifier)
+                                  .test(groupId: sub?.id),
                       ),
                       const SizedBox(width: 4),
                     ],
@@ -953,7 +958,7 @@ class _ServerRow extends ConsumerWidget {
         (s) => s.status?.hasAuto() == true && s.status!.auto.pooled,
       ),
     );
-    final (selected, hasPing, ms, pingError, inAuto) = ref.watch(
+    final (selected, hasPing, ms, pingError, inAuto, testingThis, anyTesting) = ref.watch(
       serversProvider.select(
         (s) => (
           s.selectedId == server.id && s.autoGroup.isEmpty,
@@ -963,6 +968,8 @@ class _ServerRow extends ConsumerWidget {
           s.autoGroup.isNotEmpty && s.autoActive.contains(server.id)
               ? (s.selectedId == server.id ? 2 : 1)
               : 0,
+          s.testing.contains(server.id),
+          s.testing.isNotEmpty,
         ),
       ),
     );
@@ -1046,7 +1053,7 @@ class _ServerRow extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsetsDirectional.only(start: 8, end: 6),
                     // A failed test says so in a word; the reason, which can be a long line, is in a dialog behind the badge.
-                    child: ms == null && pingError != null
+                    child: ms == null && pingError != null && kDevelopBuild
                         ? MouseRegion(
                             cursor: SystemMouseCursors.click,
                             child: GestureDetector(
@@ -1061,7 +1068,7 @@ class _ServerRow extends ConsumerWidget {
                             ),
                           )
                         : Chip2(
-                            ms == null ? l.timeout : '$ms ms',
+                            ms == null ? (pingError != null ? l.testFailed : l.timeout) : '$ms ms',
                             tone: ms == null
                                 ? c.danger
                                 : (ms < 300
@@ -1077,14 +1084,15 @@ class _ServerRow extends ConsumerWidget {
                     title: server.name,
                     onSelected: (_) {},
                     entries: [
-                      MenuOption<void>(
-                        null,
-                        l.testThisServer,
-                        icon: LucideIcons.gauge,
-                        onTap: () => ref
-                            .read(serversProvider.notifier)
-                            .test(serverId: server.id),
-                      ),
+                      if (!anyTesting)
+                        MenuOption<void>(
+                          null,
+                          l.testThisServer,
+                          icon: LucideIcons.gauge,
+                          onTap: () => ref
+                              .read(serversProvider.notifier)
+                              .test(serverId: server.id),
+                        ),
                       MenuOption<void>(
                         null,
                         l.editServer,
@@ -1121,6 +1129,7 @@ class _ServerRow extends ConsumerWidget {
                         size: 28,
                         tooltip: l.editServer,
                         active: open,
+                        busy: testingThis,
                         onPressed: () {},
                       ),
                     ),

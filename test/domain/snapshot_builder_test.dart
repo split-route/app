@@ -489,11 +489,10 @@ void overrideTests() {
     });
 
     test('the latency options follow the test settings', () {
-      final s = buildSnapshot(SnapshotInput(vpn: true, servers: servers, rules: const [], testMethod: 'connect', testUrl: 'http://x.example/', testTimeoutSec: 4)).snapshot;
+      final s = buildSnapshot(SnapshotInput(vpn: true, servers: servers, rules: const [], testUrl: 'http://x.example/', testTimeoutSec: 4)).snapshot;
       expect(s.latency.method, '');
       expect(s.latency.timeoutMs, 4000);
-      final t = buildSnapshot(SnapshotInput(vpn: true, servers: servers, rules: const [], testMethod: 'tcp')).snapshot;
-      expect(t.latency.method, 'tcp');
+      expect(s.latency.url, 'http://x.example/');
     });
 
     test('only a group with three usable servers is eligible', () {

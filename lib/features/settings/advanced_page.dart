@@ -123,24 +123,6 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
       if (n != null && n >= 1280 && n <= 9000) set(K.tunMtu, n);
     }
 
-    // The test address: a preset, or a custom one that is shown and edited beside the menu.
-    final testUrl = p.get(K.testUrl);
-    final preset = testUrlPresets.where((e) => e.$2 == testUrl).map((e) => e.$1).firstOrNull;
-    final urlChoice = preset ?? l.testUrlCustom;
-    String? checkUrl(String v) {
-      final u = Uri.tryParse(v.trim());
-      return u != null && (u.scheme == 'http' || u.scheme == 'https') && u.host.isNotEmpty && u.userInfo.isEmpty && v.trim().length <= 2048 ? null : l.testUrlError;
-    }
-
-    Future<void> editUrl() async {
-      final v = await showValueDialog(context, title: l.testUrl, hint: 'http://example.com/generate_204', note: l.testUrlNote, current: preset == null ? testUrl : p.get(K.testCustomUrl), mono: true, check: checkUrl);
-      if (v != null) {
-        set(K.testCustomUrl, v);
-        set(K.testUrl, v);
-      }
-    }
-
-    final method = p.get(K.testMethod);
     final outdated = sync.link == LinkState.tooOld;
     return settingsPage(
       context,
@@ -221,49 +203,6 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
             ),
           ]),
           const ProxySection(),
-          SettingsSection(title: l.testSection, children: [
-            FormRow(
-              title: l.testMethod,
-              subtitle: switch (method) { 'tcp' => l.methodTcpDesc, 'icmp' => l.methodIcmpDesc, _ => l.methodConnectDesc },
-              trailing: SelectMenu<String>(
-                options: const ['tcp', 'icmp', 'connect'],
-                selected: method,
-                label: (v) => v.toUpperCase(),
-                onChanged: (v) => set(K.testMethod, v),
-              ),
-            ),
-            FormRow(
-              title: l.testTimeout,
-              trailing: SelectMenu<int>(
-                options: const [1, 2, 3, 5, 10, 15, 30],
-                selected: p.get(K.testTimeout),
-                label: (v) => l.secondsN(v),
-                onChanged: (v) => set(K.testTimeout, v),
-              ),
-            ),
-            if (method == 'connect')
-              FormRow(
-                title: l.testUrl,
-                subtitle: testUrl,
-                subtitleLines: 1,
-                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                  SelectMenu<String>(
-                    options: [for (final e in testUrlPresets) e.$1, l.testUrlCustom],
-                    selected: urlChoice,
-                    label: (v) => v,
-                    subtitleOf: (v) => testUrlPresets.where((e) => e.$1 == v).map((e) => e.$2).firstOrNull,
-                    onChanged: (v) {
-                      final hit = testUrlPresets.where((e) => e.$1 == v).firstOrNull;
-                      hit != null ? set(K.testUrl, hit.$2) : editUrl();
-                    },
-                  ),
-                  if (preset == null) ...[
-                    const SizedBox(width: 8),
-                    RoundButton(icon: LucideIcons.pencil, size: 28, tooltip: l.testUrlEdit, onPressed: editUrl),
-                  ],
-                ]),
-              ),
-          ]),
         ],
         // Android has no separate service: the tunnel runs inside the app.
         if (!isAndroid)

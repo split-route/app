@@ -173,6 +173,16 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
           SizedBox(width: 64, child: Center(child: Text(v is int ? '$v' : '—', style: AppText.mono(13, 600).copyWith(color: c.ink)))),
           RoundButton(icon: LucideIcons.plus, size: 28, tooltip: '+', onPressed: () => _edit(() => form.stepBy(_c.opts, f, 1))),
         ]);
+      case form.Kind.map:
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            label,
+            const SizedBox(height: 6),
+            _textField(id, f, form.headersText(_c.opts, f.path, hostApart: f.hostApart), (t) => form.setHeaders(_c.opts, f.path, t, hostApart: f.hostApart), lines: 4),
+            ?hint,
+          ]),
+        );
       case form.Kind.pem:
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),

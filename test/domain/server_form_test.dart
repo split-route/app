@@ -3,6 +3,33 @@ import 'package:splitroute/domain/server_form.dart' as f;
 
 void main() {
   forcedTests();
+  test('headers are one Name: value a line, a repeated name is a list, and Host kept apart stays', () {
+    final o = <String, dynamic>{
+      'transport': {
+        'type': 'ws',
+        'headers': {'Host': 'h.example', 'User-Agent': 'UA', 'Accept': ['a', 'b']},
+      },
+    };
+    final p = ['transport', 'headers'];
+    expect(f.headersText(o, p), 'Host: h.example\nUser-Agent: UA\nAccept: a\nAccept: b');
+    expect(f.headersText(o, p, hostApart: true), 'User-Agent: UA\nAccept: a\nAccept: b');
+    f.setHeaders(o, p, 'Referer: https://x/\nX: 1\nX: 2\nno colon here\nhost: ignored', hostApart: true);
+    expect(o['transport']['headers'], {'Host': 'h.example', 'Referer': 'https://x/', 'X': ['1', '2']});
+    f.setHeaders(o, p, '', hostApart: true);
+    expect(o['transport']['headers'], {'Host': 'h.example'});
+    f.setHeaders(o, p, '');
+    expect((o['transport'] as Map).containsKey('headers'), isFalse);
+  });
+
+  test('moving between WebSocket, HTTP upgrade and HTTP keeps the path and headers', () {
+    final o = <String, dynamic>{'type': 'vless', 'transport': {'type': 'ws', 'path': '/p', 'headers': {'X': '1'}, 'max_early_data': 2048}};
+    final net = f.sections('vless').firstWhere((x) => x.title == 'Transport').fields.firstWhere((x) => x.title == 'Network');
+    f.choose(net, 'httpupgrade', o);
+    expect(o['transport'], {'type': 'httpupgrade', 'path': '/p', 'headers': {'X': '1'}});
+    f.choose(net, 'grpc', o);
+    expect(o['transport'], {'type': 'grpc'});
+  });
+
   test('a path sets nested keys, indexes lists, and removes what it leaves empty', () {
     final o = <String, dynamic>{};
     f.set(o, ['tls', 'reality', 'public_key'], 'abc');

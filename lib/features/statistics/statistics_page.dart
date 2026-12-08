@@ -54,7 +54,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     return PageScaffold(
       title: l.statistics,
       actions: RoundButton(
-        icon: LucideIcons.rotateCcw,
+        icon: LucideIcons.broom,
         tooltip: l.deleteStats,
         onPressed: () async {
           final r = await showConfirm(context, title: l.deleteStats, message: l.deleteStatsMsg, confirmLabel: l.delete, destructive: true);

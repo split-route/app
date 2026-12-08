@@ -37,15 +37,13 @@ abstract final class K {
   static const blockQuic = PrefKey<bool>('blockQuic', false);
   static const bootstrap = PrefKey<String>('bootstrap', 'auto');
   static const tlsFingerprint = PrefKey<String>('tlsFingerprint', '');
-  static const dnsType = PrefKey<String>('dnsType', 'udp');
-  static const dnsServer = PrefKey<String>('dnsServer', '');
+  static const dnsType = PrefKey<String>('dnsType', 'tcp');
+  static const dnsServer = PrefKey<String>('dnsServer', '8.8.8.8');
   static const fakeIp = PrefKey<bool>('fakeIp', false); // answer names that go through a tunnel with fake addresses
   static const fakeIpRange = PrefKey<String>('fakeIpRange', ''); // '' is the default range
   static const preferServerDns = PrefKey<bool>('preferServerDns', true); // OpenVPN: ask the resolvers the server pushes
   static const tunMtu = PrefKey<int>('tunMtu', 0);
-  static const testMethod = PrefKey<String>('testMethod', 'connect'); // connect | tcp | icmp
-  static const testTimeout = PrefKey<int>('testTimeout', 5);
-  static const testUrl = PrefKey<String>('testUrl', 'http://cp.cloudflare.com/generate_204');
+  static const testUrl = PrefKey<String>('testUrl', 'http://captive.apple.com/hotspot-detect.html');
   static const testCustomUrl = PrefKey<String>('testCustomUrl', ''); // the address behind the "Custom" choice
   static const autoUpdateCheck = PrefKey<bool>('autoUpdateCheck', true);
   static const autoUpdateDownload = PrefKey<bool>('autoUpdateDownload', true);
@@ -96,9 +94,12 @@ extension PrefsRef on WidgetRef {
 /// Ready-made test addresses, the most used first (every one of them answers with an empty or tiny body; the first group are the
 /// endpoints phones and browsers themselves ask). The names are unique: a site that answers both on http and https is listed twice.
 /// Hiddify's list is covered, and Fedora and GNOME (a Linux desktop's own checks) kept.
+/// How long a server test waits for an answer. Fixed: a CDN-fronted server can take several seconds for a first handshake.
+const testTimeoutSec = 5;
+
 const testUrlPresets = <(String, String)>[
-  ('Cloudflare', 'http://cp.cloudflare.com/generate_204'),
   ('Apple', 'http://captive.apple.com/hotspot-detect.html'),
+  ('Cloudflare', 'http://cp.cloudflare.com/generate_204'),
   ('Google', 'http://www.gstatic.com/generate_204'),
   ('Google (HTTPS)', 'https://www.gstatic.com/generate_204'),
   ('Google (Android)', 'http://connectivitycheck.gstatic.com/generate_204'),

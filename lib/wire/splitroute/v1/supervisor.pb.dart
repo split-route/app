@@ -1944,7 +1944,7 @@ class ExitStatus extends $pb.GeneratedMessage {
   void clearProvider() => $_clearField(5);
 }
 
-/// How the default tunnel is measured: ten requests, every interval, when the connection comes up and when the tunnel changes.
+/// How the default tunnel is measured: three requests, every interval, when the connection comes up and when the tunnel changes.
 class TestRecord extends $pb.GeneratedMessage {
   factory TestRecord({
     $core.int? ms,
@@ -5564,18 +5564,20 @@ class WatchRequest extends $pb.GeneratedMessage {
   static WatchRequest? _defaultInstance;
 }
 
-enum WatchEvent_Event { status, speed, heartbeat, notSet }
+enum WatchEvent_Event { status, speed, heartbeat, autoTest, notSet }
 
 class WatchEvent extends $pb.GeneratedMessage {
   factory WatchEvent({
     StatusResponse? status,
     SpeedSample? speed,
     Heartbeat? heartbeat,
+    AutoTest? autoTest,
   }) {
     final result = WatchEvent._();
     if (status != null) result.status = status;
     if (speed != null) result.speed = speed;
     if (heartbeat != null) result.heartbeat = heartbeat;
+    if (autoTest != null) result.autoTest = autoTest;
     return result;
   }
 
@@ -5592,19 +5594,22 @@ class WatchEvent extends $pb.GeneratedMessage {
     1: WatchEvent_Event.status,
     2: WatchEvent_Event.speed,
     3: WatchEvent_Event.heartbeat,
+    4: WatchEvent_Event.autoTest,
     0: WatchEvent_Event.notSet
   };
   static final $pb.BuilderInfo _i = $pb.BuilderInfo(
       _omitMessageNames ? '' : 'WatchEvent',
       package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
       createEmptyInstance: WatchEvent.$_createMessage)
-    ..oo(0, [1, 2, 3])
+    ..oo(0, [1, 2, 3, 4])
     ..aOM<StatusResponse>(1, _omitFieldNames ? '' : 'status',
         subBuilder: StatusResponse.$_createMessage)
     ..aOM<SpeedSample>(2, _omitFieldNames ? '' : 'speed',
         subBuilder: SpeedSample.$_createMessage)
     ..aOM<Heartbeat>(3, _omitFieldNames ? '' : 'heartbeat',
         subBuilder: Heartbeat.$_createMessage)
+    ..aOM<AutoTest>(4, _omitFieldNames ? '' : 'autoTest',
+        subBuilder: AutoTest.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -5630,10 +5635,12 @@ class WatchEvent extends $pb.GeneratedMessage {
   @$pb.TagNumber(1)
   @$pb.TagNumber(2)
   @$pb.TagNumber(3)
+  @$pb.TagNumber(4)
   WatchEvent_Event whichEvent() => _WatchEvent_EventByTag[$_whichOneof(0)]!;
   @$pb.TagNumber(1)
   @$pb.TagNumber(2)
   @$pb.TagNumber(3)
+  @$pb.TagNumber(4)
   void clearEvent() => $_clearField($_whichOneof(0));
 
   @$pb.TagNumber(1)
@@ -5668,6 +5675,99 @@ class WatchEvent extends $pb.GeneratedMessage {
   void clearHeartbeat() => $_clearField(3);
   @$pb.TagNumber(3)
   Heartbeat ensureHeartbeat() => $_ensure(2);
+
+  @$pb.TagNumber(4)
+  AutoTest get autoTest => $_getN(3);
+  @$pb.TagNumber(4)
+  set autoTest(AutoTest value) => $_setField(4, value);
+  @$pb.TagNumber(4)
+  $core.bool hasAutoTest() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearAutoTest() => $_clearField(4);
+  @$pb.TagNumber(4)
+  AutoTest ensureAutoTest() => $_ensure(3);
+}
+
+class AutoTest extends $pb.GeneratedMessage {
+  factory AutoTest({
+    $core.String? id,
+    TestResult? result,
+    $fixnum.Int64? atMs,
+  }) {
+    final result$ = AutoTest._();
+    if (id != null) result$.id = id;
+    if (result != null) result$.result = result;
+    if (atMs != null) result$.atMs = atMs;
+    return result$;
+  }
+
+  AutoTest._();
+
+  factory AutoTest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AutoTest()..mergeFromBuffer(data, registry);
+  factory AutoTest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      AutoTest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'AutoTest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: AutoTest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOM<TestResult>(2, _omitFieldNames ? '' : 'result',
+        subBuilder: TestResult.$_createMessage)
+    ..aInt64(3, _omitFieldNames ? '' : 'atMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AutoTest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  AutoTest copyWith(void Function(AutoTest) updates) =>
+      super.copyWith((message) => updates(message as AutoTest)) as AutoTest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use AutoTest() / AutoTest.new instead')
+  static AutoTest create() => AutoTest._();
+  static $pb.GeneratedMessage $_createMessage() => AutoTest._();
+  @$core.override
+  AutoTest createEmptyInstance() => AutoTest._();
+  @$core.pragma('dart2js:noInline')
+  static AutoTest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<AutoTest>(AutoTest.$_createMessage);
+  static AutoTest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  TestResult get result => $_getN(1);
+  @$pb.TagNumber(2)
+  set result(TestResult value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasResult() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearResult() => $_clearField(2);
+  @$pb.TagNumber(2)
+  TestResult ensureResult() => $_ensure(1);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get atMs => $_getI64(2);
+  @$pb.TagNumber(3)
+  set atMs($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasAtMs() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearAtMs() => $_clearField(3);
 }
 
 class Heartbeat extends $pb.GeneratedMessage {

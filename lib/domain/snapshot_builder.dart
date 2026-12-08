@@ -52,7 +52,6 @@ class SnapshotInput {
     this.suspended = false,
     this.serviceRev,
     this.auto,
-    this.testMethod = '',
     this.testUrl = '',
     this.testTimeoutSec = 0,
     this.listText = _noText,
@@ -65,7 +64,7 @@ class SnapshotInput {
   final AutoPlan? auto;
 
   /// How the service measures the default server by itself; the test settings. Empty method is a request through the server.
-  final String testMethod, testUrl;
+  final String testUrl;
   final int testTimeoutSec;
   final List<Server> servers;
   final List<Rule> rules;
@@ -283,7 +282,6 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
     snap.dns = pb.DnsSpec(type: dnsType, server: dnsServer, port: oldService ? 0 : i.dnsPort, path: oldService ? '' : i.dnsPath, fakeIp: i.fakeIp, fakeIpRange: i.fakeIp ? fakeRange : '');
   }
   snap.latency = pb.LatencySpec(
-    method: i.testMethod == 'connect' ? '' : i.testMethod,
     url: i.testUrl,
     timeoutMs: i.testTimeoutSec * 1000,
   );
