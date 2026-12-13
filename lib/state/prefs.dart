@@ -38,6 +38,12 @@ abstract final class K {
   static const tlsFingerprint = PrefKey<String>('tlsFingerprint', '');
   static const dnsType = PrefKey<String>('dnsType', 'tcp');
   static const dnsServer = PrefKey<String>('dnsServer', '8.8.8.8');
+  /// The resolvers the tunnels use, in the order they are asked, one `type|text` per line (see `DnsEntry`); empty is the single one of
+  /// dnsType and dnsServer, which a list replaces once the person has chosen one.
+  static const dnsList = PrefKey<String>('dnsList', '');
+
+  /// The resolvers for direct names, in order, in the same form; empty is the system's own.
+  static const dnsDirect = PrefKey<String>('dnsDirect', '');
   static const fakeIp = PrefKey<bool>('fakeIp', false); // answer names that go through a tunnel with fake addresses
   static const fakeIpRange = PrefKey<String>('fakeIpRange', ''); // '' is the default range
   static const preferServerDns = PrefKey<bool>('preferServerDns', true); // OpenVPN: ask the resolvers the server pushes

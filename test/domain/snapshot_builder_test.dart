@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:splitroute/domain/dns_list.dart';
 import 'package:splitroute/domain/snapshot_builder.dart';
 import 'package:splitroute/store/database.dart';
 import 'package:splitroute/wire/splitroute/v1/supervisor.pb.dart' as pb;
@@ -359,6 +360,24 @@ void overrideTests() {
     expect(sent(on: true)!.fakeIpRange, '');
     expect(sent(on: true, range: '198.18.0.0/15')!.fakeIpRange, '');
     expect(sent(on: true, range: '100.64.0.0/16')!.fakeIpRange, '100.64.0.0/16');
+  });
+
+  test('resolver lists are sent to a service that has them: the rest of the tunnels\' list, and the direct list unless it is the default', () {
+    pb.DnsSpec? sent({int? rev = dnsListsRev, List<DnsEntry> more = const [], List<DnsEntry> direct = const [DnsEntry.system]}) {
+      final b = buildSnapshot(SnapshotInput(vpn: true, servers: const [], rules: const [], dnsType: 'tcp', dnsServer: '8.8.8.8', dnsFallback: more, dnsDirect: direct, serviceRev: rev));
+      return b.snapshot.hasDns() ? b.snapshot.dns : null;
+    }
+
+    final a = sent(more: const [DnsEntry('udp', '9.9.9.9'), DnsEntry('https', 'https://dns.example.com/q')], direct: const [DnsEntry.system, DnsEntry('tcp', '8.8.4.4')])!;
+    expect([for (final r in a.fallback) (r.type, r.server, r.path)], [('', '9.9.9.9', ''), ('https', 'dns.example.com', '/q')]);
+    expect([for (final r in a.direct) (r.type, r.server)], [('system', ''), ('tcp', '8.8.4.4')]);
+    // The default direct list is sent as nothing, and an older service is sent no list at all.
+    expect(sent()!.direct, isEmpty);
+    expect(sent(rev: dnsListsRev - 1, more: const [DnsEntry('udp', '9.9.9.9')], direct: const [DnsEntry('tcp', '8.8.4.4')])!.fallback, isEmpty);
+    expect(sent(rev: dnsListsRev - 1, direct: const [DnsEntry('tcp', '8.8.4.4')])!.direct, isEmpty);
+    // A list alone makes a dns spec, even with the default first resolver.
+    final onlyDirect = buildSnapshot(SnapshotInput(vpn: true, servers: const [], rules: const [], dnsDirect: const [DnsEntry('udp', '8.8.4.4')], serviceRev: dnsListsRev));
+    expect(onlyDirect.snapshot.dns.direct.single.server, '8.8.4.4');
   });
 
   test('a resolver given by name, port and path is sent whole to a service that has them, and as the default to an older one', () {

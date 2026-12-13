@@ -22,7 +22,6 @@ import '../../state/services.dart' show autoModeRowsProvider;
 import '../../store/repository.dart' show AutoModeWithServers;
 import '../servers/auto_select.dart' show autoModeLabel;
 import '../../state/services.dart' show apiProvider, installerProvider, syncProvider;
-import '../servers/add_flow.dart' show canScanQr, scanQrAndImport, showAddServers;
 import '../servers/sign_in.dart';
 import '../shared/update_widgets.dart';
 import '../shared/actions.dart';
@@ -290,31 +289,17 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  /// A phone's title bar: Scan QR on the left (phones only), the app's icon and name in the middle, Add on the right (phones only; a window that is
-  /// merely narrow keeps an empty slot so the title stays centered).
+  /// A phone's title bar: the app's icon and name, centered.
   Widget _phoneHeader(BuildContext context, AppL10n l) {
     final c = context.c;
-    // Physical sides in every language: Scan on the left, Add on the right (a right-to-left layout would swap them).
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Row(
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        canScanQr
-            ? RoundButton(icon: LucideIcons.scanLine, tooltip: l.addScanQr, onPressed: () => scanQrAndImport(context, ref))
-            : const SizedBox(width: 34),
-        Expanded(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ClipRRect(borderRadius: BorderRadius.circular(7), child: Image.asset('assets/app_icon.png', width: 26, height: 26)),
-              const SizedBox(width: 8),
-              Flexible(child: Text(l.appName, style: AppText.title.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
-            ],
-          ),
-        ),
-        RoundButton(icon: LucideIcons.plus, tooltip: l.addServers, onPressed: () => showAddServers(context, ref)),
+        ClipRRect(borderRadius: BorderRadius.circular(7), child: Image.asset('assets/app_icon.png', width: 26, height: 26)),
+        const SizedBox(width: 8),
+        Flexible(child: Text(l.appName, style: AppText.title.copyWith(color: c.ink, fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis)),
       ],
-    ));
+    );
   }
 
   Widget _hero(
@@ -459,9 +444,10 @@ class _HomePageState extends ConsumerState<HomePage> {
             },
             child: DetailRow(
               label: l.homeServer,
-              value: poolText ?? server?.name ?? l.noneSelected,
-              icon: LucideIcons.server,
-              tone: c.success,
+              // With no server at all the row invites adding one (a tap goes to the Servers tab either way).
+              value: poolText ?? server?.name ?? (servers.servers.isEmpty ? l.addNewServer : l.noneSelected),
+              icon: servers.servers.isEmpty ? LucideIcons.plus : LucideIcons.server,
+              tone: servers.servers.isEmpty ? c.accent : c.success,
               trailing: chevron,
             ),
           ),

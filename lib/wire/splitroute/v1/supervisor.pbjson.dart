@@ -182,6 +182,22 @@ const DnsSpec$json = {
     {'1': 'fake_ip', '3': 4, '4': 1, '5': 8, '10': 'fakeIp'},
     {'1': 'port', '3': 5, '4': 1, '5': 13, '10': 'port'},
     {'1': 'path', '3': 6, '4': 1, '5': 9, '10': 'path'},
+    {
+      '1': 'fallback',
+      '3': 7,
+      '4': 3,
+      '5': 11,
+      '6': '.splitroute.v1.DnsResolver',
+      '10': 'fallback'
+    },
+    {
+      '1': 'direct',
+      '3': 8,
+      '4': 3,
+      '5': 11,
+      '6': '.splitroute.v1.DnsResolver',
+      '10': 'direct'
+    },
   ],
 };
 
@@ -189,7 +205,25 @@ const DnsSpec$json = {
 final $typed_data.Uint8List dnsSpecDescriptor = $convert.base64Decode(
     'CgdEbnNTcGVjEhIKBHR5cGUYASABKAlSBHR5cGUSFgoGc2VydmVyGAIgASgJUgZzZXJ2ZXISIg'
     'oNZmFrZV9pcF9yYW5nZRgDIAEoCVILZmFrZUlwUmFuZ2USFwoHZmFrZV9pcBgEIAEoCFIGZmFr'
-    'ZUlwEhIKBHBvcnQYBSABKA1SBHBvcnQSEgoEcGF0aBgGIAEoCVIEcGF0aA==');
+    'ZUlwEhIKBHBvcnQYBSABKA1SBHBvcnQSEgoEcGF0aBgGIAEoCVIEcGF0aBI2CghmYWxsYmFjax'
+    'gHIAMoCzIaLnNwbGl0cm91dGUudjEuRG5zUmVzb2x2ZXJSCGZhbGxiYWNrEjIKBmRpcmVjdBgI'
+    'IAMoCzIaLnNwbGl0cm91dGUudjEuRG5zUmVzb2x2ZXJSBmRpcmVjdA==');
+
+@$core.Deprecated('Use dnsResolverDescriptor instead')
+const DnsResolver$json = {
+  '1': 'DnsResolver',
+  '2': [
+    {'1': 'type', '3': 1, '4': 1, '5': 9, '10': 'type'},
+    {'1': 'server', '3': 2, '4': 1, '5': 9, '10': 'server'},
+    {'1': 'port', '3': 3, '4': 1, '5': 13, '10': 'port'},
+    {'1': 'path', '3': 4, '4': 1, '5': 9, '10': 'path'},
+  ],
+};
+
+/// Descriptor for `DnsResolver`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List dnsResolverDescriptor = $convert.base64Decode(
+    'CgtEbnNSZXNvbHZlchISCgR0eXBlGAEgASgJUgR0eXBlEhYKBnNlcnZlchgCIAEoCVIGc2Vydm'
+    'VyEhIKBHBvcnQYAyABKA1SBHBvcnQSEgoEcGF0aBgEIAEoCVIEcGF0aA==');
 
 @$core.Deprecated('Use autoSpecDescriptor instead')
 const AutoSpec$json = {

@@ -9,16 +9,21 @@ import '../../core/widgets/basics.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/updates.dart';
 
-/// What the update is doing, in one line (About's row, Home's box); null before a check found anything or failed.
+/// What the update is doing, in one line (About's row, the subtitle of Home's box); null before a check found anything or failed.
+/// A failed download or install shows as before it (the button is the way to try again).
 String? updateLine(AppL10n l, UpdateState u) {
   final i = u.info;
-  if (i == null)
+  if (i == null) {
     return u.failure == null ? null : l.updateCheckFailed(u.failure!);
-  if (u.downloading)
-    return l.updateDownloading(i.version, ((u.progress ?? 0) * 100).round());
-  if (u.failure != null) return l.updateFailed(u.failure!);
-  if (u.staged) return l.updateReady(i.version);
-  return l.updateAvailable(i.version);
+  }
+  if (u.downloading) return l.updateDownloading(i.version);
+  return u.staged ? l.updateReady(i.version) : l.updateAvailable(i.version);
+}
+
+/// Title of Home's box: what state the update is in.
+String updateTitle(AppL10n l, UpdateState u) {
+  if (u.downloading) return l.updateTitleDownloading;
+  return u.staged ? l.updateTitleReady : l.updateTitleAvailable;
 }
 
 /// The next step for a found update: Download, then Install; the release page when the app can't install it itself.
@@ -46,12 +51,18 @@ class UpdateButton extends ConsumerWidget {
             busy: u.installing,
             onPressed: up.install,
           )
-        : AppButton(
-            l.downloadUpdate,
-            kind: ButtonKind.solid,
-            compact: true,
-            busy: u.downloading,
-            onPressed: up.download,
+        : SizedBox(
+            width: 104, // fixed, so the button keeps its size as the percent counts up
+            child: AppButton(
+              u.downloading
+                  ? '${((u.progress ?? 0) * 100).round()}%'
+                  : l.downloadUpdate,
+              kind: ButtonKind.solid,
+              compact: true,
+              busy: u.downloading,
+              busyIcon: u.downloading ? const _DownloadingIcon() : null,
+              onPressed: up.download,
+            ),
           );
   }
 }
@@ -63,10 +74,24 @@ class UpdateBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final u = ref.watch(updateProvider);
-    if (u.info == null) return const SizedBox.shrink();
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+      alignment: Alignment.topCenter,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 300),
+        child: u.info == null
+            ? const SizedBox(width: double.infinity)
+            : _box(context, u),
+      ),
+    );
+  }
+
+  Widget _box(BuildContext context, UpdateState u) {
     final l = AppL10n.of(context);
     final c = context.c;
     return Padding(
+      key: const ValueKey('update-box'),
       padding: const EdgeInsets.only(bottom: 14),
       child: Container(
         padding: const EdgeInsets.all(14),
@@ -84,16 +109,75 @@ class UpdateBanner extends ConsumerWidget {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                updateLine(l, u)!,
-                style: AppText.bodyStrong.copyWith(color: c.ink),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FadeText(
+                    updateTitle(l, u),
+                    style: AppText.bodyStrong.copyWith(color: c.ink),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  FadeText(
+                    updateLine(l, u)!,
+                    style: AppText.caption.copyWith(color: c.inkSecondary),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
             ),
             const SizedBox(width: 12),
             UpdateButton(u),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// An arrow that falls through the button while a download runs (the spinner's place).
+class _DownloadingIcon extends StatefulWidget {
+  const _DownloadingIcon();
+
+  @override
+  State<_DownloadingIcon> createState() => _DownloadingIconState();
+}
+
+class _DownloadingIconState extends State<_DownloadingIcon>
+    with SingleTickerProviderStateMixin {
+  late final _ctrl = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    return super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 14,
+      height: 14,
+      child: ClipRect(
+        child: AnimatedBuilder(
+          animation: _ctrl,
+          builder: (_, child) {
+            final t = Curves.easeIn.transform(_ctrl.value);
+            return Transform.translate(
+              offset: Offset(0, (t * 2 - 1) * 14),
+              child: child,
+            );
+          },
+          child: const Icon(
+            LucideIcons.arrowDown,
+            size: 14,
+            color: Colors.white,
+          ),
         ),
       ),
     );

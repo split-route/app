@@ -211,6 +211,14 @@
   "test": "Test",
   "action": "Action",
   "searchRules": "Search rules…",
+  "ruleAddReady": "Ready-made lists",
+  "ruleAddReadyHelp": "Countries, CDNs and services, kept up to date for you.",
+  "ruleAddUrl": "Import from URL",
+  "ruleAddUrlHelp": "Download a list from a web address.",
+  "ruleAddFile": "Import from file",
+  "ruleAddFileHelp": "Use a text list or a sing-box rule-set from your device.",
+  "ruleAddCustom": "Add manually",
+  "ruleAddCustomHelp": "Build a rule from domains, addresses, ports or apps.",
   "addRule": "Add rule",
   "routingEmptyTitle": "Choose where traffic goes",
   "routingEmptyMsg": "Add a rule to send some sites or apps through a server, directly, or nowhere.",
@@ -256,10 +264,6 @@
       }
     }
   },
-  "ruleReady": "Ready-made",
-  "ruleUrl": "URL",
-  "ruleFile": "File",
-  "ruleCustom": "Custom",
   "ruleUrlField": "List address",
   "ruleDomains": "Domains",
   "ruleSuffixes": "Domain suffixes",
@@ -460,7 +464,10 @@
   "signInNote": "Used to connect. Never shown again, and never sent anywhere but the service.",
   "connectThrough": "Connect through",
   "connectDirect": "Directly",
-  "updateAvailable": "Version {version} is available",
+  "updateTitleAvailable": "New Version Available!",
+  "updateTitleDownloading": "Downloading...",
+  "updateTitleReady": "New Version Downloaded!",
+  "updateAvailable": "Version {version}",
   "@updateAvailable": {
     "placeholders": {
       "version": {
@@ -478,30 +485,19 @@
   },
   "openReleasePage": "Open the release page",
   "downloadUpdate": "Download",
-  "installUpdate": "Install and restart",
-  "updateDownloading": "Downloading version {version}… {percent}%",
+  "installUpdate": "Install",
+  "updateDownloading": "Downloading version {version}…",
   "@updateDownloading": {
     "placeholders": {
       "version": {
         "type": "String"
-      },
-      "percent": {
-        "type": "int"
       }
     }
   },
-  "updateReady": "Version {version} is downloaded and ready to install",
+  "updateReady": "Version {version} is ready to install",
   "@updateReady": {
     "placeholders": {
       "version": {
-        "type": "String"
-      }
-    }
-  },
-  "updateFailed": "The update failed: {reason}",
-  "@updateFailed": {
-    "placeholders": {
-      "reason": {
         "type": "String"
       }
     }
@@ -514,14 +510,14 @@
   "killSwitchNote": "Stays on after a restart until you connect. Programs running as root can bypass it.",
   "killSwitchStopTitle": "Disconnect and lift the kill switch?",
   "killSwitchStopMsg": "The kill switch is on. Disconnecting also lifts its block until you connect again, so your traffic will use your normal connection.",
-  "killSwitchNoteAndroid": "Holds a block while the app reconnects, so nothing leaves unprotected. If Android ends the app, only the system’s Always-on VPN with “Block connections without VPN” keeps blocking.",
+  "killSwitchNoteAndroid": "Blocks traffic while the app reconnects. If Android ends the app, only the system’s Always-on VPN with “Block connections without VPN” keeps blocking.",
   "systemVpnTitle": "System VPN settings",
   "systemVpnDescOff": "Turn on Always-on VPN and “Block connections without VPN”, so the block holds even if Android ends the app.",
   "systemVpnDescOn": "Always-on VPN and “Block connections without VPN” are on.",
   "systemVpnDescAlwaysOnly": "Always-on VPN is on. Turn on “Block connections without VPN” too.",
   "openSettings": "Open",
   "tlsFragment": "Fragment the TLS handshake",
-  "tlsFragmentDesc": "Splits the first packets of a TLS connection, so a filter that reads the server name from them misses it. For vless, vmess and trojan servers that did not choose their own.",
+  "tlsFragmentDesc": "Splits the first TLS packets so a filter reading the server name misses it. For vless, vmess and trojan.",
   "tlsRecordFragment": "Fragment TLS records",
   "tlsRecordFragmentDesc": "Splits the handshake into several TLS records. Try it with the option above, or on its own.",
   "proxySection": "Proxy mode",
@@ -547,7 +543,7 @@
   "proxyPassword": "Password",
   "proxyRegenerate": "New password",
   "batteryWarnTitle": "Battery optimization may stop the VPN",
-  "batteryWarnDesc": "Android can end the app in the background and drop the connection. In the list choose “All apps”, find Split Route and select “Don’t optimize”.",
+  "batteryWarnDesc": "Android may end the app in the background. Choose “All apps”, find Split Route, select “Don’t optimize”.",
   "linkAddSubscriptionTitle": "Add this subscription?",
   "linkAddSubscriptionMsg": "A link asks to add a subscription from {host}. Only add it if you trust where the link came from.",
   "@linkAddSubscriptionMsg": {
@@ -591,8 +587,8 @@
     }
   },
   "fpAutomatic": "Automatic",
-  "dnsDesc": "What the tunnel asks to look up names. TLS, HTTPS and QUIC check the resolver's certificate, so a custom resolver needs one that names its address or its hostname.",
-  "dnsValueNote": "An IP address, or a URL with a protocol: udp://, tcp://, tls://, https:// or quic:// (for example https://dns.example.com/dns-query).",
+  "dnsDesc": "What the tunnel asks to look up names. Several are tried in order: the next when one fails or is slow.",
+  "dnsValueNote": "An IP address, or a URL like https://dns.example.com/dns-query (udp, tcp, tls, https or quic). TLS, HTTPS and QUIC need a certificate for it.",
   "dnsValueError": "Enter an address like 1.1.1.1, or a URL like https://dns.example.com/dns-query.",
   "mtuChoice": "MTU: {value}",
   "@mtuChoice": {
@@ -834,7 +830,7 @@
   "latencyNotTested": "Not tested yet",
   "jsonNotValid": "The JSON is not valid.",
   "preferServerDns": "Prefer server DNS",
-  "preferServerDnsDesc": "OpenVPN profiles ask the DNS servers their VPN server pushes, through the tunnel; the DNS server above is used while it pushes none. Turn off to always use the DNS server above.",
+  "preferServerDnsDesc": "OpenVPN profiles use the DNS servers their server pushes. Off: always use the DNS servers above.",
   "fakeIpRange": "Fake IP range",
   "fakeIpRangeDefault": "{range} (default)",
   "@fakeIpRangeDefault": {
@@ -844,10 +840,10 @@
       }
     }
   },
-  "fakeIpRangeNote": "An IPv4 range like 198.18.0.0/15, with a prefix from /8 to /16, that no network of yours uses: not a private, loopback or link-local range.",
+  "fakeIpRangeNote": "An IPv4 range like 198.18.0.0/15 (prefix /8 to /16) that none of your networks uses.",
   "fakeIpRangeError": "Not a range the service accepts (an IPv4 CIDR from /8 to /16, with no host bits, outside private ranges).",
   "fakeIp": "Fake IP",
-  "fakeIpDesc": "Answer names that go through a tunnel with fake addresses at once, and let the tunnel's side look the real address up. Off by default: tools show fake addresses, and rules that match IP addresses no longer match these names.",
+  "fakeIpDesc": "Answers tunnel names with fake addresses and lets the tunnel look up the real ones. IP rules stop matching them.",
   "latencyJustNow": "Just now",
   "latencyMinutesAgo": "{n} min. ago",
   "@latencyMinutesAgo": {
@@ -964,5 +960,18 @@
   "toolWebrtcLeakDesc": "See whether your browser reveals your real address through WebRTC.",
   "toolIpCheck": "IP address",
   "toolIpCheckDesc": "See the address and location websites see for you.",
-  "toolsNote": "Each tool opens a website in your browser. In proxy mode the browser only goes through the VPN if it uses the proxy, so it may show your real address."
+  "toolsNote": "Each tool opens a website in your browser. In proxy mode the browser only goes through the VPN if it uses the proxy, so it may show your real address.",
+  "directDns": "Direct DNS",
+  "directDnsDesc": "Looks up names that go direct. System asks your network's DNS servers. Several are tried in order.",
+  "dnsSystem": "System",
+  "dnsSystemDesc": "The DNS servers set on your network",
+  "dnsListSummary": "{first} +{count}",
+  "@dnsListSummary": {"placeholders": {"first": {"type": "String"}, "count": {"type": "int"}}},
+  "dnsListOrder": "Asked in the order of the numbers; the next when one fails or is slow. Tick again to move one last.",
+  "dnsListAdd": "Add a resolver…",
+  "dnsListNeedOne": "Choose at least one resolver.",
+  "dnsListFull": "At most {max} resolvers.",
+  "@dnsListFull": {"placeholders": {"max": {"type": "int"}}},
+  "dnsServers": "DNS servers",
+  "addNewServer": "Add new server"
 }

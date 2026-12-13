@@ -1027,6 +1027,54 @@ abstract class AppL10n {
   /// **'Search rules…'**
   String get searchRules;
 
+  /// No description provided for @ruleAddReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready-made lists'**
+  String get ruleAddReady;
+
+  /// No description provided for @ruleAddReadyHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Countries, CDNs and services, kept up to date for you.'**
+  String get ruleAddReadyHelp;
+
+  /// No description provided for @ruleAddUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from URL'**
+  String get ruleAddUrl;
+
+  /// No description provided for @ruleAddUrlHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Download a list from a web address.'**
+  String get ruleAddUrlHelp;
+
+  /// No description provided for @ruleAddFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from file'**
+  String get ruleAddFile;
+
+  /// No description provided for @ruleAddFileHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a text list or a sing-box rule-set from your device.'**
+  String get ruleAddFileHelp;
+
+  /// No description provided for @ruleAddCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Add manually'**
+  String get ruleAddCustom;
+
+  /// No description provided for @ruleAddCustomHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Build a rule from domains, addresses, ports or apps.'**
+  String get ruleAddCustomHelp;
+
   /// No description provided for @addRule.
   ///
   /// In en, this message translates to:
@@ -1152,30 +1200,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'No rule matches. The default route applies: {action}'**
   String routeTestNoMatch(String action);
-
-  /// No description provided for @ruleReady.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready-made'**
-  String get ruleReady;
-
-  /// No description provided for @ruleUrl.
-  ///
-  /// In en, this message translates to:
-  /// **'URL'**
-  String get ruleUrl;
-
-  /// No description provided for @ruleFile.
-  ///
-  /// In en, this message translates to:
-  /// **'File'**
-  String get ruleFile;
-
-  /// No description provided for @ruleCustom.
-  ///
-  /// In en, this message translates to:
-  /// **'Custom'**
-  String get ruleCustom;
 
   /// No description provided for @ruleUrlField.
   ///
@@ -1999,10 +2023,28 @@ abstract class AppL10n {
   /// **'Directly'**
   String get connectDirect;
 
+  /// No description provided for @updateTitleAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'New Version Available!'**
+  String get updateTitleAvailable;
+
+  /// No description provided for @updateTitleDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading...'**
+  String get updateTitleDownloading;
+
+  /// No description provided for @updateTitleReady.
+  ///
+  /// In en, this message translates to:
+  /// **'New Version Downloaded!'**
+  String get updateTitleReady;
+
   /// No description provided for @updateAvailable.
   ///
   /// In en, this message translates to:
-  /// **'Version {version} is available'**
+  /// **'Version {version}'**
   String updateAvailable(String version);
 
   /// No description provided for @updateCheckFailed.
@@ -2026,26 +2068,20 @@ abstract class AppL10n {
   /// No description provided for @installUpdate.
   ///
   /// In en, this message translates to:
-  /// **'Install and restart'**
+  /// **'Install'**
   String get installUpdate;
 
   /// No description provided for @updateDownloading.
   ///
   /// In en, this message translates to:
-  /// **'Downloading version {version}… {percent}%'**
-  String updateDownloading(String version, int percent);
+  /// **'Downloading version {version}…'**
+  String updateDownloading(String version);
 
   /// No description provided for @updateReady.
   ///
   /// In en, this message translates to:
-  /// **'Version {version} is downloaded and ready to install'**
+  /// **'Version {version} is ready to install'**
   String updateReady(String version);
-
-  /// No description provided for @updateFailed.
-  ///
-  /// In en, this message translates to:
-  /// **'The update failed: {reason}'**
-  String updateFailed(String reason);
 
   /// No description provided for @latencyConnectToTest.
   ///
@@ -2098,7 +2134,7 @@ abstract class AppL10n {
   /// No description provided for @killSwitchNoteAndroid.
   ///
   /// In en, this message translates to:
-  /// **'Holds a block while the app reconnects, so nothing leaves unprotected. If Android ends the app, only the system’s Always-on VPN with “Block connections without VPN” keeps blocking.'**
+  /// **'Blocks traffic while the app reconnects. If Android ends the app, only the system’s Always-on VPN with “Block connections without VPN” keeps blocking.'**
   String get killSwitchNoteAndroid;
 
   /// No description provided for @systemVpnTitle.
@@ -2140,7 +2176,7 @@ abstract class AppL10n {
   /// No description provided for @tlsFragmentDesc.
   ///
   /// In en, this message translates to:
-  /// **'Splits the first packets of a TLS connection, so a filter that reads the server name from them misses it. For vless, vmess and trojan servers that did not choose their own.'**
+  /// **'Splits the first TLS packets so a filter reading the server name misses it. For vless, vmess and trojan.'**
   String get tlsFragmentDesc;
 
   /// No description provided for @tlsRecordFragment.
@@ -2254,7 +2290,7 @@ abstract class AppL10n {
   /// No description provided for @batteryWarnDesc.
   ///
   /// In en, this message translates to:
-  /// **'Android can end the app in the background and drop the connection. In the list choose “All apps”, find Split Route and select “Don’t optimize”.'**
+  /// **'Android may end the app in the background. Choose “All apps”, find Split Route, select “Don’t optimize”.'**
   String get batteryWarnDesc;
 
   /// No description provided for @linkAddSubscriptionTitle.
@@ -2392,13 +2428,13 @@ abstract class AppL10n {
   /// No description provided for @dnsDesc.
   ///
   /// In en, this message translates to:
-  /// **'What the tunnel asks to look up names. TLS, HTTPS and QUIC check the resolver\'s certificate, so a custom resolver needs one that names its address or its hostname.'**
+  /// **'What the tunnel asks to look up names. Several are tried in order: the next when one fails or is slow.'**
   String get dnsDesc;
 
   /// No description provided for @dnsValueNote.
   ///
   /// In en, this message translates to:
-  /// **'An IP address, or a URL with a protocol: udp://, tcp://, tls://, https:// or quic:// (for example https://dns.example.com/dns-query).'**
+  /// **'An IP address, or a URL like https://dns.example.com/dns-query (udp, tcp, tls, https or quic). TLS, HTTPS and QUIC need a certificate for it.'**
   String get dnsValueNote;
 
   /// No description provided for @dnsValueError.
@@ -3238,7 +3274,7 @@ abstract class AppL10n {
   /// No description provided for @preferServerDnsDesc.
   ///
   /// In en, this message translates to:
-  /// **'OpenVPN profiles ask the DNS servers their VPN server pushes, through the tunnel; the DNS server above is used while it pushes none. Turn off to always use the DNS server above.'**
+  /// **'OpenVPN profiles use the DNS servers their server pushes. Off: always use the DNS servers above.'**
   String get preferServerDnsDesc;
 
   /// No description provided for @fakeIpRange.
@@ -3256,7 +3292,7 @@ abstract class AppL10n {
   /// No description provided for @fakeIpRangeNote.
   ///
   /// In en, this message translates to:
-  /// **'An IPv4 range like 198.18.0.0/15, with a prefix from /8 to /16, that no network of yours uses: not a private, loopback or link-local range.'**
+  /// **'An IPv4 range like 198.18.0.0/15 (prefix /8 to /16) that none of your networks uses.'**
   String get fakeIpRangeNote;
 
   /// No description provided for @fakeIpRangeError.
@@ -3274,7 +3310,7 @@ abstract class AppL10n {
   /// No description provided for @fakeIpDesc.
   ///
   /// In en, this message translates to:
-  /// **'Answer names that go through a tunnel with fake addresses at once, and let the tunnel\'s side look the real address up. Off by default: tools show fake addresses, and rules that match IP addresses no longer match these names.'**
+  /// **'Answers tunnel names with fake addresses and lets the tunnel look up the real ones. IP rules stop matching them.'**
   String get fakeIpDesc;
 
   /// No description provided for @latencyJustNow.
@@ -3678,6 +3714,72 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Each tool opens a website in your browser. In proxy mode the browser only goes through the VPN if it uses the proxy, so it may show your real address.'**
   String get toolsNote;
+
+  /// No description provided for @directDns.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct DNS'**
+  String get directDns;
+
+  /// No description provided for @directDnsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks up names that go direct. System asks your network\'s DNS servers. Several are tried in order.'**
+  String get directDnsDesc;
+
+  /// No description provided for @dnsSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get dnsSystem;
+
+  /// No description provided for @dnsSystemDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The DNS servers set on your network'**
+  String get dnsSystemDesc;
+
+  /// No description provided for @dnsListSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} +{count}'**
+  String dnsListSummary(String first, int count);
+
+  /// No description provided for @dnsListOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Asked in the order of the numbers; the next when one fails or is slow. Tick again to move one last.'**
+  String get dnsListOrder;
+
+  /// No description provided for @dnsListAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a resolver…'**
+  String get dnsListAdd;
+
+  /// No description provided for @dnsListNeedOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one resolver.'**
+  String get dnsListNeedOne;
+
+  /// No description provided for @dnsListFull.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {max} resolvers.'**
+  String dnsListFull(int max);
+
+  /// No description provided for @dnsServers.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS servers'**
+  String get dnsServers;
+
+  /// No description provided for @addNewServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Add new server'**
+  String get addNewServer;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

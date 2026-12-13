@@ -527,6 +527,33 @@ class AppL10nEn extends AppL10n {
   String get searchRules => 'Search rules…';
 
   @override
+  String get ruleAddReady => 'Ready-made lists';
+
+  @override
+  String get ruleAddReadyHelp =>
+      'Countries, CDNs and services, kept up to date for you.';
+
+  @override
+  String get ruleAddUrl => 'Import from URL';
+
+  @override
+  String get ruleAddUrlHelp => 'Download a list from a web address.';
+
+  @override
+  String get ruleAddFile => 'Import from file';
+
+  @override
+  String get ruleAddFileHelp =>
+      'Use a text list or a sing-box rule-set from your device.';
+
+  @override
+  String get ruleAddCustom => 'Add manually';
+
+  @override
+  String get ruleAddCustomHelp =>
+      'Build a rule from domains, addresses, ports or apps.';
+
+  @override
   String get addRule => 'Add rule';
 
   @override
@@ -601,18 +628,6 @@ class AppL10nEn extends AppL10n {
   String routeTestNoMatch(String action) {
     return 'No rule matches. The default route applies: $action';
   }
-
-  @override
-  String get ruleReady => 'Ready-made';
-
-  @override
-  String get ruleUrl => 'URL';
-
-  @override
-  String get ruleFile => 'File';
-
-  @override
-  String get ruleCustom => 'Custom';
 
   @override
   String get ruleUrlField => 'List address';
@@ -1060,8 +1075,17 @@ class AppL10nEn extends AppL10n {
   String get connectDirect => 'Directly';
 
   @override
+  String get updateTitleAvailable => 'New Version Available!';
+
+  @override
+  String get updateTitleDownloading => 'Downloading...';
+
+  @override
+  String get updateTitleReady => 'New Version Downloaded!';
+
+  @override
   String updateAvailable(String version) {
-    return 'Version $version is available';
+    return 'Version $version';
   }
 
   @override
@@ -1076,21 +1100,16 @@ class AppL10nEn extends AppL10n {
   String get downloadUpdate => 'Download';
 
   @override
-  String get installUpdate => 'Install and restart';
+  String get installUpdate => 'Install';
 
   @override
-  String updateDownloading(String version, int percent) {
-    return 'Downloading version $version… $percent%';
+  String updateDownloading(String version) {
+    return 'Downloading version $version…';
   }
 
   @override
   String updateReady(String version) {
-    return 'Version $version is downloaded and ready to install';
-  }
-
-  @override
-  String updateFailed(String reason) {
-    return 'The update failed: $reason';
+    return 'Version $version is ready to install';
   }
 
   @override
@@ -1122,7 +1141,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get killSwitchNoteAndroid =>
-      'Holds a block while the app reconnects, so nothing leaves unprotected. If Android ends the app, only the system’s Always-on VPN with “Block connections without VPN” keeps blocking.';
+      'Blocks traffic while the app reconnects. If Android ends the app, only the system’s Always-on VPN with “Block connections without VPN” keeps blocking.';
 
   @override
   String get systemVpnTitle => 'System VPN settings';
@@ -1147,7 +1166,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get tlsFragmentDesc =>
-      'Splits the first packets of a TLS connection, so a filter that reads the server name from them misses it. For vless, vmess and trojan servers that did not choose their own.';
+      'Splits the first TLS packets so a filter reading the server name misses it. For vless, vmess and trojan.';
 
   @override
   String get tlsRecordFragment => 'Fragment TLS records';
@@ -1211,7 +1230,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get batteryWarnDesc =>
-      'Android can end the app in the background and drop the connection. In the list choose “All apps”, find Split Route and select “Don’t optimize”.';
+      'Android may end the app in the background. Choose “All apps”, find Split Route, select “Don’t optimize”.';
 
   @override
   String get linkAddSubscriptionTitle => 'Add this subscription?';
@@ -1290,11 +1309,11 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get dnsDesc =>
-      'What the tunnel asks to look up names. TLS, HTTPS and QUIC check the resolver\'s certificate, so a custom resolver needs one that names its address or its hostname.';
+      'What the tunnel asks to look up names. Several are tried in order: the next when one fails or is slow.';
 
   @override
   String get dnsValueNote =>
-      'An IP address, or a URL with a protocol: udp://, tcp://, tls://, https:// or quic:// (for example https://dns.example.com/dns-query).';
+      'An IP address, or a URL like https://dns.example.com/dns-query (udp, tcp, tls, https or quic). TLS, HTTPS and QUIC need a certificate for it.';
 
   @override
   String get dnsValueError =>
@@ -1766,7 +1785,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get preferServerDnsDesc =>
-      'OpenVPN profiles ask the DNS servers their VPN server pushes, through the tunnel; the DNS server above is used while it pushes none. Turn off to always use the DNS server above.';
+      'OpenVPN profiles use the DNS servers their server pushes. Off: always use the DNS servers above.';
 
   @override
   String get fakeIpRange => 'Fake IP range';
@@ -1778,7 +1797,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get fakeIpRangeNote =>
-      'An IPv4 range like 198.18.0.0/15, with a prefix from /8 to /16, that no network of yours uses: not a private, loopback or link-local range.';
+      'An IPv4 range like 198.18.0.0/15 (prefix /8 to /16) that none of your networks uses.';
 
   @override
   String get fakeIpRangeError =>
@@ -1789,7 +1808,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get fakeIpDesc =>
-      'Answer names that go through a tunnel with fake addresses at once, and let the tunnel\'s side look the real address up. Off by default: tools show fake addresses, and rules that match IP addresses no longer match these names.';
+      'Answers tunnel names with fake addresses and lets the tunnel look up the real ones. IP rules stop matching them.';
 
   @override
   String get latencyJustNow => 'Just now';
@@ -2029,4 +2048,43 @@ class AppL10nEn extends AppL10n {
   @override
   String get toolsNote =>
       'Each tool opens a website in your browser. In proxy mode the browser only goes through the VPN if it uses the proxy, so it may show your real address.';
+
+  @override
+  String get directDns => 'Direct DNS';
+
+  @override
+  String get directDnsDesc =>
+      'Looks up names that go direct. System asks your network\'s DNS servers. Several are tried in order.';
+
+  @override
+  String get dnsSystem => 'System';
+
+  @override
+  String get dnsSystemDesc => 'The DNS servers set on your network';
+
+  @override
+  String dnsListSummary(String first, int count) {
+    return '$first +$count';
+  }
+
+  @override
+  String get dnsListOrder =>
+      'Asked in the order of the numbers; the next when one fails or is slow. Tick again to move one last.';
+
+  @override
+  String get dnsListAdd => 'Add a resolver…';
+
+  @override
+  String get dnsListNeedOne => 'Choose at least one resolver.';
+
+  @override
+  String dnsListFull(int max) {
+    return 'At most $max resolvers.';
+  }
+
+  @override
+  String get dnsServers => 'DNS servers';
+
+  @override
+  String get addNewServer => 'Add new server';
 }

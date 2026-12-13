@@ -504,6 +504,8 @@ class DnsSpec extends $pb.GeneratedMessage {
     $core.bool? fakeIp,
     $core.int? port,
     $core.String? path,
+    $core.Iterable<DnsResolver>? fallback,
+    $core.Iterable<DnsResolver>? direct,
   }) {
     final result = DnsSpec._();
     if (type != null) result.type = type;
@@ -512,6 +514,8 @@ class DnsSpec extends $pb.GeneratedMessage {
     if (fakeIp != null) result.fakeIp = fakeIp;
     if (port != null) result.port = port;
     if (path != null) result.path = path;
+    if (fallback != null) result.fallback.addAll(fallback);
+    if (direct != null) result.direct.addAll(direct);
     return result;
   }
 
@@ -534,6 +538,10 @@ class DnsSpec extends $pb.GeneratedMessage {
     ..aOB(4, _omitFieldNames ? '' : 'fakeIp')
     ..aI(5, _omitFieldNames ? '' : 'port', fieldType: $pb.PbFieldType.OU3)
     ..aOS(6, _omitFieldNames ? '' : 'path')
+    ..pPM<DnsResolver>(7, _omitFieldNames ? '' : 'fallback',
+        subBuilder: DnsResolver.$_createMessage)
+    ..pPM<DnsResolver>(8, _omitFieldNames ? '' : 'direct',
+        subBuilder: DnsResolver.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -609,6 +617,107 @@ class DnsSpec extends $pb.GeneratedMessage {
   $core.bool hasPath() => $_has(5);
   @$pb.TagNumber(6)
   void clearPath() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $pb.PbList<DnsResolver> get fallback => $_getList(6);
+
+  @$pb.TagNumber(8)
+  $pb.PbList<DnsResolver> get direct => $_getList(7);
+}
+
+/// One DNS resolver of a list. type is "" (UDP), tcp, tls, https or quic; in a direct list also "system" (the servers set on the
+/// physical interface, then the system resolver), which has no server, port or path.
+class DnsResolver extends $pb.GeneratedMessage {
+  factory DnsResolver({
+    $core.String? type,
+    $core.String? server,
+    $core.int? port,
+    $core.String? path,
+  }) {
+    final result = DnsResolver._();
+    if (type != null) result.type = type;
+    if (server != null) result.server = server;
+    if (port != null) result.port = port;
+    if (path != null) result.path = path;
+    return result;
+  }
+
+  DnsResolver._();
+
+  factory DnsResolver.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DnsResolver()..mergeFromBuffer(data, registry);
+  factory DnsResolver.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DnsResolver()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DnsResolver',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: DnsResolver.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'type')
+    ..aOS(2, _omitFieldNames ? '' : 'server')
+    ..aI(3, _omitFieldNames ? '' : 'port', fieldType: $pb.PbFieldType.OU3)
+    ..aOS(4, _omitFieldNames ? '' : 'path')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DnsResolver clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DnsResolver copyWith(void Function(DnsResolver) updates) =>
+      super.copyWith((message) => updates(message as DnsResolver))
+          as DnsResolver;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use DnsResolver() / DnsResolver.new instead')
+  static DnsResolver create() => DnsResolver._();
+  static $pb.GeneratedMessage $_createMessage() => DnsResolver._();
+  @$core.override
+  DnsResolver createEmptyInstance() => DnsResolver._();
+  @$core.pragma('dart2js:noInline')
+  static DnsResolver getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<DnsResolver>(
+          DnsResolver.$_createMessage);
+  static DnsResolver? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get type => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set type($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasType() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearType() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get server => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set server($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasServer() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearServer() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.int get port => $_getIZ(2);
+  @$pb.TagNumber(3)
+  set port($core.int value) => $_setUnsignedInt32(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasPort() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearPort() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get path => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set path($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasPath() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearPath() => $_clearField(4);
 }
 
 /// Auto select: the service tests the members, keeps the best few as the active set, and moves the default route to the best one.

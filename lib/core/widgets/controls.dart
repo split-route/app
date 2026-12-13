@@ -147,6 +147,36 @@ class SelectMenu<T> extends StatelessWidget {
   }
 }
 
+/// The closed control of a [SelectMenu] that opens something else on a tap (a dialog): the same capsule and arrow, with the text of
+/// what is chosen. A settings row treats it like a dropdown (on a phone its description goes behind an info icon).
+class DialogMenuButton extends StatelessWidget {
+  const DialogMenuButton({super.key, required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Pressable(
+      onTap: onTap,
+      builder: (_, hover, pressed, _) => AnimatedContainer(
+        duration: kFast,
+        height: 32,
+        padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
+        decoration: BoxDecoration(
+          color: Color.alphaBlend(hover || pressed ? c.hover : Colors.transparent, c.control),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(child: Text(label, style: AppText.body.copyWith(color: c.ink), overflow: TextOverflow.ellipsis)),
+          const SizedBox(width: 4),
+          Icon(LucideIcons.chevronDown, size: 15, color: c.inkSecondary),
+        ]),
+      ),
+    );
+  }
+}
+
 /// Text tabs with a pill that slides to the chosen one (range control, dialog tabs).
 class SegmentTabs<T> extends StatelessWidget {
   const SegmentTabs({super.key, required this.options, required this.selected, required this.label, required this.onChanged, this.expand = false, this.iconOf, this.toneOf, this.collapse = false});

@@ -3,18 +3,18 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/platform.dart';
 import '../../core/theme/colors.dart';
-import '../../core/widgets/app_menu.dart' show MenuDivider, MenuOption;
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
+import 'dns_list_row.dart';
 import 'proxy_section.dart';
 import '../../domain/fake_ip_range.dart';
 import '../../l10n/app_localizations.dart';
 import '../../link/daemon_link.dart' show LinkState;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../domain/resolver_address.dart';
+import '../../domain/dns_list.dart';
 import '../../state/prefs.dart';
 import '../../state/services.dart';
 import 'about_page.dart' show kAppVersion;
@@ -73,32 +73,10 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
     final sync = ref.watch(syncProvider);
     final up = sync.link == LinkState.up;
 
-    // DNS: one choice of provider and protocol, or an address the person typed (kept only in the one text the service accepts) that
-    // keeps the protocol chosen last.
-    final dnsType = p.get(K.dnsType);
-    final dnsServer = p.get(K.dnsServer);
-    const providers = [('Cloudflare', ''), ('Google', '8.8.8.8'), ('Quad9', '9.9.9.9'), ('AdGuard', '94.140.14.14'), ('AliDNS', '223.5.5.5')];
-    const protocols = [('udp', 'UDP', 'UDP'), ('tcp', 'TCP', 'TCP'), ('tls', 'TLS (DoT)', 'DoT'), ('https', 'HTTPS (DoH)', 'DoH'), ('quic', 'QUIC (DoQ)', 'DoQ')];
-    // A choice is "protocol|address", grouped by protocol in the menu.
-    final choices = [for (final (t, _, _) in protocols) for (final (_, ip) in providers) '$t|$ip'];
-    final choice = '$dnsType|$dnsServer';
-    final custom = !choices.contains(choice);
-    const customChoice = '\u0000custom';
-    String providerOf(String v) => providers.firstWhere((x) => x.$2 == v.split('|').last).$1;
-    String dnsAddress(String t, String ip) {
-      if (ip.contains('://')) return ip; // a custom resolver the person typed as a URL
-      final a = ip.isEmpty ? '1.1.1.1' : ip;
-      final host = a.contains(':') ? '[$a]' : a;
-      return switch (t) { 'tcp' => 'tcp://$host', 'tls' => 'tls://$host', 'https' => 'https://$host/dns-query', 'quic' => 'quic://$host', _ => a };
-    }
-    Future<void> editResolver() async {
-      final v = await showValueDialog(context, title: l.dnsServer, hint: 'https://dns.example.com/dns-query', note: l.dnsValueNote, current: dnsServer, check: (v) => parseResolverEndpoint(v, type: dnsType) == null ? l.dnsValueError : null);
-      final ep = v == null ? null : parseResolverEndpoint(v, type: dnsType);
-      if (ep != null) {
-        set(K.dnsType, ep.type);
-        set(K.dnsServer, ep.text);
-      }
-    }
+    // DNS: lists of resolvers, asked in turn; the tunnels' and the direct ones. A tunnel list nobody chose yet is the one resolver the
+    // settings kept before lists.
+    final tunnelDns = tunnelDnsEntries(p.get(K.dnsList), legacyType: p.get(K.dnsType), legacyServer: p.get(K.dnsServer));
+    final directDns = directDnsEntries(p.get(K.dnsDirect));
 
     // Fake IP: the default range, or one the person typed, kept only in the one text the service accepts.
     final fakeRange = p.get(K.fakeIpRange);
@@ -150,25 +128,20 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
             ToggleRow(title: l.tlsRecordFragment, subtitle: l.tlsRecordFragmentDesc, value: p.get(K.tlsRecordFragment), onChanged: (v) => set(K.tlsRecordFragment, v)),
           ]),
           SettingsSection(title: l.network, children: [
-            FormRow(
-              title: l.dnsServer,
+            DnsListRow(
+              title: l.dnsServers,
               subtitle: l.dnsDesc,
-              trailing: SelectMenu<String>(
-                options: choices,
-                selected: custom ? customChoice : choice,
-                groupOf: (v) => protocols.firstWhere((x) => x.$1 == v.split('|').first).$2,
-                label: providerOf,
-                selectedLabel: (v) => v == customChoice ? l.resolverCustomValue(dnsServer) : '${providerOf(v)} ${protocols.firstWhere((x) => x.$1 == v.split('|').first).$3}',
-                subtitleOf: (v) => dnsAddress(v.split('|').first, v.split('|').last),
-                onChanged: (v) {
-                  set(K.dnsType, v.split('|').first);
-                  set(K.dnsServer, v.split('|').last);
-                },
-                footer: [
-                  const MenuDivider<String>(),
-                  MenuOption<String>(null, custom ? l.resolverCustomValue(dnsServer) : l.resolverCustom, icon: LucideIcons.pencil, selected: custom, subtitle: custom ? dnsAddress(dnsType, dnsServer) : null, onTap: editResolver),
-                ],
-              ),
+              entries: tunnelDns,
+              allowSystem: false,
+              onChanged: (v) => set(K.dnsList, encodeDnsList(v)),
+            ),
+            DnsListRow(
+              title: l.directDns,
+              subtitle: l.directDnsDesc,
+              entries: directDns,
+              allowSystem: true,
+              // The default, the system's own, is kept as nothing.
+              onChanged: (v) => set(K.dnsDirect, v.length == 1 && v.first.isSystem ? '' : encodeDnsList(v)),
             ),
             ToggleRow(title: l.preferServerDns, subtitle: l.preferServerDnsDesc, value: p.get(K.preferServerDns), onChanged: (v) => set(K.preferServerDns, v)),
             FormRow(

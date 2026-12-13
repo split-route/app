@@ -235,6 +235,7 @@ class AppButton extends StatelessWidget {
     this.kind = ButtonKind.outline,
     this.icon,
     this.busy = false,
+    this.busyIcon,
     this.compact = false,
     this.height,
   });
@@ -243,6 +244,9 @@ class AppButton extends StatelessWidget {
   final ButtonKind kind;
   final IconData? icon;
   final bool busy;
+
+  /// Shown instead of the spinner while [busy].
+  final Widget? busyIcon;
   final bool compact;
 
   /// Taller (or shorter) than the usual 32 (28 when [compact]).
@@ -299,14 +303,15 @@ class AppButton extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (busy)
-                    SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 1.8,
-                        color: fg,
-                      ),
-                    )
+                    busyIcon ??
+                        SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 1.8,
+                            color: fg,
+                          ),
+                        )
                   else if (icon != null)
                     Icon(icon, size: 15, color: fg),
                   if (busy || icon != null) const SizedBox(width: 6),
@@ -696,4 +701,23 @@ class AppField extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Cross-fades when [value] changes (a status line that moves from one state to the next).
+class FadeText extends StatelessWidget {
+  const FadeText(this.value, {super.key, this.style, this.maxLines, this.overflow});
+  final String value;
+  final TextStyle? style;
+  final int? maxLines;
+  final TextOverflow? overflow;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: const Duration(milliseconds: 250),
+    layoutBuilder: (current, previous) => Stack(
+      alignment: AlignmentDirectional.topStart,
+      children: [...previous, ?current],
+    ),
+    child: Text(value, key: ValueKey(value), style: style, maxLines: maxLines, overflow: overflow),
+  );
 }

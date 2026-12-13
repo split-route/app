@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../store/database.dart';
+import 'dns_list.dart';
 import 'fake_ip_range.dart';
 import 'resolver_address.dart';
 import 'names.dart';
@@ -34,6 +35,8 @@ class SnapshotInput {
     this.dnsServer = '',
     this.dnsPort = 0,
     this.dnsPath = '',
+    this.dnsFallback = const [],
+    this.dnsDirect = const [],
     this.fakeIp = false,
     this.fakeIpRange = '',
     this.preferServerDns = true,
@@ -76,6 +79,9 @@ class SnapshotInput {
       dnsPath,
       fakeIpRange,
       tunStack;
+  /// The resolvers after the first one the tunnels use ([dnsType] and the rest), asked in turn; and the ones for direct names (empty:
+  /// the service's default, the system's own). Sent from [dnsListsRev] on.
+  final List<DnsEntry> dnsFallback, dnsDirect;
   final bool preferServerDns, fakeIp;
   final int tunMtu, dnsPort;
   final bool killSwitch, killSwitchLan;
@@ -119,6 +125,10 @@ class BuiltSnapshot {
 /// The API revision that has chains and ShadowTLS (`tunnels[].via`, the `shadowtls` options object). An older service ignores
 /// the route and would connect straight out, so such a server is never sent to it.
 const chainRev = 25;
+
+/// The service revision from which the tunnels' resolvers and the direct ones are lists (`dns.fallback`, `dns.direct`). An older service
+/// has one resolver for the tunnels and asks the system's resolver for direct names.
+const dnsListsRev = 37;
 
 /// The service revision from which a resolver may be a name, with its own port and DoH path.
 const dnsEndpointRev = 28;
@@ -275,8 +285,13 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
   // An older service refuses the whole snapshot for a name, a port or a path, so it is sent the default resolver instead.
   final oldService = (i.serviceRev ?? 0) < dnsEndpointRev && (i.dnsPort != 0 || i.dnsPath.isNotEmpty || (i.dnsServer.isNotEmpty && canonicalResolver(i.dnsServer) == null));
   final dnsServer = oldService ? '' : i.dnsServer;
-  if (dnsType.isNotEmpty || dnsServer.isNotEmpty || i.fakeIp) {
-    snap.dns = pb.DnsSpec(type: dnsType, server: dnsServer, port: oldService ? 0 : i.dnsPort, path: oldService ? '' : i.dnsPath, fakeIp: i.fakeIp, fakeIpRange: i.fakeIp ? fakeRange : '');
+  // The lists need a service that has them; an older one is sent the first resolver alone.
+  final dnsLists = (i.serviceRev ?? 0) >= dnsListsRev;
+  final fallback = dnsLists ? [for (final e in i.dnsFallback) ?_resolver(e)] : const <pb.DnsResolver>[];
+  // The default, the system's own, is sent as nothing: the service has one spelling of each default.
+  final direct = dnsLists && !(i.dnsDirect.length == 1 && i.dnsDirect.first.isSystem) ? [for (final e in i.dnsDirect) ?_resolver(e)] : const <pb.DnsResolver>[];
+  if (dnsType.isNotEmpty || dnsServer.isNotEmpty || i.fakeIp || fallback.isNotEmpty || direct.isNotEmpty) {
+    snap.dns = pb.DnsSpec(type: dnsType, server: dnsServer, port: oldService ? 0 : i.dnsPort, path: oldService ? '' : i.dnsPath, fakeIp: i.fakeIp, fakeIpRange: i.fakeIp ? fakeRange : '', fallback: fallback, direct: direct);
   }
   snap.latency = pb.LatencySpec(
     url: i.testUrl,
@@ -446,3 +461,11 @@ List<Server> autoMembers(Iterable<Server> servers, String? groupId) => [
 
 /// A group shows an Auto row from this many usable servers.
 const autoMinServers = 3;
+
+/// A list entry as the service's resolver; null for one it would refuse.
+pb.DnsResolver? _resolver(DnsEntry e) {
+  if (e.isSystem) return pb.DnsResolver(type: DnsEntry.systemType);
+  final ep = e.endpoint;
+  if (ep == null) return null;
+  return pb.DnsResolver(type: ep.type == 'udp' ? '' : ep.type, server: ep.host, port: ep.port, path: ep.path);
+}

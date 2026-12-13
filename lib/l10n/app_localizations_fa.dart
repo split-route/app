@@ -522,6 +522,31 @@ class AppL10nFa extends AppL10n {
   String get searchRules => 'جستجوی قوانین…';
 
   @override
+  String get ruleAddReady => 'فهرست‌های آماده';
+
+  @override
+  String get ruleAddReadyHelp => 'کشورها، CDNها و سرویس‌ها؛ همیشه به‌روز.';
+
+  @override
+  String get ruleAddUrl => 'وارد کردن از آدرس';
+
+  @override
+  String get ruleAddUrlHelp => 'دانلود یک فهرست از آدرس اینترنتی.';
+
+  @override
+  String get ruleAddFile => 'وارد کردن از فایل';
+
+  @override
+  String get ruleAddFileHelp =>
+      'استفاده از فهرست متنی یا rule-set سینگ‌باکس از دستگاه شما.';
+
+  @override
+  String get ruleAddCustom => 'افزودن دستی';
+
+  @override
+  String get ruleAddCustomHelp => 'ساخت قانون با دامنه، آدرس، پورت یا برنامه.';
+
+  @override
   String get addRule => 'افزودن قانون';
 
   @override
@@ -595,18 +620,6 @@ class AppL10nFa extends AppL10n {
   String routeTestNoMatch(String action) {
     return 'هیچ قانونی مطابقت ندارد. مسیر پیش‌فرض: $action';
   }
-
-  @override
-  String get ruleReady => 'آماده';
-
-  @override
-  String get ruleUrl => 'آدرس';
-
-  @override
-  String get ruleFile => 'فایل';
-
-  @override
-  String get ruleCustom => 'سفارشی';
 
   @override
   String get ruleUrlField => 'آدرس فهرست';
@@ -1051,8 +1064,17 @@ class AppL10nFa extends AppL10n {
   String get connectDirect => 'مستقیم';
 
   @override
+  String get updateTitleAvailable => 'نسخه جدید در دسترس است!';
+
+  @override
+  String get updateTitleDownloading => 'در حال دانلود...';
+
+  @override
+  String get updateTitleReady => 'نسخه جدید دانلود شد!';
+
+  @override
   String updateAvailable(String version) {
-    return 'نسخه $version در دسترس است';
+    return 'نسخه $version';
   }
 
   @override
@@ -1067,21 +1089,16 @@ class AppL10nFa extends AppL10n {
   String get downloadUpdate => 'دانلود';
 
   @override
-  String get installUpdate => 'نصب و راه‌اندازی مجدد';
+  String get installUpdate => 'نصب';
 
   @override
-  String updateDownloading(String version, int percent) {
-    return 'در حال دانلود نسخه $version… $percent٪';
+  String updateDownloading(String version) {
+    return 'در حال دانلود نسخه $version…';
   }
 
   @override
   String updateReady(String version) {
-    return 'نسخه $version دانلود شد و آماده نصب است';
-  }
-
-  @override
-  String updateFailed(String reason) {
-    return 'به‌روزرسانی ناموفق بود: $reason';
+    return 'نسخه $version آماده نصب است';
   }
 
   @override
@@ -1114,7 +1131,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get killSwitchNoteAndroid =>
-      'تا زمانی که برنامه دوباره وصل می‌شود، شبکه را مسدود نگه می‌دارد تا چیزی بی‌محافظت خارج نشود. اگر اندروید برنامه را ببندد، فقط «VPN همیشه روشن» همراه با «مسدود کردن اتصال‌های بدون VPN» در تنظیمات سیستم مسدودسازی را حفظ می‌کند.';
+      'تا وصل‌شدن دوبارهٔ برنامه شبکه را مسدود نگه می‌دارد. اگر اندروید برنامه را ببندد، فقط «VPN همیشه روشن» با «مسدود کردن اتصال‌های بدون VPN» مسدودسازی را حفظ می‌کند.';
 
   @override
   String get systemVpnTitle => 'تنظیمات VPN سیستم';
@@ -1139,7 +1156,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get tlsFragmentDesc =>
-      'بسته‌های اول اتصال TLS را تقسیم می‌کند تا فیلتری که نام سرور را از آن‌ها می‌خواند آن را نبیند. برای سرورهای vless، vmess و trojan که تنظیم خودشان را ندارند.';
+      'بسته‌های اول TLS را تقسیم می‌کند تا فیلترِ خواننده نام سرور آن را نبیند. برای vless، vmess و trojan.';
 
   @override
   String get tlsRecordFragment => 'تکه‌تکه کردن رکوردهای TLS';
@@ -1203,7 +1220,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get batteryWarnDesc =>
-      'اندروید ممکن است برنامه را در پس‌زمینه ببندد و اتصال قطع شود. در فهرست «همه برنامه‌ها» را انتخاب کنید، Split Route را پیدا کنید و «بهینه نشود» را بزنید.';
+      'اندروید ممکن است برنامه را در پس‌زمینه ببندد. «همه برنامه‌ها»، Split Route و سپس «بهینه نشود» را بزنید.';
 
   @override
   String get linkAddSubscriptionTitle => 'این اشتراک اضافه شود؟';
@@ -1282,11 +1299,11 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get dnsDesc =>
-      'تونل برای یافتن نام‌ها از این سرور می‌پرسد. TLS، HTTPS و QUIC گواهی سرور را بررسی می‌کنند؛ پس سرور دلخواه باید گواهی‌ای داشته باشد که نشانی یا نام میزبانش را نام ببرد.';
+      'تونل برای یافتن نام‌ها از این سرورها می‌پرسد. به ترتیب امتحان می‌شوند: اگر یکی خطا بدهد یا کند باشد، بعدی.';
 
   @override
   String get dnsValueNote =>
-      'یک نشانی IP، یا یک نشانی با پروتکل: udp://، tcp://، tls://، https:// یا quic:// (مثلاً https://dns.example.com/dns-query).';
+      'یک نشانی IP، یا نشانی‌ای مانند https://dns.example.com/dns-query (udp، tcp، tls، https یا quic). TLS، HTTPS و QUIC گواهی برای آن لازم دارند.';
 
   @override
   String get dnsValueError =>
@@ -1756,7 +1773,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get preferServerDnsDesc =>
-      'پروفایل‌های OpenVPN از DNSهایی که سرور VPN می‌فرستد، از داخل تونل، می‌پرسند؛ تا زمانی که چیزی نفرستد از سرور DNS بالا استفاده می‌شود. برای استفادهٔ همیشگی از سرور DNS بالا خاموش کنید.';
+      'پروفایل‌های OpenVPN از DNSهایی که سرورشان می‌فرستد استفاده می‌کنند. خاموش: همیشه DNSهای بالا.';
 
   @override
   String get fakeIpRange => 'محدودهٔ Fake IP';
@@ -1768,7 +1785,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get fakeIpRangeNote =>
-      'یک محدودهٔ IPv4 مانند 198.18.0.0/15 با پیشوند از /8 تا /16 که هیچ‌کدام از شبکه‌های شما از آن استفاده نمی‌کند: نه محدودهٔ خصوصی، نه loopback و نه link-local.';
+      'یک محدودهٔ IPv4 مانند 198.18.0.0/15 (پیشوند /8 تا /16) که هیچ‌کدام از شبکه‌های شما از آن استفاده نمی‌کند.';
 
   @override
   String get fakeIpRangeError =>
@@ -1779,7 +1796,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get fakeIpDesc =>
-      'برای نام‌هایی که از تونل می‌گذرند بلافاصله نشانی جعلی برمی‌گرداند و نشانی واقعی را سمت تونل پیدا می‌کند. به‌صورت پیش‌فرض خاموش است: ابزارها نشانی جعلی نشان می‌دهند و قوانینی که با نشانی IP کار می‌کنند دیگر با این نام‌ها جور نمی‌شوند.';
+      'برای نام‌های تونل نشانی جعلی برمی‌گرداند و نشانی واقعی را تونل پیدا می‌کند. قوانین IP دیگر جور نمی‌شوند.';
 
   @override
   String get latencyJustNow => 'همین الان';
@@ -2011,4 +2028,43 @@ class AppL10nFa extends AppL10n {
   @override
   String get toolsNote =>
       'هر ابزار یک وب‌سایت را در مرورگر شما باز می‌کند. در حالت پروکسی مرورگر فقط وقتی از VPN می‌گذرد که از پروکسی استفاده کند، پس ممکن است آدرس واقعی شما را نشان دهد.';
+
+  @override
+  String get directDns => 'DNS مستقیم';
+
+  @override
+  String get directDnsDesc =>
+      'نام‌هایی را که مستقیم می‌روند جست‌وجو می‌کند. «سیستم» از DNSهای شبکهٔ شما می‌پرسد. چند سرور به ترتیب امتحان می‌شوند.';
+
+  @override
+  String get dnsSystem => 'سیستم';
+
+  @override
+  String get dnsSystemDesc => 'سرورهای DNS تنظیم‌شده در شبکهٔ شما';
+
+  @override
+  String dnsListSummary(String first, int count) {
+    return '$first +$count';
+  }
+
+  @override
+  String get dnsListOrder =>
+      'به ترتیب شماره پرسیده می‌شوند؛ اگر یکی خطا بدهد یا کند باشد، بعدی. برای انتقال به آخر دوباره انتخابش کنید.';
+
+  @override
+  String get dnsListAdd => 'افزودن سرور…';
+
+  @override
+  String get dnsListNeedOne => 'دست‌کم یک سرور انتخاب کنید.';
+
+  @override
+  String dnsListFull(int max) {
+    return 'حداکثر $max سرور.';
+  }
+
+  @override
+  String get dnsServers => 'سرورهای DNS';
+
+  @override
+  String get addNewServer => 'افزودن سرور جدید';
 }

@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleSta
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../domain/dns_list.dart';
 import '../domain/fake_ip_range.dart';
 import '../domain/resolver_address.dart';
 import '../domain/proxy_credentials.dart' show newProxyPassword;
@@ -100,11 +101,8 @@ final ruleRowsProvider = StreamProvider<List<Rule>>((ref) {
 });
 
 /// The preferences whose change reaches the service: everything the snapshot is built from.
-/// The resolver the settings keep, read once: null for the default, or when what is stored is none the service would accept.
-ResolverEndpoint? _dnsEndpoint(Prefs p) {
-  final raw = p.get(K.dnsServer);
-  return raw.isEmpty ? null : parseResolverEndpoint(raw, type: p.get(K.dnsType));
-}
+/// The resolvers the tunnels use, read once: what is stored that the service would accept, and the default when nothing is.
+List<DnsEntry> _tunnelDns(Prefs p) => tunnelDnsEntries(p.get(K.dnsList), legacyType: p.get(K.dnsType), legacyServer: p.get(K.dnsServer));
 
 const _snapshotPrefs = <PrefKey<dynamic>>[
   D.vpnOn,
@@ -118,7 +116,7 @@ const _snapshotPrefs = <PrefKey<dynamic>>[
   K.blockStun,
   K.blockQuic,
   K.tlsFingerprint, K.tlsFragment, K.tlsRecordFragment, //
-  K.dnsType, K.dnsServer, K.preferServerDns, K.fakeIp, K.fakeIpRange, K.tunMtu,
+  K.dnsType, K.dnsServer, K.dnsList, K.dnsDirect, K.preferServerDns, K.fakeIp, K.fakeIpRange, K.tunMtu,
   D.proxyMode, D.proxyPort, D.proxyLan, D.proxyAuth, D.proxyUser,
 ];
 
@@ -311,10 +309,12 @@ class SyncNotifier extends Notifier<SyncState> {
         tlsRecordFragment: p.get(K.tlsRecordFragment),
         // A stored address the service would refuse is sent as the default: one bad setting must not stop the VPN. A stored URL
         // carries its own protocol.
-        dnsType: _dnsEndpoint(p)?.type ?? p.get(K.dnsType),
-        dnsServer: _dnsEndpoint(p)?.host ?? '',
-        dnsPort: _dnsEndpoint(p)?.port ?? 0,
-        dnsPath: _dnsEndpoint(p)?.path ?? '',
+        dnsType: _tunnelDns(p).first.endpoint?.type ?? '',
+        dnsServer: _tunnelDns(p).first.endpoint?.host ?? '',
+        dnsPort: _tunnelDns(p).first.endpoint?.port ?? 0,
+        dnsPath: _tunnelDns(p).first.endpoint?.path ?? '',
+        dnsFallback: _tunnelDns(p).skip(1).toList(),
+        dnsDirect: directDnsEntries(p.get(K.dnsDirect)),
         // Like the resolver: a stored range the service would refuse is sent as the default, so one bad setting can't stop the VPN.
         fakeIp: p.get(K.fakeIp),
         fakeIpRange: canonicalFakeIpRange(p.get(K.fakeIpRange)) ?? '',

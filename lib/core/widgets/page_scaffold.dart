@@ -9,7 +9,7 @@ import '../theme/colors.dart';
 import '../theme/text_styles.dart';
 import 'app_menu.dart' show MenuTitle;
 import 'basics.dart';
-import 'controls.dart' show SelectMenu;
+import 'controls.dart' show DialogMenuButton, SelectMenu;
 import 'dialogs.dart';
 
 /// The room a phone's page leaves at its end for the floating bottom bar (its height and margins).
@@ -213,7 +213,7 @@ class SettingsSection extends StatelessWidget {
 /// A label on the left, its control on the right. In a narrow row (a phone) the control goes under the label, full width
 /// (`stack`), so a long title is never squeezed; a switch stays on the right (`stack: false`).
 class FormRow extends StatelessWidget {
-  const FormRow({super.key, required this.title, this.subtitle, this.trailing, this.onTap, this.icon, this.stack = true, this.subtitleLines});
+  const FormRow({super.key, required this.title, this.subtitle, this.trailing, this.onTap, this.icon, this.stack = true, this.beside = false, this.fade = false, this.subtitleLines});
 
   final String title;
   final String? subtitle;
@@ -221,6 +221,12 @@ class FormRow extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? icon;
   final bool stack;
+
+  /// The control stays on the right even in a narrow row, with the subtitle still under the title (a short control, like a button).
+  final bool beside;
+
+  /// Title and subtitle cross-fade when they change.
+  final bool fade;
 
   /// Cuts the subtitle to this many lines, with an ellipsis (an address).
   final int? subtitleLines;
@@ -230,23 +236,25 @@ class FormRow extends StatelessWidget {
     final c = context.c;
     final l = AppL10n.of(context);
     // A phone: a switch or a dropdown sits beside the title, and the help text is behind an info icon after it.
-    final phone = context.isCompact && (trailing is SelectMenu || (!stack && trailing != null));
+    final phone = context.isCompact && (trailing is SelectMenu || trailing is DialogMenuButton || (!stack && trailing != null));
     final help = phone && subtitle != null;
     final texts = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(title, style: AppText.body.copyWith(color: c.ink)),
+        fade ? FadeText(title, style: AppText.body.copyWith(color: c.ink)) : Text(title, style: AppText.body.copyWith(color: c.ink)),
         if (subtitle != null && !help)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: subtitleLines, overflow: subtitleLines == null ? null : TextOverflow.ellipsis),
+            child: fade
+                ? FadeText(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary))
+                : Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: subtitleLines, overflow: subtitleLines == null ? null : TextOverflow.ellipsis),
           ),
       ],
     );
     final row = LayoutBuilder(
       builder: (context, box) {
-        final stacked = !phone && stack && trailing != null && box.maxWidth < 480;
+        final stacked = !phone && stack && !beside && trailing != null && box.maxWidth < 480;
         return Container(
           constraints: const BoxConstraints(minHeight: 54),
           // The info icon has room of its own around it, so the row gives up some of its end padding for it.

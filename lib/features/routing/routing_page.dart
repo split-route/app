@@ -142,7 +142,7 @@ class _RuleRow extends ConsumerWidget {
               onSelected: (v) {
                 switch (v) {
                   case 'edit':
-                    showAddRule(context, editing: rule);
+                    showEditRule(context, rule);
                   case 'update':
                     n.retryDownload(rule.id);
                   case 'delete':

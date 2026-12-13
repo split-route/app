@@ -524,7 +524,7 @@ class _GroupPanel extends ConsumerWidget {
     final gid = sub?.id ?? '';
     final collapsed = ref.watch(collapsedProvider).contains(gid) && !searching;
     final title = sub?.name ?? l.addedServers;
-    final testing = st.testing.contains(gid) || st.testing.contains('*');
+    final testing = st.testing.contains(gid) || st.testing.contains('*') || servers.any((s) => st.testing.contains(s.id));
     final updating = sub != null && st.updating.contains(sub!.id);
     return Panel(
       child: Column(
@@ -583,7 +583,7 @@ class _GroupPanel extends ConsumerWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Test, update and support are buttons on every layout.
+                    // Test and update are buttons on every layout; support is one too, except on compact (it is in the menu there).
                     if (servers.isNotEmpty) ...[
                       RoundButton(
                         icon: LucideIcons.gauge,
@@ -610,7 +610,7 @@ class _GroupPanel extends ConsumerWidget {
                       ),
                       const SizedBox(width: 4),
                     ],
-                    if (sub != null && sub!.supportUrl.isNotEmpty) ...[
+                    if (sub != null && sub!.supportUrl.isNotEmpty && !context.isCompact) ...[
                       RoundButton(
                         icon: LucideIcons.headphones,
                         size: 30,
@@ -666,6 +666,16 @@ class _GroupPanel extends ConsumerWidget {
                               icon: LucideIcons.globe,
                               onTap: () => launchUrl(
                                 Uri.parse(sub!.webPageUrl),
+                                mode: LaunchMode.externalApplication,
+                              ),
+                            ),
+                          if (sub!.supportUrl.isNotEmpty && context.isCompact)
+                            MenuOption<String>(
+                              null,
+                              l.supportLink,
+                              icon: LucideIcons.headphones,
+                              onTap: () => launchUrl(
+                                Uri.parse(sub!.supportUrl),
                                 mode: LaunchMode.externalApplication,
                               ),
                             ),

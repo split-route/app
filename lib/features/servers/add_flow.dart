@@ -148,7 +148,7 @@ class _AddHowDialogState extends State<_AddHowDialog> {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final (how, icon, label) in options)
-            _HowRow(
+            HowRow(
               icon: icon,
               label: label,
               busy: _busy && how == _How.clipboard,
@@ -160,10 +160,12 @@ class _AddHowDialogState extends State<_AddHowDialog> {
   }
 }
 
-class _HowRow extends StatelessWidget {
-  const _HowRow({required this.icon, required this.label, required this.onTap, this.busy = false});
+/// One choice of an "add" dialog: an icon, a title, and an optional line of help. Shared with the routing page's Add dialog.
+class HowRow extends StatelessWidget {
+  const HowRow({super.key, required this.icon, required this.label, required this.onTap, this.help, this.busy = false});
   final IconData icon;
   final String label;
+  final String? help;
   final VoidCallback? onTap;
 
   /// Progress in place of the chevron.
@@ -191,7 +193,12 @@ class _HowRow extends StatelessWidget {
               child: Icon(icon, size: 18, color: c.accent),
             ),
             const SizedBox(width: 14),
-            Expanded(child: Text(label, style: AppText.bodyStrong.copyWith(color: c.ink))),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(label, style: AppText.bodyStrong.copyWith(color: c.ink)),
+                if (help != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(help!, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+              ]),
+            ),
             if (busy)
               SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: c.accent))
             else

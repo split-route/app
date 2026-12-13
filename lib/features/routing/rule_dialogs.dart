@@ -13,6 +13,7 @@ import '../../core/widgets/app_menu.dart' show MenuDivider, MenuEntry, MenuOptio
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/toast.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import 'package:grpc/grpc.dart' show GrpcError;
@@ -23,11 +24,72 @@ import '../../state/app_state.dart';
 import '../../state/prefs.dart';
 import '../../state/services.dart' show apiProvider, fetcherProvider, repoProvider;
 import '../../store/repository.dart' show StoreError;
+import '../servers/add_flow.dart' show HowRow;
 import '../servers/server_dialogs.dart' show Labeled;
 import 'routing_page.dart' show actionLabel;
 import '../../core/platform.dart';
 
-Future<void> showAddRule(BuildContext context, {RoutingRule? editing}) => showAppDialog<void>(context, (_) => _RuleDialog(editing: editing));
+Future<void> showEditRule(BuildContext context, RoutingRule rule) => showAppDialog<void>(context, (_) => _RuleDialog(editing: rule));
+
+/// The Add button: asks where the rule comes from, then opens the dialog for that. A file is picked first, so its dialog opens with
+/// the file read and only the name and action left to fill in.
+Future<void> showAddRule(BuildContext context) async {
+  final kind = await showAppDialog<_Kind>(context, (_) => const _AddRuleHowDialog());
+  if (kind == null || !context.mounted) return;
+  _File? file;
+  if (kind == _Kind.file) {
+    try {
+      file = await _readRuleFile(AppL10n.of(context));
+    } on StoreError catch (e) {
+      if (context.mounted) showToast(context, e.message);
+      return;
+    }
+    if (file == null || !context.mounted) return;
+  }
+  await showAppDialog<void>(context, (_) => _RuleDialog(kind: kind, file: file));
+}
+
+class _AddRuleHowDialog extends StatelessWidget {
+  const _AddRuleHowDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    final options = <(_Kind, IconData, String, String)>[
+      (_Kind.ready, LucideIcons.library, l.ruleAddReady, l.ruleAddReadyHelp),
+      (_Kind.url, LucideIcons.link, l.ruleAddUrl, l.ruleAddUrlHelp),
+      (_Kind.file, LucideIcons.fileDown, l.ruleAddFile, l.ruleAddFileHelp),
+      (_Kind.custom, LucideIcons.pencil, l.ruleAddCustom, l.ruleAddCustomHelp),
+    ];
+    return AppDialog(
+      title: l.addHow,
+      width: 420,
+      scrollable: false,
+      bodyPadding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+      actions: [AppButton(l.cancel, onPressed: () => Navigator.pop(context))],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [for (final (kind, icon, label, help) in options) HowRow(icon: icon, label: label, help: help, onTap: () => Navigator.pop(context, kind))],
+      ),
+    );
+  }
+}
+
+typedef _File = ({String name, List<int> bytes});
+
+/// Asks for a file and reads it. Null when none was chosen; a [StoreError] says why a chosen one can't be used.
+Future<_File?> _readRuleFile(AppL10n l) async {
+  final r = await FilePicker.pickFiles(type: FileType.any);
+  final path = r.firstOrNull?.path;
+  if (path == null) return null;
+  try {
+    final f = File(path);
+    if (await f.length() > 16 << 20) throw StoreError(l.ruleFileTooBig);
+    return (name: path.split(RegExp(r'[\\/]')).last, bytes: await f.readAsBytes());
+  } on FileSystemException catch (e) {
+    throw StoreError(e.message);
+  }
+}
 Future<void> showRouteTest(BuildContext context) => showAppDialog<void>(context, (_) => const _RouteTestDialog());
 
 Future<void> showNewProfile(BuildContext context, WidgetRef ref) async {
@@ -99,17 +161,24 @@ const _protocols = ['bittorrent', 'dtls', 'http', 'ntp', 'quic', 'rdp', 'ssh', '
 const _clients = ['chromium', 'firefox', 'quic-go', 'safari', 'unknown'];
 
 class _RuleDialog extends ConsumerStatefulWidget {
-  const _RuleDialog({this.editing});
+  const _RuleDialog({this.editing, this.kind = _Kind.ready, this.file});
   final RoutingRule? editing;
+
+  /// What is being added (ignored when editing).
+  final _Kind kind;
+
+  /// The file already picked, for [_Kind.file].
+  final _File? file;
   @override
   ConsumerState<_RuleDialog> createState() => _RuleDialogState();
 }
 
 class _RuleDialogState extends ConsumerState<_RuleDialog> {
-  late _Kind _kind = switch (widget.editing?.kind) {
+  late final _Kind _kind = switch (widget.editing?.kind) {
     RuleKind.url => _Kind.url,
     RuleKind.file => _Kind.file,
     RuleKind.custom => _Kind.custom,
+    null => widget.kind,
     _ => _Kind.ready,
   };
   late final _name = TextEditingController(text: widget.editing?.name ?? '');
@@ -138,11 +207,13 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   @override
   void initState() {
     super.initState();
-    if (!_editing) {
-      unawaited(_loadReleases());
-    } else {
+    if (_editing) {
       unawaited(_loadEditing());
+    } else if (_kind == _Kind.ready) {
+      unawaited(_loadReleases());
     }
+    final file = widget.file;
+    if (file != null) _useFile(file);
   }
 
   Future<void> _loadReleases() async {
@@ -236,25 +307,18 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     };
   }
 
+  void _useFile(_File f) {
+    _fileBytes = f.bytes;
+    _fileName = f.name;
+    if (_name.text.trim().isEmpty) _name.text = f.name.replaceFirst(RegExp(r'\.[^.]*$'), '');
+    _error = null;
+  }
+
   Future<void> _pickFile() async {
-    final l = AppL10n.of(context);
-    final r = await FilePicker.pickFiles(type: FileType.any);
-    final path = r.firstOrNull?.path;
-    if (path == null) return;
     try {
-      final f = File(path);
-      if (await f.length() > 16 << 20) throw StoreError(l.ruleFileTooBig);
-      final bytes = await f.readAsBytes();
-      if (!mounted) return;
-      setState(() {
-        _fileBytes = bytes;
-        _fileName = path.split(RegExp(r'[\\/]')).last;
-        if (_name.text.trim().isEmpty) _name.text = _fileName!.replaceFirst(RegExp(r'\.[^.]*$'), '');
-        _error = null;
-      });
+      final f = await _readRuleFile(AppL10n.of(context));
+      if (f != null && mounted) setState(() => _useFile(f));
     } on StoreError catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } on FileSystemException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
   }
@@ -436,21 +500,18 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     final c = context.c;
     final rules = ref.watch(rulesProvider);
     final servers = ref.watch(serversProvider).servers;
-    String tab(_Kind k) => switch (k) { _Kind.ready => l.ruleReady, _Kind.url => l.ruleUrl, _Kind.file => l.ruleFile, _Kind.custom => l.ruleCustom };
     final editingCustom = _editing && widget.editing!.kind == RuleKind.custom;
     final showAction = !(_kind == _Kind.ready && !_editing);
     return AppDialog(
-      title: _editing ? widget.editing!.name : l.addRule,
+      title: _editing
+          ? widget.editing!.name
+          : switch (_kind) { _Kind.ready => l.ruleAddReady, _Kind.url => l.ruleAddUrl, _Kind.file => l.ruleAddFile, _Kind.custom => l.ruleAddCustom },
       width: 620,
       actions: [
         AppButton(_kind == _Kind.ready && !_editing ? l.done : l.cancel, onPressed: () => Navigator.pop(context)),
         if (!(_kind == _Kind.ready && !_editing)) AppButton(_editing ? l.save : (_kind == _Kind.file ? l.importBtn : l.add), kind: ButtonKind.solid, onPressed: _valid && !_busy ? _save : null),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (!_editing) ...[
-          SegmentTabs<_Kind>(options: _Kind.values, selected: _kind, label: tab, onChanged: (k) => setState(() => _kind = k), expand: true),
-          const SizedBox(height: 18),
-        ],
         if (_editing && !editingCustom) ...[
           Labeled(l.name, AppField(controller: _name, onChanged: (_) => setState(() {}))),
           Labeled(l.ruleDescription, AppField(controller: _desc, hint: l.ruleOptional)),

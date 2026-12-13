@@ -98,7 +98,9 @@ class _AboutPageState extends ConsumerState<AboutPage> {
           title: l.about,
           children: [
             FormRow(
-              title: l.checkUpdates,
+              title: u.info != null ? updateTitle(l, u) : l.checkUpdates,
+              beside: true,
+              fade: true,
               subtitle: updateLine(l, u) ?? (u.checked ? l.upToDate : null),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,

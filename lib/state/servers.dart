@@ -348,17 +348,24 @@ class ServersNotifier extends Notifier<ServersState> {
   Future<void> test({String? groupId, bool all = false, String? serverId, List<String>? ids, bool connect = true}) async {
     if (_testing.isNotEmpty) return;
     if (!connect && ref.read(connectionProvider).phase != Phase.on) return;
-    final key = all ? '*' : (ids != null ? 'added' : (serverId ?? groupId ?? ''));
+    // One server added or edited: its own row shows the progress. Several (a subscription update): only their groups do.
+    final keys = all
+        ? {'*'}
+        : ids == null
+            ? {serverId ?? groupId ?? ''}
+            : ids.length == 1
+                ? {ids.first}
+                : {for (final s in state.servers) if (ids.contains(s.id)) s.groupId ?? ''};
     final targets = ids ?? [for (final s in state.servers) if (serverId != null ? s.id == serverId : (all || s.groupId == groupId)) s.id];
     if (targets.isEmpty) return;
     final stop = _stop;
     bool stopped() => stop.isCompleted;
-    _set(testing: {..._testing, key});
+    _set(testing: {..._testing, ...keys});
     final p = ref.read(prefsProvider);
     final api = ref.read(apiProvider);
     // With the connection off it is turned on first (and left on), instead of every server showing Failed.
     if (!await _connected(stop)) {
-      if (!stopped()) _set(testing: {..._testing}..remove(key), message: 'Could not connect, so the servers were not tested.');
+      if (!stopped()) _set(testing: {..._testing}..removeAll(keys), message: 'Could not connect, so the servers were not tested.');
       return;
     }
     void record(String id, int? ms, String? why) {
@@ -430,7 +437,7 @@ class ServersNotifier extends Notifier<ServersState> {
     }
 
     await Future.wait([for (var i = 0; i < 8; i++) worker()]);
-    if (!stopped()) _set(testing: {..._testing}..remove(key));
+    if (!stopped()) _set(testing: {..._testing}..removeAll(keys));
   }
 
   Future<bool> _connected(Completer<void> stop) async {
