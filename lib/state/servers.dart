@@ -508,15 +508,16 @@ class ServersNotifier extends Notifier<ServersState> {
     }
   }
 
-  /// Tests servers just added or changed, once the service has them (it learns them from the next snapshot). A test that passes
-  /// also finds the server's exit, which sets its flag.
-  Future<void> testAfterSync(List<String> ids, {bool connect = true}) async {
-    if (ids.isEmpty) return;
+  /// Tests servers just added or changed, once the service has them (it learns them from the next snapshot), only while the VPN is
+  /// already on: a change never turns it on (Android would ask for VPN permission). A test that passes also finds the server's exit,
+  /// which sets its flag; without one the flag comes from the address lookup (_locate).
+  Future<void> testAfterSync(List<String> ids) async {
+    if (ids.isEmpty || ref.read(connectionProvider).phase != Phase.on) return;
     final before = ref.read(syncProvider).pushes;
     for (var i = 0; i < 25 && ref.mounted && ref.read(syncProvider).pushes == before; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
-    if (ref.mounted) await test(ids: ids, connect: connect);
+    if (ref.mounted) await test(ids: ids, connect: false); // test() checks again: the VPN may have gone off meanwhile
   }
 
   final _locateTried = <String>{};
@@ -603,8 +604,7 @@ class ServersNotifier extends Notifier<ServersState> {
   }
 
   /// [first] is the answer a new subscription was checked with, so the first fill does not ask the provider twice.
-  /// [auto]: the scheduled update, which tests what changed only while connected.
-  Future<void> updateSubscription(String id, {bool nameFromHeaders = false, ({FetchResult res, pb.Nodes parsed})? first, bool auto = false}) async {
+  Future<void> updateSubscription(String id, {bool nameFromHeaders = false, ({FetchResult res, pb.Nodes parsed})? first}) async {
     if (_updating.contains(id)) return;
     _set(updating: {..._updating, id});
     try {
@@ -644,7 +644,7 @@ class ServersNotifier extends Notifier<ServersState> {
         await _repo.removeServer(r);
       }
       await _ensureSelected();
-      unawaited(testAfterSync(changed, connect: !auto)); // new and changed servers; the rest keep their results
+      unawaited(testAfterSync(changed)); // new and changed servers; the rest keep their results
       final u = parseUserinfo(res.headers['subscription-userinfo']);
       final title = nameFromHeaders ? subscriptionTitle(res.headers) : null;
       if (title != null) await _repo.renameSubscription(id, title);
