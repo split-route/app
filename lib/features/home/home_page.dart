@@ -325,6 +325,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final c = context.c;
     final l = AppL10n.of(context);
     final on = phase == Phase.on;
+    final noServers = ref.watch(serversProvider).servers.isEmpty;
 
     final chevron = Icon(
       LucideIcons.chevronRight,
@@ -445,9 +446,9 @@ class _HomePageState extends ConsumerState<HomePage> {
             child: DetailRow(
               label: l.homeServer,
               // With no server at all the row invites adding one (a tap goes to the Servers tab either way).
-              value: poolText ?? server?.name ?? (servers.servers.isEmpty ? l.addNewServer : l.noneSelected),
-              icon: servers.servers.isEmpty ? LucideIcons.plus : LucideIcons.server,
-              tone: servers.servers.isEmpty ? c.accent : c.success,
+              value: poolText ?? server?.name ?? (noServers ? l.addNewServer : l.noneSelected),
+              icon: noServers ? LucideIcons.plus : LucideIcons.server,
+              tone: noServers ? c.accent : c.success,
               trailing: chevron,
             ),
           ),
