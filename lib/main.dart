@@ -10,7 +10,12 @@ import 'package:path_provider/path_provider.dart';
 
 import 'app.dart';
 import 'core/platform.dart';
+import 'state/android_notification.dart';
+import 'state/app_state.dart';
+import 'state/automation.dart';
+import 'state/native_events.dart';
 import 'state/prefs.dart';
+import 'state/updates.dart';
 import 'state/services.dart';
 import 'store/database.dart';
 import 'core/saved_window.dart';
@@ -31,7 +36,8 @@ Future<void> main() async {
   // ended by the person but is not running now (the phone was restarted, the system ended the app, another VPN took over) is off: it
   // must not start by itself and take the VPN from another app.
   if (isAndroid) {
-    if (!await ServiceInstaller.vpnActive()) await prefs.setBool(D.vpnOn.name, false);
+    if (!await ServiceInstaller.vpnActive())
+      await prefs.setBool(D.vpnOn.name, false);
     await ServiceInstaller.startCore(ask: false, apiOnly: true);
   }
   final database = await AppDatabase.open();
@@ -41,21 +47,33 @@ Future<void> main() async {
     await prefs.remove('finalServer');
     await prefs.remove('routingOn'); // routing has no off switch any more
   }
+  final container = ProviderContainer(
+    overrides: [
+      sharedPrefsProvider.overrideWithValue(prefs),
+      databaseProvider.overrideWithValue(database),
+      listFilesProvider.overrideWithValue(
+        ListFiles(Directory(p.join(support.path, 'lists'))),
+      ),
+      secretsProvider.overrideWithValue(
+        Secrets(File(p.join(support.path, 'secrets.json'))),
+      ),
+      updatesDirProvider.overrideWithValue(
+        Directory(p.join(support.path, 'Updates')),
+      ),
+    ],
+  );
+  // What runs for as long as the app does: the service sync, the traffic log, the latency card, the automatic updates, the app's update
+  // check and Android's notification and tile. Held here, not by a widget: on Android the Quick Settings tile runs this with no screen.
+  container.listen(syncProvider, (_, _) {});
+  container.listen(trafficLogProvider, (_, _) {});
+  container.listen(latencyProvider, (_, _) {});
+  container.listen(automationProvider, (_, _) {});
+  container.listen(nativeEventsProvider, (_, _) {});
+  container.listen(androidNotificationProvider, (_, _) {});
+  container.listen(updateProvider, (_, _) {});
   runApp(
-    ProviderScope(
-      overrides: [
-        sharedPrefsProvider.overrideWithValue(prefs),
-        databaseProvider.overrideWithValue(database),
-        listFilesProvider.overrideWithValue(
-          ListFiles(Directory(p.join(support.path, 'lists'))),
-        ),
-        secretsProvider.overrideWithValue(
-          Secrets(File(p.join(support.path, 'secrets.json'))),
-        ),
-        updatesDirProvider.overrideWithValue(
-          Directory(p.join(support.path, 'Updates')),
-        ),
-      ],
+    UncontrolledProviderScope(
+      container: container,
       child: const SplitrouteApp(),
     ),
   );
@@ -74,9 +92,7 @@ Future<void> _showWindow(SharedPreferences prefs) async {
     center: saved?.position == null,
     title: 'Split Route',
     // On macOS the title bar is hidden and the traffic lights sit over the sidebar. Windows and Linux keep their own for now.
-    titleBarStyle: isMacOS
-        ? TitleBarStyle.hidden
-        : TitleBarStyle.normal,
+    titleBarStyle: isMacOS ? TitleBarStyle.hidden : TitleBarStyle.normal,
   );
   await windowManager.waitUntilReadyToShow(options, () async {
     if (saved?.position case final at?) await windowManager.setPosition(at);

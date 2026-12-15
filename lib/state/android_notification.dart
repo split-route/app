@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart' show AppLifecycleListener;
-import 'package:flutter/services.dart' show MethodChannel;
+import 'package:flutter/services.dart' show MethodCall, MethodChannel;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/format.dart';
@@ -20,24 +20,65 @@ const _core = MethodChannel('splitroute/core');
 /// Android: keeps the core alive and the VPN's notification true. Android may end the core's process while the app is in the
 /// background; whenever the service can't be reached the core is started again (with no tunnel unless the connection is wanted: the
 /// snapshot the sync then pushes brings the tunnel back). The VPN's notification follows the connection. While it is up it says which server, since when (the system's own clock) and
-/// the speeds, refreshed every 2 seconds; when the connection ends it is removed. Watched at the root.
+/// the speeds, refreshed every 2 seconds while the screen is on; when the connection ends it is removed. Also carries out the Quick
+/// Settings tile's taps, which reach Dart with or without a screen (the engine outlives the screen while the VPN is on). Held by main().
 class AndroidNotificationNotifier extends Notifier<void> {
   Timer? _timer;
   String _sent = 'off';
+  bool _screenOn = true;
   DateTime _revived = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
   void build() {
     if (!isAndroid) return;
     ref.onDispose(() => _timer?.cancel());
-    ref.listen(connectionProvider.select((c) => (c.phase, c.since)), (_, _) => _sync(), fireImmediately: false);
-    ref.listen(serversProvider.select((s) => s.selected?.name), (_, _) => _sync());
+    ref.listen(
+      connectionProvider.select((c) => (c.phase, c.since)),
+      (_, _) => _sync(),
+      fireImmediately: false,
+    );
+    ref.listen(
+      serversProvider.select((s) => s.selected?.name),
+      (_, _) => _sync(),
+    );
     ref.listen(syncProvider.select((s) => s.link), (_, link) {
       if (link == LinkState.down) unawaited(_revive());
     });
-    _lifecycle = AppLifecycleListener(onResume: () => unawaited(_revive(force: true)));
+    _lifecycle = AppLifecycleListener(
+      onResume: () => unawaited(_revive(force: true)),
+    );
     ref.onDispose(_lifecycle.dispose);
+    _core.setMethodCallHandler(_onNative);
+    ref.onDispose(() => _core.setMethodCallHandler(null));
+    unawaited(_ready());
     unawaited(_revive());
+  }
+
+  /// Tells the platform Dart can take the tile's taps (one may be waiting), and learns whether the screen is on.
+  Future<void> _ready() async {
+    try {
+      _screenOn = await _core.invokeMethod<bool>('ready') ?? true;
+    } catch (_) {}
+  }
+
+  Future<void> _onNative(MethodCall c) async {
+    switch (c.method) {
+      case 'screen':
+        _screenOn = c.arguments == true;
+        _sync();
+      case 'tile' when c.arguments == 'connect':
+        final phase = ref.read(connectionProvider).phase;
+        if (phase == Phase.off || phase == Phase.failed)
+          ref.read(connectionProvider.notifier).toggle();
+      case 'tile' when c.arguments == 'disconnect':
+        if (ref.read(prefsProvider).get(D.vpnOn)) {
+          await ref.read(prefsProvider.notifier).set(D.vpnOn, false);
+        } else {
+          // Up without the app's word (the tile raised it, and the connect never came): only the notification is left to end.
+          _sent = 'on';
+          await _push();
+        }
+    }
   }
 
   late final AppLifecycleListener _lifecycle;
@@ -55,7 +96,11 @@ class AndroidNotificationNotifier extends Notifier<void> {
     if (now.difference(_revived) < const Duration(seconds: 10)) return;
     _revived = now;
     try {
-      await ServiceInstaller.startCore(ask: false, apiOnly: !ref.read(prefsProvider).get(D.vpnOn), vpn: !ref.read(prefsProvider).get(D.proxyMode));
+      await ServiceInstaller.startCore(
+        ask: false,
+        apiOnly: !ref.read(prefsProvider).get(D.vpnOn),
+        vpn: !ref.read(prefsProvider).get(D.proxyMode),
+      );
     } catch (_) {}
   }
 
@@ -63,8 +108,11 @@ class AndroidNotificationNotifier extends Notifier<void> {
     _timer?.cancel();
     _timer = null;
     final c = ref.read(connectionProvider);
-    if (c.phase == Phase.on) {
-      _timer = Timer.periodic(const Duration(seconds: 2), (_) => unawaited(_push()));
+    if (c.phase == Phase.on && _screenOn) {
+      _timer = Timer.periodic(
+        const Duration(seconds: 2),
+        (_) => unawaited(_push()),
+      );
     }
     unawaited(_push());
   }
@@ -76,11 +124,15 @@ class AndroidNotificationNotifier extends Notifier<void> {
     var text = '';
     if (c.phase == Phase.on) {
       try {
-        final unit = ref.read(prefsProvider).get(K.speedUnit) == 'bytes' ? SpeedUnit.bytes : SpeedUnit.bits;
+        final unit = ref.read(prefsProvider).get(K.speedUnit) == 'bytes'
+            ? SpeedUnit.bytes
+            : SpeedUnit.bits;
         final now = DateTime.now().millisecondsSinceEpoch;
         final r = await ref.read(apiProvider).traffic(sinceSpeedMs: now - 5000);
-        double avg(Iterable<num> v) => v.isEmpty ? 0 : v.reduce((a, b) => a + b) / v.length;
-        text = '↓ ${speedText(avg(r.speeds.map((s) => s.down.toInt())), unit)}   ↑ ${speedText(avg(r.speeds.map((s) => s.up.toInt())), unit)}';
+        double avg(Iterable<num> v) =>
+            v.isEmpty ? 0 : v.reduce((a, b) => a + b) / v.length;
+        text =
+            '↓ ${speedText(avg(r.speeds.map((s) => s.down.toInt())), unit)}   ↑ ${speedText(avg(r.speeds.map((s) => s.up.toInt())), unit)}';
       } catch (_) {
         // The speeds are a nicety: the notification stays with the server and the clock.
       }
@@ -97,7 +149,9 @@ class AndroidNotificationNotifier extends Notifier<void> {
     try {
       await _core.invokeMethod<void>('notify', {
         'phase': phase,
-        'title': c.phase == Phase.on ? l.trayConnectedTo(name) : l.trayConnecting,
+        'title': c.phase == Phase.on
+            ? l.trayConnectedTo(name)
+            : l.trayConnecting,
         'text': text,
         'since': c.since?.millisecondsSinceEpoch ?? 0,
       });
@@ -105,4 +159,7 @@ class AndroidNotificationNotifier extends Notifier<void> {
   }
 }
 
-final androidNotificationProvider = NotifierProvider<AndroidNotificationNotifier, void>(AndroidNotificationNotifier.new);
+final androidNotificationProvider =
+    NotifierProvider<AndroidNotificationNotifier, void>(
+      AndroidNotificationNotifier.new,
+    );

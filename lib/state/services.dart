@@ -1,13 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState;
+import 'package:flutter/widgets.dart'
+    show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
 import '../domain/dns_list.dart';
 import '../domain/fake_ip_range.dart';
-import '../domain/resolver_address.dart';
 import '../domain/proxy_credentials.dart' show newProxyPassword;
 import '../domain/snapshot_builder.dart';
 import '../domain/sync.dart';
@@ -84,7 +84,9 @@ final apiProvider = Provider<ServiceApi>((ref) {
 });
 
 /// Every auto select mode with its subset, for the Auto rows and the snapshot.
-final autoModeRowsProvider = StreamProvider<List<AutoModeWithServers>>((ref) => ref.watch(repoProvider).watchAutoModes());
+final autoModeRowsProvider = StreamProvider<List<AutoModeWithServers>>(
+  (ref) => ref.watch(repoProvider).watchAutoModes(),
+);
 
 final serverRowsProvider = StreamProvider<List<Server>>(
   (ref) => ref.watch(repoProvider).watchServers(),
@@ -102,7 +104,11 @@ final ruleRowsProvider = StreamProvider<List<Rule>>((ref) {
 
 /// The preferences whose change reaches the service: everything the snapshot is built from.
 /// The resolvers the tunnels use, read once: what is stored that the service would accept, and the default when nothing is.
-List<DnsEntry> _tunnelDns(Prefs p) => tunnelDnsEntries(p.get(K.dnsList), legacyType: p.get(K.dnsType), legacyServer: p.get(K.dnsServer));
+List<DnsEntry> _tunnelDns(Prefs p) => tunnelDnsEntries(
+  p.get(K.dnsList),
+  legacyType: p.get(K.dnsType),
+  legacyServer: p.get(K.dnsServer),
+);
 
 const _snapshotPrefs = <PrefKey<dynamic>>[
   D.vpnOn,
@@ -116,7 +122,14 @@ const _snapshotPrefs = <PrefKey<dynamic>>[
   K.blockStun,
   K.blockQuic,
   K.tlsFingerprint, K.tlsFragment, K.tlsRecordFragment, //
-  K.dnsType, K.dnsServer, K.dnsList, K.dnsDirect, K.preferServerDns, K.fakeIp, K.fakeIpRange, K.tunMtu,
+  K.dnsType,
+  K.dnsServer,
+  K.dnsList,
+  K.dnsDirect,
+  K.preferServerDns,
+  K.fakeIp,
+  K.fakeIpRange,
+  K.tunMtu,
   D.proxyMode, D.proxyPort, D.proxyLan, D.proxyAuth, D.proxyUser,
 ];
 
@@ -200,7 +213,10 @@ class SyncNotifier extends Notifier<SyncState> {
 
   /// Opens the service's event stream once it is known to have one. A service older than that is only polled.
   void _startWatch(SyncState s) {
-    if (_watch != null || s.link != LinkState.up || (s.status?.apiRev ?? 0) < streamApiRev) return;
+    if (_watch != null ||
+        s.link != LinkState.up ||
+        (s.status?.apiRev ?? 0) < streamApiRev)
+      return;
     final api = ref.read(apiProvider);
     _watch = WatchClient<pb.WatchEvent>(
       api.watch,
@@ -217,22 +233,32 @@ class SyncNotifier extends Notifier<SyncState> {
     // A phone's app out of sight gets no use of the stream and would wake for every event: it is closed after a short while and opened
     // again on return (the status it opens with, and a pull of the traffic buckets, make up for what passed). Desktop windows stay live.
     if (isMobile && _lifecycle == null) {
-      _lifecycle = AppLifecycleListener(onStateChange: (st) {
-        final away = st == AppLifecycleState.paused || st == AppLifecycleState.hidden;
-        _pauseTimer?.cancel();
-        if (away) {
-          _pauseTimer = Timer(const Duration(seconds: 20), () {
-            _background = true;
-            unawaited(_watch?.stop());
-          });
-        } else if (st == AppLifecycleState.resumed) {
-          if (_background) {
-            _background = false;
-            _watch?.start();
+      _lifecycle = AppLifecycleListener(
+        onStateChange: (st) {
+          final away =
+              st == AppLifecycleState.paused || st == AppLifecycleState.hidden;
+          _pauseTimer?.cancel();
+          if (away) {
+            _pauseTimer = Timer(const Duration(seconds: 20), () {
+              _background = true;
+              unawaited(_watch?.stop());
+            });
+          } else if (st == AppLifecycleState.resumed) {
+            if (_background) {
+              _background = false;
+              _watch?.start();
+            }
+            unawaited(sync.poll());
           }
-          unawaited(sync.poll());
-        }
-      });
+        },
+      );
+      // An engine started with no screen (Android's Quick Settings tile) sees no change of state until the app is opened: it starts
+      // out of sight.
+      final st = WidgetsBinding.instance.lifecycleState;
+      if (st != AppLifecycleState.resumed && st != AppLifecycleState.inactive) {
+        _background = true;
+        unawaited(_watch?.stop());
+      }
     }
   }
 
@@ -264,7 +290,8 @@ class SyncNotifier extends Notifier<SyncState> {
     // The proxy's login. A shared proxy always has one, and the service refuses a snapshot that shares it without: if the secrets file
     // could not be read (or the password is gone), a new password is made here rather than sending no login, which would make the
     // service refuse everything, even turning the VPN off.
-    final proxyLogin = p.get(D.proxyMode) && (p.get(D.proxyLan) || p.get(D.proxyAuth));
+    final proxyLogin =
+        p.get(D.proxyMode) && (p.get(D.proxyLan) || p.get(D.proxyAuth));
     if (proxyLogin && ref.read(secretsProvider).proxyPassword.isEmpty) {
       await ref.read(secretsProvider).setProxyPassword(newProxyPassword());
     }
@@ -272,7 +299,9 @@ class SyncNotifier extends Notifier<SyncState> {
     AutoPlan? auto;
     if (autoGroup.isNotEmpty) {
       final gid = autoGroup == '-' ? null : autoGroup;
-      final m = (await repo.autoModes()).where((x) => x.mode.groupId == gid && x.mode.chosen).firstOrNull;
+      final m = (await repo.autoModes())
+          .where((x) => x.mode.groupId == gid && x.mode.chosen)
+          .firstOrNull;
       if (m != null) {
         auto = AutoPlan(
           groupId: gid,

@@ -13,6 +13,8 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.VpnService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import app.splitroute.mobile.Mobile
@@ -53,7 +55,23 @@ class CoreService : VpnService() {
     }
 
     private val nm by lazy { getSystemService(NotificationManager::class.java) }
+    // Every change shows on the tile; the end of a connection may also end the engine (see Engine).
     private var foreground = false
+        set(v) {
+            if (field == v) return
+            field = v
+            ConnectTile.refresh(this)
+            if (!v) Engine.scheduleRelease()
+        }
+
+    // The tile raised the notification before the app's Dart side was running: if no word comes from Dart in time, it goes again.
+    private val main = Handler(Looper.getMainLooper())
+    private val holdTimeout = Runnable {
+        if (foreground) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            foreground = false
+        }
+    }
 
     /** Whether the VPN (or proxy) is up or coming up: the foreground notification is shown from a real start until it ends. */
     val isForeground: Boolean get() = foreground
@@ -68,6 +86,12 @@ class CoreService : VpnService() {
         // API-only start (no VPN permission yet: the app only needs the control API to add and test servers) is a plain service with
         // no notification; the first real start after the permission turns it into the foreground one.
         if (intent?.getBooleanExtra(EXTRA_API_ONLY, false) != true) showForeground()
+        if (intent?.getBooleanExtra(EXTRA_HOLD, false) == true) {
+            // The tile: the core is started by Dart, which the tile has just asked to connect.
+            main.removeCallbacks(holdTimeout)
+            main.postDelayed(holdTimeout, HOLD_MS)
+            return START_NOT_STICKY
+        }
         val socket = intent?.getStringExtra(EXTRA_SOCKET)
         if (socket == null) {
             // Restarted by the system with no request: nothing asked for the core.
@@ -89,6 +113,8 @@ class CoreService : VpnService() {
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        main.removeCallbacks(holdTimeout)
+        foreground = false
         try {
             Mobile.stop()
         } catch (t: Throwable) {
@@ -118,6 +144,7 @@ class CoreService : VpnService() {
 
     /** Connected: the title, the speeds and the system's clock counting from [since]. Ended: the notification goes (the service stays, as a plain one). */
     fun update(phase: String, title: String, text: String, since: Long) {
+        main.removeCallbacks(holdTimeout)
         if (phase == "off") {
             // Disconnected: the engine closed its copy of the tunnel, and ours would stay up with every route and nobody reading it,
             // blackholing the phone. Kept only while the kill switch holds the block on purpose.
@@ -345,6 +372,8 @@ class CoreService : VpnService() {
         const val EXTRA_SOCKET = "socket"
         const val EXTRA_API_ONLY = "api_only"
         const val EXTRA_VERSION = "version"
+        const val EXTRA_HOLD = "hold"
+        private const val HOLD_MS = 30_000L
         private const val IFF_UP = 0x1
         private const val IFF_BROADCAST = 0x2
         private const val IFF_LOOPBACK = 0x8
