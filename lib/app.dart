@@ -36,14 +36,15 @@ class SplitrouteApp extends ConsumerWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      // Edge to edge: the system bars take the page's color, and their icons are dark on a light page and light on a dark one.
+      // Edge to edge: the system bars take the page's color, and their icons are dark on a light page and light on a dark one. Three-button
+      // navigation gets the system's scrim, so its buttons stay readable over a list that scrolls under them.
       builder: (context, child) {
         final light = Theme.of(context).brightness == Brightness.light;
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
             systemNavigationBarColor: Colors.transparent,
-            systemNavigationBarContrastEnforced: false,
+            systemNavigationBarContrastEnforced: true, // a scrim behind three-button navigation only; gesture navigation stays clear
             statusBarIconBrightness: light ? Brightness.dark : Brightness.light,
             systemNavigationBarIconBrightness: light
                 ? Brightness.dark
