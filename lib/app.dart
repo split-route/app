@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 
-import 'core/platform.dart';
 import 'core/theme/colors.dart';
 import 'core/theme/theme.dart';
 import 'features/shell/shell.dart';
 import 'l10n/app_localizations.dart';
+import 'state/android_notification.dart' show navButtonsProvider;
 import 'state/prefs.dart';
 
 class SplitrouteApp extends ConsumerWidget {
@@ -19,6 +19,7 @@ class SplitrouteApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = ref.pref(K.theme);
     final locale = ref.pref(K.locale);
+    final navButtons = ref.watch(navButtonsProvider);
     return MaterialApp(
       title: 'Split Route',
       debugShowCheckedModeBanner: false,
@@ -44,10 +45,9 @@ class SplitrouteApp extends ConsumerWidget {
         final mq = MediaQuery.of(context);
         // Three-button navigation sits over a list that scrolls under it: the app draws its own scrim there, in the page's color
         // (Android 15+ ignores a navigation bar color, and the system's contrast scrim is near-black on this page).
-        // Gesture navigation has back-swipe edges and no buttons to keep readable: it stays clear.
-        // ponytail: "no left gesture inset" stands for three-button navigation (Android says it outright only to native code:
-        // WindowInsets.tappableElement), and only a bottom bar is drawn (in landscape the buttons may be at a side).
-        final buttons = isAndroid && mq.viewPadding.bottom > 0 && mq.systemGestureInsets.left == 0;
+        // Gesture navigation has no buttons to keep readable: it stays clear (navButtonsProvider, from Android's tappable insets).
+        // ponytail: only a bottom bar is drawn; in landscape a phone's buttons may be at a side, with nothing behind them.
+        final buttons = navButtons && mq.viewPadding.bottom > 0;
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,

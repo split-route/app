@@ -97,6 +97,15 @@ object Engine {
         get(ctx)
     }
 
+    // Whether the navigation bar has buttons (MainActivity reads it from the window's insets); Dart asks at its start and is told changes.
+    private var navButtons = false
+
+    fun navButtons(v: Boolean) {
+        if (v == navButtons) return
+        navButtons = v
+        if (ready) core?.invokeMethod("navButtons", v)
+    }
+
     /** A link the app was opened with: Dart is told when it runs, and takes it at its start otherwise. */
     fun link(s: String) {
         pendingLink = s
@@ -150,6 +159,7 @@ object Engine {
             }
             // Whether a connection is up or coming up (the service stays alive when the app is closed). An API-only service is not.
             "vpnActive" -> result.success(CoreService.instance?.isForeground == true)
+            "navButtons" -> result.success(navButtons)
             // The VPN notification follows the connection: its title, the speeds, the time connected, or gone when it ends.
             "notify" -> {
                 CoreService.instance?.update(

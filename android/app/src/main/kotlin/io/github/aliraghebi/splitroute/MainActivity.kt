@@ -5,7 +5,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowInsets
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -21,6 +23,11 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         // A screen recreated by the system carries its first intent again: its link and its connect were handled then.
         if (savedInstanceState == null) take(intent)
+        // Whether the navigation bar has buttons (the app draws a background behind them), from the window's insets as they change.
+        window.decorView.setOnApplyWindowInsetsListener { v, insets ->
+            Engine.navButtons(hasNavButtons(insets))
+            v.onApplyWindowInsets(insets)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -39,6 +46,16 @@ class MainActivity : FlutterActivity() {
         pending = null
         pendingCall = null
         if (!isChangingConfigurations) Engine.scheduleRelease()
+    }
+
+    /**
+     * Three-button navigation at the bottom: the bar is tappable (its buttons). Gesture navigation's handle is only swiped, so its tappable
+     * inset is zero. Before Android 10 there was no gesture navigation.
+     */
+    private fun hasNavButtons(insets: WindowInsets): Boolean = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> insets.getInsets(WindowInsets.Type.tappableElement()).bottom > 0
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> @Suppress("DEPRECATION") insets.tappableElementInsets.bottom > 0
+        else -> true
     }
 
     /** A link the app was opened with (the manifest's filters), and the tile's connect when the VPN permission had to be asked. */

@@ -61,12 +61,15 @@ class AndroidNotificationNotifier extends Notifier<void> {
   Future<void> _ready() async {
     try {
       _screenOn = await _core.invokeMethod<bool>('ready') ?? true;
+      ref.read(navButtonsProvider.notifier).set(await _core.invokeMethod<bool>('navButtons') ?? false);
       if (_sent == 'off' && await ServiceInstaller.vpnActive()) _sent = 'on';
     } catch (_) {}
   }
 
   Future<void> _onNative(MethodCall c) async {
     switch (c.method) {
+      case 'navButtons':
+        ref.read(navButtonsProvider.notifier).set(c.arguments == true);
       case 'screen':
         _screenOn = c.arguments == true;
         _sync();
@@ -186,6 +189,16 @@ class AndroidNotificationNotifier extends Notifier<void> {
     };
   }
 }
+
+/// Android: whether the navigation bar has buttons (three-button navigation), from the window's tappable insets: the app draws a
+/// background behind them. Gesture navigation, and every other platform, is false.
+class NavButtonsNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+  void set(bool v) => state = v;
+}
+
+final navButtonsProvider = NotifierProvider<NavButtonsNotifier, bool>(NavButtonsNotifier.new);
 
 final androidNotificationProvider =
     NotifierProvider<AndroidNotificationNotifier, void>(
