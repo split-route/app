@@ -16,7 +16,9 @@ void main() {
   test('the tunnels\' list falls back to the one resolver the settings kept before lists', () {
     // The old default (TCP to 8.8.8.8) was never a choice: it gets the default list. Anything else the person set stays.
     expect(tunnelDnsEntries('', legacyType: 'tcp', legacyServer: '8.8.8.8'), defaultTunnelDns);
-    expect(defaultTunnelDns.map((e) => e.encoded), ['udp|8.8.8.8', 'udp|1.1.1.1', 'udp|9.9.9.9', 'tcp|8.8.8.8']);
+    // Every default is stored as the service accepts it.
+    expect(parseDnsList(encodeDnsList(defaultTunnelDns), allowSystem: false), defaultTunnelDns);
+    expect(defaultTunnelDns.map((e) => e.encoded), ['udp|1.1.1.1', 'udp|8.8.8.8', 'tcp|1.1.1.1', 'https|1.1.1.1', 'https|8.8.8.8', 'tls|1.1.1.1']);
     expect([for (final e in tunnelDnsEntries('', legacyType: 'tls', legacyServer: '9.9.9.9')) e.encoded], ['tls|9.9.9.9']);
     // No server, or one the service would refuse, is the default resolver, asked the way it was.
     expect([for (final e in tunnelDnsEntries('', legacyType: 'tls', legacyServer: '')) e.encoded], ['tls|1.1.1.1']);
@@ -25,9 +27,12 @@ void main() {
     expect([for (final e in tunnelDnsEntries('tls|9.9.9.9', legacyType: 'tcp', legacyServer: '8.8.8.8')) e.encoded], ['tls|9.9.9.9']);
   });
 
-  test('the direct list is the system\'s own until one is chosen', () {
-    expect(directDnsEntries(''), [DnsEntry.system]);
-    expect(directDnsEntries('garbage'), [DnsEntry.system]);
+  test('the direct list is the system\'s own, then the tunnels\' default, until one is chosen', () {
+    expect(directDnsEntries(''), [DnsEntry.system, ...defaultTunnelDns]);
+    expect(directDnsEntries('garbage'), defaultDirectDns);
+    expect(defaultDirectDns.length, lessThanOrEqualTo(maxDnsResolvers));
+    expect(parseDnsList(encodeDnsList(defaultDirectDns), allowSystem: true), defaultDirectDns);
+    expect(directDnsEntries('system|'), [DnsEntry.system]); // only the system's, when chosen, stays so
     expect([for (final e in directDnsEntries('system|\nudp|8.8.4.4')) e.encoded], ['system|', 'udp|8.8.4.4']);
   });
 }

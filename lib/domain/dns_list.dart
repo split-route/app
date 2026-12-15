@@ -51,9 +51,16 @@ List<DnsEntry> parseDnsList(String raw, {required bool allowSystem}) {
 
 String encodeDnsList(Iterable<DnsEntry> entries) => entries.map((e) => e.encoded).join('\n');
 
-/// The tunnels' list until the person chooses one: three providers over plain UDP (the fastest), then Google over TCP for a network
-/// that drops UDP.
-const defaultTunnelDns = [DnsEntry('udp', '8.8.8.8'), DnsEntry('udp', '1.1.1.1'), DnsEntry('udp', '9.9.9.9'), DnsEntry('tcp', '8.8.8.8')];
+/// The tunnels' list until the person chooses one: the resolvers, in the order, the service finds proxy servers by (core's
+/// `config.BootstrapMembers`): plain UDP first (the fastest), then TCP for a network that drops UDP, then encrypted ones.
+const defaultTunnelDns = [
+  DnsEntry('udp', '1.1.1.1'),
+  DnsEntry('udp', '8.8.8.8'),
+  DnsEntry('tcp', '1.1.1.1'),
+  DnsEntry('https', '1.1.1.1'),
+  DnsEntry('https', '8.8.8.8'),
+  DnsEntry('tls', '1.1.1.1'),
+];
 
 /// The resolvers the tunnels use: the list the person chose, else [defaultTunnelDns], else (a setting from before lists that was
 /// changed) the single resolver the settings kept ([legacyType] and [legacyServer]; a server the service would refuse, or none, is
@@ -66,8 +73,12 @@ List<DnsEntry> tunnelDnsEntries(String raw, {required String legacyType, require
   return [DnsEntry(ep.type, ep.text)];
 }
 
-/// The resolvers for direct names: the list the person chose, else the system's own.
+/// The direct list until the person chooses one: the network's own resolvers (local answers for local sites), then
+/// [defaultTunnelDns] for a network whose resolvers fail or are slow.
+const defaultDirectDns = [DnsEntry.system, ...defaultTunnelDns];
+
+/// The resolvers for direct names: the list the person chose, else [defaultDirectDns].
 List<DnsEntry> directDnsEntries(String raw) {
   final list = parseDnsList(raw, allowSystem: true);
-  return list.isEmpty ? const [DnsEntry.system] : list;
+  return list.isEmpty ? defaultDirectDns : list;
 }
