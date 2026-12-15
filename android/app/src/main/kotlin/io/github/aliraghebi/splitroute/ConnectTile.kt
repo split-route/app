@@ -16,6 +16,15 @@ import android.util.Log
  */
 class ConnectTile : TileService() {
     override fun onStartListening() {
+        listening = this
+        show()
+    }
+
+    override fun onStopListening() {
+        if (listening === this) listening = null
+    }
+
+    private fun show() {
         val t = qsTile ?: return
         t.state = if (CoreService.instance?.isForeground == true) Tile.STATE_ACTIVE else Tile.STATE_INACTIVE
         t.updateTile()
@@ -27,24 +36,33 @@ class ConnectTile : TileService() {
     }
 
     private fun toggle() {
-        if (CoreService.instance?.isForeground == true) return Engine.tile(this, "disconnect")
+        val s = CoreService.instance
+        if (s?.isForeground == true) {
+            // Asked first when the app's button would ask (StopConfirmActivity), over whatever is on screen; else at once.
+            if (s.stopQuestion?.title.isNullOrEmpty()) return Engine.tile(this, "disconnect")
+            return launch(Intent(this, StopConfirmActivity::class.java), 1)
+        }
         // No VPN permission (never given, or taken back): only the app can ask, so the app opens and connects.
-        if (VpnService.prepare(this) != null) return openApp()
+        if (VpnService.prepare(this) != null) return openApp(EXTRA_CONNECT)
         try {
             // In the foreground now, while the tap lets the app start a foreground service; the core comes up under it.
             startForegroundService(Intent(this, CoreService::class.java).putExtra(CoreService.EXTRA_HOLD, true))
         } catch (e: Exception) {
             // The system refused a start from the background: the app opens and connects from the screen.
             Log.w(TAG, "the tile could not start the service", e)
-            return openApp()
+            return openApp(EXTRA_CONNECT)
         }
         Engine.tile(this, "connect")
     }
 
-    private fun openApp() {
-        val i = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(EXTRA_CONNECT, true)
+    /** Opens the app, which connects ([EXTRA_CONNECT]). */
+    private fun openApp(extra: String) = launch(Intent(this, MainActivity::class.java).putExtra(extra, true), 0)
+
+    /** Starts [i] and closes the panel: from a tile, an activity can only be started this way. */
+    private fun launch(i: Intent, requestCode: Int) {
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startActivityAndCollapse(PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            startActivityAndCollapse(PendingIntent.getActivity(this, requestCode, i, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
         } else {
             @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
             startActivityAndCollapse(i)
@@ -55,7 +73,15 @@ class ConnectTile : TileService() {
         private const val TAG = "SplitRoute"
         const val EXTRA_CONNECT = "connect"
 
-        /** Asks the system to show the tile's state again (the VPN went up or down). */
-        fun refresh(ctx: Context) = requestListeningState(ctx, ComponentName(ctx, ConnectTile::class.java))
+        // The tile while the panel shows it. Main thread only.
+        private var listening: ConnectTile? = null
+
+        /**
+         * Shows the tile's state again (the VPN went up or down). A tile that is listening is updated in place: the system does not call
+         * onStartListening again for one that already listens (the panel is open, as it is right after a tap on the tile).
+         */
+        fun refresh(ctx: Context) {
+            listening?.show() ?: requestListeningState(ctx, ComponentName(ctx, ConnectTile::class.java))
+        }
     }
 }

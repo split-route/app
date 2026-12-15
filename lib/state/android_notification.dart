@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/format.dart';
 import '../core/platform.dart';
 import '../link/daemon_link.dart' show LinkState;
+import '../l10n/app_localizations.dart';
 import '../link/service_installer.dart';
 import '../models/models.dart';
 import 'connection.dart';
@@ -54,10 +55,13 @@ class AndroidNotificationNotifier extends Notifier<void> {
     unawaited(_revive());
   }
 
-  /// Tells the platform Dart can take the tile's taps (one may be waiting), and learns whether the screen is on.
+  /// Tells the platform Dart can take the tile's taps (one may be waiting), and learns whether the screen is on. Also learns whether the
+  /// notification is already up: Dart may start after it (a restart of the Dart side while connected), and an "off" it believes was
+  /// already sent would never be, leaving the notification and the tile on after the connection ends.
   Future<void> _ready() async {
     try {
       _screenOn = await _core.invokeMethod<bool>('ready') ?? true;
+      if (_sent == 'off' && await ServiceInstaller.vpnActive()) _sent = 'on';
     } catch (_) {}
   }
 
@@ -70,6 +74,10 @@ class AndroidNotificationNotifier extends Notifier<void> {
         final phase = ref.read(connectionProvider).phase;
         if (phase == Phase.off || phase == Phase.failed)
           ref.read(connectionProvider.notifier).toggle();
+      case 'tile' when c.arguments == 'disconnectDontAsk':
+        // Asked by the native question with "Don't ask again" ticked: the setting goes off, as in the app's own question.
+        await ref.read(prefsProvider.notifier).set(K.confirmDisconnect, false);
+        await _onNative(const MethodCall('tile', 'disconnect'));
       case 'tile' when c.arguments == 'disconnect':
         if (ref.read(prefsProvider).get(D.vpnOn)) {
           await ref.read(prefsProvider.notifier).set(D.vpnOn, false);
@@ -154,8 +162,28 @@ class AndroidNotificationNotifier extends Notifier<void> {
             : l.trayConnecting,
         'text': text,
         'since': c.since?.millisecondsSinceEpoch ?? 0,
+        // The notification's Disconnect and the question it asks first: the kill switch one while its block is up, as the app asks.
+        if (phase != 'off') ..._stopQuestion(l),
       });
     } catch (_) {}
+  }
+
+  /// The question the tile and the notification's Disconnect ask, as the app's button does (toggleConnection): the kill switch one
+  /// every time while it is on, else the usual one while "Before disconnecting" is on (with "Don't ask again"), else none.
+  Map<String, Object> _stopQuestion(AppL10n l) {
+    final p = ref.read(prefsProvider);
+    final kill = p.get(K.killSwitch) && !p.get(D.proxyMode);
+    final ask = kill || p.get(K.confirmDisconnect);
+    return {
+      'stopButton': l.disconnect,
+      if (ask) ...{
+        'stopTitle': kill ? l.killSwitchStopTitle : l.confirmDisconnectTitle,
+        'stopMessage': kill ? l.killSwitchStopMsg : l.confirmDisconnectMsg,
+        'stopConfirm': l.disconnect,
+        'stopCancel': l.cancel,
+        'stopDontAsk': kill ? '' : l.dontAskAgain,
+      },
+    };
   }
 }
 

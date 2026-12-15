@@ -61,6 +61,16 @@
                 android:value="false"/>
         </activity>
         <receiver android:name=".InstallResult" android:exported="false"/>
+        <!-- The notification's Disconnect question: a dialog over whatever is on screen, in a task of its own so the app stays closed. -->
+        <activity
+            android:name=".StopConfirmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:launchMode="singleInstance"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize|uiMode|locale|layoutDirection"
+            android:theme="@style/StopConfirmTheme"/>
         <service
             android:name=".CoreService"
             android:exported="false"

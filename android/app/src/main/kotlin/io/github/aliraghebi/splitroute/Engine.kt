@@ -157,6 +157,16 @@ object Engine {
                     call.argument<String>("title") ?: "",
                     call.argument<String>("text") ?: "",
                     (call.argument<Number>("since") ?: 0).toLong(),
+                    call.argument<String>("stopButton")?.takeIf { it.isNotEmpty() }?.let {
+                        CoreService.StopQuestion(
+                            it,
+                            call.argument<String>("stopTitle") ?: "",
+                            call.argument<String>("stopMessage") ?: "",
+                            call.argument<String>("stopConfirm") ?: it,
+                            call.argument<String>("stopCancel") ?: "",
+                            call.argument<String>("stopDontAsk") ?: "",
+                        )
+                    },
                 )
                 result.success(null)
             }

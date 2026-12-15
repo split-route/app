@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
 import android.net.ConnectivityManager
 import android.net.LinkProperties
 import android.net.Network
@@ -76,6 +77,15 @@ class CoreService : VpnService() {
     /** Whether the VPN (or proxy) is up or coming up: the foreground notification is shown from a real start until it ends. */
     val isForeground: Boolean get() = foreground
 
+    /**
+     * The notification's Disconnect and what it and the tile ask first, in the app's words and language (from Dart, with each update).
+     * No [title]: nothing is asked. No [dontAsk]: the question can't be turned off (the kill switch's).
+     */
+    data class StopQuestion(val button: String, val title: String, val message: String, val confirm: String, val cancel: String, val dontAsk: String)
+
+    @Volatile var stopQuestion: StopQuestion? = null
+        private set
+
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -143,8 +153,9 @@ class CoreService : VpnService() {
     }
 
     /** Connected: the title, the speeds and the system's clock counting from [since]. Ended: the notification goes (the service stays, as a plain one). */
-    fun update(phase: String, title: String, text: String, since: Long) {
+    fun update(phase: String, title: String, text: String, since: Long, stop: StopQuestion?) {
         main.removeCallbacks(holdTimeout)
+        stopQuestion = stop
         if (phase == "off") {
             // Disconnected: the engine closed its copy of the tunnel, and ours would stay up with every route and nobody reading it,
             // blackholing the phone. Kept only while the kill switch holds the block on purpose.
@@ -166,6 +177,16 @@ class CoreService : VpnService() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        // Disconnect goes through StopConfirmActivity, which asks first (over whatever is on screen) when the app would.
+        val stop = stopQuestion?.let { q ->
+            val ask = PendingIntent.getActivity(
+                this,
+                1,
+                Intent(this, StopConfirmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_stat_vpn), q.button, ask).build()
+        }
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, getString(R.string.notif_channel), NotificationManager.IMPORTANCE_LOW))
             Notification.Builder(this, CHANNEL)
@@ -180,6 +201,7 @@ class CoreService : VpnService() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
         if (text.isNotEmpty()) builder.setContentText(text)
+        if (stop != null) builder.addAction(stop)
         if (since > 0) builder.setShowWhen(true).setWhen(since).setUsesChronometer(true) else builder.setShowWhen(false)
         return builder.build()
     }
