@@ -4,14 +4,15 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
-import 'package:fixnum/fixnum.dart';
-import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:drift/native.dart';
+import 'package:fixnum/fixnum.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:splitroute/domain/sync.dart';
 import 'package:splitroute/link/daemon_link.dart';
-import 'package:splitroute/native/native_api.dart';
 import 'package:splitroute/models/models.dart' as ui;
+import 'package:splitroute/native/native_api.dart';
 import 'package:splitroute/state/prefs.dart';
 import 'package:splitroute/state/services.dart';
 import 'package:splitroute/store/database.dart';
@@ -185,7 +186,7 @@ Future<void> seed(Repository repo, AppDatabase db) async {
           source: switch (r.kind) { ui.RuleKind.ready => 'release', ui.RuleKind.url => 'import', ui.RuleKind.file => 'file', ui.RuleKind.custom => 'custom' },
           action: r.action.name,
           serverId: Value(r.serverId),
-          entries: Value(r.entries),
+          entryCount: Value(r.entries),
           lastError: Value(r.problem ?? ''),
           position: j++,
         ));
@@ -203,7 +204,7 @@ class Harness {
   Harness(this.db, this.service, this.overrides);
   final AppDatabase db;
   final FakeService service;
-  final List<dynamic> overrides;
+  final List<Override> overrides;
 }
 
 /// Everything the app needs, in memory. [prefsValues] seeds the preferences.
@@ -229,7 +230,8 @@ Future<Harness> harness({Map<String, Object> prefsValues = const {}, bool seeded
   ]);
 }
 
-/// A native side that records what it was asked and lets a test send events.
+/// A native side that records what it was asked and lets a test send events. Its controllers live as long as the test.
+// ignore_for_file: close_sinks
 class FakeNative implements NativeApi {
   final tray = StreamController<String>.broadcast();
   final powerEvents = StreamController<String>.broadcast();
@@ -283,4 +285,13 @@ class FakeNative implements NativeApi {
   Future<void> notify(String title, String body) async => notices.add((title, body));
   @override
   Future<void> requestNotifications() async {}
+
+  /// What [readQr] answers, and the paths it was asked about (null: the clipboard).
+  List<String>? qr;
+  final qrReads = <String?>[];
+  @override
+  Future<List<String>?> readQr({String? path}) async {
+    qrReads.add(path);
+    return qr;
+  }
 }

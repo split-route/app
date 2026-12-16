@@ -17,14 +17,18 @@ import '../../core/widgets/toast.dart';
 import '../../domain/deep_link.dart' show LinkImport, asciiHostOf, isSubscriptionLink;
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
+import '../../state/services.dart' show nativeProvider;
 import '../../store/repository.dart' show StoreError;
 import 'ovpn_import.dart';
 import 'server_dialogs.dart' show showAddManually, showAddSubscription;
 
-enum _How { clipboard, qr, file, subscription, manual }
+enum _How { clipboard, qr, qrImage, file, subscription, manual }
 
 /// Scanning is for phones; a desktop has no use for it.
 final bool canScanQr = Platform.isAndroid || Platform.isIOS;
+
+/// A Mac reads QR codes in an image instead (a file, or a ⌘⌃⇧4 screenshot on the clipboard), with Vision: no camera, no permission.
+final bool canReadQrImage = Platform.isMacOS;
 
 /// Where an import that could not finish lands: the dialog for that kind of thing, with what was read already in it.
 class _Next {
@@ -42,6 +46,8 @@ Future<void> showAddServers(BuildContext context, WidgetRef ref) async {
       await (how == _How.subscription ? showAddSubscription(context, url: text) : showAddManually(context, text: text));
     case _How.qr:
       await scanQrAndImport(context, ref);
+    case _How.qrImage:
+      await qrImageAndImport(context, ref);
     case _How.file:
       await _importFile(context, ref);
     case _How.subscription:
@@ -89,6 +95,38 @@ Future<void> importFromLink(BuildContext context, WidgetRef ref, LinkImport link
 Future<void> scanQrAndImport(BuildContext context, WidgetRef ref) async {
   final text = await showAppDialog<String>(context, (_) => const _QrDialog());
   if (text == null || !context.mounted) return;
+  await _importScanned(context, ref, text);
+}
+
+/// Picks an image and imports what its QR codes hold like pasted text (see [canReadQrImage]).
+Future<void> qrImageAndImport(BuildContext context, WidgetRef ref) async {
+  final r = await FilePicker.pickFiles(type: FileType.image);
+  final path = r.firstOrNull?.path;
+  if (path == null || !context.mounted) return;
+  await _importQrImage(context, ref, path);
+}
+
+/// What the QR codes in the image at [path] (null: the clipboard's) hold, one per line (a page of codes is a list). [image] is false
+/// when there is no image to read; [text] is null when there is nothing to import, which a toast has said (except for no image on the
+/// clipboard, which its caller says).
+Future<({bool image, String? text})> _readQr(BuildContext context, WidgetRef ref, String? path) async {
+  final codes = await ref.read(nativeProvider).readQr(path: path);
+  if (!context.mounted) return (image: codes != null, text: null);
+  final l = AppL10n.of(context);
+  if (codes == null) {
+    if (path != null) showToast(context, l.qrImageUnreadable);
+    return (image: false, text: null);
+  }
+  if (codes.isEmpty) showToast(context, l.qrNotFound);
+  return (image: true, text: codes.isEmpty ? null : codes.join('\n'));
+}
+
+Future<void> _importQrImage(BuildContext context, WidgetRef ref, String path) async {
+  final text = (await _readQr(context, ref, path)).text;
+  if (text != null && context.mounted) await _importScanned(context, ref, text);
+}
+
+Future<void> _importScanned(BuildContext context, WidgetRef ref, String text) async {
   final next = await _tryText(ref, text);
   if (next != null && context.mounted) await (next.how == _How.subscription ? showAddSubscription(context, url: next.text) : showAddManually(context, text: next.text));
 }
@@ -99,6 +137,12 @@ Future<Object?> _fromClipboard(BuildContext context, WidgetRef ref) async {
   if (!context.mounted) return null;
   final text = d?.text?.trim() ?? '';
   if (text.isEmpty) {
+    // No text: a screenshot of a QR code (⌘⌃⇧4) is read where that can be done.
+    if (canReadQrImage) {
+      final qr = await _readQr(context, ref, null);
+      if (qr.text != null) return await _tryText(ref, qr.text!) ?? true;
+      if (qr.image || !context.mounted) return null; // an image without a code: said by a toast
+    }
     showToast(context, AppL10n.of(context).clipboardEmpty);
     return null;
   }
@@ -134,17 +178,18 @@ class _AddHowDialogState extends State<_AddHowDialog> {
     final options = <(_How, IconData, String)>[
       (_How.clipboard, LucideIcons.clipboardPaste, l.addFromClipboard),
       if (canScanQr) (_How.qr, LucideIcons.scanLine, l.addScanQr),
+      if (canReadQrImage) (_How.qrImage, LucideIcons.qrCode, l.addQrImage),
       (_How.subscription, LucideIcons.link, l.addSubscription),
       (_How.file, LucideIcons.fileDown, l.addImportFile),
       (_How.manual, LucideIcons.pencil, l.addManually),
     ];
-    return AppDialog(
+    return SprDialog(
       title: l.addHow,
       width: 420,
       scrollable: false,
       // The rows have 10 px of their own: the icons line up with the title.
       bodyPadding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
-      actions: [AppButton(l.cancel, onPressed: _busy ? null : () => Navigator.pop(context))],
+      actions: [SprButton(l.cancel, onPressed: _busy ? null : () => Navigator.pop(context))],
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -175,7 +220,7 @@ class HowRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Pressable(
+    return SprPressable(
       onTap: onTap,
       semanticLabel: label,
       // The same states as the other sheets' rows: the pressed fill on a touch, the hover fill under a mouse or the keyboard's focus.
@@ -231,11 +276,11 @@ class _QrDialogState extends State<_QrDialog> {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
-    return AppDialog(
+    return SprDialog(
       title: l.addScanQr,
       width: 420,
       scrollable: false,
-      actions: [AppButton(l.cancel, onPressed: () => Navigator.pop(context))],
+      actions: [SprButton(l.cancel, onPressed: () => Navigator.pop(context))],
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -291,6 +336,11 @@ Future<void> _importFile(BuildContext context, WidgetRef ref) async {
   if (path == null || !context.mounted) return;
   // An OpenVPN profile has its own dialog: what it is, a name, and the sign-in (optional), before anything is saved.
   if (path.toLowerCase().endsWith('.ovpn')) return showOpenVpnImport(context, path);
+  // An image is read for its QR codes where that can be done.
+  if (canReadQrImage && RegExp(r'\.(png|jpe?g|heic|gif|tiff?|bmp|webp)$', caseSensitive: false).hasMatch(path)) {
+    await _importQrImage(context, ref, path);
+    return;
+  }
   await _run(context, () async {
     final f = File(path);
     if (await f.length() > 8 << 20) throw const StoreError('The file is larger than 8 MB.');

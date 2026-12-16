@@ -76,6 +76,10 @@ abstract interface class NativeApi {
   Future<String?> setLaunchAtLogin(bool on);
   Future<void> notify(String title, String body);
   Future<void> requestNotifications();
+
+  /// The text of every QR code in the image file at [path], or in the image on the clipboard when [path] is null. Null when there is
+  /// no image to read (or no way to read one here); empty when the image holds no QR code.
+  Future<List<String>?> readQr({String? path});
 }
 
 class MethodChannelNative implements NativeApi {
@@ -137,6 +141,8 @@ class MethodChannelNative implements NativeApi {
   Future<void> notify(String title, String body) => _ch.invokeMethod('notify', {'title': title, 'body': body});
   @override
   Future<void> requestNotifications() => _ch.invokeMethod('notify.request');
+  @override
+  Future<List<String>?> readQr({String? path}) async => (await _ch.invokeMethod<List<Object?>>('qr.read', {'path': ?path}))?.cast<String>();
 }
 
 /// Platforms with no native side yet (and tests): everything is a quiet no-op, and quitting needs no answer.
@@ -167,6 +173,8 @@ class NoNative implements NativeApi {
   Future<void> notify(String title, String body) async {}
   @override
   Future<void> requestNotifications() async {}
+  @override
+  Future<List<String>?> readQr({String? path}) async => null;
 }
 
 NativeApi defaultNative() => isMacOS ? MethodChannelNative() : NoNative();

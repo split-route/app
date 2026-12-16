@@ -3,6 +3,7 @@ import FlutterMacOS
 import Network
 import ServiceManagement
 import UserNotifications
+import Vision
 
 /// The things only macOS can say or do, over one method channel (no plugins: each one here would be one more thing to build on every
 /// platform). Dart sends the menu bar item's menu, asks for launch at login and for notifications; this side tells Dart when a menu
@@ -92,8 +93,32 @@ final class NativeBridge: NSObject {
       c.body = args?["body"] as? String ?? ""
       UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
       result(nil)
+    case "qr.read":
+      readQr(path: args?["path"] as? String, result)
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  // MARK: QR codes in an image
+
+  /// The text of every QR code in an image: the image file at [path], else the image on the clipboard (a ⌘⌃⇧4 screenshot). nil
+  /// when there is no image to read; an empty list when the image holds no code. Vision reads it off the main thread.
+  private func readQr(path: String?, _ result: @escaping FlutterResult) {
+    let image: NSImage?
+    if let path { image = NSImage(contentsOfFile: path) } else { image = NSImage(pasteboard: .general) }
+    guard let image, let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return result(nil) }
+    DispatchQueue.global(qos: .userInitiated).async {
+      let request = VNDetectBarcodesRequest()
+      request.symbologies = [.qr]
+      var texts: [String] = []
+      do {
+        try VNImageRequestHandler(cgImage: cg).perform([request])
+        texts = (request.results ?? []).compactMap(\.payloadStringValue)
+      } catch {
+        NSLog("qr: %@", error.localizedDescription)
+      }
+      DispatchQueue.main.async { result(texts) }
     }
   }
 
