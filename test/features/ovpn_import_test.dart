@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -36,24 +37,22 @@ void main() {
     await t.pumpWidget(ProviderScope(overrides: [...h.overrides], child: const SplitrouteApp()));
     await t.pump(const Duration(milliseconds: 500));
     final c = ProviderScope.containerOf(t.element(find.byType(Shell)));
-    showOpenVpnImport(t.element(find.byType(Shell)), file.path);
+    unawaited(showOpenVpnImport(t.element(find.byType(Shell)), file.path));
     await settle(t);
     expect(find.text('office.ovpn'), findsOneWidget);
     expect(find.text('Server: vpn.example.net:8120'), findsOneWidget);
-    expect(find.text('User name'), findsNothing, reason: 'asked for when it connects unless saving is turned on');
-    expect(find.text('Save the user name and password'), findsOneWidget);
-    await t.tap(find.byType(AppSwitch));
-    await t.pump();
-    expect(find.text('User name'), findsOneWidget);
-    Finder importButton() => find.widgetWithText(AppButton, 'Import');
-    expect(t.widget<AppButton>(importButton()).onPressed, isNull, reason: 'saving needs the whole sign-in');
+    expect(find.text('User name'), findsOneWidget, reason: 'the sign-in fields are there, and optional');
+    Finder importButton() => find.widgetWithText(SprButton, 'Import');
+    expect(t.widget<SprButton>(importButton()).onPressed, isNotNull, reason: 'empty: nothing is saved, it is asked for when it connects');
     await t.enterText(find.byType(EditableText).at(1), 'u');
+    await t.pump();
+    expect(t.widget<SprButton>(importButton()).onPressed, isNull, reason: 'begun: saving needs the whole sign-in');
     await t.enterText(find.byType(EditableText).at(2), 'p');
     await t.pump();
-    expect(t.widget<AppButton>(importButton()).onPressed, isNotNull);
-    await t.tap(find.byType(AppSwitch)); // turned off again: nothing is saved
+    expect(t.widget<SprButton>(importButton()).onPressed, isNotNull);
+    await t.enterText(find.byType(EditableText).at(1), '');
+    await t.enterText(find.byType(EditableText).at(2), ''); // emptied again: nothing is saved
     await t.pump();
-    expect(find.text('Needs sign-in'), findsNothing);
     expect(await t.runAsync(() => c.read(repoProvider).servers()), isEmpty, reason: 'nothing is saved before Import');
 
     await t.tap(find.text('Import'));

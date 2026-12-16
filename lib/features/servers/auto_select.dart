@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
-import '../../core/widgets/app_menu.dart' show MenuDivider, MenuOption;
+import '../../core/widgets/app_menu.dart' show SprMenuDivider, SprMenuOption;
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
@@ -110,7 +110,7 @@ class AutoRow extends ConsumerWidget {
     final spread = ref.watch(serversProvider.select((s) => s.autoActive.length));
     final none = ref.watch(syncProvider.select((s) => s.status?.hasAuto() == true && s.status!.auto.note == 'none_answered'));
     final all = ref.watch(autoModeRowsProvider).value ?? const <AutoModeWithServers>[];
-    final modes = [for (final m in all) if (m.mode.groupId == groupId) m];
+    final modes = [for (final m in all) if (m.mode.subscriptionId == groupId) m];
     final chosen = modes.where((m) => m.mode.chosen).firstOrNull ?? modes.firstOrNull;
     final name = servers.where((s) => s.id == current).firstOrNull?.name ?? '';
     final phone = context.isCompact;
@@ -129,12 +129,12 @@ class AutoRow extends ConsumerWidget {
                     : pooled && spread > 1
                         ? l.autoSpreading(spread)
                         : '${l.autoUsing(name)}${ms == null ? '' : ' · $ms ms'}';
-    return Pressable(
+    return SprPressable(
       onTap: () => ref.read(serversProvider.notifier).selectAuto(groupId),
       semanticLabel: l.autoName,
       builder: (context, hover, pressed, focused) => AnimatedContainer(
         duration: kFast,
-        color: selected ? c.accent.withValues(alpha: 0.07) : (hover ? c.hover : Colors.transparent),
+        color: selected ? c.accent.withValues(alpha: hover ? 0.16 : 0.12) : (hover ? c.hover : Colors.transparent), // as a selected server's row
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
           children: [
@@ -156,7 +156,7 @@ class AutoRow extends ConsumerWidget {
             // A phone has the info button in its mode sheet's corner instead.
             if (!phone || chosen == null) ...[
               const SizedBox(width: 4),
-              RoundButton(icon: LucideIcons.info, size: 28, tooltip: l.autoInfoTip, onPressed: () => showAppDialog<void>(context, (_) => const _AutoInfoDialog())),
+              SprRoundButton(icon: LucideIcons.info, size: 28, tooltip: l.autoInfoTip, onPressed: () => showAppDialog<void>(context, (_) => const _AutoInfoDialog())),
             ],
           ],
         ),
@@ -173,7 +173,7 @@ class _Mark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Pressable(
+    return SprPressable(
       onTap: onTap,
       semanticLabel: AppL10n.of(context).autoName,
       builder: (_, hover, _, _) => AnimatedContainer(
@@ -202,10 +202,10 @@ class _ModeMenu extends ConsumerWidget {
     const create = '\u0000new';
     final repo = ref.read(repoProvider);
     final byId = {for (final m in modes) m.mode.id: m};
-    return SelectMenu<String>(
+    return SprSelect<String>(
       compactIcon: LucideIcons.slidersHorizontal,
       title: l.autoName,
-      sheetAction: (sheet) => RoundButton(icon: LucideIcons.info, size: 28, tooltip: l.autoInfoTip, onPressed: () => showAppDialog<void>(sheet, (_) => const _AutoInfoDialog())),
+      sheetAction: (sheet) => SprRoundButton(icon: LucideIcons.info, size: 28, tooltip: l.autoInfoTip, onPressed: () => showAppDialog<void>(sheet, (_) => const _AutoInfoDialog())),
       menuWidth: 320,
       options: [for (final m in modes) m.mode.id, create],
       selected: chosen.mode.id,
@@ -220,12 +220,12 @@ class _ModeMenu extends ConsumerWidget {
         }
       },
       footer: [
-        const MenuDivider<String>(),
+        const SprMenuDivider<String>(),
         if (!chosen.mode.builtin)
-          MenuOption<String>(null, l.autoModeEdit, icon: LucideIcons.pencil, onTap: () => showAutoModeDialog(context, groupId: groupId, editing: chosen)),
-        MenuOption<String>(null, l.autoModeDuplicate, icon: LucideIcons.copy, onTap: () => showAutoModeDialog(context, groupId: groupId, copyOf: chosen)),
+          SprMenuOption<String>(null, l.autoModeEdit, icon: LucideIcons.pencil, onTap: () => showAutoModeDialog(context, groupId: groupId, editing: chosen)),
+        SprMenuOption<String>(null, l.autoModeDuplicate, icon: LucideIcons.copy, onTap: () => showAutoModeDialog(context, groupId: groupId, copyOf: chosen)),
         if (!chosen.mode.builtin)
-          MenuOption<String>(null, l.autoModeDelete, icon: LucideIcons.trash2, tone: c.danger, tintLabel: true, onTap: () => repo.removeAutoMode(chosen.mode.id)),
+          SprMenuOption<String>(null, l.autoModeDelete, icon: LucideIcons.trash2, tone: c.danger, tintLabel: true, onTap: () => repo.removeAutoMode(chosen.mode.id)),
       ],
     );
   }
@@ -238,10 +238,10 @@ class _AutoInfoDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
-    return AppDialog(
+    return SprDialog(
       title: l.autoInfoTitle,
       width: 460,
-      actions: [AppButton(l.close, kind: ButtonKind.solid, onPressed: () => Navigator.pop(context))],
+      actions: [SprButton(l.close, kind: SprButtonKind.solid, onPressed: () => Navigator.pop(context))],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -364,7 +364,7 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
         child: Row(
           children: [
             Expanded(child: Text(label, style: AppText.body.copyWith(color: context.c.ink))),
-            SelectMenu<int>(options: {...options, value}.toList()..sort(), selected: value, label: text, onChanged: (v) => setState(() => set(v))),
+            SprSelect<int>(options: {...options, value}.toList()..sort(), selected: value, label: text, onChanged: (v) => setState(() => set(v))),
           ],
         ),
       );
@@ -377,23 +377,23 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
     final members = autoMembers(all, widget.groupId);
     // Frequent tests are the one setting that costs the person something outside the app.
     final risky = (_interval != 0 && _interval < 120 && _strategy != 'gaming') || _active > 8;
-    return AppDialog(
+    return SprDialog(
       title: widget.editing == null ? l.autoModeNewTitle : l.autoModeEditTitle,
       width: 520,
       actions: [
-        AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(l.save, kind: ButtonKind.solid, onPressed: _name.text.trim().isEmpty ? null : _save),
+        SprButton(l.cancel, onPressed: () => Navigator.pop(context)),
+        SprButton(l.save, kind: SprButtonKind.solid, onPressed: _name.text.trim().isEmpty ? null : _save),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Labeled(l.autoModeName, AppField(controller: _name, hint: l.autoModeNameHint, onChanged: (_) => setState(() {}))),
+          Labeled(l.autoModeName, SprTextField(controller: _name, hint: l.autoModeNameHint, onChanged: (_) => setState(() {}))),
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Row(
               children: [
                 Expanded(child: Text(l.autoModeStrategy, style: AppText.body.copyWith(color: c.ink))),
-                SelectMenu<String>(
+                SprSelect<String>(
                   menuWidth: 320,
                   options: [..._strategies, if (!_strategies.contains(_strategy)) _strategy],
                   selected: _strategy,
@@ -425,17 +425,17 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
           Row(
             children: [
               Expanded(child: Text(l.autoModeServers, style: AppText.body.copyWith(color: c.ink))),
-              SelectMenu<bool>(options: const [false, true], selected: _subset, label: (v) => v ? l.autoModeSubset : l.autoModeWhole, onChanged: (v) => setState(() => _subset = v)),
+              SprSelect<bool>(options: const [false, true], selected: _subset, label: (v) => v ? l.autoModeSubset : l.autoModeWhole, onChanged: (v) => setState(() => _subset = v)),
             ],
           ),
           if (_subset)
             for (final s in members)
-              Pressable(
+              SprPressable(
                 onTap: () => setState(() => _chosen.contains(s.id) ? _chosen.remove(s.id) : _chosen.add(s.id)),
                 builder: (_, hover, _, _) => Container(
                   color: hover ? c.hover : Colors.transparent,
                   padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                  child: Row(children: [AppCheck(value: _chosen.contains(s.id)), const SizedBox(width: 12), Expanded(child: Text(s.name, style: AppText.body.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis))]),
+                  child: Row(children: [SprCheckbox(value: _chosen.contains(s.id)), const SizedBox(width: 12), Expanded(child: Text(s.name, style: AppText.body.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis))]),
                 ),
               ),
           if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: AppText.secondary.copyWith(color: c.danger))),

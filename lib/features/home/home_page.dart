@@ -18,13 +18,14 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/prefs.dart';
+import '../../state/services.dart' show apiProvider, installerProvider, syncProvider;
 import '../../state/services.dart' show autoModeRowsProvider;
 import '../../store/repository.dart' show AutoModeWithServers;
+import '../servers/add_flow.dart' show canReadQrImage, canScanQr, qrImageAndImport, scanQrAndImport, showAddServers;
 import '../servers/auto_select.dart' show autoModeLabel;
-import '../../state/services.dart' show apiProvider, installerProvider, syncProvider;
 import '../servers/sign_in.dart';
-import '../shared/update_widgets.dart';
 import '../shared/actions.dart';
+import '../shared/update_widgets.dart';
 import 'home_widgets.dart';
 
 const _metadataDuration = Duration(milliseconds: 280);
@@ -136,7 +137,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final autoMode = !on || autoGroup.isEmpty
         ? null
         : (ref.watch(autoModeRowsProvider).value ?? const <AutoModeWithServers>[])
-              .where((m) => m.mode.groupId == (autoGroup == '-' ? null : autoGroup) && m.mode.chosen)
+              .where((m) => m.mode.subscriptionId == (autoGroup == '-' ? null : autoGroup) && m.mode.chosen)
               .firstOrNull;
     final poolText = pooled ? l.serverCount(servers.autoActive.length) : null;
 
@@ -187,7 +188,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     return HomeIdle(
       idle: !on,
-      child: PageScaffold(
+      child: SprPageScaffold(
         centerVertically: true,
         header: context.isCompact ? _phoneHeader(context, l) : null,
         children: [
@@ -290,17 +291,40 @@ class _HomePageState extends ConsumerState<HomePage> {
   }
 
   /// A phone's title bar: the app's icon and name, centered.
+  /// A phone's Home header: the app's name in the middle, Add on the right, and on the left Scan QR where the device scans, QR from
+  /// an image on a Mac, else Settings.
   Widget _phoneHeader(BuildContext context, AppL10n l) {
     final c = context.c;
+    // Each end is as wide as one button, so the name stays centered.
+    Widget end(Widget child, AlignmentGeometry align) => SizedBox(width: 44, child: Align(alignment: align, child: child));
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        ClipRRect(borderRadius: BorderRadius.circular(7), child: Image.asset('assets/app_icon.png', width: 26, height: 26)),
-        const SizedBox(width: 8),
-        Flexible(child: Text(l.appName, style: AppText.title.copyWith(color: c.ink, fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        end(
+          canScanQr
+              ? SprRoundButton(icon: LucideIcons.scanLine, tooltip: l.addScanQr, onPressed: () => scanQrAndImport(context, ref))
+              : canReadQrImage
+              ? SprRoundButton(icon: LucideIcons.qrCode, tooltip: l.addQrImage, onPressed: () => qrImageAndImport(context, ref))
+              : SprRoundButton(icon: LucideIcons.settings, tooltip: l.settingsGroup, onPressed: () => ref.read(navProvider.notifier).go(Destination.general)),
+          AlignmentDirectional.centerStart,
+        ),
+        Expanded(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              ClipRRect(borderRadius: BorderRadius.circular(7), child: Image.asset('assets/app_icon.png', width: 26, height: 26)),
+              const SizedBox(width: 8),
+              Flexible(child: Text(l.appName, style: AppText.title.copyWith(color: c.ink, fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            ],
+          ),
+        ),
+        end(
+          SprRoundButton(icon: LucideIcons.plus, tooltip: l.addServers, onPressed: () => showAddServers(context, ref)),
+          AlignmentDirectional.centerEnd,
+        ),
       ],
     );
   }
+
 
   Widget _hero(
       BuildContext context, {
@@ -360,7 +384,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      StatusPill(
+                      SprStatusPill(
                         text: pill.$1,
                         tone: pill.$2,
                         blink: phase == Phase.connecting,
@@ -452,7 +476,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               trailing: chevron,
             ),
           ),
-          const Hairline(),
+          const SprHairline(),
           _hoverRow(
             onTap: canCopy ? () => _copy(ip!) : null,
             childFor: (hover) => DetailRow(
@@ -467,7 +491,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
           // A phone has the Routing page one tap away in the bar; here the row would only be one too many.
           if (!context.isCompact && profileName.isNotEmpty) ...[
-            const Hairline(),
+            const SprHairline(),
             _hoverRow(
               onTap: () => ref.read(navProvider.notifier).go(Destination.routing),
               child: DetailRow(
@@ -517,7 +541,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  Widget _buildTitle(String title, bool wide, dynamic c) {
+  Widget _buildTitle(String title, bool wide, AppColors c) {
     return FittedBox(
       child: TextRoller(
         title,
@@ -536,7 +560,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     required String? error,
     required BuildContext context,
     required AppL10n l,
-    required dynamic c,
+    required AppColors c,
   }) {
     final failed = phase == Phase.failed;
     final retryLabel =
@@ -557,7 +581,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
         if (failed) ...[
           if (subtitle.isNotEmpty) const SizedBox(width: 10),
-          Pressable(
+          SprPressable(
             onTap: () => _retry(context),
             semanticLabel: retryLabel,
             builder: (_, hover, _, _) => Text(
@@ -570,15 +594,15 @@ class _HomePageState extends ConsumerState<HomePage> {
           // The engine's own message, for whoever needs the reason: the codes the app words itself have none.
           if (error != null && !const {'needs_auth', 'auth_refused', 'service_down', 'service_old', 'no_server', 'failed'}.contains(error)) ...[
             const SizedBox(width: 14),
-            Pressable(
+            SprPressable(
               onTap: () => showAppDialog<void>(
                 context,
-                (_) => AppDialog(
+                (_) => SprDialog(
                   title: l.pillFailed,
                   width: 480,
                   actions: [
-                    AppButton(l.copy, onPressed: () => Clipboard.setData(ClipboardData(text: error))),
-                    AppButton(l.close, kind: ButtonKind.solid, onPressed: () => Navigator.pop(context)),
+                    SprButton(l.copy, onPressed: () => Clipboard.setData(ClipboardData(text: error))),
+                    SprButton(l.close, kind: SprButtonKind.solid, onPressed: () => Navigator.pop(context)),
                   ],
                   child: SelectableText(error, style: AppText.mono(12, 500).copyWith(color: c.ink)),
                 ),
@@ -609,7 +633,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             clipBehavior: Clip.none,
             children: [
               ...previousChildren,
-              if (currentChild != null) currentChild,
+              ?currentChild,
             ],
           );
         },
@@ -638,7 +662,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     Widget? child,
     Widget Function(bool hover)? childFor,
   }) {
-    return Pressable(
+    return SprPressable(
       onTap: onTap,
       builder: (context, hover, _, _) => AnimatedContainer(
         duration: kMed,

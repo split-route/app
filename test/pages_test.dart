@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -5,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
+import 'package:splitroute/core/widgets/controls.dart' show SprSearchField;
+import 'package:splitroute/features/servers/add_flow.dart' show canReadQrImage;
 import 'package:splitroute/features/shell/shell.dart';
 import 'package:splitroute/state/app_state.dart';
 import 'support/harness.dart';
@@ -66,6 +69,37 @@ void main() {
     }
   }
 
+  testWidgets("a phone-wide Home has Add on the right and on the left, where the device cannot scan (these tests' desktop), QR from an image on a Mac, else Settings", (t) async {
+    final c = await _pump(t, size: const Size(393, 852));
+    addTearDown(() => t.view.resetPhysicalSize());
+    final left = find.byTooltip(canReadQrImage ? 'QR code from an image' : 'Settings'), add = find.byTooltip('Add servers');
+    expect(left, findsOneWidget);
+    expect(find.byTooltip('Scan QR code'), findsNothing);
+    expect(t.getCenter(left).dx, lessThan(t.getCenter(add).dx));
+    if (!canReadQrImage) {
+      await t.tap(left);
+      await t.pump(const Duration(milliseconds: 400));
+      expect(c.read(navProvider).page, Destination.general);
+    }
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(milliseconds: 10)); // drift closes its streams on a zero-length timer
+  });
+
+  testWidgets('a phone-wide Servers page has QR on the left of its header (an image, on these tests\' Mac), Add on the right, and Test in the search row', (t) async {
+    final c = await _pump(t, size: const Size(393, 852));
+    addTearDown(() => t.view.resetPhysicalSize());
+    await _go(t, c, Destination.servers);
+    final test = find.byTooltip('Test every server'), add = find.byTooltip('Add servers'), search = find.byType(SprSearchField);
+    expect(t.getCenter(test).dy, closeTo(t.getCenter(search).dy, 1), reason: 'beside the search');
+    if (canReadQrImage) {
+      final qr = find.byTooltip('QR code from an image');
+      expect(t.getCenter(qr).dx, lessThan(t.getCenter(add).dx));
+      expect(t.getCenter(qr).dy, closeTo(t.getCenter(add).dy, 1), reason: 'both in the header');
+    }
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(milliseconds: 10)); // drift closes its streams on a zero-length timer
+  });
+
   testWidgets('connected home, servers tested', (t) async {
     final c = await _pump(t, theme: 'dark');
     addTearDown(() => t.view.resetPhysicalSize());
@@ -76,7 +110,7 @@ void main() {
     }
     await _shot(t, 'dark_en_connected_home');
     await _go(t, c, Destination.servers);
-    c.read(serversProvider.notifier).test(all: true);
+    unawaited(c.read(serversProvider.notifier).test(all: true));
     for (var i = 0; i < 40; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }

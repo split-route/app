@@ -2,19 +2,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/widgets/flag_icon.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
+import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/flag_icon.dart';
 import '../../core/widgets/page_scaffold.dart';
+import '../../domain/server_groups.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
-import '../../core/widgets/app_menu.dart';
-import '../../domain/server_groups.dart';
 import 'rule_dialogs.dart';
 
 String actionLabel(AppL10n l, RuleAction a) => switch (a) { RuleAction.direct => l.actionDirect, RuleAction.block => l.actionBlock, RuleAction.tunnel => l.actionTunnel, RuleAction.none => l.actionNone };
@@ -36,30 +36,30 @@ class RoutingPage extends ConsumerWidget {
     // A phone: the search is an input above the rules (when there are any), not an icon in the top bar.
     final phone = context.isCompact;
 
-    return PageScaffold(
+    return SprPageScaffold(
       title: l.routing,
       // A phone's title is centered: the route test is on its left, Add on its right.
-      leading: phone ? RoundButton(icon: LucideIcons.waypoints, tooltip: l.testRoute, onPressed: () => showRouteTest(context)) : null,
-      actions: ToolbarGroup(children: [
-        if (!phone) SearchToolbar(value: st.query, onChanged: ref.read(rulesProvider.notifier).setQuery, hint: l.searchRules),
-        if (!phone) RoundButton(icon: LucideIcons.waypoints, tooltip: l.testRoute, onPressed: () => showRouteTest(context)),
-        RoundButton(icon: LucideIcons.plus, tooltip: l.addRule, solid: true, onPressed: () => showAddRule(context)),
+      leading: phone ? SprRoundButton(icon: LucideIcons.waypoints, tooltip: l.testRoute, onPressed: () => showRouteTest(context)) : null,
+      actions: SprToolbarGroup(children: [
+        if (!phone) SprSearchToolbar(value: st.query, onChanged: ref.read(rulesProvider.notifier).setQuery, hint: l.searchRules),
+        if (!phone) SprRoundButton(icon: LucideIcons.waypoints, tooltip: l.testRoute, onPressed: () => showRouteTest(context)),
+        SprRoundButton(icon: LucideIcons.plus, tooltip: l.addRule, solid: !phone, onPressed: () => showAddRule(context)),
       ]),
       children: [
         const _RoutingCard(),
         const SizedBox(height: 16),
         if (phone && st.rules.isNotEmpty) ...[
-          SearchField(value: st.query, onChanged: ref.read(rulesProvider.notifier).setQuery, hint: l.searchRules),
+          SprSearchField(value: st.query, onChanged: ref.read(rulesProvider.notifier).setQuery, hint: l.searchRules),
           const SizedBox(height: 16),
         ],
         if (st.rules.isEmpty)
-          Panel(child: EmptyState(icon: LucideIcons.gitBranch, title: l.routingEmptyTitle, message: l.routingEmptyMsg, action: l.addRule, onAction: () => showAddRule(context)))
+          SprPanel(child: SprEmptyState(icon: LucideIcons.gitBranch, title: l.routingEmptyTitle, message: l.routingEmptyMsg, action: l.addRule, onAction: () => showAddRule(context)))
         else if (rules.isEmpty)
           Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.noRulesMatch, style: AppText.body.copyWith(color: c.inkSecondary))))
         else
-          Panel(
+          SprPanel(
             child: Column(children: [
-              for (var i = 0; i < rules.length; i++) ...[if (i > 0) const Hairline(indent: 60), _RuleRow(rule: rules[i])],
+              for (var i = 0; i < rules.length; i++) ...[if (i > 0) const SprHairline(indent: 60), _RuleRow(rule: rules[i])],
             ]),
           ),
       ],
@@ -79,12 +79,12 @@ class _RoutingCard extends ConsumerWidget {
     final phone = context.isCompact;
     // Empty while the rows load, and stale if the saved profile was removed.
     final profile = st.profiles.where((p) => p.id == st.profileId).firstOrNull ?? st.profiles.firstOrNull;
-    return Panel(
+    return SprPanel(
       child: Column(children: [
         Padding(
           padding: const EdgeInsets.all(16),
           child: Row(children: [
-            IconTile(icon: LucideIcons.gitBranch, tone: c.violet, size: 40),
+            SprIconTile(icon: LucideIcons.gitBranch, tone: c.violet, size: 40),
             const SizedBox(width: 16),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -93,7 +93,7 @@ class _RoutingCard extends ConsumerWidget {
               ]),
             ),
             if (profile != null)
-              SelectMenu<String>(
+              SprSelect<String>(
                 title: l.trayProfile,
                 options: [for (final p in st.profiles) p.id],
                 selected: profile.id,
@@ -126,7 +126,7 @@ class _RuleRow extends ConsumerWidget {
     final l = AppL10n.of(context);
     final n = ref.read(rulesProvider.notifier);
     final bad = rule.problem != null;
-    return Pressable(
+    return SprPressable(
       behavior: HitTestBehavior.translucent,
       builder: (context, hover, _, _) => AnimatedContainer(
         duration: kFast,
@@ -136,7 +136,7 @@ class _RuleRow extends ConsumerWidget {
           LayoutBuilder(builder: (context, box) {
             final phone = box.maxWidth < 520;
             final menu = _ActionMenu(action: rule.action, serverId: rule.serverId, onPick: (a, id) => n.setAction(rule.id, a, serverId: id));
-            final more = AppMenuButton<String>(
+            final more = SprMenuButton<String>(
               minWidth: 170,
               title: rule.name,
               onSelected: (v) {
@@ -152,9 +152,9 @@ class _RuleRow extends ConsumerWidget {
                 }
               },
               entries: [
-                MenuOption<String>('edit', l.editRule, icon: LucideIcons.pencil),
-                if (rule.kind == RuleKind.url || rule.kind == RuleKind.ready) MenuOption<String>('update', l.updateNow, icon: LucideIcons.refreshCw),
-                MenuOption<String>('delete', l.deleteRule, icon: LucideIcons.trash2, tone: c.danger, tintLabel: true),
+                SprMenuOption<String>('edit', l.editRule, icon: LucideIcons.pencil),
+                if (rule.kind == RuleKind.url || rule.kind == RuleKind.ready) SprMenuOption<String>('update', l.updateNow, icon: LucideIcons.refreshCw),
+                SprMenuOption<String>('delete', l.deleteRule, icon: LucideIcons.trash2, tone: c.danger, tintLabel: true),
               ],
               builder: (context, open, hover) => Container(
                 width: 32,
@@ -164,7 +164,7 @@ class _RuleRow extends ConsumerWidget {
               ),
             );
             final title = Row(children: [
-              IconTile(icon: bad ? LucideIcons.triangleAlert : _icon, tone: bad ? c.danger : c.inkSecondary, size: 30),
+              SprIconTile(icon: bad ? LucideIcons.triangleAlert : _icon, tone: bad ? c.danger : c.inkSecondary, size: 30),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -188,7 +188,7 @@ class _RuleRow extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 8, left: 44),
               child: Row(children: [
                 Expanded(child: Text(rule.problem!, style: AppText.secondary.copyWith(color: c.danger))),
-                AppButton(l.retry, compact: true, onPressed: () => n.retryDownload(rule.id)),
+                SprButton(l.retry, compact: true, onPressed: () => n.retryDownload(rule.id)),
               ]),
             ),
         ]),
@@ -213,7 +213,7 @@ class _ActionMenu extends ConsumerWidget {
     final (servers, subscriptions) = ref.watch(serversProvider.select((s) => (s.servers, s.subscriptions)));
     final serverName = servers.where((s) => s.id == serverId).map((s) => s.name).firstOrNull;
     final text = action == RuleAction.tunnel ? (serverName ?? l.activeServer) : actionLabel(l, action);
-    return AppMenuButton<String>(
+    return SprMenuButton<String>(
       minWidth: 220,
       title: l.rulesAction,
       onSelected: (v) {
@@ -224,14 +224,14 @@ class _ActionMenu extends ConsumerWidget {
         if (v.startsWith('s:')) onPick(RuleAction.tunnel, v.substring(2));
       },
       entries: [
-        MenuOption('none', l.actionNone, icon: LucideIcons.circleSlash, tone: c.inkSecondary, selected: action == RuleAction.none),
-        MenuOption('direct', l.actionDirect, icon: LucideIcons.arrowRight, tone: c.accent, selected: action == RuleAction.direct),
-        MenuOption('block', l.actionBlock, icon: LucideIcons.ban, tone: c.danger, selected: action == RuleAction.block),
-        const MenuDivider(),
-        MenuOption('active', l.activeServer, icon: LucideIcons.shield, tone: c.success, selected: action == RuleAction.tunnel && serverId == null),
+        SprMenuOption('none', l.actionNone, icon: LucideIcons.circleSlash, tone: c.inkSecondary, selected: action == RuleAction.none),
+        SprMenuOption('direct', l.actionDirect, icon: LucideIcons.arrowRight, tone: c.accent, selected: action == RuleAction.direct),
+        SprMenuOption('block', l.actionBlock, icon: LucideIcons.ban, tone: c.danger, selected: action == RuleAction.block),
+        const SprMenuDivider(),
+        SprMenuOption('active', l.activeServer, icon: LucideIcons.shield, tone: c.success, selected: action == RuleAction.tunnel && serverId == null),
         for (final g in groupServers(servers, subscriptions)) ...[
-          MenuHeader(g.title ?? l.addedServers),
-          for (final s in g.servers) MenuOption('s:${s.id}', s.name, leading: FlagIcon(s.flag, size: 18, cdn: s.cdn), selected: action == RuleAction.tunnel && serverId == s.id),
+          SprMenuHeader(g.title ?? l.addedServers),
+          for (final s in g.servers) SprMenuOption('s:${s.id}', s.name, leading: SprFlagIcon(s.flag, size: 18, cdn: s.cdn), selected: action == RuleAction.tunnel && serverId == s.id),
         ],
       ],
       builder: (context, open, hover) => Container(

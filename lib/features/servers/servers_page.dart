@@ -1,31 +1,20 @@
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:text_roller/text_roller.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/widgets/flag_icon.dart';
-import '../../core/format.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
-import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
-import '../../core/widgets/toast.dart';
-import '../../core/app_version.dart' show kDevelopBuild;
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
-import '../../state/services.dart' show serverRowsProvider, syncProvider;
-import '../shared/actions.dart';
-import 'add_flow.dart' show canScanQr, scanQrAndImport, showAddServers;
-import 'server_dialogs.dart' show showSubscriptionDialog;
-import 'server_editor.dart';
-import 'auto_select.dart';
+import 'add_flow.dart' show canReadQrImage, canScanQr, qrImageAndImport, scanQrAndImport, showAddServers;
+import 'connection_card.dart';
+import 'server_group_panel.dart';
 
 class ServersPage extends ConsumerWidget {
   const ServersPage({super.key});
@@ -99,51 +88,49 @@ class ServersPage extends ConsumerWidget {
     // A phone: the search is an input above the servers, with the filter beside it, not an icon in the top bar.
     final phone = context.isCompact;
 
-    return PageScaffold(
+    final testAll = SprRoundButton(
+      icon: LucideIcons.gauge,
+      tooltip: l.testServers,
+      busy: st.testing.contains('*'),
+      onPressed: st.testing.isNotEmpty && !st.testing.contains('*') ? null : () => ref.read(serversProvider.notifier).test(all: true),
+    );
+    return SprPageScaffold(
       title: l.servers,
       // With nothing added the first-server card sits in the middle of the page.
       centerVertically: empty,
-      // A phone's title is centered: Scan QR is on its left where the phone can scan (as on Home), Add on its right. Test is beside
-      // the search.
-      leading: phone && !empty && canScanQr
-          ? RoundButton(
-              icon: LucideIcons.scanLine,
-              tooltip: l.addScanQr,
-              onPressed: () => scanQrAndImport(context, ref),
-            )
+      // A phone's title is centered: QR on its left (the camera where the device has one, an image on a Mac, as on Home), Add on its
+      // right. Test is beside the search.
+      leading: !phone || empty
+          ? null
+          : canScanQr
+          ? SprRoundButton(icon: LucideIcons.scanLine, tooltip: l.addScanQr, onPressed: () => scanQrAndImport(context, ref))
+          : canReadQrImage
+          ? SprRoundButton(icon: LucideIcons.qrCode, tooltip: l.addQrImage, onPressed: () => qrImageAndImport(context, ref))
           : null,
       actions: empty
           ? null
-          : ToolbarGroup(
+          : SprToolbarGroup(
               children: [
                 if (!phone)
-                  SearchToolbar(
+                  SprSearchToolbar(
                     value: st.query,
                     onChanged: ref.read(serversProvider.notifier).setQuery,
                     hint: l.searchServers,
                   ),
-                if (!phone)
-                  RoundButton(
-                    icon: LucideIcons.gauge,
-                    tooltip: l.testServers,
-                    busy: st.testing.contains('*'),
-                    onPressed: st.testing.isNotEmpty && !st.testing.contains('*')
-                        ? null
-                        : () => ref.read(serversProvider.notifier).test(all: true),
-                  ),
                 if (!phone) _LatencyFilter(value: st.pingFilter),
-                RoundButton(
+                if (!phone) testAll,
+                SprRoundButton(
                   icon: LucideIcons.plus,
                   tooltip: l.addServers,
-                  solid: true,
+                  solid: !phone, // a phone's header: plain, like the QR button across from it
                   onPressed: () => showAddServers(context, ref),
                 ),
               ],
             ),
       children: [
         if (empty)
-          Panel(
-            child: EmptyState(
+          SprPanel(
+            child: SprEmptyState(
               icon: LucideIcons.shield,
               title: l.addFirstServer,
               message: l.addFirstServerMsg,
@@ -152,13 +139,14 @@ class ServersPage extends ConsumerWidget {
             ),
           )
         else ...[
-          const _ConnectionCard(),
-          const SizedBox(height: 16),
+          const ConnectionCard(),
+          // As much room above the search as below it.
+          SizedBox(height: phone ? 12 : 16),
           if (phone) ...[
             Row(
               children: [
                 Expanded(
-                  child: SearchField(
+                  child: SprSearchField(
                     value: st.query,
                     onChanged: ref.read(serversProvider.notifier).setQuery,
                     hint: l.searchServers,
@@ -167,17 +155,10 @@ class ServersPage extends ConsumerWidget {
                 const SizedBox(width: 8),
                 _LatencyFilter(value: st.pingFilter),
                 const SizedBox(width: 8),
-                RoundButton(
-                  icon: LucideIcons.gauge,
-                  tooltip: l.testServers,
-                  busy: st.testing.contains('*'),
-                  onPressed: st.testing.isNotEmpty && !st.testing.contains('*')
-                      ? null
-                      : () => ref.read(serversProvider.notifier).test(all: true),
-                ),
+                testAll,
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
           ],
           if (searching && visibleCount == 0)
             Padding(
@@ -190,8 +171,8 @@ class ServersPage extends ConsumerWidget {
               ),
             ),
           for (final g in groups) ...[
-            _GroupPanel(sub: g.sub, servers: g.servers, searching: searching),
-            const SizedBox(height: 16),
+            ServerGroupPanel(sub: g.sub, servers: g.servers, searching: searching),
+            const SizedBox(height: 12),
           ],
         ],
       ],
@@ -207,14 +188,14 @@ class _LatencyFilter extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     return Consumer(
-      builder: (context, ref, _) => AppMenuButton<int>(
+      builder: (context, ref, _) => SprMenuButton<int>(
         minWidth: 190,
         title: l.filterAnswered,
         onSelected: (v) =>
             ref.read(serversProvider.notifier).setPingFilter(v < 0 ? null : v),
         entries: [
           for (final o in const [-1, 0, 100, 300, 500])
-            MenuOption<int>(
+            SprMenuOption<int>(
               o,
               o < 0
                   ? l.filterAll
@@ -223,7 +204,7 @@ class _LatencyFilter extends StatelessWidget {
             ),
         ],
         builder: (context, open, hover) => IgnorePointer(
-          child: RoundButton(
+          child: SprRoundButton(
             icon: LucideIcons.listFilter,
             tooltip: l.filterAnswered,
             active: value != null || open || hover,
@@ -234,1008 +215,3 @@ class _LatencyFilter extends StatelessWidget {
     );
   }
 }
-
-/// The connection, one card.
-class _ConnectionCard extends ConsumerWidget {
-  const _ConnectionCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.c;
-    final l = AppL10n.of(context);
-    final conn = ref.watch(connectionProvider);
-    final st = ref.watch(serversProvider);
-    final on = conn.phase == Phase.on;
-    final wantsOn = conn.phase == Phase.on || conn.phase == Phase.connecting;
-    final title = switch (conn.phase) {
-      Phase.on => l.homeConnected,
-      Phase.connecting => l.homeConnecting,
-      Phase.failed => l.homeNotConnected,
-      Phase.off => l.disconnected,
-    };
-    final name = st.selected?.name;
-    return Panel(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                _SwitchIcon(
-                  on: wantsOn,
-                  on_: LucideIcons.shieldCheck,
-                  off: LucideIcons.shieldOff,
-                  size: 44,
-                  tone: c.accent,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  // The timer line comes and goes with the connection: the card grows and shrinks with it instead of jumping.
-                  child: AnimatedSize(
-                    duration: kMed,
-                    curve: Curves.easeOutCubic,
-                    alignment: AlignmentDirectional.topStart,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            if (on) ...[
-                              Container(
-                                width: 9,
-                                height: 9,
-                                decoration: BoxDecoration(
-                                  color: c.success,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 7),
-                            ],
-                            Flexible(
-                              // The same rolling letters as Home's status.
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: AlignmentDirectional.centerStart,
-                                child: TextRoller(
-                                  title,
-                                  style: AppText.heading.copyWith(color: c.ink),
-                                  options: TextRollerOptions(
-                                    motion: CurveMotion(
-                                      time: const Duration(milliseconds: 300),
-                                    ),
-                                    stagger: const Duration(milliseconds: 40),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 2),
-                        if (conn.phase != Phase.connecting)
-                          // Another server fades in over the old name instead of replacing it at once.
-                          AnimatedSwitcher(
-                            duration: kMed,
-                            layoutBuilder: (current, previous) => Stack(
-                              alignment: AlignmentDirectional.centerStart,
-                              children: [...previous, ?current],
-                            ),
-                            child: Text(
-                              name ?? l.selectServerThenConnect,
-                              key: ValueKey(name),
-                              style: AppText.secondary.copyWith(
-                                color: c.inkSecondary,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        if (on) ...[
-                          const SizedBox(height: 2),
-                          Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                LucideIcons.clock,
-                                size: 13,
-                                color: c.inkSecondary,
-                              ),
-                              const SizedBox(width: 6),
-                              DefaultTextStyle.merge(
-                                style: AppText.secondary.copyWith(
-                                  color: c.inkSecondary,
-                                ),
-                                child: SessionClockPlain(since: conn.since),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                _ConnectPill(
-                  on: wantsOn,
-                  onTap: () => toggleConnection(context, ref),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The HH:MM:SS of the clock, in the surrounding text style.
-class SessionClockPlain extends StatefulWidget {
-  const SessionClockPlain({super.key, required this.since});
-  final DateTime? since;
-  @override
-  State<SessionClockPlain> createState() => _SessionClockPlainState();
-}
-
-class _SessionClockPlainState extends State<SessionClockPlain> {
-  late final Stream<int> _ticks = Stream.periodic(
-    const Duration(seconds: 1),
-    (i) => i,
-  );
-
-  @override
-  Widget build(BuildContext context) => StreamBuilder<int>(
-    stream: _ticks,
-    builder: (_, _) => Text(
-      uptime(
-        widget.since == null
-            ? Duration.zero
-            : DateTime.now().difference(widget.since!),
-      ),
-      style: DefaultTextStyle.of(context).style
-          .copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-    ),
-  );
-}
-
-/// Connect or Disconnect, a pill: red with a stop square while the VPN is on or coming up, the accent with a power icon otherwise.
-class _ConnectPill extends StatelessWidget {
-  const _ConnectPill({required this.on, required this.onTap});
-  final bool on;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final l = AppL10n.of(context);
-    final tone = on ? c.danger : c.accent;
-    final label = on ? l.disconnect : l.connect;
-    return Pressable(
-      onTap: onTap,
-      semanticLabel: label,
-      builder: (_, hover, _, _) => AnimatedContainer(
-        duration: kFast,
-        height: 32,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: tone.withValues(alpha: hover ? 0.2 : 0.12),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            on
-                ? Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      color: tone,
-                      borderRadius: BorderRadius.circular(2.5),
-                    ),
-                  )
-                : Icon(LucideIcons.power, size: 13, color: tone),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: AppText.secondary.copyWith(
-                color: tone,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// A card's icon: lit with the accent while on, grey while off, the symbol turning into the other when the switch moves.
-class _SwitchIcon extends StatelessWidget {
-  const _SwitchIcon({
-    required this.on,
-    required this.on_,
-    required this.off,
-    required this.size,
-    required this.tone,
-  });
-  final bool on;
-  final IconData on_, off;
-  final double size;
-  final Color tone;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return AnimatedContainer(
-      duration: kMed,
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.3),
-        gradient: on
-            ? LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color.lerp(tone, Colors.white, 0.18)!, tone],
-              )
-            : null,
-        color: on ? null : c.control,
-        boxShadow: on
-            ? [
-                BoxShadow(
-                  color: tone.withValues(alpha: 0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ]
-            : null,
-      ),
-      child: AnimatedSwitcher(
-        duration: kMed,
-        transitionBuilder: (child, a) => ScaleTransition(
-          scale: a,
-          child: FadeTransition(opacity: a, child: child),
-        ),
-        child: Icon(
-          on ? on_ : off,
-          key: ValueKey(on),
-          size: size * 0.5,
-          color: on ? Colors.white : c.inkSecondary,
-        ),
-      ),
-    );
-  }
-}
-
-class _GroupPanel extends ConsumerWidget {
-  const _GroupPanel({
-    required this.sub,
-    required this.servers,
-    required this.searching,
-  });
-  final Subscription? sub;
-  final List<Server> servers;
-  final bool searching;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.c;
-    final l = AppL10n.of(context);
-    final st = ref.watch(serversProvider);
-    final gid = sub?.id ?? '';
-    final collapsed = ref.watch(collapsedProvider).contains(gid) && !searching;
-    final title = sub?.name ?? l.addedServers;
-    final testing = st.testing.contains(gid) || st.testing.contains('*') || servers.any((s) => st.testing.contains(s.id));
-    final updating = sub != null && st.updating.contains(sub!.id);
-    return Panel(
-      child: Column(
-        children: [
-          Container(
-            color: c.header,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Pressable(
-                    onTap: () =>
-                        ref.read(collapsedProvider.notifier).toggle(gid),
-                    semanticLabel: title,
-                    builder: (_, _, _, _) => Row(
-                      children: [
-                        AnimatedRotation(
-                          turns: collapsed ? 0 : 0.25,
-                          duration: kFast,
-                          child: Icon(
-                            Directionality.of(context) == TextDirection.rtl
-                                ? LucideIcons.chevronLeft
-                                : LucideIcons.chevronRight,
-                            size: 14,
-                            color: c.inkSecondary,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                title,
-                                style: AppText.heading.copyWith(color: c.ink),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.only(top: 3),
-                                child: Text(
-                                  l.serverCount(servers.length),
-                                  style: AppText.secondary.copyWith(
-                                    color: c.inkSecondary,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Test and update are buttons on every layout; support is one too, except on compact (it is in the menu there).
-                    if (servers.isNotEmpty) ...[
-                      RoundButton(
-                        icon: LucideIcons.gauge,
-                        size: 30,
-                        busy: testing,
-                        tooltip: l.testGroup,
-                        onPressed: st.testing.isNotEmpty && !testing
-                            ? null
-                            : () => ref
-                                  .read(serversProvider.notifier)
-                                  .test(groupId: sub?.id),
-                      ),
-                      const SizedBox(width: 4),
-                    ],
-                    if (sub != null) ...[
-                      RoundButton(
-                        icon: LucideIcons.refreshCw,
-                        size: 30,
-                        busy: updating,
-                        tooltip: l.updateSubscription,
-                        onPressed: () => ref
-                            .read(serversProvider.notifier)
-                            .updateSubscription(sub!.id),
-                      ),
-                      const SizedBox(width: 4),
-                    ],
-                    if (sub != null && sub!.supportUrl.isNotEmpty && !context.isCompact) ...[
-                      RoundButton(
-                        icon: LucideIcons.headphones,
-                        size: 30,
-                        tooltip: l.supportLink,
-                        onPressed: () => launchUrl(
-                          Uri.parse(sub!.supportUrl),
-                          mode: LaunchMode.externalApplication,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                    ],
-                    AppMenuButton<String>(
-                      title: title,
-                      entries: [
-                        if (sub == null && servers.isNotEmpty)
-                          MenuOption<String>(
-                            null,
-                            l.deleteAll,
-                            icon: LucideIcons.trash2,
-                            tone: c.danger,
-                            tintLabel: true,
-                            onTap: () async {
-                              final ok = await showConfirm(
-                                context,
-                                title: l.deleteAllTitle,
-                                message: l.deleteAllMsg,
-                                confirmLabel: l.deleteAll,
-                                destructive: true,
-                              );
-                              if (!ok.ok) return;
-                              final why = await ref
-                                  .read(serversProvider.notifier)
-                                  .removeAll([
-                                    for (final x
-                                        in ref.read(serversProvider).servers)
-                                      if (x.groupId == null) x.id,
-                                  ]);
-                              if (why != null && context.mounted)
-                                await showConfirm(
-                                  context,
-                                  title: l.deleteAll,
-                                  message: why,
-                                  confirmLabel: l.close,
-                                  hideCancel: true,
-                                );
-                            },
-                          ),
-                        if (sub != null) ...[
-                          if (sub!.webPageUrl.isNotEmpty)
-                            MenuOption<String>(
-                              null,
-                              l.webPage,
-                              icon: LucideIcons.globe,
-                              onTap: () => launchUrl(
-                                Uri.parse(sub!.webPageUrl),
-                                mode: LaunchMode.externalApplication,
-                              ),
-                            ),
-                          if (sub!.supportUrl.isNotEmpty && context.isCompact)
-                            MenuOption<String>(
-                              null,
-                              l.supportLink,
-                              icon: LucideIcons.headphones,
-                              onTap: () => launchUrl(
-                                Uri.parse(sub!.supportUrl),
-                                mode: LaunchMode.externalApplication,
-                              ),
-                            ),
-                          MenuOption<String>(
-                            null,
-                            l.editSubscription,
-                            icon: LucideIcons.pencil,
-                            onTap: () => showSubscriptionDialog(context, sub!),
-                          ),
-                          MenuOption<String>(
-                            null,
-                            l.deleteSubscription,
-                            icon: LucideIcons.trash2,
-                            tone: c.danger,
-                            tintLabel: true,
-                            onTap: () async {
-                              final ok = await showConfirm(
-                                context,
-                                title: l.deleteSubscriptionTitle,
-                                message: l.deleteSubscriptionMsg,
-                                confirmLabel: l.delete,
-                                destructive: true,
-                              );
-                              if (!ok.ok) return;
-                              final why = await ref
-                                  .read(serversProvider.notifier)
-                                  .removeSubscription(sub!.id);
-                              if (why != null && context.mounted)
-                                await showConfirm(
-                                  context,
-                                  title: l.deleteSubscription,
-                                  message: why,
-                                  confirmLabel: l.close,
-                                  hideCancel: true,
-                                );
-                            },
-                          ),
-                        ],
-                      ],
-                      onSelected: (_) {},
-                      builder: (context, open, hover) => IgnorePointer(
-                        child: RoundButton(
-                          icon: LucideIcons.ellipsis,
-                          size: 30,
-
-                          active: open || hover,
-                          tooltip: l.more,
-                          onPressed: () {},
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          AnimatedSize(
-            duration: kMed,
-            curve: Curves.easeOutCubic,
-            alignment: Alignment.topCenter,
-            child: collapsed
-                ? const SizedBox(width: double.infinity)
-                : Column(
-                    children: [
-                      if (sub != null) _Usage(sub: sub!),
-                      if (servers.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(
-                              l.groupEmpty,
-                              style: AppText.body.copyWith(
-                                color: c.inkSecondary,
-                              ),
-                            ),
-                          ),
-                        ),
-                      // The Auto row sits above the servers, apart from the search, the filter and the sort.
-                      if (!searching &&
-                          autoEligible(
-                            ref.watch(serverRowsProvider).value ?? const [],
-                            sub?.id,
-                          )) ...[
-                        const Hairline(),
-                        AutoRow(groupId: sub?.id),
-                      ],
-                      for (final s in servers) ...[
-                        const Hairline(),
-                        _ServerRow(server: s),
-                      ],
-                    ],
-                  ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// A subscription's data and time, under its header: the ring with the percent used and "used / total" beside it, the days left in
-/// small type under that (no limit: a full ring with "∞" and what was used). An expiry more than a year away says nothing a person
-/// needs, so it is left out; with neither, nothing shows.
-class _Usage extends StatelessWidget {
-  const _Usage({required this.sub});
-  final Subscription sub;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final l = AppL10n.of(context);
-    final share = sub.leftShare;
-    // The last day is counted in hours and the last hour in minutes (a day count would say "0 days" for it, and for what ended hours ago).
-    // Under a week is amber; under a day, or ended, is red.
-    final left = sub.expiresAt?.difference(DateTime.now());
-    final expiry = left == null
-        ? null
-        : left.isNegative
-        ? (l.expiredLabel, c.danger)
-        : left.inHours >= 24
-        ? (left.inDays <= 365
-              ? (
-                  l.daysLeft(left.inDays),
-                  left.inDays < 7 ? c.warning : c.inkSecondary,
-                )
-              : null)
-        : (
-            left.inHours >= 1
-                ? l.hoursLeft(left.inHours)
-                : l.minutesLeft(left.inMinutes < 1 ? 1 : left.inMinutes),
-            c.danger,
-          );
-    final used = sub.usedGb;
-    if (used == null && expiry == null) return const SizedBox.shrink();
-    final dataTone = share == null
-        ? c.inkSecondary
-        : (share < 0.05
-              ? c.danger
-              : (share < 0.15 ? c.warning : c.inkSecondary));
-    return Column(
-      children: [
-        Padding(
-          // The same columns as the Auto and server rows: a 16 radio, then the 27 icon box, then the text.
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              const SizedBox(width: 24),
-              SizedBox(
-                width: 27,
-                child: Icon(LucideIcons.chartPie, size: 18, color: c.inkSecondary),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                l.usageTitle,
-                maxLines: 1,
-                style: AppText.secondary.copyWith(color: c.inkSecondary),
-              ),
-              const SizedBox(width: 12),
-              // The data sits at the end of the row.
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerEnd,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (used != null) ...[
-                        _UsageRing(
-                          used: share == null ? 1 : 1 - share,
-                          color: dataTone,
-                          unlimited: share == null,
-                        ),
-                        const SizedBox(width: 10),
-                      ],
-                      Flexible(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            if (used != null)
-                              Text(
-                                share == null
-                                    ? l.dataUsed(bytesText(used * 1e9))
-                                    : usageText(used * 1e9, sub.totalGb! * 1e9),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppText.secondary.copyWith(color: dataTone),
-                              ),
-                            if (expiry != null)
-                              Text(
-                                expiry.$1,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppText.secondary.copyWith(
-                                  color: expiry.$2,
-                                  fontSize: 11,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        const Hairline(),
-      ],
-    );
-  }
-}
-
-/// A small ring filled to what is [used] (0..1) with that percent inside.
-class _UsageRing extends StatelessWidget {
-  const _UsageRing({
-    required this.used,
-    required this.color,
-    this.unlimited = false,
-  });
-  final double used;
-  final Color color;
-
-  /// No limit: the ring is full and holds the infinity sign, not a percent.
-  final bool unlimited;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 28,
-      height: 28,
-      child: CustomPaint(
-        painter: _RingPainter(used, color, color.withValues(alpha: 0.2)),
-        child: Center(
-          child: unlimited
-              ? Icon(LucideIcons.infinity, size: 14, color: color)
-              : Text(
-                  '${(used * 100).round()}',
-                  style: TextStyle(
-                    fontSize: 9,
-                    height: 1,
-                    fontWeight: FontWeight.w600,
-                    color: color,
-                  ),
-                ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RingPainter extends CustomPainter {
-  _RingPainter(this.value, this.color, this.track);
-  final double value;
-  final Color color, track;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = (Offset.zero & size).deflate(1.5);
-    final paint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(rect, 0, 6.2832, false, paint..color = track);
-    if (value > 0)
-      canvas.drawArc(
-        rect,
-        -1.5708,
-        6.2832 * value,
-        false,
-        paint..color = color,
-      );
-  }
-
-  @override
-  bool shouldRepaint(_RingPainter o) => o.value != value || o.color != color;
-}
-
-class _ServerRow extends ConsumerWidget {
-  const _ServerRow({required this.server});
-  final Server server;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.c;
-    final l = AppL10n.of(context);
-    // Only this row's own part of the state: a test updates every row's ping, and each row rebuilds only when its own changes.
-    final pooled = ref.watch(
-      syncProvider.select(
-        (s) => s.status?.hasAuto() == true && s.status!.auto.pooled,
-      ),
-    );
-    final (selected, hasPing, ms, pingError, inAuto, testingThis, anyTesting) = ref.watch(
-      serversProvider.select(
-        (s) => (
-          s.selectedId == server.id && s.autoGroup.isEmpty,
-          s.pings.containsKey(server.id),
-          s.pings[server.id],
-          s.pingErrors[server.id],
-          s.autoGroup.isNotEmpty && s.autoActive.contains(server.id)
-              ? (s.selectedId == server.id ? 2 : 1)
-              : 0,
-          s.testing.contains(server.id),
-          s.testing.isNotEmpty,
-        ),
-      ),
-    );
-    // In use: carrying connections now. A pooled set shares them all; otherwise only the route's current server does.
-    final inUse = inAuto == 2 || (inAuto == 1 && pooled);
-    return Pressable(
-      onTap: () => ref.read(serversProvider.notifier).select(server.id), // a sign-in is asked for when it connects
-      semanticLabel: server.name,
-      builder: (context, hover, pressed, focused) => AnimatedContainer(
-        duration: kFast,
-        color: selected
-            ? c.accent.withValues(alpha: 0.07)
-            : (hover ? c.hover : Colors.transparent),
-        // A server in Auto's active set has a gold rounded bar on its leading edge; it is drawn over the row,
-        // so nothing moves.
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Row(
-              children: [
-                _ActiveMark(
-                  active: selected,
-                  label: l.activeServer,
-                  onTap: () => ref.read(serversProvider.notifier).select(server.id),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 27,
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: FlagIcon(server.flag, size: 22, cdn: server.cdn),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        server.name,
-                        style: AppText.bodyStrong.copyWith(color: c.ink),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 1),
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            if (inUse)
-                              TextSpan(
-                                text: '${l.serverInUse} · ',
-                                style: TextStyle(
-                                  color: c.success,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            TextSpan(text: server.protocol),
-                          ],
-                        ),
-                        style: AppText.secondary.copyWith(
-                          color: c.inkSecondary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
-                if (hasPing)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 8, end: 6),
-                    // A failed test says so in a word; the reason, which can be a long line, is in a dialog behind the badge.
-                    child: ms == null && pingError != null && kDevelopBuild
-                        ? MouseRegion(
-                            cursor: SystemMouseCursors.click,
-                            child: GestureDetector(
-                              onTap: () => showAppDialog<void>(
-                                context,
-                                (_) => _FailureDialog(
-                                  name: server.name,
-                                  reason: pingError,
-                                ),
-                              ),
-                              child: Chip2(l.testFailed, tone: c.danger),
-                            ),
-                          )
-                        : Chip2(
-                            ms == null ? (pingError != null ? l.testFailed : l.timeout) : '$ms ms',
-                            tone: ms == null
-                                ? c.danger
-                                : (ms < 300
-                                      ? c.success
-                                      : (ms <= 1000 ? c.warning : c.danger)),
-                          ),
-                  ),
-                AnimatedOpacity(
-                  duration: kFast,
-                  opacity: hover || focused ? 1 : 0.55,
-                  child: AppMenuButton<void>(
-                    minWidth: 170,
-                    title: server.name,
-                    onSelected: (_) {},
-                    entries: [
-                      if (!anyTesting)
-                        MenuOption<void>(
-                          null,
-                          l.testThisServer,
-                          icon: LucideIcons.gauge,
-                          onTap: () => ref
-                              .read(serversProvider.notifier)
-                              .test(serverId: server.id),
-                        ),
-                      MenuOption<void>(
-                        null,
-                        l.editServer,
-                        icon: LucideIcons.pencil,
-                        onTap: () => showEditServer(context, server),
-                      ),
-                      const MenuDivider<void>(),
-                      MenuOption<void>(
-                        null,
-                        l.delete,
-                        icon: LucideIcons.trash2,
-                        tone: c.danger,
-                        tintLabel: true,
-                        onTap: () async {
-                          final ok = await showConfirm(
-                            context,
-                            title: l.deleteServerTitle,
-                            message: l.removeServerMsg,
-                            confirmLabel: l.delete,
-                            destructive: true,
-                          );
-                          if (!ok.ok || !context.mounted) return;
-                          final why = await ref
-                              .read(serversProvider.notifier)
-                              .remove(server.id);
-                          if (why != null && context.mounted)
-                            showToast(context, why);
-                        },
-                      ),
-                    ],
-                    builder: (context, open, hover) => IgnorePointer(
-                      child: RoundButton(
-                        icon: LucideIcons.ellipsis,
-                        size: 28,
-                        tooltip: l.editServer,
-                        active: open,
-                        busy: testingThis,
-                        onPressed: () {},
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (inAuto > 0)
-              Positioned.directional(
-                textDirection: Directionality.of(context),
-                start: -12,
-                top: 0,
-                bottom: 0,
-                width: 4,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: _autoGold,
-                    borderRadius: const BorderRadiusDirectional.horizontal(
-                      end: Radius.circular(2),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The dot at the left of a server row: a ring for the others, a filled blue dot inside it for the active server; pressing it makes
-/// the server active.
-class _ActiveMark extends StatelessWidget {
-  const _ActiveMark({
-    required this.active,
-    required this.label,
-    required this.onTap,
-  });
-  final bool active;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Pressable(
-      onTap: onTap,
-      semanticLabel: label,
-      builder: (_, hover, _, _) => AnimatedContainer(
-        duration: kFast,
-        width: 16,
-        height: 16,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: active
-                ? c.accent
-                : (hover
-                      ? c.accent.withValues(alpha: 0.7)
-                      : c.inkSecondary.withValues(alpha: 0.45)),
-            width: 1.4,
-          ),
-        ),
-        child: AnimatedContainer(
-          duration: kFast,
-          width: active ? 10 : 0,
-          height: active ? 10 : 0,
-          decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
-        ),
-      ),
-    );
-  }
-}
-
-/// Why a server's test failed: the service's own words, selectable and copyable.
-class _FailureDialog extends StatelessWidget {
-  const _FailureDialog({required this.name, required this.reason});
-  final String name;
-  final String reason;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final l = AppL10n.of(context);
-    return AppDialog(
-      title: l.testFailed,
-      subtitle: name,
-      width: 480,
-      actions: [
-        AppButton(
-          l.copy,
-          onPressed: () => Clipboard.setData(ClipboardData(text: reason)),
-        ),
-        AppButton(
-          l.close,
-          kind: ButtonKind.solid,
-          onPressed: () => Navigator.pop(context),
-        ),
-      ],
-      child: SelectableText(
-        reason,
-        style: AppText.mono(12, 500).copyWith(color: c.ink),
-      ),
-    );
-  }
-}
-
-/// The bar of a server inside Auto's set.
-const _autoGold = Color(0xFFE0A526);

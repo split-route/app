@@ -7,6 +7,7 @@ import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
@@ -39,7 +40,6 @@ class _OpenVpnImportState extends ConsumerState<_OpenVpnImport> {
   pb.TunnelCheck? _check;
   String? _error;
   bool _busy = false;
-  bool _save = false; // off: the sign-in is asked for when it connects
 
   @override
   void initState() {
@@ -98,7 +98,7 @@ class _OpenVpnImportState extends ConsumerState<_OpenVpnImport> {
           .addOpenVpn(
             _name.text.trim().isEmpty ? _file : _name.text.trim(),
             _text,
-            signIn: _save ? Secret(username: _user.text, password: _pass.text, keyPassword: _key.text) : null,
+            signIn: _saving ? Secret(username: _user.text, password: _pass.text, keyPassword: _key.text) : null,
           );
       if (mounted) Navigator.pop(context);
     } on StoreError catch (e) {
@@ -107,6 +107,13 @@ class _OpenVpnImportState extends ConsumerState<_OpenVpnImport> {
       if (mounted) setState(() => _fail(e.message ?? 'The service refused it.'));
     }
   }
+
+  /// Anything typed into the sign-in means it is to be saved; all empty, it is asked for when the server connects.
+  bool get _saving => [_user, _pass, _key].any((c) => c.text.isNotEmpty);
+
+  /// Saving the sign-in means giving all of it: a half one would be refused at the first connection.
+  bool _complete({required bool auth, required bool key}) =>
+      (!auth || (_user.text.isNotEmpty && _pass.text.isNotEmpty)) && (!key || _key.text.isNotEmpty);
 
   void _fail(String message) {
     _error = message;
@@ -119,17 +126,14 @@ class _OpenVpnImportState extends ConsumerState<_OpenVpnImport> {
     final c = context.c;
     final check = _check;
     final auth = check?.needsAuth ?? false, key = check?.keyEncrypted ?? false;
-    // Saving the sign-in means giving all of it: a half one would be refused at the first connection.
-    final filled = (!auth || (_user.text.isNotEmpty && _pass.text.isNotEmpty)) && (!key || _key.text.isNotEmpty);
-    final ok = check != null && check.refused.isEmpty && !_busy && (!_save || filled);
+    final ok = check != null && check.refused.isEmpty && !_busy && (!_saving || _complete(auth: auth, key: key));
     void changed(String _) => setState(() {});
-    return AppDialog(
+    return SprDialog(
       title: l.ovpnImportTitle,
-      subtitle: l.ovpnImportSubtitle,
       width: 520,
       actions: [
-        AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(l.importBtn, kind: ButtonKind.solid, onPressed: ok ? _import : null),
+        SprButton(l.cancel, onPressed: () => Navigator.pop(context)),
+        SprButton(l.importBtn, kind: SprButtonKind.solid, onPressed: ok ? _import : null),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,38 +168,31 @@ class _OpenVpnImportState extends ConsumerState<_OpenVpnImport> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                AppButton(l.ovpnChooseAnother, onPressed: _busy ? null : _chooseAnother),
+                // A phone-wide window has no room for the words beside the file's name: the icon, with them as its tooltip.
+                if (context.isCompact)
+                  SprRoundButton(icon: LucideIcons.folderOpen, tooltip: l.ovpnChooseAnother, onPressed: _busy ? null : _chooseAnother)
+                else
+                  SprButton(l.ovpnChooseAnother, onPressed: _busy ? null : _chooseAnother),
               ],
             ),
           ),
-          Labeled(l.name, AppField(controller: _name)),
-          if (auth || key)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Row(
-                children: [
-                  AppSwitch(value: _save, onChanged: (v) => setState(() => _save = v)),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(l.ovpnSaveSignIn, style: AppText.body.copyWith(color: c.ink))),
-                ],
-              ),
-            ),
-          if (_save && auth) ...[
-            Labeled(l.signInUser, AppField(controller: _user, autofocus: true, onChanged: changed)),
+          Labeled(l.name, SprTextField(controller: _name)),
+          // Optional: filled in, the sign-in is saved; left empty, it is asked for when the server connects.
+          if (auth) ...[
+            Labeled(l.signInUser, SprTextField(controller: _user, hint: l.optional, onChanged: changed)),
             Labeled(
               l.signInPassword,
-              AppField(controller: _pass, obscure: true, onChanged: changed, onSubmitted: (_) => ok ? _import() : null),
+              SprTextField(controller: _pass, hint: l.optional, obscure: true, onChanged: changed, onSubmitted: (_) => ok ? _import() : null),
             ),
           ],
-          if (_save && key) Labeled(l.signInKeyPassword, AppField(controller: _key, obscure: true, onChanged: changed)),
-          if (_save)
+          if (key) Labeled(l.signInKeyPassword, SprTextField(controller: _key, hint: l.optional, obscure: true, onChanged: changed)),
+          if (auth || key)
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(LucideIcons.lock, size: 14, color: c.inkSecondary),
+                Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.lock, size: 14, color: c.inkSecondary)),
                 const SizedBox(width: 8),
-                Expanded(
-                  child: Text(l.ovpnImportSignInNote, style: AppText.secondary.copyWith(color: c.inkSecondary)),
-                ),
+                Expanded(child: Text(l.ovpnImportSignInNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
               ],
             ),
           if (_error != null)
