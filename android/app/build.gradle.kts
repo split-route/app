@@ -24,7 +24,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.aliraghebi.splitroute"
+        applicationId = "io.splitroute.app"
         minSdk = flutter.minSdkVersion
         targetSdk = 37
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION

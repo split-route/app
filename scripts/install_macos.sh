@@ -13,14 +13,20 @@ set -eu
 cd "$(dirname "$0")/.."
 APP_ROOT=$PWD
 CORE_DIR=$(cd "${CORE_DIR:-../core}" && pwd)
-ID=${SIGN_IDENTITY:-Splitroute Signing}
+# The certificate CI signs releases with, by its SHA-1 (the leaf hash in scripts/designated-requirement.txt): a name can match
+# several copies or another certificate, a hash only this one. The same certificate means macOS sees the installed app as the
+# released one (its keychain entries, its permissions).
+EXPECTED=$(cat scripts/designated-requirement.txt)
+CERT=$(printf '%s' "$EXPECTED" | sed -n 's/.*certificate leaf = H"\([0-9a-fA-F]*\)".*/\1/p' | tr a-f A-F)
+ID=${SIGN_IDENTITY:-$CERT}
 DST=/Applications/Splitroute.app
-BUNDLE_ID=io.github.aliraghebi.splitroute.app
+BUNDLE_ID=io.splitroute.app
+OLD_BUNDLE_ID=io.github.aliraghebi.splitroute.app # before 0.7
 OLD_LABEL=io.github.aliraghebi.splitroute
 TAGS=with_gvisor,with_quic,with_utls,with_wireguard,with_openvpn,with_openconnect
 VERSION=${VERSION:-$(git describe --tags --always --dirty 2>/dev/null || echo dev)}
 
-security find-certificate -c "$ID" >/dev/null 2>&1 || { echo "error: no \"$ID\" certificate in your keychains (scripts/make-signing-cert.sh in split-route/macos makes it, or import its .p12)" >&2; exit 1; }
+security find-identity -p codesigning 2>/dev/null | grep -q "$ID" || { echo "error: no signing identity $ID in your keychains (import CI's .p12: the SIGNING_P12_BASE64 secret)" >&2; exit 1; }
 
 echo "==> building the service program"
 case $(uname -m) in arm64) GOARCH=arm64 ;; *) GOARCH=amd64 ;; esac
@@ -39,14 +45,21 @@ echo "==> signing with \"$ID\""
 codesign --force --sign "$ID" "$APP/Contents/Resources/splitrouted"
 codesign --force --sign "$ID" --entitlements macos/Runner/Release.entitlements "$APP"
 codesign --verify --strict "$APP"
-echo "    $(codesign -dr - "$APP" 2>&1 | sed -n 's/^designated => //p')"
+GOT=$(codesign -dr - "$APP" 2>&1 | sed -n 's/^designated => //p')
+if [ "$GOT" != "$EXPECTED" ]; then
+  echo "error: the designated requirement is not the release's (CI's certificate and bundle ID)" >&2
+  echo "  expected: $EXPECTED" >&2
+  echo "  got:      $GOT" >&2
+  exit 1
+fi
+echo "    $GOT"
 if [ -d "$DST" ]; then
   echo "    installed: $(codesign -dr - "$DST" 2>&1 | sed -n 's/^designated => //p')"
 fi
 [ "${DRY:-}" = 1 ] && { echo "DRY=1: built and signed $APP; nothing was replaced"; exit 0; }
 
 echo "==> quitting the app"
-osascript -e "tell application id \"$BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
+for b in "$BUNDLE_ID" "$OLD_BUNDLE_ID"; do osascript -e "tell application id \"$b\" to quit" >/dev/null 2>&1 || true; done
 for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -x Splitroute >/dev/null || break; sleep 1; done
 pkill -x Splitroute 2>/dev/null || true
 
