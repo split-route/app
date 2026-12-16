@@ -1,0 +1,107 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:splitroute/domain/credentials.dart';
+import 'package:splitroute/domain/subscription_sync.dart' show hashOptions;
+import 'package:splitroute/store/database.dart';
+import 'package:splitroute/store/repository.dart';
+import 'package:splitroute/store/secrets.dart';
+
+const _vless = {
+  'type': 'vless',
+  'server': 'example.com',
+  'server_port': 443,
+  'uuid': 'c3b2a1d0-0000-4000-8000-000000000001',
+  'tls': {'enabled': true, 'client_key': '-----BEGIN PRIVATE KEY-----x', 'certificate': 'public'},
+};
+const _wireguard = {
+  'type': 'wireguard',
+  'private_key': 'priv=',
+  'peers': [
+    {'public_key': 'pub=', 'pre_shared_key': 'psk='},
+  ],
+};
+const _hysteria = {'type': 'hysteria', 'obfs': 'plain-obfs', 'auth_str': 'a'};
+const _ovpn = 'client\nremote vpn.example 1194\n<ca>\nCA\n</ca>\n<key>\nKEY\n</key>\n<tls-crypt>\nTC\n</tls-crypt>\nverb 3\n';
+
+void main() {
+  test('every credential is taken out of the options and put back where it was', () {
+    for (final o in [_vless, _wireguard, _hysteria]) {
+      final text = jsonEncode(o);
+      final split = splitCredentials(o['type']! as String, text);
+      for (final secret in ['c3b2a1d0', 'PRIVATE KEY', 'priv=', 'psk=', 'plain-obfs', '"a"']) {
+        expect(split.options, isNot(contains(secret)));
+      }
+      expect(split.options, isNot(contains('uuid')));
+      expect(jsonDecode(mergeCredentials(o['type']! as String, split.options, split.parts)), o);
+    }
+    expect(splitCredentials('wireguard', jsonEncode(_wireguard)).parts.keys, containsAll(['private_key', 'peers/0/pre_shared_key']));
+  });
+
+  test('OpenVPN key blocks are taken out, the rest of the profile stays', () {
+    final split = splitCredentials('openvpn', _ovpn);
+    expect(split.options, allOf(contains('<ca>'), contains('verb 3'), isNot(contains('KEY')), isNot(contains('TC'))));
+    final merged = mergeCredentials('openvpn', split.options, split.parts);
+    expect(merged, allOf(contains('<key>\nKEY\n</key>'), contains('<tls-crypt>\nTC\n</tls-crypt>'), contains('remote vpn.example 1194')));
+  });
+
+  group('the database', () {
+    late AppDatabase db;
+    late Secrets secrets;
+    late File file;
+    late Repository repo;
+    setUp(() {
+      db = AppDatabase(NativeDatabase.memory());
+      file = File('${Directory.systemTemp.createTempSync('cred').path}/secrets.json');
+      secrets = Secrets(file);
+      repo = Repository(db, secrets);
+    });
+    tearDown(() => db.close());
+
+    test('never holds a credential; the secure store holds each under its own key', () async {
+      final s = await repo.addServer(name: 'A', protocol: 'vless', options: jsonEncode(_vless));
+      expect(s.options, isNot(contains('c3b2a1d0')));
+      expect(jsonDecode(secrets.withCredentials(s.id, s.protocol, s.options)), _vless);
+      await Future<void>.delayed(Duration.zero);
+      final stored = jsonDecode(file.readAsStringSync()) as Map;
+      expect(stored['server.${s.id}.option.uuid'], '"c3b2a1d0-0000-4000-8000-000000000001"');
+
+      // An edit that drops a credential drops its key too.
+      final edited = Map.of(_vless)..remove('tls');
+      await repo.updateServer(s.id, ServersCompanion(options: Value(jsonEncode(edited))));
+      expect(secrets.withCredentials(s.id, 'vless', (await repo.servers()).single.options), jsonEncode(edited));
+
+      await repo.removeServer(s.id);
+      expect(secrets.withCredentials(s.id, 'vless', '{}'), '{}');
+    });
+
+    test('a server saved before is moved out once, with a keyed hash and nothing left behind', () async {
+      final text = jsonEncode(_wireguard);
+      await db
+          .into(db.servers)
+          .insert(
+            ServersCompanion.insert(
+              id: 't1',
+              name: 'Old',
+              protocol: 'wireguard',
+              options: text,
+              position: 0,
+              sourceSha: Value(hashOptions(text)),
+            ),
+          );
+      await secrets.saveSubscriptionUrl('gone', 'https://sub.example/token');
+      await repo.secureCredentials();
+      final row = (await repo.servers()).single;
+      expect(row.options, isNot(contains('priv=')));
+      expect(row.sourceSha, secrets.hashOptions(text));
+      expect(row.sourceSha, isNot(hashOptions(text)));
+      expect(jsonDecode(secrets.withCredentials('t1', 'wireguard', row.options)), _wireguard);
+      expect(secrets.subscriptionUrl('gone'), isNull, reason: 'a subscription that is gone loses its address');
+      await repo.secureCredentials(); // once
+      expect((await repo.servers()).single.options, row.options);
+    });
+  });
+}

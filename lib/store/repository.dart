@@ -1,7 +1,9 @@
 import 'package:drift/drift.dart';
 
 import '../domain/names.dart';
+import '../domain/subscription_sync.dart' show hashOptions;
 import 'database.dart';
+import 'secrets.dart';
 
 /// Why a write was refused, in words the UI can show.
 class StoreError implements Exception {
@@ -13,9 +15,13 @@ class StoreError implements Exception {
 
 /// Every read and write of the app's data. The UI never touches the tables: a rule that must hold (a unique name, an id that
 /// never comes back, a server a rule still uses) holds here and in the schema, not in a widget.
+///
+/// A server's credentials never reach the database: every write of its options keeps them in [secrets] instead
+/// ([Secrets.keepCredentials]), and the full options are read back with [Secrets.withCredentials].
 class Repository {
-  Repository(this.db);
+  Repository(this.db, this.secrets);
   final AppDatabase db;
+  final Secrets secrets;
 
   // ───────────── servers
 
@@ -61,11 +67,14 @@ class Repository {
         final id = 't${await _bump('server_id')}';
         final count = await db.servers.count().getSingle();
         final unique = await _freeName(name);
+        // Kept before the row is written: a store that refuses them rolls the server back, and what a crash leaves is dropped at the next
+        // start (secureCredentials) or replaced by the next server given this id.
+        final stripped = await secrets.keepCredentials(id, protocol, options);
         await db.into(db.servers).insert(ServersCompanion.insert(
               id: id,
               name: unique,
               protocol: protocol,
-              options: options,
+              options: stripped,
               needsAuth: Value(needsAuth),
               keyEncrypted: Value(keyEncrypted),
               subscriptionId: Value(subscriptionId),
@@ -81,7 +90,15 @@ class Repository {
         await (db.update(db.servers)..where((s) => s.id.equals(id))).write(ServersCompanion(name: Value(await _freeName(name, except: id))));
       });
 
-  Future<void> updateServer(String id, ServersCompanion c) => (db.update(db.servers)..where((s) => s.id.equals(id))).write(c);
+  Future<void> updateServer(String id, ServersCompanion c) => db.transaction(() async {
+        if (c.options.present) {
+          final protocol = c.protocol.present
+              ? c.protocol.value
+              : (await (db.select(db.servers)..where((s) => s.id.equals(id))).getSingle()).protocol;
+          c = c.copyWith(options: Value(await secrets.keepCredentials(id, protocol, c.options.value)));
+        }
+        await (db.update(db.servers)..where((s) => s.id.equals(id))).write(c);
+      });
 
   /// Removes a server. A rule that used it goes to the active server instead (a subscription update removes
   /// servers too, so it can't be refused). Refused while another server goes through it.
@@ -90,7 +107,7 @@ class Repository {
         if (through.isNotEmpty) throw StoreError('"${through.first.name}" goes through it.');
         await (db.update(db.rules)..where((r) => r.serverId.equals(id))).write(const RulesCompanion(serverId: Value(null)));
         await (db.delete(db.servers)..where((s) => s.id.equals(id))).go();
-      });
+      }).then((_) => secrets.removeServer(id));
 
   // ───────────── subscriptions
 
@@ -128,7 +145,39 @@ class Repository {
         }
         await (db.delete(db.servers)..where((s) => s.subscriptionId.equals(id))).go();
         await (db.delete(db.subscriptions)..where((s) => s.id.equals(id))).go();
+        return mine;
+      }).then((mine) async {
+        for (final s in mine) {
+          await secrets.removeServer(s.id);
+        }
+        await secrets.removeSubscription(id);
       });
+
+  /// Once: the credentials of servers saved before they were kept in the secure store are moved there, the plain hashes of their
+  /// options become keyed ones, and the file is rewritten so the old values are not left in its free pages. Then, at every start,
+  /// secrets of servers and subscriptions that are gone are dropped. Throws when the secure store refuses (the next start tries again).
+  Future<void> secureCredentials() async {
+    await secrets.ensureHashKey();
+    final done = await (db.select(db.meta)..where((m) => m.key.equals(_credentialsMoved))).getSingleOrNull();
+    if (done == null) {
+      for (final s in await servers()) {
+        final sha = s.sourceSha.isNotEmpty && s.sourceSha == hashOptions(s.options) ? secrets.hashOptions(s.options) : s.sourceSha;
+        final stripped = await secrets.keepCredentials(s.id, s.protocol, s.options);
+        if (stripped == s.options && sha == s.sourceSha) continue;
+        await (db.update(db.servers)..where((x) => x.id.equals(s.id))).write(ServersCompanion(options: Value(stripped), sourceSha: Value(sha)));
+      }
+      // Always, and before the mark: a run cut short after its updates leaves nothing to move the next time, but the old values are
+      // still in the free pages.
+      await db.customStatement('VACUUM');
+      await db.into(db.meta).insert(MetaCompanion.insert(key: _credentialsMoved, value: 1));
+    }
+    await secrets.retain(
+      servers: {for (final s in await servers()) s.id},
+      subscriptions: {for (final s in await subscriptions()) s.id},
+    );
+  }
+
+  static const _credentialsMoved = 'credentials_moved';
 
   // ───────────── profiles and rules
 

@@ -22,6 +22,7 @@ import 'core/saved_window.dart';
 import 'store/files.dart';
 import 'link/daemon_link.dart' show androidSocketDir;
 import 'link/service_installer.dart';
+import 'store/repository.dart';
 import 'store/secrets.dart';
 
 Future<void> main() async {
@@ -47,6 +48,13 @@ Future<void> main() async {
     await prefs.remove('finalServer');
     await prefs.remove('routingOn'); // routing has no off switch any more
   }
+  final secretsFile = File(p.join(support.path, 'secrets.json'));
+  final secrets = await Secrets.secure(secretsFile);
+  try {
+    await Repository(database, secrets).secureCredentials();
+  } catch (e) {
+    debugPrint('moving credentials to the secure store: $e'); // tried again at the next start
+  }
   final container = ProviderContainer(
     overrides: [
       sharedPrefsProvider.overrideWithValue(prefs),
@@ -54,9 +62,7 @@ Future<void> main() async {
       listFilesProvider.overrideWithValue(
         ListFiles(Directory(p.join(support.path, 'lists'))),
       ),
-      secretsProvider.overrideWithValue(
-        Secrets(File(p.join(support.path, 'secrets.json'))),
-      ),
+      secretsProvider.overrideWithValue(secrets),
       updatesDirProvider.overrideWithValue(
         Directory(p.join(support.path, 'Updates')),
       ),

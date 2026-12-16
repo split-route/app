@@ -57,7 +57,7 @@ void main() {
     final node = pb.Node(name: before.name, protocol: before.protocol, options: utf8.encode('{"type":"vless","uuid":"new"}'));
     await c.read(serversProvider.notifier).updateSubscription('nord', first: (res: FetchResult(200, Uint8List(0), const {}), parsed: pb.Nodes(nodes: [node])));
     final after = (await repo.servers()).firstWhere((s) => s.id == 's1');
-    expect(after.options, contains('new'), reason: 'the server was updated');
+    expect(repo.secrets.withCredentials(after.id, after.protocol, after.options), contains('new'), reason: 'the server was updated');
     expect(after.country, 'DE');
   });
 

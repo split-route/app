@@ -1,127 +1,273 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
-import '../domain/snapshot_builder.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
 import '../core/platform.dart';
+import '../domain/credentials.dart';
+import '../domain/snapshot_builder.dart';
+import '../domain/subscription_sync.dart' show keyedHash;
+import 'repository.dart' show StoreError;
 
-/// Sign-ins and subscription addresses. Never in the database and never in shared preferences: a 0600 file in the app's
-/// support directory, like the Swift app's files. A Keychain, DPAPI or libsecret backend replaces this class when the app has a
-/// signing identity that makes them usable (the same plan as the Swift app's).
+/// Every secret the app keeps. Never in the database and never in shared preferences: in the platform's secure store (the login
+/// Keychain on macOS, a Keystore-wrapped key on Android, DPAPI on Windows, libsecret on Linux), each value under its own key:
+/// - `server.<id>.username`, `server.<id>.password`, `server.<id>.key_password`: a server's sign-in
+/// - `server.<id>.option.<place>`: a credential taken out of a server's options (a UUID, a password, a private key: see
+///   `splitCredentials` for the place)
+/// - `subscription.<id>.url`: a subscription's address, which carries the person's token
+/// - `proxy.password`: the local proxy's password
+/// - `options_hash_key`: the key of the options' hashes in the database ([hashOptions])
 ///
-/// A server the service refused the sign-in of is marked: it is asked for again and never re-sent (account lockout).
+/// A 0600 file in the app's support directory where there is no secure store (a Linux without a keyring), and in tests.
+///
+/// A sign-in the server refused stays: the person may have fixed the account on the server's side. The service never tries it again by
+/// itself (it keeps the tunnel failed until the person retries), and the app asks for a new one when the person's attempt is refused.
 class Secrets {
-  Secrets(this._file) {
-    if (_file.existsSync()) {
-      try {
-        final j = jsonDecode(_file.readAsStringSync()) as Map<String, dynamic>;
-        for (final e in (j['servers'] as Map<String, dynamic>? ?? {}).entries) {
-          final v = e.value as Map<String, dynamic>;
-          _servers[e.key] = Secret(
-            username: v['u'] as String? ?? '',
-            password: v['p'] as String? ?? '',
-            keyPassword: v['k'] as String? ?? '',
-          );
+  /// The secrets in [file].
+  Secrets(File file) : this._(_readFile(file), (all, _) => _writeFile(file, jsonEncode(all)), persistent: true);
+
+  Secrets._(Map<String, String> values, this._save, {required this.persistent}) {
+    _values.addAll(values);
+  }
+
+  /// The secrets in the platform's secure store. A [legacy] file from before is moved in once, and deleted only after the store has it.
+  ///
+  /// When the store can not be read:
+  /// - Linux: no keyring (none installed, or locked): the file is used, as before.
+  /// - Android: the data can not be decrypted, which means its Keystore key is gone (a firmware bug, a restored backup): the entries are
+  ///   dropped and the person signs in again. Before the first unlock the app can not run at all, so this is never a passing state. Any
+  ///   other failure is treated like macOS's.
+  /// - macOS, Windows: access refused or the keychain locked, which may pass. The entries are left alone (new ones would replace what is
+  ///   there with less) and nothing goes to disk in plain text: sign-ins made now last until the app quits, and a server whose options
+  ///   hold credentials can not be saved ([keepCredentials]).
+  static Future<Secrets> secure(File legacy, {FlutterSecureStorage storage = _storage}) async {
+    final Map<String, String> stored;
+    try {
+      stored = await storage.readAll();
+    } on PlatformException catch (e) {
+      debugPrint('secure storage: ${e.code} ${e.message}');
+      if (isLinux) return Secrets(legacy);
+      // Only a key that is gone for good: any other failure may pass, and dropping the entries would lose every credential.
+      if (isAndroid && _keyGone.hasMatch('${e.details}')) {
+        try {
+          await storage.deleteAll();
+        } on PlatformException {
+          // The next writes replace them.
         }
-        _proxyPassword = (j['proxy'] as Map<String, dynamic>?)?['p'] as String? ?? '';
-        for (final e
-            in (j['subscriptions'] as Map<String, dynamic>? ?? {}).entries) {
-          _subs[e.key] = e.value as String;
-        }
-        _refused.addAll([
-          for (final v in (j['refused'] as List? ?? const [])) '$v',
-        ]);
-      } catch (_) {
-        // An unreadable file is treated as empty: the person is asked again, nothing is sent.
+        return Secrets._(const {}, (_, changed) => _saveTo(storage, changed), persistent: true);
+      }
+      return Secrets._(const {}, (_, _) async {}, persistent: false);
+    }
+    final s = Secrets._(stored, (_, changed) => _saveTo(storage, changed), persistent: true);
+    // Before: one file, then (in development builds) one JSON entry. Both are moved in key by key, and deleted once the store has them;
+    // a write that fails leaves them for the next start.
+    final old = {..._parse(stored['secrets']), ..._readFile(legacy)};
+    s._values.remove('secrets');
+    try {
+      await s._set({
+        for (final e in old.entries)
+          if (!stored.containsKey(e.key)) e.key: e.value,
+      });
+      if (stored.containsKey('secrets')) await storage.delete(key: 'secrets');
+      if (legacy.existsSync()) await legacy.delete();
+    } on PlatformException catch (e) {
+      debugPrint('secure storage: ${e.code} ${e.message}');
+    }
+    return s;
+  }
+
+  /// What the Android plugin's stack trace (the error's details) names when the Keystore key can no longer decrypt the entries.
+  static final _keyGone = RegExp('BadPaddingException|AEADBadTagException|KeyPermanentlyInvalidatedException|UnrecoverableKeyException');
+
+  static const _storage = FlutterSecureStorage(
+    // Its own SharedPreferences files, which the backup rules exclude (res/xml/backup_rules.xml); never wiped on a read error.
+    aOptions: AndroidOptions(resetOnError: false, storageNamespace: 'secrets'),
+    // The file-based login keychain: the data protection one needs a team's provisioning profile, which a self-signed build has not.
+    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+  );
+
+  /// False when nothing outlives the app (the keychain could not be opened): what is saved lasts until it quits.
+  final bool persistent;
+  final Future<void> Function(Map<String, String> all, Map<String, String?> changed) _save;
+  final _values = <String, String>{};
+  final _session = <String, Secret>{}; // "this session only": never written
+  Future<void> _saving = Future.value();
+  final _changes = StreamController<void>.broadcast();
+
+  /// Fires when a secret is saved or removed: the server list shows "needs sign-in" from it.
+  Stream<void> get changes => _changes.stream;
+
+  /// Sets (or, for null, removes) each key, then writes what changed. Writes are one after another: two at once could interleave.
+  Future<void> _set(Map<String, String?> changes) {
+    final changed = {
+      for (final e in changes.entries)
+        if (_values[e.key] != e.value) e.key: e.value,
+    };
+    for (final e in changed.entries) {
+      if (e.value == null) {
+        _values.remove(e.key);
+      } else {
+        _values[e.key] = e.value!;
+      }
+    }
+    _changes.add(null);
+    if (changed.isEmpty) return Future.value();
+    final all = Map.of(_values);
+    final done = _saving.then((_) => _save(all, changed));
+    _saving = done.catchError((_) {});
+    return done;
+  }
+
+  Iterable<String> _keys(String prefix) => _values.keys.where((k) => k.startsWith(prefix));
+
+  // ───────────── sign-ins
+
+  static final _signInKey = RegExp(r'^server\.([^.]+)\.(username|password|key_password)$');
+
+  /// What goes into a snapshot: every sign-in.
+  Map<String, Secret> get forSnapshot => {
+    for (final k in _values.keys)
+      if (_signInKey.firstMatch(k) case final m?) m[1]!: serverSecret(m[1]!)!,
+    ..._session,
+  };
+
+  Secret? serverSecret(String id) {
+    final s = _session[id];
+    if (s != null) return s;
+    final u = _values['server.$id.username'], p = _values['server.$id.password'], k = _values['server.$id.key_password'];
+    if (u == null && p == null && k == null) return null;
+    return Secret(username: u ?? '', password: p ?? '', keyPassword: k ?? '');
+  }
+
+  Future<void> saveServer(String id, Secret s, {bool remember = true}) {
+    if (remember) {
+      _session.remove(id);
+    } else {
+      _session[id] = s;
+    }
+    return _set({
+      'server.$id.username': remember ? s.username : null,
+      'server.$id.password': remember ? s.password : null,
+      'server.$id.key_password': remember ? s.keyPassword : null,
+    });
+  }
+
+  /// Everything of server [id]: its sign-in and its credentials.
+  Future<void> removeServer(String id) {
+    _session.remove(id);
+    return _set({for (final k in _keys('server.$id.')) k: null});
+  }
+
+  // ───────────── credentials in a server's options
+
+  /// [options] of server [id] without its credentials, which are kept here in place of the ones it had. Refused when nothing would
+  /// keep them (the keychain could not be opened): the server would be saved without what it needs to connect.
+  Future<String> keepCredentials(String id, String protocol, String options) async {
+    final split = splitCredentials(protocol, options);
+    if (split.parts.isNotEmpty && !persistent) {
+      throw const StoreError('The system keychain could not be opened, so a server with a password or key can not be saved now.');
+    }
+    final prefix = 'server.$id.option.';
+    await _set({for (final k in _keys(prefix)) k: null, for (final e in split.parts.entries) '$prefix${e.key}': e.value});
+    return split.options;
+  }
+
+  /// The full options of server [id]: [options] as the database has them, with its credentials put back.
+  String withCredentials(String id, String protocol, String options) {
+    final prefix = 'server.$id.option.';
+    return mergeCredentials(protocol, options, {for (final k in _keys(prefix)) k.substring(prefix.length): _values[k]!});
+  }
+
+  // ───────────── subscriptions, the proxy
+
+  String? subscriptionUrl(String id) => _values['subscription.$id.url'];
+  Future<void> saveSubscriptionUrl(String id, String url) => _set({'subscription.$id.url': url});
+  Future<void> removeSubscription(String id) => _set({for (final k in _keys('subscription.$id.')) k: null});
+
+  /// The password of the local proxy (proxy mode). It is made here the first time the proxy is turned on and is the person's to copy;
+  /// like every secret it never goes in the preferences.
+  String get proxyPassword => _values['proxy.password'] ?? '';
+  Future<void> setProxyPassword(String p) => _set({'proxy.password': p});
+
+  // ───────────── upkeep
+
+  static final _owner = RegExp(r'^(server|subscription)\.([^.]+)\.');
+
+  /// Drops what belongs to a server or subscription that is gone: one removed while the store could not be written, or before a
+  /// crash.
+  Future<void> retain({required Set<String> servers, required Set<String> subscriptions}) => _set({
+    for (final k in _values.keys)
+      if (_owner.firstMatch(k) case final m? when !(m[1] == 'server' ? servers : subscriptions).contains(m[2])) k: null,
+  });
+
+  /// Makes the key of [hashOptions] and waits until the store has it. Refused when nothing would keep it: hashes made with a key that
+  /// is lost would match nothing at the next start.
+  Future<void> ensureHashKey() async {
+    if (!persistent) throw const StoreError('The system keychain could not be opened.');
+    if (_values['options_hash_key'] == null) {
+      final r = Random.secure();
+      await _set({'options_hash_key': base64Encode([for (var i = 0; i < 32; i++) r.nextInt(256)])});
+    }
+  }
+
+  /// The hash a server's options are kept with in the database (see `keyedHash`). Its key is made the first time.
+  String hashOptions(String options) {
+    var key = _values['options_hash_key'];
+    if (key == null) {
+      final r = Random.secure();
+      key = base64Encode([for (var i = 0; i < 32; i++) r.nextInt(256)]);
+      // Not kept (the keychain could not be written): a new key next time, so each subscription's servers are updated once.
+      unawaited(_set({'options_hash_key': key}).catchError((Object e) => debugPrint('secure storage: $e')));
+    }
+    return keyedHash(base64Decode(key), options);
+  }
+
+  // ───────────── where they are written
+
+  static Future<void> _saveTo(FlutterSecureStorage storage, Map<String, String?> changed) async {
+    for (final e in changed.entries) {
+      if (e.value == null) {
+        await storage.delete(key: e.key);
+      } else {
+        await storage.write(key: e.key, value: e.value);
       }
     }
   }
 
-  final File _file;
-  final _changes = StreamController<void>.broadcast();
+  static Map<String, String> _readFile(File file) => file.existsSync() ? _parse(file.readAsStringSync()) : const {};
 
-  /// Fires when a sign-in is saved, marked refused or removed: the server list shows "needs sign-in" from it.
-  Stream<void> get changes => _changes.stream;
-  final _servers = <String, Secret>{};
-  final _subs = <String, String>{};
-  final _refused = <String>{};
-  final _session = <String, Secret>{}; // "this session only": never written
-
-  /// What goes into a snapshot: the sign-ins not marked refused.
-  Map<String, Secret> get forSnapshot => {
-    for (final e in {..._servers, ..._session}.entries)
-      if (!_refused.contains(e.key)) e.key: e.value,
-  };
-
-  Secret? serverSecret(String id) => _session[id] ?? _servers[id];
-  bool isRefused(String id) => _refused.contains(id);
-
-  Future<void> saveServer(String id, Secret s, {bool remember = true}) {
-    _refused.remove(id); // a new sign-in is a new attempt
-    if (remember) {
-      _servers[id] = s;
-      _session.remove(id);
-    } else {
-      _session[id] = s;
-      _servers.remove(id);
+  /// Keys and values; or, from before, `{servers: {id: {u, p, k}}, subscriptions: {id: url}, proxy: {p}}` as keys and values.
+  static Map<String, String> _parse(String? json) {
+    if (json == null) return const {};
+    try {
+      final j = jsonDecode(json) as Map<String, dynamic>;
+      if (j.values.every((v) => v is String)) return j.cast<String, String>();
+      return {
+        for (final e in (j['servers'] as Map<String, dynamic>? ?? {}).entries) ...{
+          'server.${e.key}.username': (e.value as Map)['u'] as String? ?? '',
+          'server.${e.key}.password': (e.value as Map)['p'] as String? ?? '',
+          'server.${e.key}.key_password': (e.value as Map)['k'] as String? ?? '',
+        },
+        for (final e in (j['subscriptions'] as Map<String, dynamic>? ?? {}).entries) 'subscription.${e.key}.url': e.value as String,
+        if ((j['proxy'] as Map<String, dynamic>?)?['p'] case final String p when p.isNotEmpty) 'proxy.password': p,
+      };
+    } catch (_) {
+      // An unreadable store is treated as empty: the person is asked again, nothing is sent.
+      return const {};
     }
-    return _flush();
   }
 
-  /// The password of the local proxy (proxy mode). It is made here the first time the proxy is turned on and is the person's to copy;
-  /// like every secret it never goes in the preferences.
-  String _proxyPassword = '';
-  String get proxyPassword => _proxyPassword;
-  Future<void> setProxyPassword(String p) {
-    _proxyPassword = p;
-    return _flush();
-  }
-
-  Future<void> markRefused(String id) {
-    _refused.add(id);
-    return _flush();
-  }
-
-  Future<void> removeServer(String id) {
-    _servers.remove(id);
-    _session.remove(id);
-    _refused.remove(id);
-    return _flush();
-  }
-
-  String? subscriptionUrl(String id) => _subs[id];
-  Future<void> saveSubscriptionUrl(String id, String url) {
-    _subs[id] = url;
-    return _flush();
-  }
-
-  Future<void> removeSubscription(String id) {
-    _subs.remove(id);
-    return _flush();
-  }
-
-  Future<void> _flush() async {
-    _changes.add(null);
-    await _file.parent.create(recursive: true);
-    final tmp = File('${_file.path}.tmp');
+  static Future<void> _writeFile(File file, String json) async {
+    await file.parent.create(recursive: true);
+    final tmp = File('${file.path}.tmp');
     // Restricted before anything is written: the other order leaves the passwords readable for as long as the write takes.
     await tmp.writeAsBytes(const [], flush: true);
     if (!isWindows) await Process.run('chmod', ['600', tmp.path]);
-    await tmp.writeAsString(
-      jsonEncode({
-        'servers': {
-          for (final e in _servers.entries)
-            e.key: {
-              'u': e.value.username,
-              'p': e.value.password,
-              'k': e.value.keyPassword,
-            },
-        },
-        'subscriptions': _subs,
-        'proxy': {'p': _proxyPassword},
-        'refused': _refused.toList(),
-      }),
-    );
-    await tmp.rename(_file.path);
+    await tmp.writeAsString(json);
+    await tmp.rename(file.path);
   }
 }

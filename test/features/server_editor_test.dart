@@ -56,7 +56,9 @@ void main() {
     await t.tap(find.text('Save'));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await t.pump(const Duration(milliseconds: 500));
-    final saved = jsonDecode((await t.runAsync(() => repo.servers()))!.first.options) as Map<String, dynamic>;
+    final row = (await t.runAsync(() => repo.servers()))!.first;
+    expect(jsonDecode(row.options), isNot(contains('uuid')), reason: 'the credential is in the secure store, not the database');
+    final saved = jsonDecode(repo.secrets.withCredentials(row.id, row.protocol, row.options)) as Map<String, dynamic>;
     expect(saved['server'], 'b.example');
     expect(saved['unshown_key'], {'keep': 1});
     expect(saved['uuid'], 'u-1');

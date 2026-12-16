@@ -36,6 +36,10 @@ class FakeService implements ServiceApi {
   double _down = 3e6, _up = 3e5;
   bool down = false;
 
+  /// A password the server refuses: a tunnel signing in with it reads as failed with the core's wording.
+  String? refusedPassword;
+  String refusedError = 'username or password refused by the server: AUTH_FAILED';
+
   /// Set: Auto select has moved the route to this tunnel (the others, loaded, read as disconnected like the real service's).
   String? autoCurrent;
 
@@ -58,7 +62,10 @@ class FakeService implements ServiceApi {
     if (s != null && s.vpn) {
       for (final t in s.tunnels) {
         final state = autoCurrent != null ? (t.id == autoCurrent ? 'connected' : 'disconnected') : t.id == s.selected ? (t.needsAuth && t.password.isEmpty ? 'needs_auth' : 'connected') : 'ready';
-        r.tunnels[t.id] = pb.TunnelStatus(state: state);
+        final refused = t.id == s.selected && t.needsAuth && t.password.isNotEmpty && t.password == refusedPassword;
+        r.tunnels[t.id] = refused
+            ? pb.TunnelStatus(state: 'failed', error: refusedError)
+            : pb.TunnelStatus(state: state);
       }
       if (r.tunnels.values.any((t) => t.state == 'connected')) r.connectedSinceMs = Int64(connectedSince);
       if (autoCurrent != null) r.auto = pb.AutoStatus(current: autoCurrent);
@@ -202,15 +209,16 @@ Future<Harness> harness({Map<String, Object> prefsValues = const {}, bool seeded
   SharedPreferences.setMockInitialValues(prefsValues);
   final prefs = await SharedPreferences.getInstance();
   final db = AppDatabase(NativeDatabase.memory());
-  final repo = Repository(db);
-  if (seeded) await seed(repo, db);
   final tmp = Directory.systemTemp.createTempSync('sr');
+  final secrets = Secrets(File('${tmp.path}/secrets.json'));
+  final repo = Repository(db, secrets);
+  if (seeded) await seed(repo, db);
   final service = FakeService();
   return Harness(db, service, [
     sharedPrefsProvider.overrideWithValue(prefs),
     databaseProvider.overrideWithValue(db),
     listFilesProvider.overrideWithValue(ListFiles(Directory('${tmp.path}/lists'))),
-    secretsProvider.overrideWithValue(Secrets(File('${tmp.path}/secrets.json'))),
+    secretsProvider.overrideWithValue(secrets),
     apiProvider.overrideWithValue(service),
     nativeProvider.overrideWithValue(native ?? NoNative()),
     // Never the real Swift app's data of whoever runs the tests.

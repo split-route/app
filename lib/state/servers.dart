@@ -197,7 +197,7 @@ class ServersNotifier extends Notifier<ServersState> {
             flag: flagOf(r.country).ifEmpty(leadingFlag(r.name)?.flag ?? ''),
             groupId: r.subscriptionId,
             cdn: r.country == 'XC',
-            needsAuth: r.needsAuth && (secrets.isRefused(r.id) || secrets.serverSecret(r.id) == null),
+            needsAuth: r.needsAuth && secrets.serverSecret(r.id) == null,
           ),
       ],
       subscriptions: [
@@ -305,7 +305,6 @@ class ServersNotifier extends Notifier<ServersState> {
       _set(message: e.message);
       return e.message;
     }
-    await ref.read(secretsProvider).removeServer(id);
     if (ref.read(prefsProvider).get(D.selectedServer) == id) ref.read(prefsProvider.notifier).set(D.selectedServer, '');
     return null;
   }
@@ -468,7 +467,7 @@ class ServersNotifier extends Notifier<ServersState> {
         protocol: n.protocol,
         options: utf8.decode(n.options),
         subscriptionId: subscriptionId,
-        sourceSha: hashOptions(utf8.decode(n.options)),
+        sourceSha: ref.read(secretsProvider).hashOptions(utf8.decode(n.options)),
         warning: n.warning,
       );
       ids.add(row.id);
@@ -630,15 +629,16 @@ class ServersNotifier extends Notifier<ServersState> {
           if (p.get(D.selectedServer).isNotEmpty) p.get(D.selectedServer),
           for (final s in all) ?s.via,
         },
+        hash: ref.read(secretsProvider).hashOptions,
       );
       final changed = <String>[...plan.update.keys];
       for (final n in plan.add) {
-        final row = await _repo.addServer(name: n.name, protocol: n.protocol, options: utf8.decode(n.options), subscriptionId: id, sourceSha: hashOptions(utf8.decode(n.options)), warning: n.warning);
+        final row = await _repo.addServer(name: n.name, protocol: n.protocol, options: utf8.decode(n.options), subscriptionId: id, sourceSha: ref.read(secretsProvider).hashOptions(utf8.decode(n.options)), warning: n.warning);
         changed.add(row.id);
       }
       // A changed server keeps its flag: only a test's exit changes a saved country (_keepExits).
       for (final e in plan.update.entries) {
-        await _repo.updateServer(e.key, ServersCompanion(options: Value(utf8.decode(e.value.options)), sourceSha: Value(hashOptions(utf8.decode(e.value.options)))));
+        await _repo.updateServer(e.key, ServersCompanion(options: Value(utf8.decode(e.value.options)), sourceSha: Value(ref.read(secretsProvider).hashOptions(utf8.decode(e.value.options)))));
       }
       for (final r in plan.remove) {
         await _repo.removeServer(r);
@@ -694,7 +694,6 @@ class ServersNotifier extends Notifier<ServersState> {
     }
     try {
       await _repo.removeSubscription(id);
-      await ref.read(secretsProvider).removeSubscription(id);
       return null;
     } on StoreError catch (e) {
       _set(message: e.message);

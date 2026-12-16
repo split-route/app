@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. The secure storage's files (lib/store/secrets.dart) never leave the phone: their Keystore key does not, so a
+     restored copy could not be read, and a sign-in has no place in a cloud backup. The old plain secrets file is excluded too. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="secrets.xml"/>
+    <exclude domain="sharedpref" path="FlutterSecureKeyStorage:secrets.xml"/>
+    <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:secrets.xml"/>
+    <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration.xml"/>
+    <exclude domain="file" path="secrets.json"/>
+    <!-- The servers' credentials are in the secure store above: a database restored without them would hold servers that can't connect. -->
+    <exclude domain="file" path="splitroute.db"/>
+</full-backup-content>

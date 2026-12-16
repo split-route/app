@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 import '../store/database.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'releases.dart' show sha256Hex;
@@ -38,7 +40,13 @@ RegExp? _re(String s) {
   }
 }
 
+/// The plain hash the options were kept with before [keyedHash]: still matched, for a server the person edited since (its
+/// provider's options, which it was made from, are not here to hash again).
 String hashOptions(String options) => sha256Hex(utf8.encode(options));
+
+/// The hash a server's options are kept with in the database (`sourceSha`): keyed, because the options hold credentials, and a
+/// plain hash of them could be used to guess a weak password offline. The key is in the secure store (`Secrets.hashOptions`).
+String keyedHash(List<int> key, String options) => Hmac(sha256, key).convert(utf8.encode(options)).toString();
 
 SubscriptionPlan planSubscriptionSync({
   required List<Server> stored,
@@ -47,6 +55,7 @@ SubscriptionPlan planSubscriptionSync({
   String exclude = '',
   int max = 0,
   Set<String> needed = const {},
+  String Function(String options) hash = hashOptions,
 }) {
   final inc = _re(include), exc = _re(exclude);
   var wanted = [
@@ -69,7 +78,7 @@ SubscriptionPlan planSubscriptionSync({
     final have = byName[_key(n.name)];
     if (have == null) {
       add.add(n);
-    } else if (hashOptions(utf8.decode(n.options)) != have.sourceSha && n.protocol == have.protocol) {
+    } else if (!{hash(utf8.decode(n.options)), hashOptions(utf8.decode(n.options))}.contains(have.sourceSha) && n.protocol == have.protocol) {
       update[have.id] = n;
     }
   }

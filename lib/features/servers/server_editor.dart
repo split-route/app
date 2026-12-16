@@ -73,7 +73,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
         if (!_openvpn) {
           form.Options o;
           try {
-            o = Map<String, dynamic>.from(jsonDecode(r.options) as Map);
+            o = Map<String, dynamic>.from(jsonDecode(ref.read(secretsProvider).withCredentials(r.id, r.protocol, r.options)) as Map);
           } catch (_) {
             o = {'type': _kind};
           }

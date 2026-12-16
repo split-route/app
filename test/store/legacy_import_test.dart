@@ -55,8 +55,8 @@ void main() {
     prefs.clear();
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     db = AppDatabase(NativeDatabase.memory());
-    repo = Repository(db);
     secrets = Secrets(File('${work.path}/secrets.json'));
+    repo = Repository(db, secrets);
     files = ListFiles(Directory('${work.path}/lists'));
 
     final d = sql.sqlite3.open('${old.path}/splitroute.db');

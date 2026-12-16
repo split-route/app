@@ -43,7 +43,7 @@ final secretsChangesProvider = StreamProvider<void>(
   (ref) => ref.watch(secretsProvider).changes,
 );
 final repoProvider = Provider<Repository>(
-  (ref) => Repository(ref.watch(databaseProvider)),
+  (ref) => Repository(ref.watch(databaseProvider), ref.watch(secretsProvider)),
 );
 
 /// Where the Swift app kept its data; tests point it elsewhere.
@@ -165,7 +165,6 @@ class SyncNotifier extends Notifier<SyncState> {
       _build,
       onState: (s) {
         state = s;
-        _markRefused(s);
         _startWatch(s);
       },
     );
@@ -262,21 +261,6 @@ class SyncNotifier extends Notifier<SyncState> {
     }
   }
 
-  /// The service turns a refused sign-in into a failed tunnel (so it is never sent again). The app marks the server too: it asks for
-  /// a new sign-in and sends nothing until it has one, whatever else triggers a snapshot (retrying bad credentials locks accounts).
-  void _markRefused(SyncState s) {
-    final secrets = ref.read(secretsProvider);
-    for (final e
-        in s.status?.tunnels.entries ??
-            const <MapEntry<String, pb.TunnelStatus>>[]) {
-      if (e.value.state == 'failed' &&
-          e.value.error.contains('refused by the server') &&
-          !secrets.isRefused(e.key)) {
-        unawaited(secrets.markRefused(e.key));
-      }
-    }
-  }
-
   Future<BuiltSnapshot> _build(
     Set<String> retry,
     bool loadAll,
@@ -285,7 +269,9 @@ class SyncNotifier extends Notifier<SyncState> {
     final repo = ref.read(repoProvider);
     final p = ref.read(prefsProvider);
     final files = ref.read(listFilesProvider);
-    final servers = await repo.servers();
+    // With their credentials, which the database does not hold.
+    final secrets = ref.read(secretsProvider);
+    final servers = [for (final s in await repo.servers()) s.copyWith(options: secrets.withCredentials(s.id, s.protocol, s.options))];
     final rules = await repo.rules(p.get(D.profile));
     // The proxy's login. A shared proxy always has one, and the service refuses a snapshot that shares it without: if the secrets file
     // could not be read (or the password is gone), a new password is made here rather than sending no login, which would make the

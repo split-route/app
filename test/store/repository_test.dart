@@ -1,15 +1,18 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:splitroute/store/database.dart';
 import 'package:splitroute/store/repository.dart';
+import 'package:splitroute/store/secrets.dart';
 
 void main() {
   late AppDatabase db;
   late Repository repo;
   setUp(() {
     db = AppDatabase(NativeDatabase.memory());
-    repo = Repository(db);
+    repo = Repository(db, Secrets(File('${Directory.systemTemp.createTempSync('repo').path}/secrets.json')));
   });
   tearDown(() => db.close());
 
