@@ -91,7 +91,6 @@ done < "$WORK/binaries"
 echo "==> packaging"
 NAME="Splitroute_${VERSION}_macos"
 ditto -c -k --keepParent "$APP" "$DIST/$NAME.zip"
-mkdir "$WORK/dmg" && ditto "$APP" "$WORK/dmg/Splitroute.app" && ln -s /Applications "$WORK/dmg/Applications"
-hdiutil create -quiet -volname Splitroute -srcfolder "$WORK/dmg" -ov -format UDZO "$DIST/$NAME.dmg"
+"$ROOT/scripts/make_dmg.sh" "$APP" "$DIST/$NAME.dmg"
 (cd "$DIST" && for f in "$NAME.zip" "$NAME.dmg"; do shasum -a 256 "$f" > "$f.sha256"; done)
 ls -la "$DIST"
