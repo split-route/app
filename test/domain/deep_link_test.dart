@@ -79,4 +79,16 @@ void main() {
     });
     test('no host', () => expect(asciiHostOf('not a url'), isNull));
   });
+
+  group('subscription link', () {
+    test('one http or https address', () {
+      expect(isSubscriptionLink('  https://a.example.com/PCD3/05724af3/#AliR \n'), isTrue);
+      expect(isSubscriptionLink('HTTP://a.example/s'), isTrue);
+    });
+    test('share links, two addresses, no host', () {
+      expect(isSubscriptionLink('vless://id@a.example:443#x'), isFalse);
+      expect(isSubscriptionLink('https://a.example/1\nhttps://b.example/2'), isFalse);
+      expect(isSubscriptionLink('https:///path'), isFalse);
+    });
+  });
 }

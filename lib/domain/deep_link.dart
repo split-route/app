@@ -40,7 +40,7 @@ LinkImport? parseDeepLink(String raw) {
       data = uri.path.substring(1) + (uri.hasQuery ? '?${uri.query}' : '');
     }
     name = (q['name']?.isNotEmpty ?? false) ? q['name'] : _decode(uri.fragment);
-    if (data == null || !_isWebAddress(data)) return null;
+    if (data == null || !isSubscriptionLink(data)) return null;
   } else {
     return null;
   }
@@ -65,8 +65,12 @@ String _decode(String s) {
   }
 }
 
-bool _isWebAddress(String s) {
-  final u = Uri.tryParse(s.trim());
+/// Text that is one http or https address: a subscription. Anything else (share links, sing-box JSON, a WireGuard file) is for the
+/// core's importer.
+bool isSubscriptionLink(String text) {
+  final t = text.trim();
+  if (t.contains(RegExp(r'\s'))) return false;
+  final u = Uri.tryParse(t);
   return u != null && (u.scheme == 'http' || u.scheme == 'https') && u.host.isNotEmpty;
 }
 

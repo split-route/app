@@ -14,7 +14,7 @@ import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/toast.dart';
-import '../../domain/deep_link.dart' show LinkImport, asciiHostOf;
+import '../../domain/deep_link.dart' show LinkImport, asciiHostOf, isSubscriptionLink;
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../store/repository.dart' show StoreError;
@@ -56,7 +56,7 @@ Future<void> showAddServers(BuildContext context, WidgetRef ref) async {
 /// like pasted text. The host is shown in ASCII, so a look-alike letter can not pass for another.
 Future<void> importFromLink(BuildContext context, WidgetRef ref, LinkImport link) async {
   final l = AppL10n.of(context);
-  final web = _isSubscriptionLink(link.data);
+  final web = isSubscriptionLink(link.data);
   final String message;
   if (web) {
     final host = asciiHostOf(link.data) ?? '';
@@ -262,22 +262,13 @@ class _QrDialogState extends State<_QrDialog> {
   }
 }
 
-/// Text that is one http or https address is a subscription; anything else (share links, sing-box JSON, a WireGuard file) goes to the core's
-/// importer, which says what it found.
-bool _isSubscriptionLink(String text) {
-  final t = text.trim();
-  if (t.contains(RegExp(r'\s'))) return false;
-  final u = Uri.tryParse(t);
-  return u != null && const {'http', 'https'}.contains(u.scheme) && u.host.isNotEmpty;
-}
-
 /// Imports text that is a subscription link or holds servers. Null when it worked; otherwise where the person goes on from: a
 /// subscription link that did not answer opens the subscription dialog with the address in it, anything else the manual dialog with the
 /// text in it (its Add button says what is wrong).
 Future<_Next?> _tryText(WidgetRef ref, String text) async {
   final t = text.trim();
   final n = ref.read(serversProvider.notifier);
-  final sub = _isSubscriptionLink(t);
+  final sub = isSubscriptionLink(t);
   try {
     if (sub) {
       if (await n.addSubscription('', t) != null) return null;

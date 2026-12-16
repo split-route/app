@@ -13,6 +13,7 @@ import '../../models/models.dart';
 
 import 'package:grpc/grpc.dart' show GrpcError;
 
+import '../../domain/deep_link.dart' show isSubscriptionLink;
 import '../../domain/server_form.dart' as form;
 
 import 'dart:async';
@@ -128,6 +129,12 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
           final r = await n.addFromText(form.wrapped(form.normalized(_manual.opts), tag: tag));
           if (r.added == 0) throw StoreError(r.skipped.isEmpty ? 'Nothing was added.' : r.skipped.join('\n'));
         case _Tab.paste:
+          // A subscription address pasted here (people do not always know which is which) is added as one.
+          if (isSubscriptionLink(_paste.text)) {
+            final sub = await n.addSubscription('', _paste.text.trim());
+            if (sub == null) throw StoreError(ref.read(serversProvider).message ?? 'The subscription could not be added.');
+            break;
+          }
           final r = await n.addFromText(_paste.text);
           if (r.added == 0) throw StoreError(r.skipped.isEmpty ? 'No server found in the text.' : r.skipped.join('\n'));
         case _Tab.subscription:
