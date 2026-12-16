@@ -11,10 +11,11 @@ import '../core/platform.dart';
 import '../domain/credentials.dart';
 import '../domain/snapshot_builder.dart';
 import '../domain/subscription_sync.dart' show keyedHash;
+import 'key_files.dart';
 import 'repository.dart' show StoreError;
 
-/// Every secret the app keeps. Never in the database and never in shared preferences: in the platform's secure store (the login
-/// Keychain on macOS, a Keystore-wrapped key on Android, DPAPI on Windows, libsecret on Linux), each value under its own key:
+/// Every secret the app keeps. Never in the database and never in shared preferences: in the platform's secure store (a Keystore-wrapped
+/// key on Android, DPAPI on Windows, libsecret on Linux) or, on macOS, encrypted files ([KeyFiles]), each value under its own key:
 /// - `server.<id>.username`, `server.<id>.password`, `server.<id>.key_password`: a server's sign-in
 /// - `server.<id>.option.<place>`: a credential taken out of a server's options (a UUID, a password, a private key: see
 ///   `splitCredentials` for the place)
@@ -44,7 +45,11 @@ class Secrets {
   /// - macOS, Windows: access refused or the keychain locked, which may pass. The entries are left alone (new ones would replace what is
   ///   there with less) and nothing goes to disk in plain text: sign-ins made now last until the app quits, and a server whose options
   ///   hold credentials can not be saved ([keepCredentials]).
-  static Future<Secrets> secure(File legacy, {FlutterSecureStorage storage = _storage}) async {
+  ///
+  /// [files] (macOS by default): [KeyFiles] in a `secrets` directory beside [legacy], not the keychain. The login keychain asks the
+  /// person before a build that did not write an entry reads it, and a self-signed app (no Team ID) is another build at every update.
+  static Future<Secrets> secure(File legacy, {FlutterSecureStorage storage = _storage, bool? files}) async {
+    if (files ?? isMacOS) return _keyFiles(KeyFiles(Directory('${legacy.parent.path}/secrets')), legacy);
     final Map<String, String> stored;
     try {
       stored = await storage.readAll();
@@ -80,6 +85,18 @@ class Secrets {
     return s;
   }
 
+  /// The secrets in [store]. The [legacy] file is moved in once, and deleted only after the store has it.
+  static Future<Secrets> _keyFiles(KeyFiles store, File legacy) async {
+    final stored = await store.readAll();
+    final s = Secrets._(stored, (_, changed) => store.save(changed), persistent: true);
+    await s._set({
+      for (final e in _readFile(legacy).entries)
+        if (!stored.containsKey(e.key)) e.key: e.value,
+    });
+    if (legacy.existsSync()) await legacy.delete();
+    return s;
+  }
+
   /// What the Android plugin's stack trace (the error's details) names when the Keystore key can no longer decrypt the entries.
   static final _keyGone = RegExp('BadPaddingException|AEADBadTagException|KeyPermanentlyInvalidatedException|UnrecoverableKeyException');
 
@@ -87,7 +104,8 @@ class Secrets {
     // Its own SharedPreferences files, which the backup rules exclude (res/xml/backup_rules.xml); never wiped on a read error.
     aOptions: AndroidOptions(resetOnError: false, storageNamespace: 'secrets'),
     // The file-based login keychain: the data protection one needs a team's provisioning profile, which a self-signed build has not.
-    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
+    // The service is the app's own: the plugin's default one is shared by every Flutter app on the Mac that keeps it.
+    mOptions: MacOsOptions(accountName: 'io.splitroute.app', usesDataProtectionKeychain: false),
   );
 
   /// False when nothing outlives the app (the keychain could not be opened): what is saved lasts until it quits.
@@ -154,6 +172,13 @@ class Secrets {
       'server.$id.password': remember ? s.password : null,
       'server.$id.key_password': remember ? s.keyPassword : null,
     });
+  }
+
+  /// Drops the sign-ins kept for this session only ("remember" off): the next connection asks for them again.
+  void forgetSessionSignIns() {
+    if (_session.isEmpty) return;
+    _session.clear();
+    _changes.add(null);
   }
 
   /// Everything of server [id]: its sign-in and its credentials.
@@ -228,6 +253,7 @@ class Secrets {
 
   // ───────────── where they are written
 
+  /// Writes [changed], an entry per key.
   static Future<void> _saveTo(FlutterSecureStorage storage, Map<String, String?> changed) async {
     for (final e in changed.entries) {
       if (e.value == null) {
