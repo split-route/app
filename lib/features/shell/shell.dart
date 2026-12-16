@@ -26,6 +26,7 @@ import 'legacy_offer.dart';
 import '../settings/settings_tabs.dart';
 import '../shared/actions.dart' show confirmKillSwitchStop;
 import '../servers/add_flow.dart' show importFromLink;
+import '../servers/sign_in.dart' show showSignIn;
 import '../../state/deep_links.dart';
 import 'sidebar.dart';
 
@@ -135,11 +136,25 @@ class Shell extends ConsumerWidget {
     );
   }
 
+  /// The server refused the sign-in of the person's attempt: a new one is asked for, saying so. Cancelled, the saved one stays.
+  void _askSignIn(BuildContext context, WidgetRef ref, String? id) {
+    if (id == null) return;
+    ref.read(signInRequestProvider.notifier).clear();
+    if (id.isNotEmpty) showSignIn(context, id, rejected: true);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final nav = ref.watch(navProvider);
     ref.listen(quitAskProvider, (_, _) => _askQuit(context, ref));
     ref.listen(stopAskProvider, (_, _) => _askStop(context, ref));
+    ref.listen(signInRequestProvider, (_, id) => _askSignIn(context, ref, id));
+    // One asked for before there was a screen (Android: the tile's attempt, the app opened for it): asked once the first frame is up.
+    if (ref.read(signInRequestProvider) != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) _askSignIn(context, ref, ref.read(signInRequestProvider));
+      });
+    }
     ref.listen(deepLinkProvider, (_, link) {
       if (link == null) return;
       ref.read(deepLinkProvider.notifier).clear();

@@ -17,7 +17,8 @@ class ConnectionState {
   final Phase phase;
   final DateTime? since;
 
-  /// For [Phase.failed]: `needs_auth`, `service_down`, `service_old`, `no_server`, or the reason the service gave.
+  /// For [Phase.failed]: `needs_auth`, `auth_refused` (the server refused the sign-in), `service_down`, `service_old`, `no_server`,
+  /// or the reason the service gave.
   final String? error;
 }
 
@@ -27,9 +28,30 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
   ConnectionState? _last;
   String? _confirmedSel;
 
+  /// The sync's push count when the person last tried to connect (Connect, Retry, a new sign-in), or null. A refused sign-in seen in a
+  /// status read after that push answers this attempt: the app asks for a new sign-in ([signInRequestProvider]). One the service
+  /// reports without being asked (it restarted with the saved sign-in) only shows on the home page.
+  int? _attemptAt;
+
+  /// Called when the person tries to connect.
+  void markAttempt() => _attemptAt = ref.read(syncProvider).pushes;
+
+  /// Whether a refusal answers the person's last attempt; true once per attempt.
+  bool takeAttempt() {
+    final at = _attemptAt;
+    if (at == null || ref.read(syncProvider).pushes <= at) return false;
+    _attemptAt = null;
+    return true;
+  }
+
+  /// The server the connection is judged by now (see [_selected]).
+  String get server => _selected(ref.read(prefsProvider), ref.read(syncProvider).status);
+
   @override
   ConnectionState build() {
     final r = _compute();
+    // Up, or off: the attempt is over. A refusal later (a reconnect after a network change) was not asked for.
+    if (r.phase == Phase.on || r.phase == Phase.off) _attemptAt = null;
     final prefs = ref.read(prefsProvider);
     final sel = _selected(prefs, ref.read(syncProvider).status);
     if (r.phase == Phase.on) {
@@ -69,7 +91,13 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     return switch (t.state) {
       'connected' || 'ready' => ConnectionState(phase: Phase.on, since: status.connectedSinceMs > 0 ? DateTime.fromMillisecondsSinceEpoch(status.connectedSinceMs.toInt()) : DateTime.now()),
       'needs_auth' => failed('needs_auth'),
-      'failed' => failed(t.error.isEmpty ? 'failed' : t.error),
+      // The service's wording for a sign-in the server refused (core session.go, refusedPrefix).
+      // A service from before it marked OpenVPN's refusals too says only "authentication failed".
+      'failed' => failed(
+        t.error.contains('refused by the server') || t.error.toLowerCase().contains('authentication failed')
+            ? 'auth_refused'
+            : (t.error.isEmpty ? 'failed' : t.error),
+      ),
       _ => const ConnectionState(phase: Phase.connecting),
     };
   }
@@ -103,6 +131,7 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
       final first = ref.read(serverRowsProvider).value?.firstOrNull;
       if (first != null) ref.read(prefsProvider.notifier).set(D.selectedServer, first.id);
     }
+    markAttempt();
     _sync.retry(const ['*']); // the user asked: a server that failed may be tried again
     ref.read(prefsProvider.notifier).set(D.vpnOn, true);
   }
@@ -110,6 +139,7 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
   /// A failed connection tried again (the Retry button).
   void retry() {
     if (!ref.read(prefsProvider).get(D.vpnOn)) return _turnOn();
+    markAttempt();
     // Android: a failure may be the missing VPN permission (the system took it back, or the core was restarted without it): ask again.
     if (isAndroid) {
       ServiceInstaller.startCore(vpn: !ref.read(prefsProvider).get(D.proxyMode)).then((ok) {
@@ -122,3 +152,23 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
 }
 
 final connectionProvider = NotifierProvider<ConnectionNotifier, ConnectionState>(ConnectionNotifier.new);
+
+/// A server whose sign-in the server refused: the shell asks for a new one (on Android the app is opened for it when the refusal came
+/// while it was not on screen). Null once asked. A refusal leaves the saved sign-in as it is: the person may
+/// fix the account on the server's side and retry with it.
+class SignInRequestNotifier extends Notifier<String?> {
+  @override
+  String? build() {
+    ref.listen(connectionProvider, (prev, c) {
+      final conn = ref.read(connectionProvider.notifier);
+      if (c.error != 'auth_refused') return;
+      // Every refusal, the person's attempt or not; one that only goes on (a status update) is asked again only for a new attempt.
+      if (conn.takeAttempt() || prev?.error != 'auth_refused') state = conn.server;
+    });
+    return null;
+  }
+
+  void clear() => state = null;
+}
+
+final signInRequestProvider = NotifierProvider<SignInRequestNotifier, String?>(SignInRequestNotifier.new);

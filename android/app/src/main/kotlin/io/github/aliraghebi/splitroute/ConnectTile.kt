@@ -1,5 +1,8 @@
 package io.github.aliraghebi.splitroute
 
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
@@ -75,6 +78,34 @@ class ConnectTile : TileService() {
 
         // The tile while the panel shows it. Main thread only.
         private var listening: ConnectTile? = null
+
+        /** The notification [openApp] falls back on; the app removes it when it comes to the front. */
+        const val SIGN_IN_NOTIFICATION = 2
+
+        /**
+         * Opens the app from the background (a sign-in the tile's connect needs). Android lets only a tile the panel still shows start an
+         * activity from there; otherwise a notification does it when tapped. Without the notification permission there is only the app's
+         * own screen, which asks when it next opens.
+         */
+        fun openApp(ctx: Context, title: String, text: String) {
+            val i = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            listening?.let { return it.launch(i, 2) }
+            val nm = ctx.getSystemService(NotificationManager::class.java)
+            val open = PendingIntent.getActivity(
+                ctx, 3, i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                nm.createNotificationChannel(NotificationChannel(CoreService.CHANNEL, ctx.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_LOW))
+                Notification.Builder(ctx, CoreService.CHANNEL)
+            } else {
+                @Suppress("DEPRECATION")
+                Notification.Builder(ctx)
+            }
+            nm.notify(
+                SIGN_IN_NOTIFICATION,
+                builder.setSmallIcon(R.drawable.ic_stat_vpn).setContentTitle(title).setContentText(text).setContentIntent(open).setAutoCancel(true).build(),
+            )
+        }
 
         /**
          * Shows the tile's state again (the VPN went up or down). A tile that is listening is updated in place: the system does not call

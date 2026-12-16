@@ -128,6 +128,9 @@ class AppL10nEn extends AppL10n {
   String get pillNeedsSignIn => 'Needs sign-in';
 
   @override
+  String get pillSignInRejected => 'Sign-in rejected';
+
+  @override
   String get noServerTitle => 'No server';
 
   @override
@@ -1067,6 +1070,13 @@ class AppL10nEn extends AppL10n {
   @override
   String get signInNote =>
       'Used to connect. Never shown again, and never sent anywhere but the service.';
+
+  @override
+  String get signInRejected =>
+      'Authentication failed. Enter the correct user name and password.';
+
+  @override
+  String get signInRejectedTap => 'Tap to sign in again.';
 
   @override
   String get connectThrough => 'Connect through';

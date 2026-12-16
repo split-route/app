@@ -2,6 +2,7 @@ package io.github.aliraghebi.splitroute
 
 import android.app.Activity
 import android.content.BroadcastReceiver
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
@@ -28,6 +29,12 @@ class MainActivity : FlutterActivity() {
             Engine.navButtons(hasNavButtons(insets))
             v.onApplyWindowInsets(insets)
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // On screen, the app asks for the refused sign-in itself: the notification that would have opened it is done.
+        getSystemService(NotificationManager::class.java).cancel(ConnectTile.SIGN_IN_NOTIFICATION)
     }
 
     override fun onNewIntent(intent: Intent) {

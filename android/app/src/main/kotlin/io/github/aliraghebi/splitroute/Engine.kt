@@ -191,6 +191,11 @@ object Engine {
                     ),
                 )
             }
+            // A sign-in the server refused while the app was not on screen (the tile's attempt): open the app, which asks again.
+            "openSignIn" -> {
+                ConnectTile.openApp(ctx, call.argument<String>("title") ?: "", call.argument<String>("text") ?: "")
+                result.success(null)
+            }
             "openVpnSettings" -> {
                 ctx.startActivity(Intent(android.provider.Settings.ACTION_VPN_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 result.success(null)

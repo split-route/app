@@ -7,16 +7,19 @@ import '../../core/widgets/basics.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../domain/snapshot_builder.dart' show Secret;
 import '../../l10n/app_localizations.dart';
+import '../../state/connection.dart' show connectionProvider;
 import '../../state/services.dart';
 import 'server_dialogs.dart' show Labeled;
 
 /// Asks for the sign-in of a server that needs one (OpenVPN, OpenConnect) and tries it. The sign-in goes to the service in the
-/// snapshot, in its memory only. A server whose sign-in the service refused is asked for again, never re-sent.
-Future<void> showSignIn(BuildContext context, String serverId) => showAppDialog<void>(context, (_) => _SignIn(serverId: serverId));
+/// snapshot, in its memory only. [rejected]: the server refused the saved one; cancelling keeps it, and Retry tries it again.
+Future<void> showSignIn(BuildContext context, String serverId, {bool rejected = false}) =>
+    showAppDialog<void>(context, (_) => _SignIn(serverId: serverId, rejected: rejected));
 
 class _SignIn extends ConsumerStatefulWidget {
-  const _SignIn({required this.serverId});
+  const _SignIn({required this.serverId, this.rejected = false});
   final String serverId;
+  final bool rejected;
   @override
   ConsumerState<_SignIn> createState() => _SignInState();
 }
@@ -53,7 +56,8 @@ class _SignInState extends ConsumerState<_SignIn> {
           Secret(username: _user.text, password: _pass.text, keyPassword: _key.text),
           remember: _remember,
         );
-    // The new sign-in is a new attempt: the server may be tried again, and the snapshot goes out with it.
+    // The new sign-in is a new attempt: the server may be tried again, and the snapshot goes out with it. Refused again, it is asked again.
+    ref.read(connectionProvider.notifier).markAttempt();
     ref.read(syncProvider.notifier).sync.retry([widget.serverId]);
     if (mounted) Navigator.pop(context);
   }
@@ -71,6 +75,8 @@ class _SignInState extends ConsumerState<_SignIn> {
         AppButton(l.signInTitle, kind: ButtonKind.solid, onPressed: _user.text.isEmpty && _pass.text.isEmpty ? null : _go),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (widget.rejected)
+          Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(l.signInRejected, style: AppText.body.copyWith(color: c.danger))),
         Labeled(l.signInUser, AppField(controller: _user, autofocus: true, onChanged: (_) => setState(() {}))),
         Labeled(l.signInPassword, AppField(controller: _pass, obscure: true, onChanged: (_) => setState(() {}), onSubmitted: (_) => _go())),
         if (_keyNeeded) Labeled(l.signInKeyPassword, AppField(controller: _key, obscure: true)),

@@ -325,6 +325,12 @@ abstract class AppL10n {
   /// **'Needs sign-in'**
   String get pillNeedsSignIn;
 
+  /// No description provided for @pillSignInRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in rejected'**
+  String get pillSignInRejected;
+
   /// No description provided for @noServerTitle.
   ///
   /// In en, this message translates to:
@@ -2010,6 +2016,18 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Used to connect. Never shown again, and never sent anywhere but the service.'**
   String get signInNote;
+
+  /// No description provided for @signInRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication failed. Enter the correct user name and password.'**
+  String get signInRejected;
+
+  /// No description provided for @signInRejectedTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to sign in again.'**
+  String get signInRejectedTap;
 
   /// No description provided for @connectThrough.
   ///

@@ -128,6 +128,9 @@ class AppL10nFa extends AppL10n {
   String get pillNeedsSignIn => 'نیاز به ورود';
 
   @override
+  String get pillSignInRejected => 'ورود رد شد';
+
+  @override
   String get noServerTitle => 'سروری نیست';
 
   @override
@@ -1056,6 +1059,13 @@ class AppL10nFa extends AppL10n {
   @override
   String get signInNote =>
       'برای اتصال استفاده می‌شود. دوباره نشان داده نمی‌شود و فقط به سرویس فرستاده می‌شود.';
+
+  @override
+  String get signInRejected =>
+      'احراز هویت ناموفق بود. نام کاربری و گذرواژهٔ درست را وارد کنید.';
+
+  @override
+  String get signInRejectedTap => 'برای ورود دوباره بزنید.';
 
   @override
   String get connectThrough => 'اتصال از طریق';

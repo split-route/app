@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart' show AppLifecycleListener;
+import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
 import 'package:flutter/services.dart' show MethodCall, MethodChannel;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -42,6 +42,12 @@ class AndroidNotificationNotifier extends Notifier<void> {
       serversProvider.select((s) => s.selected?.name),
       (_, _) => _sync(),
     );
+    // A sign-in refused while the app is not on screen (the tile's attempt): the app is opened, where the shell asks for a new one.
+    ref.listen(signInRequestProvider, (_, id) {
+      if (id == null || WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) return;
+      final l = l10nFor(ref.read(prefsProvider).get(K.locale));
+      unawaited(_core.invokeMethod<void>('openSignIn', {'title': l.pillSignInRejected, 'text': l.signInRejectedTap}).catchError((_) {}));
+    });
     ref.listen(syncProvider.select((s) => s.link), (_, link) {
       if (link == LinkState.down) unawaited(_revive());
     });

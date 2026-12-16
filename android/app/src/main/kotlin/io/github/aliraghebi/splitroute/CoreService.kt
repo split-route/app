@@ -389,7 +389,7 @@ class CoreService : VpnService() {
         var instance: CoreService? = null
 
         private const val TAG = "SplitRoute"
-        private const val CHANNEL = "vpn"
+        const val CHANNEL = "vpn"
         private const val NOTIFICATION_ID = 1
         const val EXTRA_SOCKET = "socket"
         const val EXTRA_API_ONLY = "api_only"

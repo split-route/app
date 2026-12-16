@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:splitroute/domain/snapshot_builder.dart' show Secret;
 import 'package:splitroute/models/models.dart';
 import 'package:splitroute/state/app_state.dart';
 import 'package:splitroute/state/prefs.dart';
@@ -52,6 +53,51 @@ void main() {
     expect(c.read(connectionProvider).error, 'needs_auth');
   });
 
+  test('a refusal the person did not start (a reconnect) asks too, in the OpenVPN wording of an older service', () async {
+    c.listen(syncProvider, (_, _) {});
+    c.listen(connectionProvider, (_, _) {});
+    c.listen(signInRequestProvider, (_, _) {});
+    await c.read(secretsProvider).saveServer('h2', const Secret(username: 'u', password: 'old'));
+    h.service
+      ..refusedPassword = 'old'
+      ..refusedError = 'authentication failed: terminal (auth-retry none)';
+    c.read(prefsProvider.notifier).set(D.selectedServer, 'h2');
+    c.read(prefsProvider.notifier).set(D.vpnOn, true); // no attempt of the person's
+    await until(() => c.read(signInRequestProvider) == 'h2');
+    expect(c.read(connectionProvider).error, 'auth_refused');
+  });
+
+  test('a refused sign-in asks for a new one after each attempt of the person, and the saved one stays', () async {
+    c.listen(syncProvider, (_, _) {});
+    c.listen(connectionProvider, (_, _) {});
+    c.listen(signInRequestProvider, (_, _) {});
+    await c.read(secretsProvider).saveServer('h2', const Secret(username: 'u', password: 'old'));
+    h.service.refusedPassword = 'old';
+    c.read(prefsProvider.notifier).set(D.selectedServer, 'h2');
+    c.read(connectionProvider.notifier).toggle();
+    await until(() => c.read(signInRequestProvider) == 'h2');
+    expect(c.read(connectionProvider).error, 'auth_refused');
+    c.read(signInRequestProvider.notifier).clear();
+
+    // Not asked for: a status read later says the same, and nothing asks again.
+    c.read(syncProvider.notifier).sync.markDirty();
+    await c.read(syncProvider.notifier).sync.poll();
+    expect(c.read(signInRequestProvider), isNull);
+    expect(c.read(secretsProvider).serverSecret('h2')?.password, 'old', reason: 'kept: the account may be fixed on the server');
+
+    // Retry with the same sign-in, still refused: asked again.
+    c.read(connectionProvider.notifier).retry();
+    await until(() => c.read(signInRequestProvider) == 'h2');
+    c.read(signInRequestProvider.notifier).clear();
+
+    // Fixed on the server's side: Retry sends the same sign-in and connects.
+    h.service.refusedPassword = null;
+    c.read(connectionProvider.notifier).retry();
+    await until(() => c.read(connectionProvider).phase == Phase.on);
+    expect(h.service.applied!.tunnels.firstWhere((t) => t.id == 'h2').password, 'old');
+    expect(c.read(signInRequestProvider), isNull);
+  });
+
   test('a service that is not there is a failure the person can read, and coming back reconnects', () async {
     h.service.down = true;
     c.listen(syncProvider, (_, _) {});
@@ -90,7 +136,7 @@ void main() {
     n.select('s2');
     final why = await n.remove('s1'); // rule "Streaming" tunnels through it
     expect(why, isNull);
-    expect(c.read(serversProvider).servers.any((s) => s.id == 's1'), isFalse);
+    await until(() => !c.read(serversProvider).servers.any((s) => s.id == 's1'));
     expect((await c.read(repoProvider).rules('p1')).where((r) => r.name == 'Streaming').single.serverId, isNull);
   });
 

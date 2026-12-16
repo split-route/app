@@ -153,7 +153,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       Phase.connecting => (l.pillEstablishing, c.accent),
       Phase.off => (l.pillUnprotected, c.warning),
       Phase.failed => (
-      needsAuth ? l.pillNeedsSignIn : l.pillFailed,
+      needsAuth ? l.pillNeedsSignIn : (conn.error == 'auth_refused' ? l.pillSignInRejected : l.pillFailed),
       c.danger,
       ),
     };
@@ -163,6 +163,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       Phase.off => null,
       Phase.failed => switch (conn.error) {
         'needs_auth' => l.pillNeedsSignIn,
+        'auth_refused' => l.signInRejected,
         'service_down' => l.serviceStopped,
         'service_old' => l.serviceOld,
         'no_server' => null,
@@ -568,7 +569,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           ),
           // The engine's own message, for whoever needs the reason: the codes the app words itself have none.
-          if (error != null && !const {'needs_auth', 'service_down', 'service_old', 'no_server', 'failed'}.contains(error)) ...[
+          if (error != null && !const {'needs_auth', 'auth_refused', 'service_down', 'service_old', 'no_server', 'failed'}.contains(error)) ...[
             const SizedBox(width: 14),
             Pressable(
               onTap: () => showAppDialog<void>(
