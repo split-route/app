@@ -1,9 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show debugPrint;
-
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
 
@@ -257,7 +256,7 @@ class ServersNotifier extends Notifier<ServersState> {
   Future<void> _ensureSelected() async {
     final rows = await _repo.servers();
     final active = ref.read(prefsProvider).get(D.selectedServer);
-    if (rows.isNotEmpty && !rows.any((x) => x.id == active)) select(rows.first.id);
+    if (rows.isNotEmpty && !rows.any((x) => x.id == active)) await select(rows.first.id);
   }
 
   /// Chooses a server. This is the only way out of Auto: its row is left when another server is chosen.
@@ -306,7 +305,7 @@ class ServersNotifier extends Notifier<ServersState> {
       _set(message: e.message);
       return e.message;
     }
-    if (ref.read(prefsProvider).get(D.selectedServer) == id) ref.read(prefsProvider.notifier).set(D.selectedServer, '');
+    if (ref.read(prefsProvider).get(D.selectedServer) == id) await ref.read(prefsProvider.notifier).set(D.selectedServer, '');
     return null;
   }
 
@@ -468,7 +467,7 @@ class ServersNotifier extends Notifier<ServersState> {
         protocol: n.protocol,
         options: utf8.decode(n.options),
         subscriptionId: subscriptionId,
-        sourceSha: ref.read(secretsProvider).hashOptions(utf8.decode(n.options)),
+        sourceHash: ref.read(secretsProvider).hashOptions(utf8.decode(n.options)),
         warning: n.warning,
       );
       ids.add(row.id);
@@ -493,7 +492,7 @@ class ServersNotifier extends Notifier<ServersState> {
       warning: check.scripts.isEmpty ? '' : 'Runs ${check.scripts.join(', ')}',
     );
     if (signIn != null && (signIn.hasSignIn || signIn.keyPassword.isNotEmpty)) await ref.read(secretsProvider).saveServer(s.id, signIn);
-    if (ref.read(prefsProvider).get(D.selectedServer).isEmpty) select(s.id);
+    if (ref.read(prefsProvider).get(D.selectedServer).isEmpty) await select(s.id);
     unawaited(testAfterSync([s.id]));
   }
 
@@ -503,7 +502,7 @@ class ServersNotifier extends Notifier<ServersState> {
       if (exits.isEmpty) return;
       for (final s in await _repo.servers()) {
         final c = exits[s.id]?.country ?? '';
-        if (c.isNotEmpty && c != s.country) await _repo.updateServer(s.id, ServersCompanion(country: Value(c), countryAt: Value(DateTime.now())));
+        if (c.isNotEmpty && c != s.country) await _repo.updateServer(s.id, ServersCompanion(country: Value(c)));
       }
     } catch (_) {
       // A courtesy; the next change of the exits writes it again.
@@ -537,16 +536,16 @@ class ServersNotifier extends Notifier<ServersState> {
         final code = flagEmojiCode(leadingFlag(s.name)?.flag ?? '');
         if (code == null) continue;
         named.add(s.id);
-        await _repo.updateServer(s.id, ServersCompanion(country: Value(code), countryAt: Value(DateTime.now())));
+        await _repo.updateServer(s.id, ServersCompanion(country: Value(code)));
       }
       for (var i = 0; i < servers.length; i += 40) {
         final batch = servers.skip(i).where((s) => !named.contains(s.id)).take(40).toList();
         final r = await ref.read(apiProvider).serverCountries([for (final s in batch) s.id]);
         // Read after the lookup: a test that finished meanwhile wrote the exit's country, which an address guess must not replace.
-        final exits = ref.read(syncProvider).status?.exits ?? const {};
+        final exits = ref.read(syncProvider).status?.exits ?? const <String, pb.ExitInfo>{};
         for (final s in batch) {
           final c = r.countries[s.id];
-          if (c != null && (exits[s.id]?.country ?? '').isEmpty) await _repo.updateServer(s.id, ServersCompanion(country: Value(c), countryAt: Value(DateTime.now())));
+          if (c != null && (exits[s.id]?.country ?? '').isEmpty) await _repo.updateServer(s.id, ServersCompanion(country: Value(c)));
         }
       }
     } catch (_) {
@@ -630,18 +629,19 @@ class ServersNotifier extends Notifier<ServersState> {
         max: sub.maxServers,
         needed: {
           if (p.get(D.selectedServer).isNotEmpty) p.get(D.selectedServer),
-          for (final s in all) ?s.via,
+          for (final s in all) ?s.viaServerId,
         },
         hash: ref.read(secretsProvider).hashOptions,
+        lacksCredentials: (have, n) => !ref.read(secretsProvider).hasCredentials(have.id, n.protocol, utf8.decode(n.options)),
       );
       final changed = <String>[...plan.update.keys];
       for (final n in plan.add) {
-        final row = await _repo.addServer(name: n.name, protocol: n.protocol, options: utf8.decode(n.options), subscriptionId: id, sourceSha: ref.read(secretsProvider).hashOptions(utf8.decode(n.options)), warning: n.warning);
+        final row = await _repo.addServer(name: n.name, protocol: n.protocol, options: utf8.decode(n.options), subscriptionId: id, sourceHash: ref.read(secretsProvider).hashOptions(utf8.decode(n.options)), warning: n.warning);
         changed.add(row.id);
       }
       // A changed server keeps its flag: only a test's exit changes a saved country (_keepExits).
       for (final e in plan.update.entries) {
-        await _repo.updateServer(e.key, ServersCompanion(options: Value(utf8.decode(e.value.options)), sourceSha: Value(ref.read(secretsProvider).hashOptions(utf8.decode(e.value.options)))));
+        await _repo.updateServer(e.key, ServersCompanion(options: Value(utf8.decode(e.value.options)), sourceHash: Value(ref.read(secretsProvider).hashOptions(utf8.decode(e.value.options)))));
       }
       for (final r in plan.remove) {
         await _repo.removeServer(r);

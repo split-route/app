@@ -78,7 +78,7 @@ void main() {
       expect(secrets.withCredentials(s.id, 'vless', '{}'), '{}');
     });
 
-    test('a server saved before is moved out once, with a keyed hash and nothing left behind', () async {
+    test('a server saved before is moved out, with a keyed hash, and a second run changes nothing', () async {
       final text = jsonEncode(_wireguard);
       await db
           .into(db.servers)
@@ -89,19 +89,24 @@ void main() {
               protocol: 'wireguard',
               options: text,
               position: 0,
-              sourceSha: Value(hashOptions(text)),
+              sourceHash: Value(hashOptions(text)),
             ),
           );
       await secrets.saveSubscriptionUrl('gone', 'https://sub.example/token');
-      await repo.secureCredentials();
+      await repo.moveCredentialsToSecrets();
+      await repo.dropOrphanSecrets();
       final row = (await repo.servers()).single;
       expect(row.options, isNot(contains('priv=')));
-      expect(row.sourceSha, secrets.hashOptions(text));
-      expect(row.sourceSha, isNot(hashOptions(text)));
+      expect(row.sourceHash, secrets.hashOptions(text));
+      expect(row.sourceHash, isNot(hashOptions(text)));
       expect(jsonDecode(secrets.withCredentials('t1', 'wireguard', row.options)), _wireguard);
       expect(secrets.subscriptionUrl('gone'), isNull, reason: 'a subscription that is gone loses its address');
-      await repo.secureCredentials(); // once
-      expect((await repo.servers()).single.options, row.options);
+      await repo.moveCredentialsToSecrets();
+      final again = (await repo.servers()).single;
+      expect([again.options, again.sourceHash], [row.options, row.sourceHash]);
+      expect(jsonDecode(secrets.withCredentials('t1', 'wireguard', again.options)), _wireguard, reason: 'a second run must keep what the first moved');
+      expect(secrets.hasCredentials('t1', 'wireguard', text), isTrue);
+      expect(secrets.hasCredentials('t9', 'wireguard', text), isFalse, reason: 'a server whose credentials are gone');
     });
   });
 }

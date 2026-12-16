@@ -2,8 +2,6 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
 import '../core/platform.dart';
 import '../domain/names.dart';
@@ -64,19 +62,19 @@ class Servers extends Table {
     onDelete: KeyAction.restrict,
   )();
 
-  /// The server this one connects through (a chain).
-  TextColumn get via => text().nullable()();
+  /// The server this one connects through (a chain). Not a foreign key: removing a server checks it itself, and a subscription's
+  /// refresh must not be refused for it.
+  TextColumn get viaServerId => text().nullable()();
 
   /// OpenVPN: replaces the profile's remote lines.
-  TextColumn get serverOverride => text().withDefault(const Constant(''))();
+  TextColumn get remoteOverride => text().withDefault(const Constant(''))();
 
   /// The two-letter country of its address, `XC` for a CDN, '' for unknown.
   TextColumn get country => text().withDefault(const Constant(''))();
-  DateTimeColumn get countryAt => dateTime().nullable()();
 
-  /// The provider's own hash of the options, kept when the user edits a subscription's server.
-  TextColumn get originSha => text().nullable()();
-  TextColumn get sourceSha => text().withDefault(const Constant(''))();
+  /// A subscription's server: the keyed hash of the options as the provider last sent them (`Secrets.hashOptions`), so a refresh
+  /// tells a changed server from an unchanged one without keeping the credentials here. '' for a server of the person's own.
+  TextColumn get sourceHash => text().withDefault(const Constant(''))();
   TextColumn get warning => text().withDefault(const Constant(''))();
   IntColumn get position => integer()();
   @override
@@ -100,7 +98,7 @@ class Profiles extends Table {
 }
 
 /// A routing rule, which the service and the core call a list. Its entries are not rows: a custom rule is a `RuleSpec` JSON
-/// in `builder`, anything downloaded or imported is a file the app keeps (`ListFiles`), because an import can hold hundreds of
+/// in `spec`, anything downloaded or imported is a file the app keeps (`ListFiles`), because an import can hold hundreds of
 /// thousands of lines.
 class Rules extends Table {
   TextColumn get id => text()();
@@ -123,15 +121,16 @@ class Rules extends Table {
     #id,
     onDelete: KeyAction.restrict,
   )();
-  TextColumn get builder => text().nullable()();
+  /// source == custom: the rule's `RuleSpec` JSON.
+  TextColumn get spec => text().nullable()();
   TextColumn get url => text().nullable()();
   IntColumn get refreshHours => integer().withDefault(const Constant(0))();
-  TextColumn get etag => text().withDefault(const Constant(''))();
-  TextColumn get sha256 => text().withDefault(const Constant(''))();
   DateTimeColumn get fetchedAt => dateTime().nullable()();
   DateTimeColumn get checkedAt => dateTime().nullable()();
   TextColumn get lastError => text().withDefault(const Constant(''))();
-  IntColumn get entries => integer().withDefault(const Constant(0))();
+
+  /// The lines of its list file, as last counted.
+  IntColumn get entryCount => integer().withDefault(const Constant(0))();
   IntColumn get position => integer()();
   @override
   Set<Column> get primaryKey => {id};
@@ -160,7 +159,8 @@ class TrafficBuckets extends Table {
 /// the UI. `chosen` marks the mode the group's Auto row uses; at most one per group (the repository keeps it so).
 class AutoModes extends Table {
   TextColumn get id => text().customConstraint("NOT NULL CHECK (length(id) BETWEEN 1 AND 32 AND id GLOB '[a-z0-9]*' AND id NOT GLOB '*[^a-z0-9_-]*')")();
-  TextColumn get groupId => text().nullable().references(Subscriptions, #id, onDelete: KeyAction.cascade)();
+  /// The group: a subscription, or null for the servers with none.
+  TextColumn get subscriptionId => text().nullable().references(Subscriptions, #id, onDelete: KeyAction.cascade)();
   TextColumn get name => text().withLength(min: 1, max: 64)();
   BoolColumn get builtin => boolean().withDefault(const Constant(false))();
   BoolColumn get chosen => boolean().withDefault(const Constant(false))();
@@ -202,10 +202,10 @@ class AutoModeServers extends Table {
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
-  /// The database in the app's support directory, created 0600: it holds servers' keys and passwords.
-  static Future<AppDatabase> open() async {
-    final dir = await getApplicationSupportDirectory();
-    final file = File(p.join(dir.path, 'splitroute.db'));
+  /// The database in [file], created 0600: it holds what a server needs that is not a secret (its keys and passwords are in
+  /// `Secrets`), and the person's rules. Opening is lazy: the first query opens it and runs any migration ([AppUpgrader] does that
+  /// behind the upgrade page).
+  static Future<AppDatabase> open(File file) async {
     if (!file.existsSync()) {
       await file.create(recursive: true);
       // Android's app directory is private to the app already.
@@ -214,124 +214,158 @@ class AppDatabase extends _$AppDatabase {
     return AppDatabase(NativeDatabase.createInBackground(file));
   }
 
-  /// The rules the code also keeps, as the schema's own (a NULL group is the servers with no subscription, so it is read as ''):
-  /// one chosen mode per group, a name once per group.
-  Future<void> _autoModeIndexes() async {
-    // A development database made before these indexes may hold what they refuse; make it fit first, so opening never fails on it.
-    await customStatement("UPDATE auto_modes SET chosen = 0 WHERE chosen = 1 AND rowid NOT IN (SELECT MIN(rowid) FROM auto_modes WHERE chosen = 1 GROUP BY ifnull(group_id, ''))");
-    await customStatement("UPDATE auto_modes SET name = substr(name, 1, 50) || ' ' || rowid WHERE rowid NOT IN (SELECT MIN(rowid) FROM auto_modes GROUP BY ifnull(group_id, ''), lower(name))");
-    await customStatement('CREATE INDEX IF NOT EXISTS auto_modes_group ON auto_modes (group_id)');
-    await customStatement("CREATE UNIQUE INDEX IF NOT EXISTS auto_modes_chosen ON auto_modes (ifnull(group_id, '')) WHERE chosen");
-    await customStatement("CREATE UNIQUE INDEX IF NOT EXISTS auto_modes_name ON auto_modes (ifnull(group_id, ''), lower(name))");
-  }
-
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
       await _autoModeIndexes();
-      await into(profiles).insert(
-        ProfilesCompanion.insert(id: 'p1', name: 'Default', position: 0),
-      );
+      await into(profiles).insert(ProfilesCompanion.insert(id: 'p1', name: 'Default', position: 0));
     },
-    // A newer schema than the app knows is refused by drift itself; a migration is a new `from` branch here, never an edit.
+    // A newer schema than the app knows is refused by drift itself; a migration is a new `from` branch in [_upgrade], never an edit.
+    //
+    // Drift does not wrap an upgrade in a transaction: an app ended halfway would leave a database it can neither open as the old version
+    // nor as the new one. The whole upgrade is one transaction, the version included (`user_version` is part of it), so it either happens
+    // or did not. Foreign keys are off throughout (a table rebuild drops the old table, which would cascade; they can not be switched
+    // inside a transaction) and checked before the commit; `beforeOpen` turns them on.
     onUpgrade: (m, from, to) async {
-      // A column an earlier development build already added (it ran an upgrade that failed after it, so the version never moved) is
-      // not added again: that would stop the database from opening at all.
-      Future<void> add(TableInfo<Table, dynamic> table, GeneratedColumn<Object> column) async {
-        final cols = await customSelect('PRAGMA table_info("${table.actualTableName}")').get();
-        if (!cols.any((r) => r.read<String>('name') == column.name)) await m.addColumn(table, column);
-      }
-
-      if (from < 2) await add(rules, rules.description);
-      if (from < 4) {
-        await add(subscriptions, subscriptions.udpRelay);
-        await add(subscriptions, subscriptions.allowInsecure);
-        await add(subscriptions, subscriptions.tcpFastOpen);
-      }
-      if (from < 7) {
-        await add(subscriptions, subscriptions.webPageUrl);
-        await add(subscriptions, subscriptions.supportUrl);
-      }
-      if (from < 5) {
-        // The per-server DNS choice became one setting (Prefer server DNS); an earlier build of this version added the column.
-        final cols = await customSelect('PRAGMA table_info("servers")').get();
-        if (cols.any((r) => r.read<String>('name') == 'no_server_dns')) {
-          await customStatement('ALTER TABLE "servers" DROP COLUMN "no_server_dns"');
-        }
-      }
-      if (from < 8) {
-        // Auto select's modes: two new tables (guarded: a development build may have made them before the version moved).
-        Future<bool> has(String t) async => (await customSelect("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", variables: [Variable<String>(t)]).get()).isNotEmpty;
-        if (!await has('auto_modes')) await m.createTable(autoModes);
-        if (!await has('auto_mode_servers')) await m.createTable(autoModeServers);
-        await _autoModeIndexes();
-      }
-      if (from < 9) {
-        // The per-connection strategies: the CHECK on `strategy` has to change, which SQLite only does by rebuilding the table, and a
-        // TTL column joins. Rows are copied by name; the subset rows (a foreign key to it) must survive the rebuild. Drift carries the
-        // indexes over; they are made again only where an older build never had them.
-        await m.alterTable(TableMigration(autoModes, columnTransformer: {autoModes.stickyTtlS: const Constant<int>(0)}));
-        await _autoModeIndexes();
-      }
-      if (from < 10) {
-        // The default route is gone (traffic no rule matches always goes through the proxy): its two profile columns go. Guarded: a
-        // database from before version 6 never had them.
-        final profileCols = await customSelect('PRAGMA table_info("profiles")').get();
-        for (final col in ['final_action', 'final_server_id']) {
-          if (profileCols.any((r) => r.read<String>('name') == col)) await customStatement('ALTER TABLE "profiles" DROP COLUMN "$col"');
-        }
-        // The hash strategy is gone (sticky starts from the same hash): its modes become sticky, then the CHECK is rebuilt without it.
-        await customStatement("UPDATE auto_modes SET strategy = 'sticky' WHERE strategy = 'consistent_hash'");
-        await m.alterTable(TableMigration(autoModes));
-        await _autoModeIndexes();
-        // The built-in modes now are Auto Balanced (sticky), Round Robin, Fastest, Failover, Gaming: a group that has its built-ins gets
-        // the two new ones and loses Stable. Its choice stays, except a chosen Stable, which moves to Fastest. Custom modes keep their
-        // order after the built-ins. The choice among a group's modes is unchanged otherwise.
-        await customStatement('UPDATE auto_modes SET position = position + 1 WHERE builtin = 0');
-        // A custom mode already named like a new built-in (names are unique per group) is renamed, or the built-in could not be made.
-        await customStatement("""
-          UPDATE auto_modes SET name = substr(name, 1, 50) || ' (custom)'
-          WHERE builtin = 0 AND lower(name) IN ('auto balanced', 'round robin')
-            AND EXISTS (SELECT 1 FROM auto_modes b WHERE b.builtin = 1 AND b.group_id IS auto_modes.group_id)
-        """);
-        await customStatement("""
-          INSERT INTO auto_modes (id, group_id, name, builtin, chosen, strategy, position)
-          SELECT 'm' || lower(hex(randomblob(8))), g.group_id, n.name, 1, 0, n.strategy, 0
-          FROM (SELECT DISTINCT group_id FROM auto_modes WHERE builtin = 1) g
-          CROSS JOIN (SELECT 'sticky' AS strategy, 'Auto Balanced' AS name UNION ALL SELECT 'round_robin', 'Round Robin') n
-        """);
-        // At most one chosen mode per group (a unique index): the chosen Stable is marked (position -1) and unchosen first.
-        await customStatement("UPDATE auto_modes SET chosen = 0, position = -1 WHERE builtin = 1 AND strategy = 'stable' AND chosen = 1");
-        await customStatement("""
-          UPDATE auto_modes SET chosen = 1 WHERE builtin = 1 AND strategy = 'fastest'
-            AND EXISTS (SELECT 1 FROM auto_modes s WHERE s.position = -1 AND s.group_id IS auto_modes.group_id)
-        """);
-        await customStatement("DELETE FROM auto_modes WHERE builtin = 1 AND strategy = 'stable'");
-        await customStatement("""
-          UPDATE auto_modes SET position = CASE strategy WHEN 'sticky' THEN 0 WHEN 'round_robin' THEN 1 WHEN 'fastest' THEN 2 WHEN 'first_alive' THEN 3 ELSE 4 END
-          WHERE builtin = 1
-        """);
-      }
-      if (from < 3) {
-        // Names are counted in bytes by the service: one too long for it makes it refuse the whole snapshot. Cut the rows already stored.
-        for (final r in await select(servers).get()) {
-          if (nameBytes(r.name) > maxNameBytes)
-            await (update(servers)..where((t) => t.id.equals(r.id))).write(
-              ServersCompanion(name: Value('${capName(r.name, 56)} ${r.id}')),
-            );
-        }
-        for (final r in await select(rules).get()) {
-          if (nameBytes(r.name) > maxNameBytes)
-            await (update(rules)..where((t) => t.id.equals(r.id))).write(
-              RulesCompanion(name: Value('${capName(r.name, 56)} ${r.id}')),
-            );
-        }
-      }
+      await customStatement('PRAGMA foreign_keys = OFF');
+      await transaction(() async {
+        Future<int> broken() async => (await customSelect('PRAGMA foreign_key_check').get()).length;
+        // Only what the upgrade itself broke stops it: a row that already pointed at nothing must not keep the app from opening forever.
+        final before = await broken();
+        await _upgrade(m, from);
+        if (await broken() > before) throw StateError('the upgrade from version $from left rows whose foreign key points at nothing');
+        await customStatement('PRAGMA user_version = $to');
+      });
     },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
+
+  Future<bool> _hasTable(String table) async =>
+      (await customSelect("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?", variables: [Variable<String>(table)]).get())
+          .isNotEmpty;
+
+  Future<bool> _hasColumn(String table, String column) async =>
+      (await customSelect('PRAGMA table_info("$table")').get()).any((r) => r.read<String>('name') == column);
+
+  /// The rules the code also keeps, as the schema's own (a NULL group is the servers with no subscription, so it is read as ''):
+  /// one chosen mode per group, a name once per group.
+  Future<void> _autoModeIndexes() async {
+    // A development database made before these indexes may hold what they refuse; make it fit first, so opening never fails on it.
+    await customStatement("UPDATE auto_modes SET chosen = 0 WHERE chosen = 1 AND rowid NOT IN (SELECT MIN(rowid) FROM auto_modes WHERE chosen = 1 GROUP BY ifnull(subscription_id, ''))");
+    await customStatement("UPDATE auto_modes SET name = substr(name, 1, 50) || ' ' || rowid WHERE rowid NOT IN (SELECT MIN(rowid) FROM auto_modes GROUP BY ifnull(subscription_id, ''), lower(name))");
+    await customStatement('CREATE INDEX IF NOT EXISTS auto_modes_group ON auto_modes (subscription_id)');
+    await customStatement("CREATE UNIQUE INDEX IF NOT EXISTS auto_modes_chosen ON auto_modes (ifnull(subscription_id, '')) WHERE chosen");
+    await customStatement("CREATE UNIQUE INDEX IF NOT EXISTS auto_modes_name ON auto_modes (ifnull(subscription_id, ''), lower(name))");
+  }
+
+  /// Every step from [from] to [schemaVersion], inside the upgrade's transaction.
+  Future<void> _upgrade(Migrator m, int from) async {
+    // A column an earlier development build already added (it ran an upgrade that failed after it, so the version never moved) is not
+    // added again: that would stop the database from opening at all.
+    Future<void> add(TableInfo<Table, dynamic> table, GeneratedColumn<Object> column) async {
+      if (!await _hasColumn(table.actualTableName, column.name)) await m.addColumn(table, column);
+    }
+
+    Future<void> drop(String table, String column) async {
+      if (await _hasColumn(table, column)) await customStatement('ALTER TABLE "$table" DROP COLUMN "$column"');
+    }
+
+    // Version 11 renamed columns and dropped some no code read. It runs first, not in its place: the older steps below (a table
+    // rebuild copies columns by today's names, a raw statement names them) are written against today's schema.
+    if (from < 11) {
+      for (final (table, old, now) in const [
+        ('servers', 'via', 'via_server_id'),
+        ('servers', 'server_override', 'remote_override'),
+        ('servers', 'source_sha', 'source_hash'),
+        ('rules', 'builder', 'spec'),
+        ('rules', 'entries', 'entry_count'),
+        ('auto_modes', 'group_id', 'subscription_id'),
+      ]) {
+        if (await _hasColumn(table, old)) await customStatement('ALTER TABLE "$table" RENAME COLUMN "$old" TO "$now"');
+      }
+      await drop('servers', 'origin_sha');
+      await drop('servers', 'country_at');
+      await drop('rules', 'etag');
+      await drop('rules', 'sha256');
+      // The credentials' one-time move is an app upgrade now (`AppUpgrader`), which keeps its own record.
+      await customStatement("DELETE FROM meta WHERE key = 'credentials_moved'");
+    }
+    if (from < 2) await add(rules, rules.description);
+    if (from < 4) {
+      await add(subscriptions, subscriptions.udpRelay);
+      await add(subscriptions, subscriptions.allowInsecure);
+      await add(subscriptions, subscriptions.tcpFastOpen);
+    }
+    if (from < 7) {
+      await add(subscriptions, subscriptions.webPageUrl);
+      await add(subscriptions, subscriptions.supportUrl);
+    }
+    // The per-server DNS choice became one setting (Prefer server DNS); an earlier build of this version added the column.
+    if (from < 5) await drop('servers', 'no_server_dns');
+    if (from < 8) {
+      // Auto select's modes: two new tables (guarded: a development build may have made them before the version moved).
+      if (!await _hasTable('auto_modes')) await m.createTable(autoModes);
+      if (!await _hasTable('auto_mode_servers')) await m.createTable(autoModeServers);
+      await _autoModeIndexes();
+    }
+    if (from < 9) {
+      // The per-connection strategies: the CHECK on `strategy` has to change, which SQLite only does by rebuilding the table, and a TTL
+      // column joins. Rows are copied by name; the subset rows (a foreign key to it) must survive the rebuild. Drift carries the indexes
+      // over; they are made again only where an older build never had them.
+      await m.alterTable(TableMigration(autoModes, columnTransformer: {autoModes.stickyTtlS: const Constant<int>(0)}));
+      await _autoModeIndexes();
+    }
+    if (from < 10) {
+      // The default route is gone (traffic no rule matches always goes through the proxy): its two profile columns go. Guarded: a
+      // database from before version 6 never had them.
+      await drop('profiles', 'final_action');
+      await drop('profiles', 'final_server_id');
+      // The hash strategy is gone (sticky starts from the same hash): its modes become sticky, then the CHECK is rebuilt without it.
+      await customStatement("UPDATE auto_modes SET strategy = 'sticky' WHERE strategy = 'consistent_hash'");
+      await m.alterTable(TableMigration(autoModes));
+      await _autoModeIndexes();
+      // The built-in modes now are Auto Balanced (sticky), Round Robin, Fastest, Failover, Gaming: a group that has its built-ins gets
+      // the two new ones and loses Stable. Its choice stays, except a chosen Stable, which moves to Fastest. Custom modes keep their
+      // order after the built-ins. The choice among a group's modes is unchanged otherwise.
+      await customStatement('UPDATE auto_modes SET position = position + 1 WHERE builtin = 0');
+      // A custom mode already named like a new built-in (names are unique per group) is renamed, or the built-in could not be made.
+      await customStatement("""
+        UPDATE auto_modes SET name = substr(name, 1, 50) || ' (custom)'
+        WHERE builtin = 0 AND lower(name) IN ('auto balanced', 'round robin')
+          AND EXISTS (SELECT 1 FROM auto_modes b WHERE b.builtin = 1 AND b.subscription_id IS auto_modes.subscription_id)
+      """);
+      await customStatement("""
+        INSERT INTO auto_modes (id, subscription_id, name, builtin, chosen, strategy, position)
+        SELECT 'm' || lower(hex(randomblob(8))), g.subscription_id, n.name, 1, 0, n.strategy, 0
+        FROM (SELECT DISTINCT subscription_id FROM auto_modes WHERE builtin = 1) g
+        CROSS JOIN (SELECT 'sticky' AS strategy, 'Auto Balanced' AS name UNION ALL SELECT 'round_robin', 'Round Robin') n
+      """);
+      // At most one chosen mode per group (a unique index): the chosen Stable is marked (position -1) and unchosen first.
+      await customStatement("UPDATE auto_modes SET chosen = 0, position = -1 WHERE builtin = 1 AND strategy = 'stable' AND chosen = 1");
+      await customStatement("""
+        UPDATE auto_modes SET chosen = 1 WHERE builtin = 1 AND strategy = 'fastest'
+          AND EXISTS (SELECT 1 FROM auto_modes s WHERE s.position = -1 AND s.subscription_id IS auto_modes.subscription_id)
+      """);
+      await customStatement("DELETE FROM auto_modes WHERE builtin = 1 AND strategy = 'stable'");
+      await customStatement("""
+        UPDATE auto_modes SET position = CASE strategy WHEN 'sticky' THEN 0 WHEN 'round_robin' THEN 1 WHEN 'fastest' THEN 2 WHEN 'first_alive' THEN 3 ELSE 4 END
+        WHERE builtin = 1
+      """);
+    }
+    if (from < 3) {
+      // Names are counted in bytes by the service: one too long for it makes it refuse the whole snapshot. Cut the rows already stored.
+      for (final table in ['servers', 'rules']) {
+        for (final r in await customSelect('SELECT id, name FROM "$table"').get()) {
+          final id = r.read<String>('id'), name = r.read<String>('name');
+          if (nameBytes(name) > maxNameBytes) {
+            await customStatement('UPDATE "$table" SET name = ? WHERE id = ?', ['${capName(name, 56)} $id', id]);
+          }
+        }
+      }
+    }
+  }
 }

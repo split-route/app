@@ -1,0 +1,87 @@
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'database.dart';
+import 'repository.dart';
+import 'secrets.dart';
+
+/// One piece of one-time work a release does on the person's data at the first start after an update: moving values between stores,
+/// rewriting preferences, anything a schema migration can not do. The database schema itself is drift's (`AppDatabase.migration`);
+/// [AppUpgrader] runs it first.
+///
+/// An upgrade must be safe to run again: the app may be ended halfway, and it is then run again from the start.
+class AppUpgrade {
+  const AppUpgrade(this.id, this.run, {this.required = true});
+
+  /// What records it as done. Never changed and never reused once released.
+  final String id;
+  final Future<void> Function(AppUpgradeContext c) run;
+
+  /// False: a failure is logged, the app opens anyway, and the next start tries again (the secure store may be locked now). Nothing
+  /// after it may depend on it.
+  final bool required;
+}
+
+/// What an upgrade works on.
+class AppUpgradeContext {
+  const AppUpgradeContext({required this.db, required this.repo, required this.prefs});
+  final AppDatabase db;
+  final Repository repo;
+  final SharedPreferences prefs;
+}
+
+/// Every upgrade, oldest first. Append only: an id that shipped stays here (a person may skip versions) until no supported version
+/// can still need it.
+final appUpgrades = <AppUpgrade>[
+  // The default route and routing's off switch are gone.
+  AppUpgrade('0.8-drop-default-route-prefs', (c) async {
+    for (final k in const ['finalAction', 'finalServer', 'routingOn']) {
+      await c.prefs.remove(k);
+    }
+  }),
+  // Credentials saved before they were kept in the secure store. Optional: a locked keychain must not keep the app from opening.
+  AppUpgrade('0.8-credentials-to-secure-store', (c) => c.repo.moveCredentialsToSecrets(), required: false),
+];
+
+/// Brings the person's data up to this version: the database schema, then each [AppUpgrade] not done yet. `main` shows the upgrade
+/// page while it runs, when it takes long enough to be seen.
+class AppUpgrader {
+  AppUpgrader({required this.prefs, required this.secrets, required this.openDatabase, List<AppUpgrade>? upgrades})
+    : upgrades = upgrades ?? appUpgrades;
+
+  final SharedPreferences prefs;
+  final Secrets secrets;
+  final Future<AppDatabase> Function() openDatabase;
+  final List<AppUpgrade> upgrades;
+
+  /// The ids of the upgrades done, in the preferences. Losing them only runs the upgrades again, which each is safe to do.
+  static const doneKey = 'appUpgradesDone';
+
+  /// Opens the database (its schema migration runs here, in one transaction) and runs every upgrade not done yet, returning the open
+  /// database. On a failure the database is closed (drift refuses one whose migration failed) and the error thrown; [run] may be
+  /// called again.
+  Future<AppDatabase> run() async {
+    final db = await openDatabase();
+    try {
+      await db.customSelect('SELECT 1').get();
+      final repo = Repository(db, secrets);
+      final done = {...?prefs.getStringList(doneKey)};
+      for (final u in upgrades) {
+        if (done.contains(u.id)) continue;
+        try {
+          await u.run(AppUpgradeContext(db: db, repo: repo, prefs: prefs));
+        } catch (e) {
+          if (u.required) rethrow;
+          debugPrint('upgrade ${u.id} failed, tried again at the next start: $e');
+          continue;
+        }
+        done.add(u.id);
+        await prefs.setStringList(doneKey, [...done]);
+      }
+      return db;
+    } catch (_) {
+      await db.close();
+      rethrow;
+    }
+  }
+}

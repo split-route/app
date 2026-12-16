@@ -1016,21 +1016,23 @@ class $ServersTable extends Servers with TableInfo<$ServersTable, Server> {
       'REFERENCES subscriptions (id) ON DELETE RESTRICT',
     ),
   );
-  static const VerificationMeta _viaMeta = const VerificationMeta('via');
+  static const VerificationMeta _viaServerIdMeta = const VerificationMeta(
+    'viaServerId',
+  );
   @override
-  late final GeneratedColumn<String> via = GeneratedColumn<String>(
-    'via',
+  late final GeneratedColumn<String> viaServerId = GeneratedColumn<String>(
+    'via_server_id',
     aliasedName,
     true,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
-  static const VerificationMeta _serverOverrideMeta = const VerificationMeta(
-    'serverOverride',
+  static const VerificationMeta _remoteOverrideMeta = const VerificationMeta(
+    'remoteOverride',
   );
   @override
-  late final GeneratedColumn<String> serverOverride = GeneratedColumn<String>(
-    'server_override',
+  late final GeneratedColumn<String> remoteOverride = GeneratedColumn<String>(
+    'remote_override',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -1049,34 +1051,12 @@ class $ServersTable extends Servers with TableInfo<$ServersTable, Server> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _countryAtMeta = const VerificationMeta(
-    'countryAt',
+  static const VerificationMeta _sourceHashMeta = const VerificationMeta(
+    'sourceHash',
   );
   @override
-  late final GeneratedColumn<DateTime> countryAt = GeneratedColumn<DateTime>(
-    'country_at',
-    aliasedName,
-    true,
-    type: DriftSqlType.dateTime,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _originShaMeta = const VerificationMeta(
-    'originSha',
-  );
-  @override
-  late final GeneratedColumn<String> originSha = GeneratedColumn<String>(
-    'origin_sha',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _sourceShaMeta = const VerificationMeta(
-    'sourceSha',
-  );
-  @override
-  late final GeneratedColumn<String> sourceSha = GeneratedColumn<String>(
-    'source_sha',
+  late final GeneratedColumn<String> sourceHash = GeneratedColumn<String>(
+    'source_hash',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -1115,12 +1095,10 @@ class $ServersTable extends Servers with TableInfo<$ServersTable, Server> {
     needsAuth,
     keyEncrypted,
     subscriptionId,
-    via,
-    serverOverride,
+    viaServerId,
+    remoteOverride,
     country,
-    countryAt,
-    originSha,
-    sourceSha,
+    sourceHash,
     warning,
     position,
   ];
@@ -1189,18 +1167,21 @@ class $ServersTable extends Servers with TableInfo<$ServersTable, Server> {
         ),
       );
     }
-    if (data.containsKey('via')) {
+    if (data.containsKey('via_server_id')) {
       context.handle(
-        _viaMeta,
-        via.isAcceptableOrUnknown(data['via']!, _viaMeta),
+        _viaServerIdMeta,
+        viaServerId.isAcceptableOrUnknown(
+          data['via_server_id']!,
+          _viaServerIdMeta,
+        ),
       );
     }
-    if (data.containsKey('server_override')) {
+    if (data.containsKey('remote_override')) {
       context.handle(
-        _serverOverrideMeta,
-        serverOverride.isAcceptableOrUnknown(
-          data['server_override']!,
-          _serverOverrideMeta,
+        _remoteOverrideMeta,
+        remoteOverride.isAcceptableOrUnknown(
+          data['remote_override']!,
+          _remoteOverrideMeta,
         ),
       );
     }
@@ -1210,22 +1191,10 @@ class $ServersTable extends Servers with TableInfo<$ServersTable, Server> {
         country.isAcceptableOrUnknown(data['country']!, _countryMeta),
       );
     }
-    if (data.containsKey('country_at')) {
+    if (data.containsKey('source_hash')) {
       context.handle(
-        _countryAtMeta,
-        countryAt.isAcceptableOrUnknown(data['country_at']!, _countryAtMeta),
-      );
-    }
-    if (data.containsKey('origin_sha')) {
-      context.handle(
-        _originShaMeta,
-        originSha.isAcceptableOrUnknown(data['origin_sha']!, _originShaMeta),
-      );
-    }
-    if (data.containsKey('source_sha')) {
-      context.handle(
-        _sourceShaMeta,
-        sourceSha.isAcceptableOrUnknown(data['source_sha']!, _sourceShaMeta),
+        _sourceHashMeta,
+        sourceHash.isAcceptableOrUnknown(data['source_hash']!, _sourceHashMeta),
       );
     }
     if (data.containsKey('warning')) {
@@ -1279,29 +1248,21 @@ class $ServersTable extends Servers with TableInfo<$ServersTable, Server> {
         DriftSqlType.string,
         data['${effectivePrefix}subscription_id'],
       ),
-      via: attachedDatabase.typeMapping.read(
+      viaServerId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}via'],
+        data['${effectivePrefix}via_server_id'],
       ),
-      serverOverride: attachedDatabase.typeMapping.read(
+      remoteOverride: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}server_override'],
+        data['${effectivePrefix}remote_override'],
       )!,
       country: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}country'],
       )!,
-      countryAt: attachedDatabase.typeMapping.read(
-        DriftSqlType.dateTime,
-        data['${effectivePrefix}country_at'],
-      ),
-      originSha: attachedDatabase.typeMapping.read(
+      sourceHash: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}origin_sha'],
-      ),
-      sourceSha: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}source_sha'],
+        data['${effectivePrefix}source_hash'],
       )!,
       warning: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -1332,19 +1293,19 @@ class Server extends DataClass implements Insertable<Server> {
   final bool keyEncrypted;
   final String? subscriptionId;
 
-  /// The server this one connects through (a chain).
-  final String? via;
+  /// The server this one connects through (a chain). Not a foreign key: removing a server checks it itself, and a subscription's
+  /// refresh must not be refused for it.
+  final String? viaServerId;
 
   /// OpenVPN: replaces the profile's remote lines.
-  final String serverOverride;
+  final String remoteOverride;
 
   /// The two-letter country of its address, `XC` for a CDN, '' for unknown.
   final String country;
-  final DateTime? countryAt;
 
-  /// The provider's own hash of the options, kept when the user edits a subscription's server.
-  final String? originSha;
-  final String sourceSha;
+  /// A subscription's server: the keyed hash of the options as the provider last sent them (`Secrets.hashOptions`), so a refresh
+  /// tells a changed server from an unchanged one without keeping the credentials here. '' for a server of the person's own.
+  final String sourceHash;
   final String warning;
   final int position;
   const Server({
@@ -1355,12 +1316,10 @@ class Server extends DataClass implements Insertable<Server> {
     required this.needsAuth,
     required this.keyEncrypted,
     this.subscriptionId,
-    this.via,
-    required this.serverOverride,
+    this.viaServerId,
+    required this.remoteOverride,
     required this.country,
-    this.countryAt,
-    this.originSha,
-    required this.sourceSha,
+    required this.sourceHash,
     required this.warning,
     required this.position,
   });
@@ -1376,18 +1335,12 @@ class Server extends DataClass implements Insertable<Server> {
     if (!nullToAbsent || subscriptionId != null) {
       map['subscription_id'] = Variable<String>(subscriptionId);
     }
-    if (!nullToAbsent || via != null) {
-      map['via'] = Variable<String>(via);
+    if (!nullToAbsent || viaServerId != null) {
+      map['via_server_id'] = Variable<String>(viaServerId);
     }
-    map['server_override'] = Variable<String>(serverOverride);
+    map['remote_override'] = Variable<String>(remoteOverride);
     map['country'] = Variable<String>(country);
-    if (!nullToAbsent || countryAt != null) {
-      map['country_at'] = Variable<DateTime>(countryAt);
-    }
-    if (!nullToAbsent || originSha != null) {
-      map['origin_sha'] = Variable<String>(originSha);
-    }
-    map['source_sha'] = Variable<String>(sourceSha);
+    map['source_hash'] = Variable<String>(sourceHash);
     map['warning'] = Variable<String>(warning);
     map['position'] = Variable<int>(position);
     return map;
@@ -1404,16 +1357,12 @@ class Server extends DataClass implements Insertable<Server> {
       subscriptionId: subscriptionId == null && nullToAbsent
           ? const Value.absent()
           : Value(subscriptionId),
-      via: via == null && nullToAbsent ? const Value.absent() : Value(via),
-      serverOverride: Value(serverOverride),
+      viaServerId: viaServerId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(viaServerId),
+      remoteOverride: Value(remoteOverride),
       country: Value(country),
-      countryAt: countryAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(countryAt),
-      originSha: originSha == null && nullToAbsent
-          ? const Value.absent()
-          : Value(originSha),
-      sourceSha: Value(sourceSha),
+      sourceHash: Value(sourceHash),
       warning: Value(warning),
       position: Value(position),
     );
@@ -1432,12 +1381,10 @@ class Server extends DataClass implements Insertable<Server> {
       needsAuth: serializer.fromJson<bool>(json['needsAuth']),
       keyEncrypted: serializer.fromJson<bool>(json['keyEncrypted']),
       subscriptionId: serializer.fromJson<String?>(json['subscriptionId']),
-      via: serializer.fromJson<String?>(json['via']),
-      serverOverride: serializer.fromJson<String>(json['serverOverride']),
+      viaServerId: serializer.fromJson<String?>(json['viaServerId']),
+      remoteOverride: serializer.fromJson<String>(json['remoteOverride']),
       country: serializer.fromJson<String>(json['country']),
-      countryAt: serializer.fromJson<DateTime?>(json['countryAt']),
-      originSha: serializer.fromJson<String?>(json['originSha']),
-      sourceSha: serializer.fromJson<String>(json['sourceSha']),
+      sourceHash: serializer.fromJson<String>(json['sourceHash']),
       warning: serializer.fromJson<String>(json['warning']),
       position: serializer.fromJson<int>(json['position']),
     );
@@ -1453,12 +1400,10 @@ class Server extends DataClass implements Insertable<Server> {
       'needsAuth': serializer.toJson<bool>(needsAuth),
       'keyEncrypted': serializer.toJson<bool>(keyEncrypted),
       'subscriptionId': serializer.toJson<String?>(subscriptionId),
-      'via': serializer.toJson<String?>(via),
-      'serverOverride': serializer.toJson<String>(serverOverride),
+      'viaServerId': serializer.toJson<String?>(viaServerId),
+      'remoteOverride': serializer.toJson<String>(remoteOverride),
       'country': serializer.toJson<String>(country),
-      'countryAt': serializer.toJson<DateTime?>(countryAt),
-      'originSha': serializer.toJson<String?>(originSha),
-      'sourceSha': serializer.toJson<String>(sourceSha),
+      'sourceHash': serializer.toJson<String>(sourceHash),
       'warning': serializer.toJson<String>(warning),
       'position': serializer.toJson<int>(position),
     };
@@ -1472,12 +1417,10 @@ class Server extends DataClass implements Insertable<Server> {
     bool? needsAuth,
     bool? keyEncrypted,
     Value<String?> subscriptionId = const Value.absent(),
-    Value<String?> via = const Value.absent(),
-    String? serverOverride,
+    Value<String?> viaServerId = const Value.absent(),
+    String? remoteOverride,
     String? country,
-    Value<DateTime?> countryAt = const Value.absent(),
-    Value<String?> originSha = const Value.absent(),
-    String? sourceSha,
+    String? sourceHash,
     String? warning,
     int? position,
   }) => Server(
@@ -1490,12 +1433,10 @@ class Server extends DataClass implements Insertable<Server> {
     subscriptionId: subscriptionId.present
         ? subscriptionId.value
         : this.subscriptionId,
-    via: via.present ? via.value : this.via,
-    serverOverride: serverOverride ?? this.serverOverride,
+    viaServerId: viaServerId.present ? viaServerId.value : this.viaServerId,
+    remoteOverride: remoteOverride ?? this.remoteOverride,
     country: country ?? this.country,
-    countryAt: countryAt.present ? countryAt.value : this.countryAt,
-    originSha: originSha.present ? originSha.value : this.originSha,
-    sourceSha: sourceSha ?? this.sourceSha,
+    sourceHash: sourceHash ?? this.sourceHash,
     warning: warning ?? this.warning,
     position: position ?? this.position,
   );
@@ -1512,14 +1453,16 @@ class Server extends DataClass implements Insertable<Server> {
       subscriptionId: data.subscriptionId.present
           ? data.subscriptionId.value
           : this.subscriptionId,
-      via: data.via.present ? data.via.value : this.via,
-      serverOverride: data.serverOverride.present
-          ? data.serverOverride.value
-          : this.serverOverride,
+      viaServerId: data.viaServerId.present
+          ? data.viaServerId.value
+          : this.viaServerId,
+      remoteOverride: data.remoteOverride.present
+          ? data.remoteOverride.value
+          : this.remoteOverride,
       country: data.country.present ? data.country.value : this.country,
-      countryAt: data.countryAt.present ? data.countryAt.value : this.countryAt,
-      originSha: data.originSha.present ? data.originSha.value : this.originSha,
-      sourceSha: data.sourceSha.present ? data.sourceSha.value : this.sourceSha,
+      sourceHash: data.sourceHash.present
+          ? data.sourceHash.value
+          : this.sourceHash,
       warning: data.warning.present ? data.warning.value : this.warning,
       position: data.position.present ? data.position.value : this.position,
     );
@@ -1535,12 +1478,10 @@ class Server extends DataClass implements Insertable<Server> {
           ..write('needsAuth: $needsAuth, ')
           ..write('keyEncrypted: $keyEncrypted, ')
           ..write('subscriptionId: $subscriptionId, ')
-          ..write('via: $via, ')
-          ..write('serverOverride: $serverOverride, ')
+          ..write('viaServerId: $viaServerId, ')
+          ..write('remoteOverride: $remoteOverride, ')
           ..write('country: $country, ')
-          ..write('countryAt: $countryAt, ')
-          ..write('originSha: $originSha, ')
-          ..write('sourceSha: $sourceSha, ')
+          ..write('sourceHash: $sourceHash, ')
           ..write('warning: $warning, ')
           ..write('position: $position')
           ..write(')'))
@@ -1556,12 +1497,10 @@ class Server extends DataClass implements Insertable<Server> {
     needsAuth,
     keyEncrypted,
     subscriptionId,
-    via,
-    serverOverride,
+    viaServerId,
+    remoteOverride,
     country,
-    countryAt,
-    originSha,
-    sourceSha,
+    sourceHash,
     warning,
     position,
   );
@@ -1576,12 +1515,10 @@ class Server extends DataClass implements Insertable<Server> {
           other.needsAuth == this.needsAuth &&
           other.keyEncrypted == this.keyEncrypted &&
           other.subscriptionId == this.subscriptionId &&
-          other.via == this.via &&
-          other.serverOverride == this.serverOverride &&
+          other.viaServerId == this.viaServerId &&
+          other.remoteOverride == this.remoteOverride &&
           other.country == this.country &&
-          other.countryAt == this.countryAt &&
-          other.originSha == this.originSha &&
-          other.sourceSha == this.sourceSha &&
+          other.sourceHash == this.sourceHash &&
           other.warning == this.warning &&
           other.position == this.position);
 }
@@ -1594,12 +1531,10 @@ class ServersCompanion extends UpdateCompanion<Server> {
   final Value<bool> needsAuth;
   final Value<bool> keyEncrypted;
   final Value<String?> subscriptionId;
-  final Value<String?> via;
-  final Value<String> serverOverride;
+  final Value<String?> viaServerId;
+  final Value<String> remoteOverride;
   final Value<String> country;
-  final Value<DateTime?> countryAt;
-  final Value<String?> originSha;
-  final Value<String> sourceSha;
+  final Value<String> sourceHash;
   final Value<String> warning;
   final Value<int> position;
   final Value<int> rowid;
@@ -1611,12 +1546,10 @@ class ServersCompanion extends UpdateCompanion<Server> {
     this.needsAuth = const Value.absent(),
     this.keyEncrypted = const Value.absent(),
     this.subscriptionId = const Value.absent(),
-    this.via = const Value.absent(),
-    this.serverOverride = const Value.absent(),
+    this.viaServerId = const Value.absent(),
+    this.remoteOverride = const Value.absent(),
     this.country = const Value.absent(),
-    this.countryAt = const Value.absent(),
-    this.originSha = const Value.absent(),
-    this.sourceSha = const Value.absent(),
+    this.sourceHash = const Value.absent(),
     this.warning = const Value.absent(),
     this.position = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1629,12 +1562,10 @@ class ServersCompanion extends UpdateCompanion<Server> {
     this.needsAuth = const Value.absent(),
     this.keyEncrypted = const Value.absent(),
     this.subscriptionId = const Value.absent(),
-    this.via = const Value.absent(),
-    this.serverOverride = const Value.absent(),
+    this.viaServerId = const Value.absent(),
+    this.remoteOverride = const Value.absent(),
     this.country = const Value.absent(),
-    this.countryAt = const Value.absent(),
-    this.originSha = const Value.absent(),
-    this.sourceSha = const Value.absent(),
+    this.sourceHash = const Value.absent(),
     this.warning = const Value.absent(),
     required int position,
     this.rowid = const Value.absent(),
@@ -1651,12 +1582,10 @@ class ServersCompanion extends UpdateCompanion<Server> {
     Expression<bool>? needsAuth,
     Expression<bool>? keyEncrypted,
     Expression<String>? subscriptionId,
-    Expression<String>? via,
-    Expression<String>? serverOverride,
+    Expression<String>? viaServerId,
+    Expression<String>? remoteOverride,
     Expression<String>? country,
-    Expression<DateTime>? countryAt,
-    Expression<String>? originSha,
-    Expression<String>? sourceSha,
+    Expression<String>? sourceHash,
     Expression<String>? warning,
     Expression<int>? position,
     Expression<int>? rowid,
@@ -1669,12 +1598,10 @@ class ServersCompanion extends UpdateCompanion<Server> {
       if (needsAuth != null) 'needs_auth': needsAuth,
       if (keyEncrypted != null) 'key_encrypted': keyEncrypted,
       if (subscriptionId != null) 'subscription_id': subscriptionId,
-      if (via != null) 'via': via,
-      if (serverOverride != null) 'server_override': serverOverride,
+      if (viaServerId != null) 'via_server_id': viaServerId,
+      if (remoteOverride != null) 'remote_override': remoteOverride,
       if (country != null) 'country': country,
-      if (countryAt != null) 'country_at': countryAt,
-      if (originSha != null) 'origin_sha': originSha,
-      if (sourceSha != null) 'source_sha': sourceSha,
+      if (sourceHash != null) 'source_hash': sourceHash,
       if (warning != null) 'warning': warning,
       if (position != null) 'position': position,
       if (rowid != null) 'rowid': rowid,
@@ -1689,12 +1616,10 @@ class ServersCompanion extends UpdateCompanion<Server> {
     Value<bool>? needsAuth,
     Value<bool>? keyEncrypted,
     Value<String?>? subscriptionId,
-    Value<String?>? via,
-    Value<String>? serverOverride,
+    Value<String?>? viaServerId,
+    Value<String>? remoteOverride,
     Value<String>? country,
-    Value<DateTime?>? countryAt,
-    Value<String?>? originSha,
-    Value<String>? sourceSha,
+    Value<String>? sourceHash,
     Value<String>? warning,
     Value<int>? position,
     Value<int>? rowid,
@@ -1707,12 +1632,10 @@ class ServersCompanion extends UpdateCompanion<Server> {
       needsAuth: needsAuth ?? this.needsAuth,
       keyEncrypted: keyEncrypted ?? this.keyEncrypted,
       subscriptionId: subscriptionId ?? this.subscriptionId,
-      via: via ?? this.via,
-      serverOverride: serverOverride ?? this.serverOverride,
+      viaServerId: viaServerId ?? this.viaServerId,
+      remoteOverride: remoteOverride ?? this.remoteOverride,
       country: country ?? this.country,
-      countryAt: countryAt ?? this.countryAt,
-      originSha: originSha ?? this.originSha,
-      sourceSha: sourceSha ?? this.sourceSha,
+      sourceHash: sourceHash ?? this.sourceHash,
       warning: warning ?? this.warning,
       position: position ?? this.position,
       rowid: rowid ?? this.rowid,
@@ -1743,23 +1666,17 @@ class ServersCompanion extends UpdateCompanion<Server> {
     if (subscriptionId.present) {
       map['subscription_id'] = Variable<String>(subscriptionId.value);
     }
-    if (via.present) {
-      map['via'] = Variable<String>(via.value);
+    if (viaServerId.present) {
+      map['via_server_id'] = Variable<String>(viaServerId.value);
     }
-    if (serverOverride.present) {
-      map['server_override'] = Variable<String>(serverOverride.value);
+    if (remoteOverride.present) {
+      map['remote_override'] = Variable<String>(remoteOverride.value);
     }
     if (country.present) {
       map['country'] = Variable<String>(country.value);
     }
-    if (countryAt.present) {
-      map['country_at'] = Variable<DateTime>(countryAt.value);
-    }
-    if (originSha.present) {
-      map['origin_sha'] = Variable<String>(originSha.value);
-    }
-    if (sourceSha.present) {
-      map['source_sha'] = Variable<String>(sourceSha.value);
+    if (sourceHash.present) {
+      map['source_hash'] = Variable<String>(sourceHash.value);
     }
     if (warning.present) {
       map['warning'] = Variable<String>(warning.value);
@@ -1783,12 +1700,10 @@ class ServersCompanion extends UpdateCompanion<Server> {
           ..write('needsAuth: $needsAuth, ')
           ..write('keyEncrypted: $keyEncrypted, ')
           ..write('subscriptionId: $subscriptionId, ')
-          ..write('via: $via, ')
-          ..write('serverOverride: $serverOverride, ')
+          ..write('viaServerId: $viaServerId, ')
+          ..write('remoteOverride: $remoteOverride, ')
           ..write('country: $country, ')
-          ..write('countryAt: $countryAt, ')
-          ..write('originSha: $originSha, ')
-          ..write('sourceSha: $sourceSha, ')
+          ..write('sourceHash: $sourceHash, ')
           ..write('warning: $warning, ')
           ..write('position: $position, ')
           ..write('rowid: $rowid')
@@ -2139,12 +2054,10 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
       'REFERENCES servers (id) ON DELETE RESTRICT',
     ),
   );
-  static const VerificationMeta _builderMeta = const VerificationMeta(
-    'builder',
-  );
+  static const VerificationMeta _specMeta = const VerificationMeta('spec');
   @override
-  late final GeneratedColumn<String> builder = GeneratedColumn<String>(
-    'builder',
+  late final GeneratedColumn<String> spec = GeneratedColumn<String>(
+    'spec',
     aliasedName,
     true,
     type: DriftSqlType.string,
@@ -2170,26 +2083,6 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
-  );
-  static const VerificationMeta _etagMeta = const VerificationMeta('etag');
-  @override
-  late final GeneratedColumn<String> etag = GeneratedColumn<String>(
-    'etag',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
-  );
-  static const VerificationMeta _sha256Meta = const VerificationMeta('sha256');
-  @override
-  late final GeneratedColumn<String> sha256 = GeneratedColumn<String>(
-    'sha256',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
   );
   static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
     'fetchedAt',
@@ -2225,12 +2118,12 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
-  static const VerificationMeta _entriesMeta = const VerificationMeta(
-    'entries',
+  static const VerificationMeta _entryCountMeta = const VerificationMeta(
+    'entryCount',
   );
   @override
-  late final GeneratedColumn<int> entries = GeneratedColumn<int>(
-    'entries',
+  late final GeneratedColumn<int> entryCount = GeneratedColumn<int>(
+    'entry_count',
     aliasedName,
     false,
     type: DriftSqlType.int,
@@ -2257,15 +2150,13 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
     source,
     action,
     serverId,
-    builder,
+    spec,
     url,
     refreshHours,
-    etag,
-    sha256,
     fetchedAt,
     checkedAt,
     lastError,
-    entries,
+    entryCount,
     position,
   ];
   @override
@@ -2332,10 +2223,10 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
         serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
       );
     }
-    if (data.containsKey('builder')) {
+    if (data.containsKey('spec')) {
       context.handle(
-        _builderMeta,
-        builder.isAcceptableOrUnknown(data['builder']!, _builderMeta),
+        _specMeta,
+        spec.isAcceptableOrUnknown(data['spec']!, _specMeta),
       );
     }
     if (data.containsKey('url')) {
@@ -2351,18 +2242,6 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
           data['refresh_hours']!,
           _refreshHoursMeta,
         ),
-      );
-    }
-    if (data.containsKey('etag')) {
-      context.handle(
-        _etagMeta,
-        etag.isAcceptableOrUnknown(data['etag']!, _etagMeta),
-      );
-    }
-    if (data.containsKey('sha256')) {
-      context.handle(
-        _sha256Meta,
-        sha256.isAcceptableOrUnknown(data['sha256']!, _sha256Meta),
       );
     }
     if (data.containsKey('fetched_at')) {
@@ -2383,10 +2262,10 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
         lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
       );
     }
-    if (data.containsKey('entries')) {
+    if (data.containsKey('entry_count')) {
       context.handle(
-        _entriesMeta,
-        entries.isAcceptableOrUnknown(data['entries']!, _entriesMeta),
+        _entryCountMeta,
+        entryCount.isAcceptableOrUnknown(data['entry_count']!, _entryCountMeta),
       );
     }
     if (data.containsKey('position')) {
@@ -2438,9 +2317,9 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
         DriftSqlType.string,
         data['${effectivePrefix}server_id'],
       ),
-      builder: attachedDatabase.typeMapping.read(
+      spec: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}builder'],
+        data['${effectivePrefix}spec'],
       ),
       url: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -2449,14 +2328,6 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
       refreshHours: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}refresh_hours'],
-      )!,
-      etag: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}etag'],
-      )!,
-      sha256: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}sha256'],
       )!,
       fetchedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
@@ -2470,9 +2341,9 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
         DriftSqlType.string,
         data['${effectivePrefix}last_error'],
       )!,
-      entries: attachedDatabase.typeMapping.read(
+      entryCount: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
-        data['${effectivePrefix}entries'],
+        data['${effectivePrefix}entry_count'],
       )!,
       position: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -2503,15 +2374,17 @@ class Rule extends DataClass implements Insertable<Rule> {
 
   /// action == tunnel only: null is the active server.
   final String? serverId;
-  final String? builder;
+
+  /// source == custom: the rule's `RuleSpec` JSON.
+  final String? spec;
   final String? url;
   final int refreshHours;
-  final String etag;
-  final String sha256;
   final DateTime? fetchedAt;
   final DateTime? checkedAt;
   final String lastError;
-  final int entries;
+
+  /// The lines of its list file, as last counted.
+  final int entryCount;
   final int position;
   const Rule({
     required this.id,
@@ -2521,15 +2394,13 @@ class Rule extends DataClass implements Insertable<Rule> {
     required this.source,
     required this.action,
     this.serverId,
-    this.builder,
+    this.spec,
     this.url,
     required this.refreshHours,
-    required this.etag,
-    required this.sha256,
     this.fetchedAt,
     this.checkedAt,
     required this.lastError,
-    required this.entries,
+    required this.entryCount,
     required this.position,
   });
   @override
@@ -2544,15 +2415,13 @@ class Rule extends DataClass implements Insertable<Rule> {
     if (!nullToAbsent || serverId != null) {
       map['server_id'] = Variable<String>(serverId);
     }
-    if (!nullToAbsent || builder != null) {
-      map['builder'] = Variable<String>(builder);
+    if (!nullToAbsent || spec != null) {
+      map['spec'] = Variable<String>(spec);
     }
     if (!nullToAbsent || url != null) {
       map['url'] = Variable<String>(url);
     }
     map['refresh_hours'] = Variable<int>(refreshHours);
-    map['etag'] = Variable<String>(etag);
-    map['sha256'] = Variable<String>(sha256);
     if (!nullToAbsent || fetchedAt != null) {
       map['fetched_at'] = Variable<DateTime>(fetchedAt);
     }
@@ -2560,7 +2429,7 @@ class Rule extends DataClass implements Insertable<Rule> {
       map['checked_at'] = Variable<DateTime>(checkedAt);
     }
     map['last_error'] = Variable<String>(lastError);
-    map['entries'] = Variable<int>(entries);
+    map['entry_count'] = Variable<int>(entryCount);
     map['position'] = Variable<int>(position);
     return map;
   }
@@ -2576,13 +2445,9 @@ class Rule extends DataClass implements Insertable<Rule> {
       serverId: serverId == null && nullToAbsent
           ? const Value.absent()
           : Value(serverId),
-      builder: builder == null && nullToAbsent
-          ? const Value.absent()
-          : Value(builder),
+      spec: spec == null && nullToAbsent ? const Value.absent() : Value(spec),
       url: url == null && nullToAbsent ? const Value.absent() : Value(url),
       refreshHours: Value(refreshHours),
-      etag: Value(etag),
-      sha256: Value(sha256),
       fetchedAt: fetchedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(fetchedAt),
@@ -2590,7 +2455,7 @@ class Rule extends DataClass implements Insertable<Rule> {
           ? const Value.absent()
           : Value(checkedAt),
       lastError: Value(lastError),
-      entries: Value(entries),
+      entryCount: Value(entryCount),
       position: Value(position),
     );
   }
@@ -2608,15 +2473,13 @@ class Rule extends DataClass implements Insertable<Rule> {
       source: serializer.fromJson<String>(json['source']),
       action: serializer.fromJson<String>(json['action']),
       serverId: serializer.fromJson<String?>(json['serverId']),
-      builder: serializer.fromJson<String?>(json['builder']),
+      spec: serializer.fromJson<String?>(json['spec']),
       url: serializer.fromJson<String?>(json['url']),
       refreshHours: serializer.fromJson<int>(json['refreshHours']),
-      etag: serializer.fromJson<String>(json['etag']),
-      sha256: serializer.fromJson<String>(json['sha256']),
       fetchedAt: serializer.fromJson<DateTime?>(json['fetchedAt']),
       checkedAt: serializer.fromJson<DateTime?>(json['checkedAt']),
       lastError: serializer.fromJson<String>(json['lastError']),
-      entries: serializer.fromJson<int>(json['entries']),
+      entryCount: serializer.fromJson<int>(json['entryCount']),
       position: serializer.fromJson<int>(json['position']),
     );
   }
@@ -2631,15 +2494,13 @@ class Rule extends DataClass implements Insertable<Rule> {
       'source': serializer.toJson<String>(source),
       'action': serializer.toJson<String>(action),
       'serverId': serializer.toJson<String?>(serverId),
-      'builder': serializer.toJson<String?>(builder),
+      'spec': serializer.toJson<String?>(spec),
       'url': serializer.toJson<String?>(url),
       'refreshHours': serializer.toJson<int>(refreshHours),
-      'etag': serializer.toJson<String>(etag),
-      'sha256': serializer.toJson<String>(sha256),
       'fetchedAt': serializer.toJson<DateTime?>(fetchedAt),
       'checkedAt': serializer.toJson<DateTime?>(checkedAt),
       'lastError': serializer.toJson<String>(lastError),
-      'entries': serializer.toJson<int>(entries),
+      'entryCount': serializer.toJson<int>(entryCount),
       'position': serializer.toJson<int>(position),
     };
   }
@@ -2652,15 +2513,13 @@ class Rule extends DataClass implements Insertable<Rule> {
     String? source,
     String? action,
     Value<String?> serverId = const Value.absent(),
-    Value<String?> builder = const Value.absent(),
+    Value<String?> spec = const Value.absent(),
     Value<String?> url = const Value.absent(),
     int? refreshHours,
-    String? etag,
-    String? sha256,
     Value<DateTime?> fetchedAt = const Value.absent(),
     Value<DateTime?> checkedAt = const Value.absent(),
     String? lastError,
-    int? entries,
+    int? entryCount,
     int? position,
   }) => Rule(
     id: id ?? this.id,
@@ -2670,15 +2529,13 @@ class Rule extends DataClass implements Insertable<Rule> {
     source: source ?? this.source,
     action: action ?? this.action,
     serverId: serverId.present ? serverId.value : this.serverId,
-    builder: builder.present ? builder.value : this.builder,
+    spec: spec.present ? spec.value : this.spec,
     url: url.present ? url.value : this.url,
     refreshHours: refreshHours ?? this.refreshHours,
-    etag: etag ?? this.etag,
-    sha256: sha256 ?? this.sha256,
     fetchedAt: fetchedAt.present ? fetchedAt.value : this.fetchedAt,
     checkedAt: checkedAt.present ? checkedAt.value : this.checkedAt,
     lastError: lastError ?? this.lastError,
-    entries: entries ?? this.entries,
+    entryCount: entryCount ?? this.entryCount,
     position: position ?? this.position,
   );
   Rule copyWithCompanion(RulesCompanion data) {
@@ -2692,17 +2549,17 @@ class Rule extends DataClass implements Insertable<Rule> {
       source: data.source.present ? data.source.value : this.source,
       action: data.action.present ? data.action.value : this.action,
       serverId: data.serverId.present ? data.serverId.value : this.serverId,
-      builder: data.builder.present ? data.builder.value : this.builder,
+      spec: data.spec.present ? data.spec.value : this.spec,
       url: data.url.present ? data.url.value : this.url,
       refreshHours: data.refreshHours.present
           ? data.refreshHours.value
           : this.refreshHours,
-      etag: data.etag.present ? data.etag.value : this.etag,
-      sha256: data.sha256.present ? data.sha256.value : this.sha256,
       fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
       checkedAt: data.checkedAt.present ? data.checkedAt.value : this.checkedAt,
       lastError: data.lastError.present ? data.lastError.value : this.lastError,
-      entries: data.entries.present ? data.entries.value : this.entries,
+      entryCount: data.entryCount.present
+          ? data.entryCount.value
+          : this.entryCount,
       position: data.position.present ? data.position.value : this.position,
     );
   }
@@ -2717,15 +2574,13 @@ class Rule extends DataClass implements Insertable<Rule> {
           ..write('source: $source, ')
           ..write('action: $action, ')
           ..write('serverId: $serverId, ')
-          ..write('builder: $builder, ')
+          ..write('spec: $spec, ')
           ..write('url: $url, ')
           ..write('refreshHours: $refreshHours, ')
-          ..write('etag: $etag, ')
-          ..write('sha256: $sha256, ')
           ..write('fetchedAt: $fetchedAt, ')
           ..write('checkedAt: $checkedAt, ')
           ..write('lastError: $lastError, ')
-          ..write('entries: $entries, ')
+          ..write('entryCount: $entryCount, ')
           ..write('position: $position')
           ..write(')'))
         .toString();
@@ -2740,15 +2595,13 @@ class Rule extends DataClass implements Insertable<Rule> {
     source,
     action,
     serverId,
-    builder,
+    spec,
     url,
     refreshHours,
-    etag,
-    sha256,
     fetchedAt,
     checkedAt,
     lastError,
-    entries,
+    entryCount,
     position,
   );
   @override
@@ -2762,15 +2615,13 @@ class Rule extends DataClass implements Insertable<Rule> {
           other.source == this.source &&
           other.action == this.action &&
           other.serverId == this.serverId &&
-          other.builder == this.builder &&
+          other.spec == this.spec &&
           other.url == this.url &&
           other.refreshHours == this.refreshHours &&
-          other.etag == this.etag &&
-          other.sha256 == this.sha256 &&
           other.fetchedAt == this.fetchedAt &&
           other.checkedAt == this.checkedAt &&
           other.lastError == this.lastError &&
-          other.entries == this.entries &&
+          other.entryCount == this.entryCount &&
           other.position == this.position);
 }
 
@@ -2782,15 +2633,13 @@ class RulesCompanion extends UpdateCompanion<Rule> {
   final Value<String> source;
   final Value<String> action;
   final Value<String?> serverId;
-  final Value<String?> builder;
+  final Value<String?> spec;
   final Value<String?> url;
   final Value<int> refreshHours;
-  final Value<String> etag;
-  final Value<String> sha256;
   final Value<DateTime?> fetchedAt;
   final Value<DateTime?> checkedAt;
   final Value<String> lastError;
-  final Value<int> entries;
+  final Value<int> entryCount;
   final Value<int> position;
   final Value<int> rowid;
   const RulesCompanion({
@@ -2801,15 +2650,13 @@ class RulesCompanion extends UpdateCompanion<Rule> {
     this.source = const Value.absent(),
     this.action = const Value.absent(),
     this.serverId = const Value.absent(),
-    this.builder = const Value.absent(),
+    this.spec = const Value.absent(),
     this.url = const Value.absent(),
     this.refreshHours = const Value.absent(),
-    this.etag = const Value.absent(),
-    this.sha256 = const Value.absent(),
     this.fetchedAt = const Value.absent(),
     this.checkedAt = const Value.absent(),
     this.lastError = const Value.absent(),
-    this.entries = const Value.absent(),
+    this.entryCount = const Value.absent(),
     this.position = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -2821,15 +2668,13 @@ class RulesCompanion extends UpdateCompanion<Rule> {
     required String source,
     required String action,
     this.serverId = const Value.absent(),
-    this.builder = const Value.absent(),
+    this.spec = const Value.absent(),
     this.url = const Value.absent(),
     this.refreshHours = const Value.absent(),
-    this.etag = const Value.absent(),
-    this.sha256 = const Value.absent(),
     this.fetchedAt = const Value.absent(),
     this.checkedAt = const Value.absent(),
     this.lastError = const Value.absent(),
-    this.entries = const Value.absent(),
+    this.entryCount = const Value.absent(),
     required int position,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -2846,15 +2691,13 @@ class RulesCompanion extends UpdateCompanion<Rule> {
     Expression<String>? source,
     Expression<String>? action,
     Expression<String>? serverId,
-    Expression<String>? builder,
+    Expression<String>? spec,
     Expression<String>? url,
     Expression<int>? refreshHours,
-    Expression<String>? etag,
-    Expression<String>? sha256,
     Expression<DateTime>? fetchedAt,
     Expression<DateTime>? checkedAt,
     Expression<String>? lastError,
-    Expression<int>? entries,
+    Expression<int>? entryCount,
     Expression<int>? position,
     Expression<int>? rowid,
   }) {
@@ -2866,15 +2709,13 @@ class RulesCompanion extends UpdateCompanion<Rule> {
       if (source != null) 'source': source,
       if (action != null) 'action': action,
       if (serverId != null) 'server_id': serverId,
-      if (builder != null) 'builder': builder,
+      if (spec != null) 'spec': spec,
       if (url != null) 'url': url,
       if (refreshHours != null) 'refresh_hours': refreshHours,
-      if (etag != null) 'etag': etag,
-      if (sha256 != null) 'sha256': sha256,
       if (fetchedAt != null) 'fetched_at': fetchedAt,
       if (checkedAt != null) 'checked_at': checkedAt,
       if (lastError != null) 'last_error': lastError,
-      if (entries != null) 'entries': entries,
+      if (entryCount != null) 'entry_count': entryCount,
       if (position != null) 'position': position,
       if (rowid != null) 'rowid': rowid,
     });
@@ -2888,15 +2729,13 @@ class RulesCompanion extends UpdateCompanion<Rule> {
     Value<String>? source,
     Value<String>? action,
     Value<String?>? serverId,
-    Value<String?>? builder,
+    Value<String?>? spec,
     Value<String?>? url,
     Value<int>? refreshHours,
-    Value<String>? etag,
-    Value<String>? sha256,
     Value<DateTime?>? fetchedAt,
     Value<DateTime?>? checkedAt,
     Value<String>? lastError,
-    Value<int>? entries,
+    Value<int>? entryCount,
     Value<int>? position,
     Value<int>? rowid,
   }) {
@@ -2908,15 +2747,13 @@ class RulesCompanion extends UpdateCompanion<Rule> {
       source: source ?? this.source,
       action: action ?? this.action,
       serverId: serverId ?? this.serverId,
-      builder: builder ?? this.builder,
+      spec: spec ?? this.spec,
       url: url ?? this.url,
       refreshHours: refreshHours ?? this.refreshHours,
-      etag: etag ?? this.etag,
-      sha256: sha256 ?? this.sha256,
       fetchedAt: fetchedAt ?? this.fetchedAt,
       checkedAt: checkedAt ?? this.checkedAt,
       lastError: lastError ?? this.lastError,
-      entries: entries ?? this.entries,
+      entryCount: entryCount ?? this.entryCount,
       position: position ?? this.position,
       rowid: rowid ?? this.rowid,
     );
@@ -2946,20 +2783,14 @@ class RulesCompanion extends UpdateCompanion<Rule> {
     if (serverId.present) {
       map['server_id'] = Variable<String>(serverId.value);
     }
-    if (builder.present) {
-      map['builder'] = Variable<String>(builder.value);
+    if (spec.present) {
+      map['spec'] = Variable<String>(spec.value);
     }
     if (url.present) {
       map['url'] = Variable<String>(url.value);
     }
     if (refreshHours.present) {
       map['refresh_hours'] = Variable<int>(refreshHours.value);
-    }
-    if (etag.present) {
-      map['etag'] = Variable<String>(etag.value);
-    }
-    if (sha256.present) {
-      map['sha256'] = Variable<String>(sha256.value);
     }
     if (fetchedAt.present) {
       map['fetched_at'] = Variable<DateTime>(fetchedAt.value);
@@ -2970,8 +2801,8 @@ class RulesCompanion extends UpdateCompanion<Rule> {
     if (lastError.present) {
       map['last_error'] = Variable<String>(lastError.value);
     }
-    if (entries.present) {
-      map['entries'] = Variable<int>(entries.value);
+    if (entryCount.present) {
+      map['entry_count'] = Variable<int>(entryCount.value);
     }
     if (position.present) {
       map['position'] = Variable<int>(position.value);
@@ -2992,15 +2823,13 @@ class RulesCompanion extends UpdateCompanion<Rule> {
           ..write('source: $source, ')
           ..write('action: $action, ')
           ..write('serverId: $serverId, ')
-          ..write('builder: $builder, ')
+          ..write('spec: $spec, ')
           ..write('url: $url, ')
           ..write('refreshHours: $refreshHours, ')
-          ..write('etag: $etag, ')
-          ..write('sha256: $sha256, ')
           ..write('fetchedAt: $fetchedAt, ')
           ..write('checkedAt: $checkedAt, ')
           ..write('lastError: $lastError, ')
-          ..write('entries: $entries, ')
+          ..write('entryCount: $entryCount, ')
           ..write('position: $position, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -3682,12 +3511,12 @@ class $AutoModesTable extends AutoModes
     requiredDuringInsert: true,
     $customConstraints: 'NOT NULL CHECK (length(id) BETWEEN 1 AND 32 AND id GLOB \'[a-z0-9]*\' AND id NOT GLOB \'*[^a-z0-9_-]*\')',
   );
-  static const VerificationMeta _groupIdMeta = const VerificationMeta(
-    'groupId',
+  static const VerificationMeta _subscriptionIdMeta = const VerificationMeta(
+    'subscriptionId',
   );
   @override
-  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
-    'group_id',
+  late final GeneratedColumn<String> subscriptionId = GeneratedColumn<String>(
+    'subscription_id',
     aliasedName,
     true,
     type: DriftSqlType.string,
@@ -3889,7 +3718,7 @@ class $AutoModesTable extends AutoModes
   @override
   List<GeneratedColumn> get $columns => [
     id,
-    groupId,
+    subscriptionId,
     name,
     builtin,
     chosen,
@@ -3922,10 +3751,13 @@ class $AutoModesTable extends AutoModes
     } else if (isInserting) {
       context.missing(_idMeta);
     }
-    if (data.containsKey('group_id')) {
+    if (data.containsKey('subscription_id')) {
       context.handle(
-        _groupIdMeta,
-        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+        _subscriptionIdMeta,
+        subscriptionId.isAcceptableOrUnknown(
+          data['subscription_id']!,
+          _subscriptionIdMeta,
+        ),
       );
     }
     if (data.containsKey('name')) {
@@ -4049,9 +3881,9 @@ class $AutoModesTable extends AutoModes
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
-      groupId: attachedDatabase.typeMapping.read(
+      subscriptionId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
-        data['${effectivePrefix}group_id'],
+        data['${effectivePrefix}subscription_id'],
       ),
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -4120,7 +3952,9 @@ class $AutoModesTable extends AutoModes
 
 class AutoMode extends DataClass implements Insertable<AutoMode> {
   final String id;
-  final String? groupId;
+
+  /// The group: a subscription, or null for the servers with none.
+  final String? subscriptionId;
   final String name;
   final bool builtin;
   final bool chosen;
@@ -4146,7 +3980,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
   final int position;
   const AutoMode({
     required this.id,
-    this.groupId,
+    this.subscriptionId,
     required this.name,
     required this.builtin,
     required this.chosen,
@@ -4166,8 +4000,8 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    if (!nullToAbsent || groupId != null) {
-      map['group_id'] = Variable<String>(groupId);
+    if (!nullToAbsent || subscriptionId != null) {
+      map['subscription_id'] = Variable<String>(subscriptionId);
     }
     map['name'] = Variable<String>(name);
     map['builtin'] = Variable<bool>(builtin);
@@ -4189,9 +4023,9 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
   AutoModesCompanion toCompanion(bool nullToAbsent) {
     return AutoModesCompanion(
       id: Value(id),
-      groupId: groupId == null && nullToAbsent
+      subscriptionId: subscriptionId == null && nullToAbsent
           ? const Value.absent()
-          : Value(groupId),
+          : Value(subscriptionId),
       name: Value(name),
       builtin: Value(builtin),
       chosen: Value(chosen),
@@ -4216,7 +4050,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return AutoMode(
       id: serializer.fromJson<String>(json['id']),
-      groupId: serializer.fromJson<String?>(json['groupId']),
+      subscriptionId: serializer.fromJson<String?>(json['subscriptionId']),
       name: serializer.fromJson<String>(json['name']),
       builtin: serializer.fromJson<bool>(json['builtin']),
       chosen: serializer.fromJson<bool>(json['chosen']),
@@ -4238,7 +4072,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
-      'groupId': serializer.toJson<String?>(groupId),
+      'subscriptionId': serializer.toJson<String?>(subscriptionId),
       'name': serializer.toJson<String>(name),
       'builtin': serializer.toJson<bool>(builtin),
       'chosen': serializer.toJson<bool>(chosen),
@@ -4258,7 +4092,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
 
   AutoMode copyWith({
     String? id,
-    Value<String?> groupId = const Value.absent(),
+    Value<String?> subscriptionId = const Value.absent(),
     String? name,
     bool? builtin,
     bool? chosen,
@@ -4275,7 +4109,9 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
     int? position,
   }) => AutoMode(
     id: id ?? this.id,
-    groupId: groupId.present ? groupId.value : this.groupId,
+    subscriptionId: subscriptionId.present
+        ? subscriptionId.value
+        : this.subscriptionId,
     name: name ?? this.name,
     builtin: builtin ?? this.builtin,
     chosen: chosen ?? this.chosen,
@@ -4294,7 +4130,9 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
   AutoMode copyWithCompanion(AutoModesCompanion data) {
     return AutoMode(
       id: data.id.present ? data.id.value : this.id,
-      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      subscriptionId: data.subscriptionId.present
+          ? data.subscriptionId.value
+          : this.subscriptionId,
       name: data.name.present ? data.name.value : this.name,
       builtin: data.builtin.present ? data.builtin.value : this.builtin,
       chosen: data.chosen.present ? data.chosen.value : this.chosen,
@@ -4328,7 +4166,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
   String toString() {
     return (StringBuffer('AutoMode(')
           ..write('id: $id, ')
-          ..write('groupId: $groupId, ')
+          ..write('subscriptionId: $subscriptionId, ')
           ..write('name: $name, ')
           ..write('builtin: $builtin, ')
           ..write('chosen: $chosen, ')
@@ -4350,7 +4188,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
   @override
   int get hashCode => Object.hash(
     id,
-    groupId,
+    subscriptionId,
     name,
     builtin,
     chosen,
@@ -4371,7 +4209,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
       identical(this, other) ||
       (other is AutoMode &&
           other.id == this.id &&
-          other.groupId == this.groupId &&
+          other.subscriptionId == this.subscriptionId &&
           other.name == this.name &&
           other.builtin == this.builtin &&
           other.chosen == this.chosen &&
@@ -4390,7 +4228,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
 
 class AutoModesCompanion extends UpdateCompanion<AutoMode> {
   final Value<String> id;
-  final Value<String?> groupId;
+  final Value<String?> subscriptionId;
   final Value<String> name;
   final Value<bool> builtin;
   final Value<bool> chosen;
@@ -4408,7 +4246,7 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
   final Value<int> rowid;
   const AutoModesCompanion({
     this.id = const Value.absent(),
-    this.groupId = const Value.absent(),
+    this.subscriptionId = const Value.absent(),
     this.name = const Value.absent(),
     this.builtin = const Value.absent(),
     this.chosen = const Value.absent(),
@@ -4427,7 +4265,7 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
   });
   AutoModesCompanion.insert({
     required String id,
-    this.groupId = const Value.absent(),
+    this.subscriptionId = const Value.absent(),
     required String name,
     this.builtin = const Value.absent(),
     this.chosen = const Value.absent(),
@@ -4449,7 +4287,7 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
        position = Value(position);
   static Insertable<AutoMode> custom({
     Expression<String>? id,
-    Expression<String>? groupId,
+    Expression<String>? subscriptionId,
     Expression<String>? name,
     Expression<bool>? builtin,
     Expression<bool>? chosen,
@@ -4468,7 +4306,7 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
-      if (groupId != null) 'group_id': groupId,
+      if (subscriptionId != null) 'subscription_id': subscriptionId,
       if (name != null) 'name': name,
       if (builtin != null) 'builtin': builtin,
       if (chosen != null) 'chosen': chosen,
@@ -4489,7 +4327,7 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
 
   AutoModesCompanion copyWith({
     Value<String>? id,
-    Value<String?>? groupId,
+    Value<String?>? subscriptionId,
     Value<String>? name,
     Value<bool>? builtin,
     Value<bool>? chosen,
@@ -4508,7 +4346,7 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
   }) {
     return AutoModesCompanion(
       id: id ?? this.id,
-      groupId: groupId ?? this.groupId,
+      subscriptionId: subscriptionId ?? this.subscriptionId,
       name: name ?? this.name,
       builtin: builtin ?? this.builtin,
       chosen: chosen ?? this.chosen,
@@ -4533,8 +4371,8 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
     if (id.present) {
       map['id'] = Variable<String>(id.value);
     }
-    if (groupId.present) {
-      map['group_id'] = Variable<String>(groupId.value);
+    if (subscriptionId.present) {
+      map['subscription_id'] = Variable<String>(subscriptionId.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -4588,7 +4426,7 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
   String toString() {
     return (StringBuffer('AutoModesCompanion(')
           ..write('id: $id, ')
-          ..write('groupId: $groupId, ')
+          ..write('subscriptionId: $subscriptionId, ')
           ..write('name: $name, ')
           ..write('builtin: $builtin, ')
           ..write('chosen: $chosen, ')
@@ -4961,14 +4799,14 @@ final class $$SubscriptionsTableReferences
   static MultiTypedResultKey<$AutoModesTable, List<AutoMode>>
   _autoModesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
     db.autoModes,
-    aliasName: 'subscriptions__id__auto_modes__group_id',
+    aliasName: 'subscriptions__id__auto_modes__subscription_id',
   );
 
   $$AutoModesTableProcessedTableManager get autoModesRefs {
     final manager = $$AutoModesTableTableManager(
       $_db,
       $_db.autoModes,
-    ).filter((f) => f.groupId.id.sqlEquals($_itemColumn<String>('id')!));
+    ).filter((f) => f.subscriptionId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_autoModesRefsTable($_db));
     return ProcessedTableManager(
@@ -5098,7 +4936,7 @@ class $$SubscriptionsTableFilterComposer
       composer: this,
       getCurrentColumn: (t) => t.id,
       referencedTable: $db.autoModes,
-      getReferencedColumn: (t) => t.groupId,
+      getReferencedColumn: (t) => t.subscriptionId,
       builder:
           (
             joinBuilder, {
@@ -5312,7 +5150,7 @@ class $$SubscriptionsTableAnnotationComposer
       composer: this,
       getCurrentColumn: (t) => t.id,
       referencedTable: $db.autoModes,
-      getReferencedColumn: (t) => t.groupId,
+      getReferencedColumn: (t) => t.subscriptionId,
       builder:
           (
             joinBuilder, {
@@ -5489,7 +5327,7 @@ class $$SubscriptionsTableTableManager
                                 p0,
                               ).autoModesRefs,
                           currentColumn: 'id',
-                          referencedColumn: 'group_id',
+                          referencedColumn: 'subscription_id',
                           typedResults: items,
                         ),
                     ];
@@ -5522,12 +5360,10 @@ typedef $$ServersTableCreateCompanionBuilder = ServersCompanion Function({
   Value<bool> needsAuth,
   Value<bool> keyEncrypted,
   Value<String?> subscriptionId,
-  Value<String?> via,
-  Value<String> serverOverride,
+  Value<String?> viaServerId,
+  Value<String> remoteOverride,
   Value<String> country,
-  Value<DateTime?> countryAt,
-  Value<String?> originSha,
-  Value<String> sourceSha,
+  Value<String> sourceHash,
   Value<String> warning,
   required int position,
   Value<int> rowid,
@@ -5540,12 +5376,10 @@ typedef $$ServersTableUpdateCompanionBuilder = ServersCompanion Function({
   Value<bool> needsAuth,
   Value<bool> keyEncrypted,
   Value<String?> subscriptionId,
-  Value<String?> via,
-  Value<String> serverOverride,
+  Value<String?> viaServerId,
+  Value<String> remoteOverride,
   Value<String> country,
-  Value<DateTime?> countryAt,
-  Value<String?> originSha,
-  Value<String> sourceSha,
+  Value<String> sourceHash,
   Value<String> warning,
   Value<int> position,
   Value<int> rowid,
@@ -5652,13 +5486,13 @@ class $$ServersTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get via => $composableBuilder(
-    column: $table.via,
+  ColumnFilters<String> get viaServerId => $composableBuilder(
+    column: $table.viaServerId,
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get serverOverride => $composableBuilder(
-    column: $table.serverOverride,
+  ColumnFilters<String> get remoteOverride => $composableBuilder(
+    column: $table.remoteOverride,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5667,18 +5501,8 @@ class $$ServersTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<DateTime> get countryAt => $composableBuilder(
-    column: $table.countryAt,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get originSha => $composableBuilder(
-    column: $table.originSha,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get sourceSha => $composableBuilder(
-    column: $table.sourceSha,
+  ColumnFilters<String> get sourceHash => $composableBuilder(
+    column: $table.sourceHash,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5805,13 +5629,13 @@ class $$ServersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get via => $composableBuilder(
-    column: $table.via,
+  ColumnOrderings<String> get viaServerId => $composableBuilder(
+    column: $table.viaServerId,
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get serverOverride => $composableBuilder(
-    column: $table.serverOverride,
+  ColumnOrderings<String> get remoteOverride => $composableBuilder(
+    column: $table.remoteOverride,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -5820,18 +5644,8 @@ class $$ServersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<DateTime> get countryAt => $composableBuilder(
-    column: $table.countryAt,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get originSha => $composableBuilder(
-    column: $table.originSha,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get sourceSha => $composableBuilder(
-    column: $table.sourceSha,
+  ColumnOrderings<String> get sourceHash => $composableBuilder(
+    column: $table.sourceHash,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -5898,25 +5712,23 @@ class $$ServersTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<String> get via =>
-      $composableBuilder(column: $table.via, builder: (column) => column);
+  GeneratedColumn<String> get viaServerId => $composableBuilder(
+    column: $table.viaServerId,
+    builder: (column) => column,
+  );
 
-  GeneratedColumn<String> get serverOverride => $composableBuilder(
-    column: $table.serverOverride,
+  GeneratedColumn<String> get remoteOverride => $composableBuilder(
+    column: $table.remoteOverride,
     builder: (column) => column,
   );
 
   GeneratedColumn<String> get country =>
       $composableBuilder(column: $table.country, builder: (column) => column);
 
-  GeneratedColumn<DateTime> get countryAt =>
-      $composableBuilder(column: $table.countryAt, builder: (column) => column);
-
-  GeneratedColumn<String> get originSha =>
-      $composableBuilder(column: $table.originSha, builder: (column) => column);
-
-  GeneratedColumn<String> get sourceSha =>
-      $composableBuilder(column: $table.sourceSha, builder: (column) => column);
+  GeneratedColumn<String> get sourceHash => $composableBuilder(
+    column: $table.sourceHash,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get warning =>
       $composableBuilder(column: $table.warning, builder: (column) => column);
@@ -6037,12 +5849,10 @@ class $$ServersTableTableManager
                 Value<bool> needsAuth = const Value.absent(),
                 Value<bool> keyEncrypted = const Value.absent(),
                 Value<String?> subscriptionId = const Value.absent(),
-                Value<String?> via = const Value.absent(),
-                Value<String> serverOverride = const Value.absent(),
+                Value<String?> viaServerId = const Value.absent(),
+                Value<String> remoteOverride = const Value.absent(),
                 Value<String> country = const Value.absent(),
-                Value<DateTime?> countryAt = const Value.absent(),
-                Value<String?> originSha = const Value.absent(),
-                Value<String> sourceSha = const Value.absent(),
+                Value<String> sourceHash = const Value.absent(),
                 Value<String> warning = const Value.absent(),
                 Value<int> position = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -6054,12 +5864,10 @@ class $$ServersTableTableManager
                 needsAuth: needsAuth,
                 keyEncrypted: keyEncrypted,
                 subscriptionId: subscriptionId,
-                via: via,
-                serverOverride: serverOverride,
+                viaServerId: viaServerId,
+                remoteOverride: remoteOverride,
                 country: country,
-                countryAt: countryAt,
-                originSha: originSha,
-                sourceSha: sourceSha,
+                sourceHash: sourceHash,
                 warning: warning,
                 position: position,
                 rowid: rowid,
@@ -6073,12 +5881,10 @@ class $$ServersTableTableManager
                 Value<bool> needsAuth = const Value.absent(),
                 Value<bool> keyEncrypted = const Value.absent(),
                 Value<String?> subscriptionId = const Value.absent(),
-                Value<String?> via = const Value.absent(),
-                Value<String> serverOverride = const Value.absent(),
+                Value<String?> viaServerId = const Value.absent(),
+                Value<String> remoteOverride = const Value.absent(),
                 Value<String> country = const Value.absent(),
-                Value<DateTime?> countryAt = const Value.absent(),
-                Value<String?> originSha = const Value.absent(),
-                Value<String> sourceSha = const Value.absent(),
+                Value<String> sourceHash = const Value.absent(),
                 Value<String> warning = const Value.absent(),
                 required int position,
                 Value<int> rowid = const Value.absent(),
@@ -6090,12 +5896,10 @@ class $$ServersTableTableManager
                 needsAuth: needsAuth,
                 keyEncrypted: keyEncrypted,
                 subscriptionId: subscriptionId,
-                via: via,
-                serverOverride: serverOverride,
+                viaServerId: viaServerId,
+                remoteOverride: remoteOverride,
                 country: country,
-                countryAt: countryAt,
-                originSha: originSha,
-                sourceSha: sourceSha,
+                sourceHash: sourceHash,
                 warning: warning,
                 position: position,
                 rowid: rowid,
@@ -6481,15 +6285,13 @@ typedef $$RulesTableCreateCompanionBuilder = RulesCompanion Function({
   required String source,
   required String action,
   Value<String?> serverId,
-  Value<String?> builder,
+  Value<String?> spec,
   Value<String?> url,
   Value<int> refreshHours,
-  Value<String> etag,
-  Value<String> sha256,
   Value<DateTime?> fetchedAt,
   Value<DateTime?> checkedAt,
   Value<String> lastError,
-  Value<int> entries,
+  Value<int> entryCount,
   required int position,
   Value<int> rowid,
 });
@@ -6501,15 +6303,13 @@ typedef $$RulesTableUpdateCompanionBuilder = RulesCompanion Function({
   Value<String> source,
   Value<String> action,
   Value<String?> serverId,
-  Value<String?> builder,
+  Value<String?> spec,
   Value<String?> url,
   Value<int> refreshHours,
-  Value<String> etag,
-  Value<String> sha256,
   Value<DateTime?> fetchedAt,
   Value<DateTime?> checkedAt,
   Value<String> lastError,
-  Value<int> entries,
+  Value<int> entryCount,
   Value<int> position,
   Value<int> rowid,
 });
@@ -6586,8 +6386,8 @@ class $$RulesTableFilterComposer extends Composer<_$AppDatabase, $RulesTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get builder => $composableBuilder(
-    column: $table.builder,
+  ColumnFilters<String> get spec => $composableBuilder(
+    column: $table.spec,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6598,16 +6398,6 @@ class $$RulesTableFilterComposer extends Composer<_$AppDatabase, $RulesTable> {
 
   ColumnFilters<int> get refreshHours => $composableBuilder(
     column: $table.refreshHours,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get etag => $composableBuilder(
-    column: $table.etag,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get sha256 => $composableBuilder(
-    column: $table.sha256,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6626,8 +6416,8 @@ class $$RulesTableFilterComposer extends Composer<_$AppDatabase, $RulesTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<int> get entries => $composableBuilder(
-    column: $table.entries,
+  ColumnFilters<int> get entryCount => $composableBuilder(
+    column: $table.entryCount,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6717,8 +6507,8 @@ class $$RulesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get builder => $composableBuilder(
-    column: $table.builder,
+  ColumnOrderings<String> get spec => $composableBuilder(
+    column: $table.spec,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -6729,16 +6519,6 @@ class $$RulesTableOrderingComposer
 
   ColumnOrderings<int> get refreshHours => $composableBuilder(
     column: $table.refreshHours,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get etag => $composableBuilder(
-    column: $table.etag,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get sha256 => $composableBuilder(
-    column: $table.sha256,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -6757,8 +6537,8 @@ class $$RulesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<int> get entries => $composableBuilder(
-    column: $table.entries,
+  ColumnOrderings<int> get entryCount => $composableBuilder(
+    column: $table.entryCount,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -6840,8 +6620,8 @@ class $$RulesTableAnnotationComposer
   GeneratedColumn<String> get action =>
       $composableBuilder(column: $table.action, builder: (column) => column);
 
-  GeneratedColumn<String> get builder =>
-      $composableBuilder(column: $table.builder, builder: (column) => column);
+  GeneratedColumn<String> get spec =>
+      $composableBuilder(column: $table.spec, builder: (column) => column);
 
   GeneratedColumn<String> get url =>
       $composableBuilder(column: $table.url, builder: (column) => column);
@@ -6850,12 +6630,6 @@ class $$RulesTableAnnotationComposer
     column: $table.refreshHours,
     builder: (column) => column,
   );
-
-  GeneratedColumn<String> get etag =>
-      $composableBuilder(column: $table.etag, builder: (column) => column);
-
-  GeneratedColumn<String> get sha256 =>
-      $composableBuilder(column: $table.sha256, builder: (column) => column);
 
   GeneratedColumn<DateTime> get fetchedAt =>
       $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
@@ -6866,8 +6640,10 @@ class $$RulesTableAnnotationComposer
   GeneratedColumn<String> get lastError =>
       $composableBuilder(column: $table.lastError, builder: (column) => column);
 
-  GeneratedColumn<int> get entries =>
-      $composableBuilder(column: $table.entries, builder: (column) => column);
+  GeneratedColumn<int> get entryCount => $composableBuilder(
+    column: $table.entryCount,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
@@ -6954,15 +6730,13 @@ class $$RulesTableTableManager
                 Value<String> source = const Value.absent(),
                 Value<String> action = const Value.absent(),
                 Value<String?> serverId = const Value.absent(),
-                Value<String?> builder = const Value.absent(),
+                Value<String?> spec = const Value.absent(),
                 Value<String?> url = const Value.absent(),
                 Value<int> refreshHours = const Value.absent(),
-                Value<String> etag = const Value.absent(),
-                Value<String> sha256 = const Value.absent(),
                 Value<DateTime?> fetchedAt = const Value.absent(),
                 Value<DateTime?> checkedAt = const Value.absent(),
                 Value<String> lastError = const Value.absent(),
-                Value<int> entries = const Value.absent(),
+                Value<int> entryCount = const Value.absent(),
                 Value<int> position = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => RulesCompanion(
@@ -6973,15 +6747,13 @@ class $$RulesTableTableManager
                 source: source,
                 action: action,
                 serverId: serverId,
-                builder: builder,
+                spec: spec,
                 url: url,
                 refreshHours: refreshHours,
-                etag: etag,
-                sha256: sha256,
                 fetchedAt: fetchedAt,
                 checkedAt: checkedAt,
                 lastError: lastError,
-                entries: entries,
+                entryCount: entryCount,
                 position: position,
                 rowid: rowid,
               ),
@@ -6994,15 +6766,13 @@ class $$RulesTableTableManager
                 required String source,
                 required String action,
                 Value<String?> serverId = const Value.absent(),
-                Value<String?> builder = const Value.absent(),
+                Value<String?> spec = const Value.absent(),
                 Value<String?> url = const Value.absent(),
                 Value<int> refreshHours = const Value.absent(),
-                Value<String> etag = const Value.absent(),
-                Value<String> sha256 = const Value.absent(),
                 Value<DateTime?> fetchedAt = const Value.absent(),
                 Value<DateTime?> checkedAt = const Value.absent(),
                 Value<String> lastError = const Value.absent(),
-                Value<int> entries = const Value.absent(),
+                Value<int> entryCount = const Value.absent(),
                 required int position,
                 Value<int> rowid = const Value.absent(),
               }) => RulesCompanion.insert(
@@ -7013,15 +6783,13 @@ class $$RulesTableTableManager
                 source: source,
                 action: action,
                 serverId: serverId,
-                builder: builder,
+                spec: spec,
                 url: url,
                 refreshHours: refreshHours,
-                etag: etag,
-                sha256: sha256,
                 fetchedAt: fetchedAt,
                 checkedAt: checkedAt,
                 lastError: lastError,
-                entries: entries,
+                entryCount: entryCount,
                 position: position,
                 rowid: rowid,
               ),
@@ -7482,7 +7250,7 @@ typedef $$MetaTableProcessedTableManager =
     >;
 typedef $$AutoModesTableCreateCompanionBuilder = AutoModesCompanion Function({
   required String id,
-  Value<String?> groupId,
+  Value<String?> subscriptionId,
   required String name,
   Value<bool> builtin,
   Value<bool> chosen,
@@ -7501,7 +7269,7 @@ typedef $$AutoModesTableCreateCompanionBuilder = AutoModesCompanion Function({
 });
 typedef $$AutoModesTableUpdateCompanionBuilder = AutoModesCompanion Function({
   Value<String> id,
-  Value<String?> groupId,
+  Value<String?> subscriptionId,
   Value<String> name,
   Value<bool> builtin,
   Value<bool> chosen,
@@ -7523,17 +7291,18 @@ final class $$AutoModesTableReferences
     extends BaseReferences<_$AppDatabase, $AutoModesTable, AutoMode> {
   $$AutoModesTableReferences(super.$_db, super.$_table, super.$_typedResult);
 
-  static $SubscriptionsTable _groupIdTable(_$AppDatabase db) =>
-      db.subscriptions.createAlias('auto_modes__group_id__subscriptions__id');
+  static $SubscriptionsTable _subscriptionIdTable(_$AppDatabase db) => db
+      .subscriptions
+      .createAlias('auto_modes__subscription_id__subscriptions__id');
 
-  $$SubscriptionsTableProcessedTableManager? get groupId {
-    final $_column = $_itemColumn<String>('group_id');
+  $$SubscriptionsTableProcessedTableManager? get subscriptionId {
+    final $_column = $_itemColumn<String>('subscription_id');
     if ($_column == null) return null;
     final manager = $$SubscriptionsTableTableManager(
       $_db,
       $_db.subscriptions,
     ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_groupIdTable($_db));
+    final item = $_typedResult.readTableOrNull(_subscriptionIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -7645,10 +7414,10 @@ class $$AutoModesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
-  $$SubscriptionsTableFilterComposer get groupId {
+  $$SubscriptionsTableFilterComposer get subscriptionId {
     final $$SubscriptionsTableFilterComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.groupId,
+      getCurrentColumn: (t) => t.subscriptionId,
       referencedTable: $db.subscriptions,
       getReferencedColumn: (t) => t.id,
       builder:
@@ -7778,10 +7547,10 @@ class $$AutoModesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  $$SubscriptionsTableOrderingComposer get groupId {
+  $$SubscriptionsTableOrderingComposer get subscriptionId {
     final $$SubscriptionsTableOrderingComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.groupId,
+      getCurrentColumn: (t) => t.subscriptionId,
       referencedTable: $db.subscriptions,
       getReferencedColumn: (t) => t.id,
       builder:
@@ -7868,10 +7637,10 @@ class $$AutoModesTableAnnotationComposer
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
 
-  $$SubscriptionsTableAnnotationComposer get groupId {
+  $$SubscriptionsTableAnnotationComposer get subscriptionId {
     final $$SubscriptionsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
-      getCurrentColumn: (t) => t.groupId,
+      getCurrentColumn: (t) => t.subscriptionId,
       referencedTable: $db.subscriptions,
       getReferencedColumn: (t) => t.id,
       builder:
@@ -7930,7 +7699,10 @@ class $$AutoModesTableTableManager
           $$AutoModesTableUpdateCompanionBuilder,
           (AutoMode, $$AutoModesTableReferences),
           AutoMode,
-          PrefetchHooks Function({bool groupId, bool autoModeServersRefs})
+          PrefetchHooks Function({
+            bool subscriptionId,
+            bool autoModeServersRefs,
+          })
         > {
   $$AutoModesTableTableManager(_$AppDatabase db, $AutoModesTable table)
     : super(
@@ -7946,7 +7718,7 @@ class $$AutoModesTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<String?> groupId = const Value.absent(),
+                Value<String?> subscriptionId = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<bool> builtin = const Value.absent(),
                 Value<bool> chosen = const Value.absent(),
@@ -7964,7 +7736,7 @@ class $$AutoModesTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => AutoModesCompanion(
                 id: id,
-                groupId: groupId,
+                subscriptionId: subscriptionId,
                 name: name,
                 builtin: builtin,
                 chosen: chosen,
@@ -7984,7 +7756,7 @@ class $$AutoModesTableTableManager
           createCompanionCallback:
               ({
                 required String id,
-                Value<String?> groupId = const Value.absent(),
+                Value<String?> subscriptionId = const Value.absent(),
                 required String name,
                 Value<bool> builtin = const Value.absent(),
                 Value<bool> chosen = const Value.absent(),
@@ -8002,7 +7774,7 @@ class $$AutoModesTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => AutoModesCompanion.insert(
                 id: id,
-                groupId: groupId,
+                subscriptionId: subscriptionId,
                 name: name,
                 builtin: builtin,
                 chosen: chosen,
@@ -8028,7 +7800,7 @@ class $$AutoModesTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({groupId = false, autoModeServersRefs = false}) {
+              ({subscriptionId = false, autoModeServersRefs = false}) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
@@ -8050,14 +7822,14 @@ class $$AutoModesTableTableManager
                           dynamic
                         >
                       >(state) {
-                        if (groupId) {
+                        if (subscriptionId) {
                           state = state.withJoin(
                             currentTable: table,
-                            currentColumn: table.groupId,
+                            currentColumn: table.subscriptionId,
                             referencedTable: $$AutoModesTableReferences
-                                ._groupIdTable(db),
+                                ._subscriptionIdTable(db),
                             referencedColumn: $$AutoModesTableReferences
-                                ._groupIdTable(db)
+                                ._subscriptionIdTable(db)
                                 .id,
                           ) as T;
                         }
@@ -8106,7 +7878,7 @@ typedef $$AutoModesTableProcessedTableManager =
       $$AutoModesTableUpdateCompanionBuilder,
       (AutoMode, $$AutoModesTableReferences),
       AutoMode,
-      PrefetchHooks Function({bool groupId, bool autoModeServersRefs})
+      PrefetchHooks Function({bool subscriptionId, bool autoModeServersRefs})
     >;
 typedef $$AutoModeServersTableCreateCompanionBuilder =
     AutoModeServersCompanion Function({

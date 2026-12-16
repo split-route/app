@@ -44,7 +44,7 @@ RegExp? _re(String s) {
 /// provider's options, which it was made from, are not here to hash again).
 String hashOptions(String options) => sha256Hex(utf8.encode(options));
 
-/// The hash a server's options are kept with in the database (`sourceSha`): keyed, because the options hold credentials, and a
+/// The hash a server's options are kept with in the database (`sourceHash`): keyed, because the options hold credentials, and a
 /// plain hash of them could be used to guess a weak password offline. The key is in the secure store (`Secrets.hashOptions`).
 String keyedHash(List<int> key, String options) => Hmac(sha256, key).convert(utf8.encode(options)).toString();
 
@@ -56,6 +56,7 @@ SubscriptionPlan planSubscriptionSync({
   int max = 0,
   Set<String> needed = const {},
   String Function(String options) hash = hashOptions,
+  bool Function(Server have, pb.Node node)? lacksCredentials,
 }) {
   final inc = _re(include), exc = _re(exclude);
   var wanted = [
@@ -78,7 +79,9 @@ SubscriptionPlan planSubscriptionSync({
     final have = byName[_key(n.name)];
     if (have == null) {
       add.add(n);
-    } else if (!{hash(utf8.decode(n.options)), hashOptions(utf8.decode(n.options))}.contains(have.sourceSha) && n.protocol == have.protocol) {
+    } else if (n.protocol == have.protocol &&
+        (!{hash(utf8.decode(n.options)), hashOptions(utf8.decode(n.options))}.contains(have.sourceHash) || (lacksCredentials?.call(have, n) ?? false))) {
+      // Changed, or unchanged but missing a credential the store should have for it: writing it again puts that back.
       update[have.id] = n;
     }
   }
@@ -91,15 +94,15 @@ SubscriptionPlan planSubscriptionSync({
   for (var grew = true; grew;) {
     grew = false;
     for (final s in stored) {
-      final through = stored.where((o) => keep.contains(o.id) && o.via == s.id).isNotEmpty;
-      final dependsOn = keep.contains(s.id) && s.via != null && dropped.any((d) => d.id == s.via);
+      final through = stored.where((o) => keep.contains(o.id) && o.viaServerId == s.id).isNotEmpty;
+      final dependsOn = keep.contains(s.id) && s.viaServerId != null && dropped.any((d) => d.id == s.viaServerId);
       if ((through || dependsOn) && dropped.any((d) => d.id == s.id) && keep.add(s.id)) grew = true;
-      if (dependsOn && keep.add(s.via!)) grew = true;
+      if (dependsOn && keep.add(s.viaServerId!)) grew = true;
     }
   }
   // Servers that stay because a dropped server still goes through them.
-  for (final s in dropped.where((d) => keep.contains(d.id) && d.via != null)) {
-    keep.add(s.via!);
+  for (final s in dropped.where((d) => keep.contains(d.id) && d.viaServerId != null)) {
+    keep.add(s.viaServerId!);
   }
   final remove = [
     for (final s in dropped)

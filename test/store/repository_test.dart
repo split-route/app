@@ -16,7 +16,7 @@ void main() {
   });
   tearDown(() => db.close());
 
-  Future<Server> add(String name, {String? sub, String? via}) => repo.addServer(name: name, protocol: 'vless', options: '{}', subscriptionId: sub, via: via);
+  Future<Server> add(String name, {String? sub, String? via}) => repo.addServer(name: name, protocol: 'vless', options: '{}', subscriptionId: sub, viaServerId: via);
 
   test('server ids never come back and match what the service accepts', () async {
     final a = await add('A');
@@ -147,7 +147,7 @@ void main() {
       final sub = await repo.addSubscription('Sub');
       await repo.ensureAutoModes(sub.id);
       await repo.removeSubscription(sub.id);
-      expect((await repo.autoModes()).where((m) => m.mode.groupId == sub.id), isEmpty);
+      expect((await repo.autoModes()).where((m) => m.mode.subscriptionId == sub.id), isEmpty);
     });
   });
 }

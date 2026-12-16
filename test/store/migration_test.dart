@@ -1,10 +1,10 @@
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
-import 'package:sqlite3/sqlite3.dart' as raw;
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:splitroute/store/database.dart';
+import 'package:sqlite3/sqlite3.dart' as raw;
 
 void main() {
   test('an upgrade from an older version whose newer columns already exist opens, and keeps its rows', () async {
@@ -17,13 +17,13 @@ void main() {
     // What a development build left behind: every column present, the version still behind.
     final r = raw.sqlite3.open(file.path);
     r.execute('PRAGMA user_version = 5');
-    r.dispose();
+    r.close();
     db = AppDatabase(NativeDatabase(file));
     addTearDown(db.close);
     final profiles = await db.select(db.profiles).get();
     expect(profiles.single.id, 'p1');
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 10);
+    expect(version.read<int>('user_version'), 11);
   });
 
   test('an upgrade from version 7 adds the auto mode tables and keeps its rows', () async {
@@ -100,7 +100,7 @@ void main() {
     await db.into(db.autoModes).insert(AutoModesCompanion.insert(id: 'm4', name: 'Sticky', strategy: 'sticky', stickyTtlS: const Value(300), position: 3));
     await expectLater(db.into(db.autoModes).insert(AutoModesCompanion.insert(id: 'm5', name: 'Bad', strategy: 'random', position: 4)), throwsA(anything));
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 10);
+    expect(version.read<int>('user_version'), 11);
     expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
   });
 
@@ -190,5 +190,78 @@ void main() {
       expect(cols.map((c) => c.read<String>('name')), isNot(contains('final_action')));
       expect(cols.map((c) => c.read<String>('name')), isNot(contains('final_server_id')));
     }
+  });
+
+  /// A database at version 10: today's tables with that version's column names, and the columns it had that are gone now.
+  Future<File> v10(Directory dir, {void Function(raw.Database r)? also}) async {
+    final file = File('${dir.path}/v10.db');
+    final db = AppDatabase(NativeDatabase(file));
+    await db.select(db.profiles).get();
+    await db.close();
+    final r = raw.sqlite3.open(file.path);
+    for (final (table, old, now) in const [
+      ('servers', 'via', 'via_server_id'),
+      ('servers', 'server_override', 'remote_override'),
+      ('servers', 'source_sha', 'source_hash'),
+      ('rules', 'builder', 'spec'),
+      ('rules', 'entries', 'entry_count'),
+      ('auto_modes', 'group_id', 'subscription_id'),
+    ]) {
+      r.execute('ALTER TABLE "$table" RENAME COLUMN "$now" TO "$old"');
+    }
+    r.execute('ALTER TABLE servers ADD COLUMN origin_sha TEXT NULL');
+    r.execute('ALTER TABLE servers ADD COLUMN country_at INTEGER NULL');
+    r.execute("ALTER TABLE rules ADD COLUMN etag TEXT NOT NULL DEFAULT ''");
+    r.execute("ALTER TABLE rules ADD COLUMN sha256 TEXT NOT NULL DEFAULT ''");
+    r.execute("INSERT INTO subscriptions (id, name) VALUES ('s1', 'Sub')");
+    r.execute("INSERT INTO servers (id, name, protocol, options, via, server_override, source_sha, origin_sha, subscription_id, position) VALUES ('t1', 'A', 'openvpn', 'x', NULL, 'remote a 1', 'h1', 'o', 's1', 0)");
+    r.execute("INSERT INTO servers (id, name, protocol, options, via, position) VALUES ('t2', 'B', 'vless', '{}', 't1', 1)");
+    r.execute("INSERT INTO rules (id, profile_id, name, source, action, builder, entries, etag, position) VALUES ('r1', 'p1', 'R', 'custom', 'direct', '{\"domain\":[\"a.b\"]}', 3, 'e', 0)");
+    r.execute("INSERT INTO auto_modes (id, group_id, name, chosen, strategy, position) VALUES ('m1', 's1', 'Mine', 1, 'fastest', 0)");
+    r.execute("INSERT INTO meta (key, value) VALUES ('credentials_moved', 1)");
+    also?.call(r);
+    r.execute('PRAGMA user_version = 10');
+    r.close();
+    return file;
+  }
+
+  test('an upgrade from version 10 renames the columns, keeps every value, and drops the unused ones', () async {
+    final dir = Directory.systemTemp.createTempSync('mig');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final db = AppDatabase(NativeDatabase(await v10(dir), setup: (d) => d.execute('PRAGMA foreign_keys = ON')));
+    addTearDown(db.close);
+    final servers = await (db.select(db.servers)..orderBy([(s) => OrderingTerm.asc(s.position)])).get();
+    expect([servers[0].remoteOverride, servers[0].sourceHash, servers[0].subscriptionId], ['remote a 1', 'h1', 's1']);
+    expect(servers[1].viaServerId, 't1');
+    final rule = (await db.select(db.rules).get()).single;
+    expect([rule.spec, rule.entryCount], ['{"domain":["a.b"]}', 3]);
+    final mode = (await db.select(db.autoModes).get()).single;
+    expect([mode.subscriptionId, mode.chosen], ['s1', true]);
+    Future<Set<String>> cols(String t) async => {for (final c in await db.customSelect('PRAGMA table_info("$t")').get()) c.read<String>('name')};
+    expect(await cols('servers'), isNot(anyOf(contains('origin_sha'), contains('country_at'), contains('via'))));
+    expect(await cols('rules'), isNot(anyOf(contains('etag'), contains('sha256'), contains('builder'))));
+    expect(await db.select(db.meta).get(), isEmpty, reason: 'the old record of the credentials move is gone');
+    // The indexes followed the rename: a second chosen mode in the group is still refused.
+    await expectLater(
+      db.into(db.autoModes).insert(AutoModesCompanion.insert(id: 'm2', subscriptionId: const Value('s1'), name: 'Two', chosen: const Value(true), strategy: 'gaming', position: 1)),
+      throwsA(anything),
+    );
+    expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), 11);
+  });
+
+  test('an upgrade that fails halfway leaves the database as it was, at its old version', () async {
+    final dir = Directory.systemTemp.createTempSync('mig');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    // The last rename runs into a column that is already there: everything before it in the upgrade must be undone.
+    final file = await v10(dir, also: (r) => r.execute('ALTER TABLE auto_modes ADD COLUMN subscription_id TEXT NULL'));
+    final db = AppDatabase(NativeDatabase(file));
+    await expectLater(db.select(db.servers).get(), throwsA(anything));
+    await db.close();
+    final r = raw.sqlite3.open(file.path);
+    addTearDown(r.close);
+    expect(r.select('PRAGMA user_version').single.values.single, 10);
+    final cols = {for (final c in r.select('PRAGMA table_info("servers")')) c['name'] as String};
+    expect(cols, containsAll(['via', 'server_override', 'origin_sha']));
+    expect(r.select("SELECT via FROM servers WHERE id = 't2'").single['via'], 't1');
   });
 }

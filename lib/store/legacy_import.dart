@@ -96,7 +96,7 @@ class LegacyImporter {
       final d = _open(tmp);
       int n(String t) => d.select('SELECT count(*) AS c FROM $t').first['c'] as int;
       final r = LegacyPreview(servers: n('tunnels'), subscriptions: n('subscriptions'), rules: n('lists'), profiles: n('profiles'));
-      d.dispose();
+      d.close();
       return r;
     } finally {
       tmp.deleteSync(recursive: true);
@@ -111,7 +111,7 @@ class LegacyImporter {
       try {
         await _import(d, out);
       } finally {
-        d.dispose();
+        d.close();
       }
     } finally {
       tmp.deleteSync(recursive: true);
@@ -185,19 +185,16 @@ class LegacyImporter {
         needsAuth: (r['needs_auth'] as int? ?? 0) == 1,
         keyEncrypted: (r['key_encrypted'] as int? ?? 0) == 1,
         subscriptionId: r['subscription_id'] == null ? null : subMap[r['subscription_id'] as int],
-        sourceSha: r['source_sha256'] as String,
+        sourceHash: r['source_sha256'] as String,
         warning: r['warning'] as String? ?? '',
       );
       serverMap[id] = s.id;
       if (r['via_tunnel_id'] != null) vias[id] = r['via_tunnel_id'] as int;
-      final at = r['country_at'] as int? ?? 0;
       await repo.updateServer(
         s.id,
         ServersCompanion(
-          serverOverride: Value(r['server_override'] as String? ?? ''),
+          remoteOverride: Value(r['server_override'] as String? ?? ''),
           country: Value(r['country'] as String? ?? ''),
-          countryAt: Value(at > 0 ? DateTime.fromMillisecondsSinceEpoch(at * 1000) : null),
-          originSha: Value((r['origin_sha256'] as String? ?? '').isEmpty ? null : r['origin_sha256'] as String),
         ),
       );
       final cred = File(p.join(root.dir.path, 'tunnels', '$id', 'credentials.json'));
@@ -214,7 +211,7 @@ class LegacyImporter {
     }
     for (final e in vias.entries) {
       final from = serverMap[e.key], to = serverMap[e.value];
-      if (from != null && to != null) await repo.updateServer(from, ServersCompanion(via: Value(to)));
+      if (from != null && to != null) await repo.updateServer(from, ServersCompanion(viaServerId: Value(to)));
     }
 
     // ── profiles: the first one becomes the app's own default
@@ -264,7 +261,7 @@ class LegacyImporter {
           source: kindOut,
           action: action,
           serverId: action == 'tunnel' ? serverId : null,
-          builder: kindOut == 'custom' && (r['builder'] as String? ?? '').isNotEmpty ? r['builder'] as String : null,
+          spec: kindOut == 'custom' && (r['builder'] as String? ?? '').isNotEmpty ? r['builder'] as String : null,
           url: source == 'release' ? oldName : (imp.isEmpty ? null : imp.first['url'] as String),
         );
         if (source == 'release') {
@@ -275,7 +272,7 @@ class LegacyImporter {
         } else if (entryRows != null) {
           final lines = [for (final e in entryRows) _entryLine(e['kind'] as String, e['value'] as String)];
           await files.writeText(rule.id, '${lines.join('\n')}\n');
-          await repo.updateRule(rule.id, RulesCompanion(entries: Value(lines.length)));
+          await repo.updateRule(rule.id, RulesCompanion(entryCount: Value(lines.length)));
         }
         if (imp.isNotEmpty) {
           final i = imp.first;
@@ -283,8 +280,6 @@ class LegacyImporter {
             rule.id,
             RulesCompanion(
               refreshHours: Value(i['refresh_hours'] as int? ?? 0),
-              etag: Value(i['etag'] as String? ?? ''),
-              sha256: Value(i['sha256'] as String? ?? ''),
               fetchedAt: Value(_time(i['fetched_at'])),
               checkedAt: Value(_time(i['checked_at'])),
               lastError: Value(i['last_error'] as String? ?? ''),

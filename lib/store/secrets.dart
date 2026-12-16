@@ -201,6 +201,10 @@ class Secrets {
     return split.options;
   }
 
+  /// Whether every credential [options] holds is kept for server [id] (in place of those, [options] is the full options).
+  bool hasCredentials(String id, String protocol, String options) =>
+      splitCredentials(protocol, options).parts.keys.every((k) => _values.containsKey('server.$id.option.$k'));
+
   /// The full options of server [id]: [options] as the database has them, with its credentials put back.
   String withCredentials(String id, String protocol, String options) {
     final prefix = 'server.$id.option.';

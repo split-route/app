@@ -21,10 +21,10 @@ Server stored(
   options: o,
   needsAuth: false,
   keyEncrypted: false,
-  via: via,
-  serverOverride: '',
+  viaServerId: via,
+  remoteOverride: '',
   country: '',
-  sourceSha: hashOptions(o),
+  sourceHash: hashOptions(o),
   warning: '',
   position: 0,
 );
@@ -47,6 +47,16 @@ void main() {
     expect(p.add.map((n) => n.name), ['New']);
     expect(p.update.keys, ['t2']);
     expect(p.remove, ['t3']);
+  });
+
+  test('an unchanged server whose stored credentials are missing is written again, so they come back', () {
+    final p = planSubscriptionSync(
+      stored: [stored('t1', 'Intact'), stored('t2', 'Lost')],
+      nodes: [node('Intact'), node('Lost')],
+      lacksCredentials: (have, _) => have.id == 't2',
+    );
+    expect(p.update.keys, ['t2']);
+    expect(p.add, isEmpty);
   });
 
   test('a duplicate name in one answer is taken once', () {

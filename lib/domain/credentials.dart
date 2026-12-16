@@ -76,12 +76,12 @@ String mergeCredentials(String protocol, String options, Map<String, String> par
     for (final seg in path.take(path.length - 1)) {
       final i = int.tryParse(seg) ?? -1;
       node = switch (node) {
-        Map m => m[seg],
-        List l when i >= 0 && i < l.length => l[i],
+        Map<String, Object?> m => m[seg],
+        List<Object?> l when i >= 0 && i < l.length => l[i],
         _ => null,
       };
     }
-    if (node is Map) node[path.last] = jsonDecode(e.value);
+    if (node is Map<String, Object?>) node[path.last] = jsonDecode(e.value);
   }
   return jsonEncode(o);
 }

@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../domain/credentials.dart' show splitCredentials;
 import '../domain/names.dart';
 import '../domain/subscription_sync.dart' show hashOptions;
 import 'database.dart';
@@ -59,8 +60,8 @@ class Repository {
     bool needsAuth = false,
     bool keyEncrypted = false,
     String? subscriptionId,
-    String? via,
-    String sourceSha = '',
+    String? viaServerId,
+    String sourceHash = '',
     String warning = '',
   }) =>
       db.transaction(() async {
@@ -68,7 +69,7 @@ class Repository {
         final count = await db.servers.count().getSingle();
         final unique = await _freeName(name);
         // Kept before the row is written: a store that refuses them rolls the server back, and what a crash leaves is dropped at the next
-        // start (secureCredentials) or replaced by the next server given this id.
+        // start (dropOrphanSecrets) or replaced by the next server given this id.
         final stripped = await secrets.keepCredentials(id, protocol, options);
         await db.into(db.servers).insert(ServersCompanion.insert(
               id: id,
@@ -78,8 +79,8 @@ class Repository {
               needsAuth: Value(needsAuth),
               keyEncrypted: Value(keyEncrypted),
               subscriptionId: Value(subscriptionId),
-              via: Value(via),
-              sourceSha: Value(sourceSha),
+              viaServerId: Value(viaServerId),
+              sourceHash: Value(sourceHash),
               warning: Value(warning),
               position: count,
             ));
@@ -103,7 +104,7 @@ class Repository {
   /// Removes a server. A rule that used it goes to the active server instead (a subscription update removes
   /// servers too, so it can't be refused). Refused while another server goes through it.
   Future<void> removeServer(String id) => db.transaction(() async {
-        final through = await (db.select(db.servers)..where((s) => s.via.equals(id))).get();
+        final through = await (db.select(db.servers)..where((s) => s.viaServerId.equals(id))).get();
         if (through.isNotEmpty) throw StoreError('"${through.first.name}" goes through it.');
         await (db.update(db.rules)..where((r) => r.serverId.equals(id))).write(const RulesCompanion(serverId: Value(null)));
         await (db.delete(db.servers)..where((s) => s.id.equals(id))).go();
@@ -153,31 +154,28 @@ class Repository {
         await secrets.removeSubscription(id);
       });
 
-  /// Once: the credentials of servers saved before they were kept in the secure store are moved there, the plain hashes of their
-  /// options become keyed ones, and the file is rewritten so the old values are not left in its free pages. Then, at every start,
-  /// secrets of servers and subscriptions that are gone are dropped. Throws when the secure store refuses (the next start tries again).
-  Future<void> secureCredentials() async {
+  /// Moves the credentials of servers saved before they were kept in the secure store there, turns the plain hashes of their options
+  /// into keyed ones, and rewrites the file so the old values are not left in its free pages. Safe to run again (an app upgrade:
+  /// `AppUpgrader` runs it once). Throws when the secure store refuses.
+  Future<void> moveCredentialsToSecrets() async {
     await secrets.ensureHashKey();
-    final done = await (db.select(db.meta)..where((m) => m.key.equals(_credentialsMoved))).getSingleOrNull();
-    if (done == null) {
-      for (final s in await servers()) {
-        final sha = s.sourceSha.isNotEmpty && s.sourceSha == hashOptions(s.options) ? secrets.hashOptions(s.options) : s.sourceSha;
-        final stripped = await secrets.keepCredentials(s.id, s.protocol, s.options);
-        if (stripped == s.options && sha == s.sourceSha) continue;
-        await (db.update(db.servers)..where((x) => x.id.equals(s.id))).write(ServersCompanion(options: Value(stripped), sourceSha: Value(sha)));
-      }
-      // Always, and before the mark: a run cut short after its updates leaves nothing to move the next time, but the old values are
-      // still in the free pages.
-      await db.customStatement('VACUUM');
-      await db.into(db.meta).insert(MetaCompanion.insert(key: _credentialsMoved, value: 1));
+    for (final s in await servers()) {
+      final hash = s.sourceHash.isNotEmpty && s.sourceHash == hashOptions(s.options) ? secrets.hashOptions(s.options) : s.sourceHash;
+      // Only options that still hold credentials are moved. Options already moved hold none, and keeping "none" would delete the ones
+      // the store has for the server.
+      final stripped = splitCredentials(s.protocol, s.options).parts.isEmpty ? s.options : await secrets.keepCredentials(s.id, s.protocol, s.options);
+      if (stripped == s.options && hash == s.sourceHash) continue;
+      await (db.update(db.servers)..where((x) => x.id.equals(s.id))).write(ServersCompanion(options: Value(stripped), sourceHash: Value(hash)));
     }
-    await secrets.retain(
-      servers: {for (final s in await servers()) s.id},
-      subscriptions: {for (final s in await subscriptions()) s.id},
-    );
+    // Always: a run cut short after its updates leaves nothing to move the next time, but the old values are still in the free pages.
+    await db.customStatement('VACUUM');
   }
 
-  static const _credentialsMoved = 'credentials_moved';
+  /// Drops the secrets of servers and subscriptions that are gone (removed while the store could not be written, or before a crash).
+  Future<void> dropOrphanSecrets() async => secrets.retain(
+    servers: {for (final s in await servers()) s.id},
+    subscriptions: {for (final s in await subscriptions()) s.id},
+  );
 
   // ───────────── profiles and rules
 
@@ -210,10 +208,10 @@ class Repository {
     required String source,
     required String action,
     String? serverId,
-    String? builder,
+    String? spec,
     String? url,
     String description = '',
-    int entries = 0,
+    int entryCount = 0,
   }) =>
       db.transaction(() async {
         final taken = {for (final r in await rules(profileId)) r.name.toLowerCase()};
@@ -227,10 +225,10 @@ class Repository {
               source: source,
               action: action,
               serverId: Value(serverId),
-              builder: Value(builder),
+              spec: Value(spec),
               url: Value(url),
               description: Value(description),
-              entries: Value(entries),
+              entryCount: Value(entryCount),
               position: taken.length,
             ));
         return (db.select(db.rules)..where((r) => r.id.equals(id))).getSingle();
@@ -311,13 +309,13 @@ class Repository {
 
   /// Makes the built-in modes of a group when it has none yet (the first is chosen). Safe to call again.
   Future<void> ensureAutoModes(String? groupId) => db.transaction(() async {
-        final has = await (db.select(db.autoModes)..where((m) => groupId == null ? m.groupId.isNull() : m.groupId.equals(groupId))).get();
+        final has = await (db.select(db.autoModes)..where((m) => groupId == null ? m.subscriptionId.isNull() : m.subscriptionId.equals(groupId))).get();
         if (has.isNotEmpty) return;
         for (var i = 0; i < builtinModes.length; i++) {
           final b = builtinModes[i];
           await db.into(db.autoModes).insert(AutoModesCompanion.insert(
                 id: 'm${await _bump('automode')}',
-                groupId: Value(groupId),
+                subscriptionId: Value(groupId),
                 name: b.name,
                 builtin: const Value(true),
                 chosen: Value(i == 0),
@@ -338,7 +336,7 @@ class Repository {
   Future<void> chooseAutoMode(String id) => db.transaction(() async {
         final m = await (db.select(db.autoModes)..where((x) => x.id.equals(id))).getSingleOrNull();
         if (m == null) throw const StoreError('That mode no longer exists.');
-        final same = db.update(db.autoModes)..where((x) => m.groupId == null ? x.groupId.isNull() : x.groupId.equals(m.groupId!));
+        final same = db.update(db.autoModes)..where((x) => m.subscriptionId == null ? x.subscriptionId.isNull() : x.subscriptionId.equals(m.subscriptionId!));
         await same.write(const AutoModesCompanion(chosen: Value(false)));
         await (db.update(db.autoModes)..where((x) => x.id.equals(id))).write(const AutoModesCompanion(chosen: Value(true)));
       });
@@ -363,7 +361,7 @@ class Repository {
         await ensureAutoModes(groupId);
         final clean = name.trim();
         if (clean.isEmpty || clean.length > 64) throw const StoreError('A mode needs a name of 1 to 64 characters.');
-        final others = await (db.select(db.autoModes)..where((m) => groupId == null ? m.groupId.isNull() : m.groupId.equals(groupId))).get();
+        final others = await (db.select(db.autoModes)..where((m) => groupId == null ? m.subscriptionId.isNull() : m.subscriptionId.equals(groupId))).get();
         if (others.any((m) => m.id != id && m.name.toLowerCase() == clean.toLowerCase())) throw const StoreError('Another mode of this group has that name.');
         final subset = servers != null && servers.isNotEmpty;
         if (subset) {
@@ -377,7 +375,7 @@ class Repository {
           modeId = 'm${await _bump('automode')}';
           await db.into(db.autoModes).insert(AutoModesCompanion.insert(
                 id: modeId,
-                groupId: Value(groupId),
+                subscriptionId: Value(groupId),
                 name: clean,
                 strategy: strategy,
                 activeCount: Value(activeCount),
@@ -427,7 +425,7 @@ class Repository {
         await (db.delete(db.autoModes)..where((x) => x.id.equals(id))).go();
         if (m.chosen) {
           final first = await (db.select(db.autoModes)
-                ..where((x) => (m.groupId == null ? x.groupId.isNull() : x.groupId.equals(m.groupId!)) & x.builtin.equals(true))
+                ..where((x) => (m.subscriptionId == null ? x.subscriptionId.isNull() : x.subscriptionId.equals(m.subscriptionId!)) & x.builtin.equals(true))
                 ..orderBy([(x) => OrderingTerm.asc(x.position)])
                 ..limit(1))
               .getSingleOrNull();
