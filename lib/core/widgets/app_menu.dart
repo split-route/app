@@ -7,6 +7,7 @@ import '../responsive.dart';
 import '../theme/colors.dart';
 import '../theme/text_styles.dart';
 import 'basics.dart';
+import 'controls.dart' show SprSearchField;
 
 /// The name a menu below it gets as the title of its phone sheet unless it is given one (a settings row gives its own title).
 class SprMenuTitle extends InheritedWidget {
@@ -228,7 +229,6 @@ class _Panel<T> extends StatefulWidget {
 }
 
 class _PanelState<T> extends State<_Panel<T>> {
-  final _query = TextEditingController();
   final _scope = FocusScopeNode();
   String _q = '';
 
@@ -246,7 +246,6 @@ class _PanelState<T> extends State<_Panel<T>> {
   @override
   void dispose() {
     _scope.dispose();
-    _query.dispose();
     super.dispose();
   }
 
@@ -305,8 +304,8 @@ class _PanelState<T> extends State<_Panel<T>> {
               if (_searchable)
                 Padding(
                   padding: widget.sheet ? const EdgeInsets.fromLTRB(14, 8, 14, 4) : const EdgeInsets.fromLTRB(8, 8, 8, 4),
-                  child: SprTextField(
-                    controller: _query,
+                  child: SprSearchField(
+                    value: '',
                     hint: l.search,
                     autofocus: !widget.sheet,
                     onChanged: (v) => setState(() => _q = v.trim()),

@@ -7,10 +7,23 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/theme/colors.dart';
 import 'core/theme/theme.dart';
+import 'core/widgets/theme_reveal.dart';
+import 'features/onboarding/onboarding_page.dart';
 import 'features/shell/shell.dart';
 import 'l10n/app_localizations.dart';
 import 'state/android_notification.dart' show navButtonsProvider;
 import 'state/prefs.dart';
+
+/// The brightness the [K.theme] preference gives, on a system that is [system].
+Brightness brightnessOf(String pref, Brightness system) => switch (pref) {
+  'light' => Brightness.light,
+  'dark' => Brightness.dark,
+  _ => system,
+};
+
+/// Sets the theme, revealed from [from]'s widget (see [SprThemeReveal]).
+Future<void> setTheme(BuildContext from, WidgetRef ref, String pref) =>
+    SprThemeReveal.change(from, brightnessOf(pref, MediaQuery.platformBrightnessOf(from)), () => ref.read(prefsProvider.notifier).set(K.theme, pref));
 
 /// The [K.theme] preference as a theme mode.
 ThemeMode themeModeOf(String pref) => switch (pref) {
@@ -18,9 +31,6 @@ ThemeMode themeModeOf(String pref) => switch (pref) {
   'dark' => ThemeMode.dark,
   _ => ThemeMode.system,
 };
-
-/// The [K.locale] preference as a locale; null follows the system.
-Locale? localeOf(String pref) => pref == 'system' ? null : Locale(pref);
 
 const appLocalizationsDelegates = <LocalizationsDelegate<Object?>>[
   AppL10n.delegate,
@@ -41,7 +51,7 @@ class SplitrouteApp extends ConsumerWidget {
       theme: buildTheme(Brightness.light),
       darkTheme: buildTheme(Brightness.dark),
       themeMode: themeModeOf(ref.pref(K.theme)),
-      themeAnimationDuration: const Duration(milliseconds: 250),
+      themeAnimationDuration: Duration.zero, // the change is revealed by SprThemeReveal, not cross-faded
       locale: localeOf(ref.pref(K.locale)),
       supportedLocales: AppL10n.supportedLocales,
       localizationsDelegates: appLocalizationsDelegates,
@@ -68,7 +78,7 @@ class SplitrouteApp extends ConsumerWidget {
           child: Stack(
             alignment: Alignment.topLeft,
             children: [
-              child!,
+              SprThemeReveal(child: child!),
               if (buttons)
                 Positioned(
                   left: 0,
@@ -81,7 +91,11 @@ class SplitrouteApp extends ConsumerWidget {
           ),
         );
       },
-      home: const Shell(),
+      // The first-run page until it is finished, then the app: a cross-fade, not a page pushed on top.
+      home: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 400),
+        child: ref.pref(K.onboarded) ? const Shell() : const OnboardingPage(),
+      ),
     );
   }
 }

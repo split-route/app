@@ -1,4 +1,7 @@
+import 'dart:ui' show Locale, PlatformDispatcher;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sealed_countries/sealed_countries.dart' show NaturalLanguage;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// UI preferences, stored with shared_preferences. Like the macOS app's `Prefs`, none of them is engine state.
@@ -10,7 +13,8 @@ class PrefKey<T> {
 
 abstract final class K {
   static const theme = PrefKey<String>('theme', 'system'); // system | light | dark
-  static const locale = PrefKey<String>('locale', 'system'); // system | en | fa
+  static const locale = PrefKey<String>('locale', 'system'); // en | fa; system: not chosen yet, the system's language
+  static const onboarded = PrefKey<bool>('onboarded', false); // the first-run page was finished
   static const speedUnit = PrefKey<String>('speedUnit', 'bits'); // bits | bytes
   static const showDisconnectMessage = PrefKey<bool>('showDisconnectMessage', false);
   static const tlsFragment = PrefKey<bool>('tlsFragment', false);
@@ -32,7 +36,6 @@ abstract final class K {
   static const confirmKillSwitch = PrefKey<bool>('confirmKillSwitch', true);
   static const confirmProfile = PrefKey<bool>('confirmProfile', true);
   static const quitAction = PrefKey<String>('quitAction', 'ask'); // ask | keep | disconnect
-  static const blockIpv6 = PrefKey<bool>('blockIpv6', true);
   static const blockStun = PrefKey<bool>('blockStun', false);
   static const blockQuic = PrefKey<bool>('blockQuic', false);
   static const tlsFingerprint = PrefKey<String>('tlsFingerprint', '');
@@ -127,6 +130,9 @@ abstract final class D {
 
   /// The speeds beside the menu bar icon while connected (macOS, like Shadowrocket's speed view).
   static const traySpeed = PrefKey<bool>('traySpeed', false);
+
+  /// The time connected beside the menu bar icon while connected (macOS).
+  static const trayTime = PrefKey<bool>('trayTime', false);
   static const selectedServer = PrefKey<String>('selectedServer', '');
 
   /// The group whose Auto row is selected: '' none, '-' the servers with no subscription, else the subscription id. Auto stays on until
@@ -147,3 +153,12 @@ abstract final class D {
   /// The first bucket Statistics may pull from the service: after a reset, the service's older log is not pulled back.
   static const statsFrom = PrefKey<int>('statsFrom', 0);
 }
+
+/// The app's language for the [K.locale] preference: before one is chosen, the system's when the app has it, else English.
+String languageOf(String pref) => pref != 'system' ? pref : (PlatformDispatcher.instance.locale.languageCode == 'fa' ? 'fa' : 'en');
+
+/// A language's name in that language (the app's two: en, fa).
+String languageName(String code) => NaturalLanguage.fromCodeShort(code).namesNative.first;
+
+/// The [K.locale] preference as a locale.
+Locale localeOf(String pref) => Locale(languageOf(pref));

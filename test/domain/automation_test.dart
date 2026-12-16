@@ -4,8 +4,8 @@ import 'package:splitroute/store/database.dart';
 
 Subscription sub(String id, {DateTime? updated, String error = ''}) => Subscription(id: id, name: id, lastError: error, updatedAt: updated, userAgent: '', maxServers: 0, includeFilter: '', excludeFilter: '', udpRelay: '', allowInsecure: '', tcpFastOpen: '', webPageUrl: '', supportUrl: '');
 
-Rule rule(String id, {String source = 'release', String? url = 'x', DateTime? checked, String error = '', int hours = 0}) => Rule(
-    id: id, profileId: 'p1', name: id, description: '', source: source, action: 'direct', url: url, refreshHours: hours, checkedAt: checked, lastError: error, entryCount: 0, position: 0);
+Rule rule(String id, {String source = 'release', String? url = 'x', DateTime? checked, DateTime? fetched, String error = '', int hours = 0, bool enabled = true}) => Rule(
+    id: id, profileId: 'p1', name: id, enabled: enabled, source: source, action: 'direct', url: url, refreshHours: hours, checkedAt: checked, fetchedAt: fetched, lastError: error, entryCount: 0, position: 0);
 
 void main() {
   final now = DateTime(2026, 12, 1, 12);
@@ -40,5 +40,16 @@ void main() {
       rule('failedRecent', checked: now.subtract(const Duration(minutes: 3)), error: 'x'),
     ];
     expect(dueRules(r, now, defaultHours: 24), ['never', 'own', 'failed']);
+  });
+
+  test('a rule turned on downloads when it has no copy, or its copy is older than its interval while updates are on', () {
+    bool stale(Rule r, {bool auto = true}) => staleOnEnable(r, now, defaultHours: 24, autoUpdate: auto);
+    final old = now.subtract(const Duration(hours: 25));
+    expect(stale(rule('never')), isTrue);
+    expect(stale(rule('fresh', fetched: now.subtract(const Duration(hours: 2)))), isFalse);
+    expect(stale(rule('old', fetched: old)), isTrue);
+    expect(stale(rule('old', fetched: old), auto: false), isFalse, reason: 'updates off: only a missing copy is fetched');
+    expect(stale(rule('own', fetched: old, hours: 48)), isFalse, reason: 'its own interval');
+    expect(stale(rule('fixed', url: null)), isFalse, reason: 'nothing to download');
   });
 }

@@ -132,6 +132,8 @@ const Snapshot$json = {
       '6': '.splitroute.v1.ProxySpec',
       '10': 'proxy'
     },
+    {'1': 'exclude_apps', '3': 25, '4': 3, '5': 9, '10': 'excludeApps'},
+    {'1': 'ordered', '3': 24, '4': 1, '5': 8, '10': 'ordered'},
   ],
   '9': [
     {'1': 12, '2': 13},
@@ -155,8 +157,9 @@ final $typed_data.Uint8List snapshotDescriptor = $convert.base64Decode(
     'QgASgIUgt0bHNGcmFnbWVudBIuChN0bHNfcmVjb3JkX2ZyYWdtZW50GBUgASgIUhF0bHNSZWNv'
     'cmRGcmFnbWVudBI0CgdsYXRlbmN5GBcgASgLMhouc3BsaXRyb3V0ZS52MS5MYXRlbmN5U3BlY1'
     'IHbGF0ZW5jeRIrCgRhdXRvGBYgASgLMhcuc3BsaXRyb3V0ZS52MS5BdXRvU3BlY1IEYXV0bxIu'
-    'CgVwcm94eRgTIAEoCzIYLnNwbGl0cm91dGUudjEuUHJveHlTcGVjUgVwcm94eUoECAwQDVIJYm'
-    '9vdHN0cmFw');
+    'CgVwcm94eRgTIAEoCzIYLnNwbGl0cm91dGUudjEuUHJveHlTcGVjUgVwcm94eRIhCgxleGNsdW'
+    'RlX2FwcHMYGSADKAlSC2V4Y2x1ZGVBcHBzEhgKB29yZGVyZWQYGCABKAhSB29yZGVyZWRKBAgM'
+    'EA1SCWJvb3RzdHJhcA==');
 
 @$core.Deprecated('Use finalSpecDescriptor instead')
 const FinalSpec$json = {
@@ -367,6 +370,7 @@ const RuleSpec$json = {
     {'1': 'protocol', '3': 15, '4': 3, '5': 9, '10': 'protocol'},
     {'1': 'client', '3': 16, '4': 3, '5': 9, '10': 'client'},
     {'1': 'ip_version', '3': 17, '4': 1, '5': 5, '10': 'ipVersion'},
+    {'1': 'rule_sets', '3': 18, '4': 3, '5': 12, '10': 'ruleSets'},
   ],
 };
 
@@ -381,7 +385,7 @@ final $typed_data.Uint8List ruleSpecDescriptor = $convert.base64Decode(
     'dGgSLAoScHJvY2Vzc19wYXRoX3JlZ2V4GAwgAygJUhBwcm9jZXNzUGF0aFJlZ2V4EiIKDGFwcG'
     'xpY2F0aW9ucxgNIAMoCVIMYXBwbGljYXRpb25zEhgKB25ldHdvcmsYDiADKAlSB25ldHdvcmsS'
     'GgoIcHJvdG9jb2wYDyADKAlSCHByb3RvY29sEhYKBmNsaWVudBgQIAMoCVIGY2xpZW50Eh0KCm'
-    'lwX3ZlcnNpb24YESABKAVSCWlwVmVyc2lvbg==');
+    'lwX3ZlcnNpb24YESABKAVSCWlwVmVyc2lvbhIbCglydWxlX3NldHMYEiADKAxSCHJ1bGVTZXRz');
 
 @$core.Deprecated('Use statusRequestDescriptor instead')
 const StatusRequest$json = {
@@ -1115,118 +1119,6 @@ const RestartResponse$json = {
 /// Descriptor for `RestartResponse`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List restartResponseDescriptor =
     $convert.base64Decode('Cg9SZXN0YXJ0UmVzcG9uc2U=');
-
-@$core.Deprecated('Use legacyExportRequestDescriptor instead')
-const LegacyExportRequest$json = {
-  '1': 'LegacyExportRequest',
-};
-
-/// Descriptor for `LegacyExportRequest`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List legacyExportRequestDescriptor =
-    $convert.base64Decode('ChNMZWdhY3lFeHBvcnRSZXF1ZXN0');
-
-@$core.Deprecated('Use legacyStateDescriptor instead')
-const LegacyState$json = {
-  '1': 'LegacyState',
-  '2': [
-    {
-      '1': 'tunnels',
-      '3': 1,
-      '4': 3,
-      '5': 11,
-      '6': '.splitroute.v1.LegacyState.TunnelsEntry',
-      '10': 'tunnels'
-    },
-    {
-      '1': 'subscriptions',
-      '3': 2,
-      '4': 3,
-      '5': 11,
-      '6': '.splitroute.v1.LegacyState.SubscriptionsEntry',
-      '10': 'subscriptions'
-    },
-  ],
-  '3': [LegacyState_TunnelsEntry$json, LegacyState_SubscriptionsEntry$json],
-};
-
-@$core.Deprecated('Use legacyStateDescriptor instead')
-const LegacyState_TunnelsEntry$json = {
-  '1': 'TunnelsEntry',
-  '2': [
-    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
-    {
-      '1': 'value',
-      '3': 2,
-      '4': 1,
-      '5': 11,
-      '6': '.splitroute.v1.LegacyTunnel',
-      '10': 'value'
-    },
-  ],
-  '7': {'7': true},
-};
-
-@$core.Deprecated('Use legacyStateDescriptor instead')
-const LegacyState_SubscriptionsEntry$json = {
-  '1': 'SubscriptionsEntry',
-  '2': [
-    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
-    {
-      '1': 'value',
-      '3': 2,
-      '4': 1,
-      '5': 11,
-      '6': '.splitroute.v1.LegacySub',
-      '10': 'value'
-    },
-  ],
-  '7': {'7': true},
-};
-
-/// Descriptor for `LegacyState`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List legacyStateDescriptor = $convert.base64Decode(
-    'CgtMZWdhY3lTdGF0ZRJBCgd0dW5uZWxzGAEgAygLMicuc3BsaXRyb3V0ZS52MS5MZWdhY3lTdG'
-    'F0ZS5UdW5uZWxzRW50cnlSB3R1bm5lbHMSUwoNc3Vic2NyaXB0aW9ucxgCIAMoCzItLnNwbGl0'
-    'cm91dGUudjEuTGVnYWN5U3RhdGUuU3Vic2NyaXB0aW9uc0VudHJ5Ug1zdWJzY3JpcHRpb25zGl'
-    'cKDFR1bm5lbHNFbnRyeRIQCgNrZXkYASABKAlSA2tleRIxCgV2YWx1ZRgCIAEoCzIbLnNwbGl0'
-    'cm91dGUudjEuTGVnYWN5VHVubmVsUgV2YWx1ZToCOAEaWgoSU3Vic2NyaXB0aW9uc0VudHJ5Eh'
-    'AKA2tleRgBIAEoCVIDa2V5Ei4KBXZhbHVlGAIgASgLMhguc3BsaXRyb3V0ZS52MS5MZWdhY3lT'
-    'dWJSBXZhbHVlOgI4AQ==');
-
-@$core.Deprecated('Use legacyTunnelDescriptor instead')
-const LegacyTunnel$json = {
-  '1': 'LegacyTunnel',
-  '2': [
-    {'1': 'profile', '3': 1, '4': 1, '5': 9, '10': 'profile'},
-    {'1': 'options', '3': 2, '4': 1, '5': 9, '10': 'options'},
-  ],
-};
-
-/// Descriptor for `LegacyTunnel`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List legacyTunnelDescriptor = $convert.base64Decode(
-    'CgxMZWdhY3lUdW5uZWwSGAoHcHJvZmlsZRgBIAEoCVIHcHJvZmlsZRIYCgdvcHRpb25zGAIgAS'
-    'gJUgdvcHRpb25z');
-
-@$core.Deprecated('Use legacySubDescriptor instead')
-const LegacySub$json = {
-  '1': 'LegacySub',
-  '2': [
-    {'1': 'url', '3': 1, '4': 1, '5': 9, '10': 'url'},
-    {
-      '1': 'usage',
-      '3': 2,
-      '4': 1,
-      '5': 11,
-      '6': '.splitroute.v1.Usage',
-      '10': 'usage'
-    },
-  ],
-};
-
-/// Descriptor for `LegacySub`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List legacySubDescriptor = $convert.base64Decode(
-    'CglMZWdhY3lTdWISEAoDdXJsGAEgASgJUgN1cmwSKgoFdXNhZ2UYAiABKAsyFC5zcGxpdHJvdX'
-    'RlLnYxLlVzYWdlUgV1c2FnZQ==');
 
 @$core.Deprecated('Use usageDescriptor instead')
 const Usage$json = {

@@ -309,8 +309,8 @@ Widget? _usageLine(BuildContext context, Subscription sub, int count) {
   if (used == null && expiry == null) return null;
   final dataTone = share == null ? c.inkSecondary : (share < 0.05 ? c.danger : (share < 0.15 ? c.warning : c.inkSecondary));
   final style = AppText.secondary;
-  // One part: its icon and its text, centered on each other. Only the last (the count) gives way ("…") when the line is too short:
-  // shared out, every part was cut.
+  // One part: its icon and its text, centered on each other. Only the last gives way ("…") when the line is too short: shared out,
+  // every part was cut.
   Widget part(Widget lead, String text, Color color, {bool last = false}) {
     final row = Row(
       mainAxisSize: MainAxisSize.min,
@@ -324,23 +324,37 @@ Widget? _usageLine(BuildContext context, Subscription sub, int count) {
     );
     return last ? Flexible(child: row) : row;
   }
-  const gap = SizedBox(width: 12);
-  return Row(
-    children: [
-      if (used != null) ...[
-        part(
-          _UsageRing(used: share == null ? 1 : 1 - share, color: dataTone, unlimited: share == null),
-          share == null ? l.dataUsed(bytesText(used * 1e9)) : usageText(used * 1e9, sub.totalGb! * 1e9),
-          dataTone,
-        ),
-        gap,
-      ],
-      if (expiry != null) ...[
-        part(Icon(LucideIcons.hourglass, size: 12, color: expiry.$2), expiry.$1, expiry.$2),
-        gap,
-      ],
-      part(Icon(LucideIcons.server, size: 12, color: c.inkSecondary), l.serverCount(count), c.inkSecondary, last: true),
-    ],
+  const gap = 12.0;
+  final data = used == null ? null : (share == null ? l.dataUsed(bytesText(used * 1e9)) : usageText(used * 1e9, sub.totalGb! * 1e9));
+  final countText = l.serverCount(count);
+  // A part's width: its 13 icon (the ring) or 12 icon, 5 apart, and its text as it is drawn here.
+  final scaler = MediaQuery.textScalerOf(context);
+  double width(String text, double lead) {
+    final p = TextPainter(text: TextSpan(text: text, style: style), textDirection: Directionality.of(context), textScaler: scaler, maxLines: 1)
+      ..layout();
+    final w = p.width;
+    p.dispose();
+    return lead + 5 + w;
+  }
+  return LayoutBuilder(
+    builder: (context, box) {
+      final before = (data == null ? 0 : width(data, 13) + gap) + (expiry == null ? 0 : width(expiry.$1, 12) + gap);
+      // The count shows whole or not at all: cut, it was an icon with nothing after it.
+      final showCount = before + width(countText, 12) <= box.maxWidth;
+      return Row(
+        children: [
+          if (data != null) ...[
+            part(_UsageRing(used: share == null ? 1 : 1 - share, color: dataTone, unlimited: share == null), data, dataTone),
+            const SizedBox(width: gap),
+          ],
+          if (expiry != null) ...[
+            part(Icon(LucideIcons.hourglass, size: 12, color: expiry.$2), expiry.$1, expiry.$2, last: !showCount),
+            if (showCount) const SizedBox(width: gap),
+          ],
+          if (showCount) part(Icon(LucideIcons.server, size: 12, color: c.inkSecondary), countText, c.inkSecondary, last: true),
+        ],
+      );
+    },
   );
 }
 

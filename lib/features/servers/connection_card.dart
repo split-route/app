@@ -76,9 +76,10 @@ class ConnectionCard extends ConsumerWidget {
                     style: AppText.secondary.copyWith(color: c.inkSecondary),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    // The server's name, cut with "…" when long (one line, always), then " · " and the time.
+                    // The time while connected and " · ", then the server's name, cut with "…" when long (one line, always).
                     child: Row(
                       children: [
+                        if (on) ...[_SessionClock(since: conn.since), const Text(' · ')],
                         Flexible(
                           // Always there, connecting too: the card keeps its height. Another server fades in over the old name instead
                           // of replacing it at once.
@@ -95,7 +96,6 @@ class ConnectionCard extends ConsumerWidget {
                             ),
                           ),
                         ),
-                        if (on) ...[const Text(' · '), _SessionClock(since: conn.since)],
                       ],
                     ),
                   ),

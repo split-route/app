@@ -1447,12 +1447,6 @@ abstract class AppL10n {
   /// **'Language'**
   String get language;
 
-  /// No description provided for @langSystem.
-  ///
-  /// In en, this message translates to:
-  /// **'System'**
-  String get langSystem;
-
   /// No description provided for @killSwitch.
   ///
   /// In en, this message translates to:
@@ -2629,18 +2623,6 @@ abstract class AppL10n {
   /// **'{n} days'**
   String daysChoice(int n);
 
-  /// No description provided for @ruleDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Description'**
-  String get ruleDescription;
-
-  /// No description provided for @ruleOptional.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional'**
-  String get ruleOptional;
-
   /// No description provided for @readyUnreachable.
   ///
   /// In en, this message translates to:
@@ -2982,66 +2964,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'This rule is a sing-box rule-set, kept exactly as it was imported: sing-box runs every entry in it. To change its entries, import a new file or address. The name, description and action can be changed above.'**
   String get ruleRuleSetNote;
-
-  /// No description provided for @actionNone.
-  ///
-  /// In en, this message translates to:
-  /// **'No Action'**
-  String get actionNone;
-
-  /// No description provided for @legacyTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Bring your data from the earlier version?'**
-  String get legacyTitle;
-
-  /// No description provided for @legacyMsg.
-  ///
-  /// In en, this message translates to:
-  /// **'Found {servers} servers, {subscriptions} subscriptions and {rules} rules from the earlier Splitroute. They are copied here; the earlier app\'s files stay as they are.'**
-  String legacyMsg(int rules, int servers, int subscriptions);
-
-  /// No description provided for @legacyImport.
-  ///
-  /// In en, this message translates to:
-  /// **'Import'**
-  String get legacyImport;
-
-  /// No description provided for @legacyLater.
-  ///
-  /// In en, this message translates to:
-  /// **'Not now'**
-  String get legacyLater;
-
-  /// No description provided for @legacyNever.
-  ///
-  /// In en, this message translates to:
-  /// **'Don\'t ask again'**
-  String get legacyNever;
-
-  /// No description provided for @legacyDone.
-  ///
-  /// In en, this message translates to:
-  /// **'Imported {servers} servers, {subscriptions} subscriptions and {rules} rules.'**
-  String legacyDone(int rules, int servers, int subscriptions);
-
-  /// No description provided for @legacySkipped.
-  ///
-  /// In en, this message translates to:
-  /// **'Left out: {list}'**
-  String legacySkipped(String list);
-
-  /// No description provided for @legacyRow.
-  ///
-  /// In en, this message translates to:
-  /// **'Import from the earlier version'**
-  String get legacyRow;
-
-  /// No description provided for @legacyRowDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Servers, subscriptions, rules, sign-ins and settings of the earlier Splitroute. Nothing in it is changed.'**
-  String get legacyRowDesc;
 
   /// No description provided for @trayOpen.
   ///
@@ -3876,6 +3798,204 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Copy details'**
   String get upgradeCopyDetails;
+
+  /// No description provided for @builtinLan.
+  ///
+  /// In en, this message translates to:
+  /// **'Bypass LAN'**
+  String get builtinLan;
+
+  /// No description provided for @builtinApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple services'**
+  String get builtinApple;
+
+  /// No description provided for @builtinAds.
+  ///
+  /// In en, this message translates to:
+  /// **'Ads and malware'**
+  String get builtinAds;
+
+  /// No description provided for @builtinCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites in a country'**
+  String get builtinCountry;
+
+  /// No description provided for @builtinIpv6Desc.
+  ///
+  /// In en, this message translates to:
+  /// **'Refuses IPv6 everywhere, before any rule, so no site is reached around the VPN over IPv6. The local network\'s own IPv6 stays local.'**
+  String get builtinIpv6Desc;
+
+  /// No description provided for @builtinLanDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Your local network: private, link-local, loopback and multicast addresses, IPv4 and IPv6.'**
+  String get builtinLanDesc;
+
+  /// No description provided for @builtinAppleDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple\'s own services: iCloud, the App Store, push notifications, software updates and Maps.'**
+  String get builtinAppleDesc;
+
+  /// No description provided for @builtinAdsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Ad networks, trackers, malware and phishing sites, from ready-made lists that update by themselves.'**
+  String get builtinAdsDesc;
+
+  /// No description provided for @builtinCountryDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The country\'s websites and its address ranges, from ready-made lists that update by themselves.'**
+  String get builtinCountryDesc;
+
+  /// No description provided for @country.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get country;
+
+  /// No description provided for @dragToReorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to reorder: rules apply from the top, the first that matches decides'**
+  String get dragToReorder;
+
+  /// No description provided for @finalRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Final route'**
+  String get finalRoute;
+
+  /// No description provided for @finalRouteSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything no rule matches'**
+  String get finalRouteSub;
+
+  /// No description provided for @ruleSetUrls.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule-set URLs'**
+  String get ruleSetUrls;
+
+  /// No description provided for @ruleSetUrlsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One address per line, each a sing-box rule-set (.srs or JSON). Together they are one field: a connection any of them matches.'**
+  String get ruleSetUrlsHint;
+
+  /// No description provided for @onboardingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to Split Route'**
+  String get onboardingTitle;
+
+  /// No description provided for @onboardingSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your language, look and region. You can change them later in Settings.'**
+  String get onboardingSubtitle;
+
+  /// No description provided for @region.
+  ///
+  /// In en, this message translates to:
+  /// **'Region'**
+  String get region;
+
+  /// No description provided for @regionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites in this country skip the proxy.'**
+  String get regionNote;
+
+  /// No description provided for @getStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started'**
+  String get getStarted;
+
+  /// No description provided for @builtinRanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Address ranges'**
+  String get builtinRanges;
+
+  /// No description provided for @trayTimeView.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Connection Time in Menu Bar'**
+  String get trayTimeView;
+
+  /// No description provided for @serviceRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Background service'**
+  String get serviceRow;
+
+  /// No description provided for @serviceRowNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Routes your traffic. Asks for your password once.'**
+  String get serviceRowNote;
+
+  /// No description provided for @serviceInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Installed'**
+  String get serviceInstalled;
+
+  /// No description provided for @serviceNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'The service was installed but doesn\'t answer yet. Try again in a moment.'**
+  String get serviceNoAnswer;
+
+  /// No description provided for @builtinApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Bypass apps'**
+  String get builtinApps;
+
+  /// No description provided for @builtinAppsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The apps you pick connect directly, outside the proxy.'**
+  String get builtinAppsDesc;
+
+  /// No description provided for @builtinAppsDescAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'The apps you pick are left out of the VPN and connect directly.'**
+  String get builtinAppsDescAndroid;
+
+  /// No description provided for @searchApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Search apps'**
+  String get searchApps;
+
+  /// No description provided for @noAppsMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No apps match'**
+  String get noAppsMatch;
+
+  /// No description provided for @appsUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The installed apps could not be read.'**
+  String get appsUnreadable;
+
+  /// No description provided for @appsChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No apps chosen} =1{1 app chosen} other{{count} apps chosen}}'**
+  String appsChosen(int count);
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

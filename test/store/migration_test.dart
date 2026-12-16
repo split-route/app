@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:splitroute/domain/builtin_rules.dart';
 import 'package:splitroute/store/database.dart';
 import 'package:sqlite3/sqlite3.dart' as raw;
 
@@ -23,7 +24,7 @@ void main() {
     final profiles = await db.select(db.profiles).get();
     expect(profiles.single.id, 'p1');
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 11);
+    expect(version.read<int>('user_version'), 12);
   });
 
   test('an upgrade from version 7 adds the auto mode tables and keeps its rows', () async {
@@ -100,7 +101,7 @@ void main() {
     await db.into(db.autoModes).insert(AutoModesCompanion.insert(id: 'm4', name: 'Sticky', strategy: 'sticky', stickyTtlS: const Value(300), position: 3));
     await expectLater(db.into(db.autoModes).insert(AutoModesCompanion.insert(id: 'm5', name: 'Bad', strategy: 'random', position: 4)), throwsA(anything));
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 11);
+    expect(version.read<int>('user_version'), 12);
     expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
   });
 
@@ -167,7 +168,7 @@ void main() {
     expect((await db.select(db.autoModeServers).get()).map((x) => x.serverId), ['t1'], reason: 'the rebuild must not cascade away the subset');
   });
 
-  test('an upgrade from version 9 drops the default route columns and keeps the profiles, and one from before they existed still opens', () async {
+  test('an upgrade from version 9 drops its default route (version 10 did), and version 12 gives every profile Proxy again', () async {
     final dir = Directory.systemTemp.createTempSync('mig');
     addTearDown(() => dir.deleteSync(recursive: true));
     for (final (name, version, hasCols) in [('d.db', 9, true), ('e.db', 5, false)]) {
@@ -176,6 +177,11 @@ void main() {
       await db.select(db.profiles).get();
       await db.close();
       final r = raw.sqlite3.open(file.path);
+      // That version's profiles: the old columns (a direct default route), or none at all.
+      r.execute('CREATE TABLE old_profiles (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, position INTEGER NOT NULL)');
+      r.execute('INSERT INTO old_profiles SELECT id, name, position FROM profiles');
+      r.execute('DROP TABLE profiles');
+      r.execute('ALTER TABLE old_profiles RENAME TO profiles');
       if (hasCols) {
         r.execute("ALTER TABLE profiles ADD COLUMN final_action TEXT NOT NULL DEFAULT 'tunnel'");
         r.execute("ALTER TABLE profiles ADD COLUMN final_server_id TEXT NOT NULL DEFAULT ''");
@@ -185,10 +191,8 @@ void main() {
       r.close();
       db = AppDatabase(NativeDatabase(file));
       addTearDown(db.close);
-      expect((await db.select(db.profiles).get()).single.id, 'p1');
-      final cols = await db.customSelect('PRAGMA table_info("profiles")').get();
-      expect(cols.map((c) => c.read<String>('name')), isNot(contains('final_action')));
-      expect(cols.map((c) => c.read<String>('name')), isNot(contains('final_server_id')));
+      final p = (await db.select(db.profiles).get()).single;
+      expect([p.id, p.finalAction, p.finalServerId], ['p1', 'tunnel', null]);
     }
   });
 
@@ -233,20 +237,20 @@ void main() {
     final servers = await (db.select(db.servers)..orderBy([(s) => OrderingTerm.asc(s.position)])).get();
     expect([servers[0].remoteOverride, servers[0].sourceHash, servers[0].subscriptionId], ['remote a 1', 'h1', 's1']);
     expect(servers[1].viaServerId, 't1');
-    final rule = (await db.select(db.rules).get()).single;
+    final rule = (await db.select(db.rules).get()).where((r) => r.builtin == null).single;
     expect([rule.spec, rule.entryCount], ['{"domain":["a.b"]}', 3]);
     final mode = (await db.select(db.autoModes).get()).single;
     expect([mode.subscriptionId, mode.chosen], ['s1', true]);
     Future<Set<String>> cols(String t) async => {for (final c in await db.customSelect('PRAGMA table_info("$t")').get()) c.read<String>('name')};
     expect(await cols('servers'), isNot(anyOf(contains('origin_sha'), contains('country_at'), contains('via'))));
     expect(await cols('rules'), isNot(anyOf(contains('etag'), contains('sha256'), contains('builder'))));
-    expect(await db.select(db.meta).get(), isEmpty, reason: 'the old record of the credentials move is gone');
+    expect([for (final m in await db.select(db.meta).get()) m.key], ['ipv6_from_setting'], reason: 'the old record of the credentials move is gone');
     // The indexes followed the rename: a second chosen mode in the group is still refused.
     await expectLater(
       db.into(db.autoModes).insert(AutoModesCompanion.insert(id: 'm2', subscriptionId: const Value('s1'), name: 'Two', chosen: const Value(true), strategy: 'gaming', position: 1)),
       throwsA(anything),
     );
-    expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), 11);
+    expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), 12);
   });
 
   test('an upgrade that fails halfway leaves the database as it was, at its old version', () async {
@@ -263,5 +267,70 @@ void main() {
     final cols = {for (final c in r.select('PRAGMA table_info("servers")')) c['name'] as String};
     expect(cols, containsAll(['via', 'server_override', 'origin_sha']));
     expect(r.select("SELECT via FROM servers WHERE id = 't2'").single['via'], 't1');
+  });
+
+  test('an upgrade from version 11 keeps how every rule routes: no action is off, the order is the one the service applied, the LAN stays direct', () async {
+    final dir = Directory.systemTemp.createTempSync('mig');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/v11.db');
+    var db = AppDatabase(NativeDatabase(file));
+    await db.select(db.profiles).get();
+    await db.close();
+    // Version 11's rules and profiles: a description, no switch, no built-in rules, no default route.
+    final r = raw.sqlite3.open(file.path);
+    r.execute('DROP INDEX rules_builtin');
+    r.execute('DELETE FROM rules');
+    for (final c in ['enabled', 'builtin']) {
+      r.execute('ALTER TABLE rules DROP COLUMN $c');
+    }
+    r.execute("ALTER TABLE rules ADD COLUMN description TEXT NOT NULL DEFAULT ''");
+    r.execute('CREATE TABLE old_profiles (id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL, position INTEGER NOT NULL)');
+    r.execute('INSERT INTO old_profiles SELECT id, name, position FROM profiles');
+    r.execute('DROP TABLE profiles');
+    r.execute('ALTER TABLE old_profiles RENAME TO profiles');
+    for (final (id, name, action, pos) in const [
+      ('r1', 'Tunnel first', 'tunnel', 0),
+      ('r2', 'Bypass LAN', 'direct', 1), // named like a built-in: it is renamed
+      ('r3', 'Off', 'none', 2),
+      ('r4', 'Block late', 'block', 3),
+    ]) {
+      r.execute("INSERT INTO rules (id, profile_id, name, source, action, position, description) VALUES ('$id', 'p1', '$name', 'custom', '$action', $pos, 'd')");
+    }
+    r.execute('PRAGMA user_version = 11');
+    r.close();
+    db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+    final rules = await (db.select(db.rules)..orderBy([(x) => OrderingTerm.asc(x.position)])).get();
+    // Block IPv6 first (its state comes from the old setting, at the app upgrade), the built-ins, then block, direct, tunnel.
+    expect([for (final x in rules) x.builtin ?? x.id], [
+      'ipv6', 'lan', if (Platform.isMacOS) 'apps', 'ads', if (Platform.isMacOS) 'apple', 'country', //
+      'r4', 'r2', 'r1', 'r3',
+    ]);
+    expect({for (final x in rules) x.builtin ?? x.id: x.enabled}, {
+      'ipv6': false, 'lan': true, if (Platform.isMacOS) 'apps': false, if (Platform.isMacOS) 'apple': false, 'ads': false, 'country': false, //
+      'r4': true, 'r2': true, 'r1': true, 'r3': false,
+    }, reason: 'only the LAN rule, which the service always applied, is on among the new ones');
+    expect(rules.firstWhere((x) => x.id == 'r3').action, 'tunnel', reason: 'no action is a rule turned off');
+    expect(rules.firstWhere((x) => x.id == 'r2').name, 'Bypass LAN (own)');
+    expect((await db.select(db.profiles).getSingle()).finalAction, 'tunnel');
+    final cols = await db.customSelect('PRAGMA table_info("rules")').get();
+    expect(cols.map((c) => c.read<String>('name')), isNot(contains('description')));
+    expect((await db.customSelect("SELECT 1 FROM meta WHERE key = 'ipv6_from_setting'").get()), hasLength(1));
+  });
+
+  test('a built-in rule a newer app has is added to every profile at the next start, after the built-in before it', () async {
+    if (!BuiltinRule.apps.offered) return;
+    final file = File('${Directory.systemTemp.createTempSync('sr').path}/db.sqlite');
+    var db = AppDatabase(NativeDatabase(file));
+    await db.customStatement("INSERT INTO rules (id, profile_id, name, source, action, position) VALUES ('mine', 'p1', 'Mine', 'custom', 'direct', 9)");
+    await db.customStatement("DELETE FROM rules WHERE builtin = 'apps'"); // what an app before the rule existed has
+    await db.close();
+    db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+    final rules = await (db.select(db.rules)..orderBy([(x) => OrderingTerm.asc(x.position)])).get();
+    final order = [for (final x in rules) x.builtin ?? x.id];
+    expect(order.indexOf('apps'), order.indexOf('lan') + 1);
+    expect(order.last, 'mine');
+    expect(rules.firstWhere((x) => x.builtin == 'apps').enabled, isFalse);
   });
 }

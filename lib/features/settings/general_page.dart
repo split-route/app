@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app.dart' show setTheme;
 import '../../core/platform.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -78,13 +79,13 @@ class GeneralPage extends ConsumerWidget {
         SprSection(title: l.appearance, children: [
           SprFormRow(
             title: l.theme,
-            trailing: SprSelect<String>(
+            trailing: Builder(builder: (select) => SprSelect<String>(
               options: const ['system', 'light', 'dark'],
               selected: p.get(K.theme),
               label: (v) => switch (v) { 'light' => l.themeLight, 'dark' => l.themeDark, _ => l.themeSystem },
               decorate: (v) => (icon: switch (v) { 'light' => LucideIcons.sun, 'dark' => LucideIcons.moon, _ => LucideIcons.monitor }, tone: c.inkSecondary),
-              onChanged: (v) => set(K.theme, v),
-            ),
+              onChanged: (v) => setTheme(select, ref, v),
+            )),
           ),
           SprFormRow(
             title: l.speedUnit,
@@ -98,9 +99,9 @@ class GeneralPage extends ConsumerWidget {
           SprFormRow(
             title: l.language,
             trailing: SprSelect<String>(
-              options: const ['system', 'en', 'fa'],
-              selected: p.get(K.locale),
-              label: (v) => switch (v) { 'en' => 'English', 'fa' => 'فارسی', _ => l.langSystem },
+              options: const ['en', 'fa'],
+              selected: languageOf(p.get(K.locale)),
+              label: languageName,
               onChanged: (v) => set(K.locale, v),
             ),
           ),

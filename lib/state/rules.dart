@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
 
-
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grpc/grpc.dart' show GrpcError;
 
+import '../domain/automation.dart' show staleOnEnable;
+import '../domain/builtin_rules.dart';
 import '../domain/names.dart';
 import '../domain/releases.dart';
 import '../domain/snapshot_builder.dart';
@@ -26,6 +27,8 @@ class RulesState {
     this.profileId = 'p1',
     this.query = '',
     this.message,
+    this.finalAction = RuleAction.tunnel,
+    this.finalServerId,
   });
 
   final List<RoutingRule> rules;
@@ -33,16 +36,36 @@ class RulesState {
   final String profileId;
   final String query;
   final String? message;
+
+  /// The profile's default route: where traffic no rule matches goes.
+  final RuleAction finalAction;
+  final String? finalServerId;
+
+  RulesState copyWith({List<RoutingRule>? rules, String? query}) => RulesState(
+    rules: rules ?? this.rules,
+    profiles: profiles,
+    profileId: profileId,
+    query: query ?? this.query,
+    message: message,
+    finalAction: finalAction,
+    finalServerId: finalServerId,
+  );
 }
 
-RuleAction _actionOf(String s) => switch (s) { 'direct' => RuleAction.direct, 'block' => RuleAction.block, 'none' => RuleAction.none, _ => RuleAction.tunnel };
+RuleAction actionOf(String s) => switch (s) { 'direct' => RuleAction.direct, 'block' => RuleAction.block, _ => RuleAction.tunnel };
 
 RuleKind _kindOf(String source) => switch (source) {
       'release' => RuleKind.ready,
       'import' || 'ruleset' => RuleKind.url,
       'file' => RuleKind.file,
+      'builtin' => RuleKind.builtin,
       _ => RuleKind.custom,
     };
+
+/// A custom rule's rule-set addresses, as stored (one per line).
+List<String> ruleSetUrls(String? stored) => [for (final u in (stored ?? '').split('\n')) if (u.trim().isNotEmpty) u.trim()];
+
+int _specValues(Map<String, dynamic> spec) => spec.values.whereType<List<Object?>>().fold(0, (n, l) => n + l.length);
 
 class RulesNotifier extends Notifier<RulesState> {
   final _progress = <String, double>{};
@@ -54,57 +77,101 @@ class RulesNotifier extends Notifier<RulesState> {
     final rows = ref.watch(ruleRowsProvider).value ?? const <db.Rule>[];
     final profiles = ref.watch(profileRowsProvider).value ?? const <db.Profile>[];
     final p = ref.watch(prefsProvider);
+    final profile = profiles.where((x) => x.id == p.get(D.profile)).firstOrNull ?? profiles.firstOrNull;
     return RulesState(
       rules: [
         for (final r in rows)
-          RoutingRule(
-            id: r.id,
-            name: r.name,
-            note: _note(r),
-            action: _actionOf(r.action),
-            serverId: r.serverId,
-            kind: _kindOf(r.source),
-            entries: r.entryCount,
-            problem: r.lastError.isEmpty ? null : r.lastError,
-            progress: _progress[r.id],
-          ),
+          if (r.builtin == null || BuiltinRule.of(r.builtin)!.offered)
+            RoutingRule(
+              id: r.id,
+              name: r.name,
+              note: _note(r),
+              action: actionOf(r.action),
+              serverId: r.serverId,
+              kind: _kindOf(r.source),
+              builtin: r.builtin,
+              enabled: r.enabled,
+              country: r.builtin == BuiltinRule.country.name && r.url != null ? countryOf(r.url!) : null,
+              apps: r.builtin == BuiltinRule.apps.name ? appsOf(r.spec) : const [],
+              entries: r.entryCount,
+              problem: r.lastError.isEmpty ? null : r.lastError,
+              progress: _progress[r.id],
+            ),
       ],
       profiles: [for (final x in profiles) RoutingProfile(x.id, x.name)],
       profileId: p.get(D.profile),
       query: _query,
       message: _message,
+      finalAction: actionOf(profile?.finalAction ?? 'tunnel'),
+      finalServerId: profile?.finalServerId,
     );
   }
 
   // ignore: todo
   // TODO(l10n): these notes are English; they move to the ARB files with the rule dialogs' rework.
   String _note(db.Rule r) {
-    if (r.description.isNotEmpty && r.lastError.isEmpty) return r.description;
-    final kind = switch (r.source) { 'release' => 'Ready-made', 'custom' => 'Custom', 'file' => 'File', _ => 'URL' };
-    if (r.lastError.isNotEmpty) return '$kind · download failed';
+    final kind = switch (r.source) { 'release' => 'Ready-made', 'file' => 'File', 'custom' || 'builtin' => '', _ => 'URL' };
+    if (r.lastError.isNotEmpty) return kind.isEmpty ? 'Download failed' : '$kind · download failed';
+    if (r.source == 'builtin') return ''; // what it matches is in its dialog, not a count
     final n = r.entryCount;
-    final count = n == 0 ? '' : ' · ${n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ' ')} entries';
-    return '$kind$count';
+    final count = n == 0 ? '' : '${n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ' ')} entries';
+    return [kind, count].where((x) => x.isNotEmpty).join(' · ');
   }
 
   Repository get _repo => ref.read(repoProvider);
   PrefsNotifier get _prefs => ref.read(prefsProvider.notifier);
+  String get _profile => ref.read(prefsProvider).get(D.profile);
 
   void setQuery(String q) {
     _query = q;
-    state = RulesState(
-      rules: state.rules,
-      profiles: state.profiles,
-      profileId: state.profileId,
-      query: q,
-      message: _message,
-    );
+    state = state.copyWith(query: q);
   }
 
   void setProfile(String id) => _prefs.set(D.profile, id);
 
   Future<void> setAction(String ruleId, RuleAction a, {String? serverId}) =>
       _repo.updateRule(ruleId, RulesCompanion(action: Value(a.name), serverId: Value(a == RuleAction.tunnel ? serverId : null)));
+
+  /// Turns a rule on or off. One turned on is downloaded now when it never was or its copy is out of date (see [staleOnEnable]).
+  Future<void> setEnabled(String id, bool on) async {
+    await _repo.updateRule(id, RulesCompanion(enabled: Value(on)));
+    if (!on) return;
+    final r = (await _repo.rules(_profile)).where((x) => x.id == id).firstOrNull;
+    final p = ref.read(prefsProvider);
+    if (r != null && staleOnEnable(r, DateTime.now(), defaultHours: p.get(K.ruleInterval), autoUpdate: p.get(K.ruleAutoUpdate))) {
+      unawaited(_fetch(id));
+    }
+  }
+
+  /// The rules in the order the person dragged them to: the order they apply in.
+  Future<void> reorder(List<String> ids) => _repo.reorderRules(_profile, ids);
+
+  /// Where traffic no rule matches goes, for the profile in use.
+  Future<void> setFinal(RuleAction a, String? serverId) => _repo.setFinalRoute(_profile, a.name, serverId);
+
+  /// The country rule's country, as its rule-sets: they are downloaded now. The last country's sets stay in use until the new ones are
+  /// in, so a failed download never leaves the rule matching nothing.
+  Future<void> setCountry(String id, List<String> ruleSets) async {
+    await _repo.updateRule(id, RulesCompanion(url: Value(ruleSets.join('\n')), lastError: const Value('')));
+    unawaited(_fetch(id));
+  }
+
+  /// The apps rule's apps; the rule is on while it has any.
+  Future<void> setApps(String id, List<String> apps) =>
+      _repo.updateRule(id, RulesCompanion(spec: Value(appsSpec(apps)), entryCount: Value(apps.length), enabled: Value(apps.isNotEmpty)));
+
+  /// The country of every profile's country rule (the first-run page's region). The profile in use downloads its sets now, the others
+  /// when automatic updates next run.
+  Future<void> setCountryEverywhere(List<String> ruleSets) async {
+    await _repo.setCountryEverywhere(ruleSets.join('\n'));
+    unawaited(_fetch(BuiltinRule.country.idIn(_profile)));
+  }
+
+  /// The country of the profile in use (its country rule's), or null when the rule has none.
+  Future<String?> country() async {
+    final r = (await _repo.rules(_profile)).where((r) => r.builtin == BuiltinRule.country.name).firstOrNull;
+    return r?.url == null ? null : countryOf(r!.url!);
+  }
 
   Future<void> remove(String id) async {
     await _repo.removeRule(id);
@@ -114,17 +181,15 @@ class RulesNotifier extends Notifier<RulesState> {
   /// Adds a ready-made list of the release and downloads it.
   Future<String?> addRelease(String name, {required RuleAction action, String? serverId}) async {
     try {
-      final c = describeRelease(name);
       final r = await _repo.addRule(
-        profileId: ref.read(prefsProvider).get(D.profile),
-        name: c.title,
-        description: c.description,
+        profileId: _profile,
+        name: describeRelease(name).title,
         source: 'release',
         action: action.name,
         serverId: action == RuleAction.tunnel ? serverId : null,
         url: name, // the release file's name
       );
-      unawaited(download(r.id));
+      unawaited(_fetch(r.id));
       return null;
     } on StoreError catch (e) {
       return e.message;
@@ -132,38 +197,43 @@ class RulesNotifier extends Notifier<RulesState> {
   }
 
   /// Adds a list kept at an http or https address and downloads it.
-  Future<String?> addUrl(String name, String url, {required RuleAction action, String? serverId, String description = ''}) async {
+  Future<String?> addUrl(String name, String url, {required RuleAction action, String? serverId}) async {
     try {
       final r = await _repo.addRule(
-        profileId: ref.read(prefsProvider).get(D.profile),
+        profileId: _profile,
         name: name,
-        description: description,
         source: 'import',
         action: action.name,
         serverId: action == RuleAction.tunnel ? serverId : null,
         url: url.trim(),
       );
-      unawaited(download(r.id));
+      unawaited(_fetch(r.id));
       return null;
     } on StoreError catch (e) {
       return e.message;
     }
   }
 
-  /// Adds a rule built from fields, after the service has checked every value.
-  Future<String?> addCustom(String name, Map<String, dynamic> spec, {required RuleAction action, String? serverId, String description = ''}) async {
+  /// Checks a custom rule's fields with the service (its rule-set addresses are checked as they download).
+  Future<void> _check(Map<String, dynamic> spec) async {
+    if (_specValues(spec) > 0 || spec.containsKey('ip_version')) await ref.read(apiProvider).checkRules(ruleSpecFromJson(spec));
+  }
+
+  /// Adds a rule built from fields and rule-set addresses, after the service has checked every value; the addresses download after.
+  Future<String?> addCustom(String name, Map<String, dynamic> spec, List<String> urls, {required RuleAction action, String? serverId}) async {
     try {
-      await ref.read(apiProvider).checkRules(ruleSpecFromJson(spec));
-      await _repo.addRule(
-        profileId: ref.read(prefsProvider).get(D.profile),
+      await _check(spec);
+      final r = await _repo.addRule(
+        profileId: _profile,
         name: name,
-        description: description,
         source: 'custom',
         action: action.name,
         serverId: action == RuleAction.tunnel ? serverId : null,
         spec: jsonEncode(spec),
-        entryCount: spec.values.whereType<List<Object?>>().fold(0, (n, l) => n + l.length),
+        url: urls.isEmpty ? null : urls.join('\n'),
+        entryCount: _specValues(spec),
       );
+      if (urls.isNotEmpty) unawaited(_fetch(r.id));
       return null;
     } on StoreError catch (e) {
       return e.message;
@@ -172,41 +242,47 @@ class RulesNotifier extends Notifier<RulesState> {
     }
   }
 
-  /// Changes a custom rule: its name, description and fields, after the service has checked every value.
-  Future<String?> editCustom(String id, String name, Map<String, dynamic> spec, {String description = ''}) async {
+  /// Changes a custom rule: its name, fields and rule-set addresses, after the service has checked every value.
+  Future<String?> editCustom(String id, String name, Map<String, dynamic> spec, List<String> urls) async {
     try {
-      await ref.read(apiProvider).checkRules(ruleSpecFromJson(spec));
-      final clash = (await _repo.rules(ref.read(prefsProvider).get(D.profile))).where((r) => r.id != id && r.name.toLowerCase() == name.trim().toLowerCase());
-      if (clash.isNotEmpty) return 'Another rule already has this name.';
-      await _repo.updateRule(id, RulesCompanion(name: Value(capName(name.trim())), description: Value(description), spec: Value(jsonEncode(spec)), entryCount: Value(spec.values.whereType<List<Object?>>().fold(0, (n, l) => n + l.length))));
+      await _check(spec);
+      final rows = await _repo.rules(_profile);
+      if (rows.any((r) => r.id != id && r.name.toLowerCase() == name.trim().toLowerCase())) return 'Another rule already has this name.';
+      final before = rows.where((r) => r.id == id).firstOrNull;
+      final url = urls.isEmpty ? null : urls.join('\n');
+      await _repo.updateRule(id, RulesCompanion(name: Value(capName(name.trim())), spec: Value(jsonEncode(spec)), url: Value(url), entryCount: Value(_specValues(spec))));
+      if (url != before?.url) {
+        await ref.read(listFilesProvider).remove(id);
+        if (url != null) unawaited(_fetch(id));
+      }
       return null;
     } on GrpcError catch (e) {
       return e.message ?? 'The service refused the rule.';
     }
   }
 
-  /// Renames a rule or changes its description (every kind).
-  Future<String?> rename(String id, String name, String description) async {
-    final clash = (await _repo.rules(ref.read(prefsProvider).get(D.profile))).where((r) => r.id != id && r.name.toLowerCase() == name.trim().toLowerCase());
+  /// Renames a rule of the person's own.
+  Future<String?> rename(String id, String name) async {
+    final clash = (await _repo.rules(_profile)).where((r) => r.id != id && r.name.toLowerCase() == name.trim().toLowerCase());
     if (clash.isNotEmpty) return 'Another rule already has this name.';
-    await _repo.updateRule(id, RulesCompanion(name: Value(capName(name.trim())), description: Value(description)));
+    await _repo.updateRule(id, RulesCompanion(name: Value(capName(name.trim()))));
     return null;
   }
 
-  /// A custom rule's fields as they were saved, for the editor.
-  Future<Map<String, dynamic>?> builderOf(String id) async {
-    final r = (await _repo.rules(ref.read(prefsProvider).get(D.profile))).where((x) => x.id == id).firstOrNull;
-    return r?.spec == null ? null : jsonDecode(r!.spec!) as Map<String, dynamic>;
+  /// A custom rule's fields and rule-set addresses as they were saved, for the editor.
+  Future<(Map<String, dynamic>, List<String>)?> builderOf(String id) async {
+    final r = (await _repo.rules(_profile)).where((x) => x.id == id).firstOrNull;
+    if (r?.spec == null) return null;
+    return (jsonDecode(r!.spec!) as Map<String, dynamic>, ruleSetUrls(r.url));
   }
 
   /// Adds a rule-set (a sing-box .srs or its JSON source) the person picked, kept exactly as the service read it.
-  Future<String?> addRuleSet(String name, List<int> bytes, {required RuleAction action, String? serverId, String description = ''}) async {
+  Future<String?> addRuleSet(String name, List<int> bytes, {required RuleAction action, String? serverId}) async {
     try {
       final info = await ref.read(apiProvider).checkRuleSet(bytes);
       final r = await _repo.addRule(
-        profileId: ref.read(prefsProvider).get(D.profile),
+        profileId: _profile,
         name: name,
-        description: description,
         source: 'ruleset',
         action: action.name,
         serverId: action == RuleAction.tunnel ? serverId : null,
@@ -223,14 +299,13 @@ class RulesNotifier extends Notifier<RulesState> {
   }
 
   /// Adds the text of a file the person picked (a plain list, a hosts file, a domain list) as a list.
-  Future<String?> addText(String name, String text, {required RuleAction action, String? serverId, String description = ''}) async {
+  Future<String?> addText(String name, String text, {required RuleAction action, String? serverId}) async {
     try {
       final info = await ref.read(apiProvider).parseEntries(text);
       if (info.count == 0) return 'No entries found in the file.';
       final r = await _repo.addRule(
-        profileId: ref.read(prefsProvider).get(D.profile),
+        profileId: _profile,
         name: name,
-        description: description,
         source: 'file',
         action: action.name,
         serverId: action == RuleAction.tunnel ? serverId : null,
@@ -246,25 +321,60 @@ class RulesNotifier extends Notifier<RulesState> {
     }
   }
 
-  /// Downloads a list and, when it verifies and parses, replaces the saved copy. A failure keeps the last good copy.
-  Future<void> download(String id) async {
-    final rule = (await _repo.rules(ref.read(prefsProvider).get(D.profile))).where((r) => r.id == id).firstOrNull;
-    if (rule == null || rule.url == null) return;
+  final _fetches = <String, int>{};
+
+  /// [download], tried again after a failure 5 s later, then twice as long each time up to 5 minutes, 8 times in all (the automatic
+  /// updates take over after that). A newer fetch of the rule, or the rule turned off or gone, ends the retries.
+  Future<void> _fetch(String id) async {
+    final mine = _fetches[id] = (_fetches[id] ?? 0) + 1;
+    var wait = const Duration(seconds: 5);
+    for (var i = 0; i < 8; i++) {
+      if (await download(id)) return;
+      await Future<void>.delayed(wait);
+      if (!ref.mounted || _fetches[id] != mine) return;
+      final r = (await _repo.rules(_profile)).where((x) => x.id == id).firstOrNull;
+      if (r == null || !r.enabled) return;
+      wait = wait * 2 > const Duration(minutes: 5) ? const Duration(minutes: 5) : wait * 2;
+    }
+  }
+
+  /// Downloads a list and, when it verifies and parses, replaces the saved copy. A failure keeps the last good copy. True once saved.
+  Future<bool> download(String id) async {
+    final rule = (await _repo.rules(_profile)).where((r) => r.id == id).firstOrNull;
+    if (rule == null || rule.url == null) return false;
+    // What it was asked for changed while it downloaded (another country picked): the newer download saves, this one doesn't.
+    Future<bool> stale() async => (await _repo.rules(_profile)).where((r) => r.id == id).firstOrNull?.url != rule.url;
     _progress[id] = 0;
     ref.invalidateSelf();
     try {
       final fetcher = ref.read(fetcherProvider);
       void report(double? f) {
         _progress[id] = f ?? 0;
-        state = RulesState(
-          rules: [for (final r in state.rules) r.id == id ? r.withProgress(f ?? 0) : r],
-          profiles: state.profiles,
-          profileId: state.profileId,
-          query: state.query,
-          message: state.message,
-        );
+        state = state.copyWith(rules: [for (final r in state.rules) r.id == id ? r.withProgress(f ?? 0) : r]);
       }
 
+      final builtin = BuiltinRule.of(rule.builtin);
+      if (rule.source == 'custom' || builtin != null) {
+        // Its rule-set addresses: each checked by the service (an .srs, or sing-box's JSON source), kept together, all or none. A
+        // built-in rule's are the app's (the country rule's are stored: the person picks the country).
+        final urls = builtin == null || builtin == BuiltinRule.country ? ruleSetUrls(rule.url) : builtin.ruleSets ?? const <String>[];
+        final sets = <List<int>>[];
+        var count = 0;
+        for (final (n, u) in urls.indexed) {
+          final r = await fetcher.get(Uri.parse(u), limit: maxListBytes, progress: (f) => report(((f ?? 0) + n) / urls.length), allowHttp: true);
+          if (r.status == 404 && builtin != null && isOptionalRuleSet(u)) continue; // a country without a sites set
+          if (r.status != 200) throw FetchError('${Uri.parse(u).host} answered HTTP ${r.status}.');
+          final info = await ref.read(apiProvider).checkRuleSet(r.body);
+          sets.add(info.data);
+          count += info.rules;
+        }
+        if (await stale()) return false;
+        await ref.read(listFilesProvider).writeSets(id, sets);
+        final spec = rule.spec == null ? const <String, dynamic>{} : jsonDecode(rule.spec!) as Map<String, dynamic>;
+        await _repo.updateRule(id, RulesCompanion(entryCount: Value(_specValues(spec) + count), lastError: const Value(''), fetchedAt: Value(DateTime.now()), checkedAt: Value(DateTime.now())));
+        ref.read(syncProvider.notifier).sync.markDirty();
+        return true;
+      }
       String text;
       if (rule.source == 'release') {
         final r = await downloadRelease(fetcher, rule.url!, progress: report);
@@ -280,17 +390,19 @@ class RulesNotifier extends Notifier<RulesState> {
       await ref.read(listFilesProvider).writeText(id, text);
       await _repo.updateRule(id, RulesCompanion(entryCount: Value(info.count), lastError: const Value(''), fetchedAt: Value(DateTime.now()), checkedAt: Value(DateTime.now())));
       ref.read(syncProvider.notifier).sync.markDirty();
+      return true;
     } on FetchError catch (e) {
-      await _repo.updateRule(id, RulesCompanion(lastError: Value(e.message), checkedAt: Value(DateTime.now())));
+      if (!await stale()) await _repo.updateRule(id, RulesCompanion(lastError: Value(e.message), checkedAt: Value(DateTime.now())));
     } on GrpcError catch (e) {
-      await _repo.updateRule(id, RulesCompanion(lastError: Value(e.message ?? 'The service refused the list.'), checkedAt: Value(DateTime.now())));
+      if (!await stale()) await _repo.updateRule(id, RulesCompanion(lastError: Value(e.message ?? 'The service refused the list.'), checkedAt: Value(DateTime.now())));
     } finally {
       _progress.remove(id);
       ref.invalidateSelf();
     }
+    return false;
   }
 
-  Future<void> retryDownload(String id) => download(id);
+  Future<void> retryDownload(String id) => _fetch(id);
 
   void _fail(String message) {
     _message = message;
@@ -299,9 +411,16 @@ class RulesNotifier extends Notifier<RulesState> {
 
   // ───── profiles
 
+  /// Adds a profile with the built-in rules and makes it the one in use; the lists of those that start on are downloaded.
   Future<void> addProfile(String name) async {
+    // A new profile's country rule is of the profile in use's country, not the app's default: the person chose it.
+    final country = (await _repo.rules(_profile)).where((r) => r.builtin == BuiltinRule.country.name).firstOrNull?.url;
     final p = await _repo.addProfile(name);
+    if (country != null) await _repo.updateRule(BuiltinRule.country.idIn(p.id), RulesCompanion(url: Value(country)));
     await _prefs.set(D.profile, p.id);
+    for (final r in await _repo.rules(p.id)) {
+      if (r.enabled && r.url != null) unawaited(_fetch(r.id));
+    }
   }
 
   Future<void> renameProfile(String id, String name) => _repo.renameProfile(id, name);

@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
-import '../core/platform.dart' show isMobile;
+import '../core/platform.dart' show isAndroid, isMobile;
 import '../domain/dns_list.dart';
 import '../domain/fake_ip_range.dart';
 import '../domain/proxy_credentials.dart' show newProxyPassword;
@@ -20,7 +20,6 @@ import '../native/native_api.dart';
 import '../net/http.dart';
 import '../store/database.dart';
 import '../store/files.dart';
-import '../store/legacy_import.dart';
 import '../store/repository.dart';
 import '../store/secrets.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
@@ -46,17 +45,6 @@ final repoProvider = Provider<Repository>(
   (ref) => Repository(ref.watch(databaseProvider), ref.watch(secretsProvider)),
 );
 
-/// Where the Swift app kept its data; tests point it elsewhere.
-final legacyRootProvider = Provider<LegacyRoot>((ref) => LegacyRoot.standard());
-final legacyImporterProvider = Provider<LegacyImporter>(
-  (ref) => LegacyImporter(
-    root: ref.watch(legacyRootProvider),
-    repo: ref.watch(repoProvider),
-    files: ref.watch(listFilesProvider),
-    secrets: ref.watch(secretsProvider),
-    setPref: <T>(k, v) => ref.read(prefsProvider.notifier).set(k, v),
-  ),
-);
 final nativeProvider = Provider<NativeApi>((ref) => defaultNative());
 final fetcherProvider = Provider<Fetcher>((ref) => HttpFetcher());
 final installerProvider = Provider<ServiceInstaller>(
@@ -118,7 +106,6 @@ const _snapshotPrefs = <PrefKey<dynamic>>[
   D.profile, //
   K.killSwitch,
   K.killSwitchLan,
-  K.blockIpv6,
   K.blockStun,
   K.blockQuic,
   K.tlsFingerprint, K.tlsFragment, K.tlsRecordFragment, //
@@ -274,6 +261,9 @@ class SyncNotifier extends Notifier<SyncState> {
     final secrets = ref.read(secretsProvider);
     final servers = [for (final s in await repo.servers()) s.copyWith(options: secrets.withCredentials(s.id, s.protocol, s.options))];
     final rules = await repo.rules(p.get(D.profile));
+    final profiles = await repo.profiles();
+    // The saved profile, or the first when it was removed (what the routing page shows too).
+    final profile = profiles.where((x) => x.id == p.get(D.profile)).firstOrNull ?? profiles.firstOrNull;
     // The proxy's login. A shared proxy always has one, and the service refuses a snapshot that shares it without: if the secrets file
     // could not be read (or the password is gone), a new password is made here rather than sending no login, which would make the
     // service refuse everything, even turning the VPN off.
@@ -309,6 +299,7 @@ class SyncNotifier extends Notifier<SyncState> {
     final tunnelDns = _tunnelDns(p);
     return buildSnapshot(
       SnapshotInput(
+        appsOutsideVpn: isAndroid,
         auto: auto,
         testUrl: p.get(K.testUrl),
         testTimeoutSec: testTimeoutSec,
@@ -320,7 +311,6 @@ class SyncNotifier extends Notifier<SyncState> {
             : p.get(D.selectedServer),
         blockQuic: p.get(K.blockQuic),
         blockStun: p.get(K.blockStun),
-        blockIpv6: p.get(K.blockIpv6),
         tlsFingerprint: p.get(K.tlsFingerprint),
         tlsFragment: p.get(K.tlsFragment),
         tlsRecordFragment: p.get(K.tlsRecordFragment),
@@ -352,6 +342,9 @@ class SyncNotifier extends Notifier<SyncState> {
         serviceRev: rev,
         listText: (r) => files.text(r.id),
         listData: (r) => files.data(r.id),
+        listSets: (r) => files.sets(r.id),
+        finalAction: profile?.finalAction ?? 'tunnel',
+        finalServerId: profile?.finalServerId,
       ),
     );
   }

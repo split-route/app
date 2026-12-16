@@ -58,6 +58,7 @@ class UpdateNotifier extends Notifier<UpdateState> {
   }
 
   Future<void> _auto() async {
+    if (!ref.mounted) return; // the first check's timer fired after the app (or a test) was torn down
     final p = ref.read(prefsProvider);
     if (!p.get(K.autoUpdateCheck) ||
         state.checking ||

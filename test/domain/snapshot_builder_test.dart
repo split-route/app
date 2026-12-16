@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:splitroute/domain/builtin_rules.dart' show appsSpec;
 import 'package:splitroute/domain/dns_list.dart';
 import 'package:splitroute/domain/snapshot_builder.dart';
 import 'package:splitroute/store/database.dart';
@@ -39,11 +41,16 @@ Rule rule(
   String source = 'release',
   String? serverId,
   String? builder,
+  bool enabled = true,
+  String? builtin,
+  String? url,
 }) => Rule(
   id: 'r-$name',
   profileId: 'p1',
   name: name,
-  description: '',
+  enabled: enabled,
+  builtin: builtin,
+  url: url,
   source: source,
   action: action,
   serverId: serverId,
@@ -231,7 +238,7 @@ void main() {
     );
   });
 
-  test('rules: no action and empty custom rules are not sent, a tunnel rule names its server', () {
+  test('rules: rules turned off and empty custom rules are not sent, a tunnel rule names its server', () {
     final b = buildSnapshot(
       SnapshotInput(
         vpn: true,
@@ -241,7 +248,7 @@ void main() {
         ],
         serviceRev: 24,
         rules: [
-          rule('none', action: 'none'),
+          rule('none', enabled: false),
           rule('empty', source: 'custom', builder: '{"mode":"or"}'),
           rule(
             'mine',
@@ -512,6 +519,76 @@ void overrideTests() {
     test('only a group with three usable servers is eligible', () {
       expect(autoMembers(servers, null).length, 4);
       expect(autoMembers(servers.take(2), null).length < autoMinServers, isTrue);
+    });
+  });
+
+  group('ordered rules', () {
+    List<String> names(BuiltSnapshot b) => [for (final l in b.snapshot.lists) l.name];
+    final rules = [
+      rule('Tunnel', action: 'tunnel'),
+      rule('IPv6', builtin: 'ipv6', source: 'builtin', action: 'block', enabled: true),
+      rule('LAN', builtin: 'lan', source: 'builtin'),
+      rule('Ads', builtin: 'ads', source: 'builtin', action: 'block', url: 'https://example.com/ads.srs'),
+      rule('Direct'),
+    ];
+
+    final set = Uint8List.fromList([1, 2, 3]);
+    test('a service that keeps the order gets the rules as they are; an older one by action, as it applies them', () {
+      final now = buildSnapshot(SnapshotInput(vpn: true, servers: const [], rules: rules, serviceRev: orderedRev, listText: (r) => 'x.example\n', listSets: (_) => [set]));
+      expect(names(now), ['Tunnel', 'LAN', 'Ads', 'Direct']);
+      expect(now.snapshot.ordered, isTrue);
+      final old = buildSnapshot(SnapshotInput(vpn: true, servers: const [], rules: rules, serviceRev: orderedRev - 1, listText: (r) => 'x.example\n', listSets: (_) => [set]));
+      expect(names(old), ['LAN', 'Direct', 'Tunnel'], reason: 'rule-sets need a service that reads them');
+      expect(old.snapshot.ordered, isFalse);
+    });
+
+    test('Block IPv6 is the snapshot switch, never a list; built-in rules carry their own fields or their rule-sets', () {
+      final b = buildSnapshot(SnapshotInput(vpn: true, servers: const [], rules: rules, serviceRev: orderedRev, listText: (r) => 'x.example\n', listSets: (_) => [set]));
+      expect(b.snapshot.blockIpv6, isTrue);
+      final lan = b.snapshot.lists.firstWhere((l) => l.name == 'LAN');
+      expect([lan.format, lan.rules.ipCidr], ['rules', contains('192.168.0.0/16')]);
+      final ads = b.snapshot.lists.firstWhere((l) => l.name == 'Ads');
+      expect([ads.format, ads.rules.ruleSets.single], ['rules', set]);
+      final notYet = buildSnapshot(SnapshotInput(vpn: true, servers: const [], rules: rules, serviceRev: orderedRev, listSets: (_) => null));
+      expect(names(notYet), isNot(contains('Ads')), reason: 'nothing to match before its sets are in');
+      final off = buildSnapshot(SnapshotInput(vpn: true, servers: const [], rules: [rule('IPv6', builtin: 'ipv6', source: 'builtin', enabled: false)], serviceRev: orderedRev));
+      expect(off.snapshot.blockIpv6, isFalse);
+    });
+
+    test('the apps rule is a rule of applications on a computer; on Android its apps are left out of the VPN, while routing is on', () {
+      final apps = [
+        rule('Apps', builtin: 'apps', source: 'builtin', builder: appsSpec(['/Applications/Bank.app', '/Applications/Game.app'])),
+        rule('Direct'),
+      ];
+      SnapshotInput input({bool android = false, bool listsOn = true}) =>
+          SnapshotInput(vpn: true, servers: const [], rules: apps, serviceRev: orderedRev, listText: (r) => 'x.example\n', appsOutsideVpn: android, listsOn: listsOn);
+      final mac = buildSnapshot(input()).snapshot;
+      expect(mac.lists.first.rules.applications, ['/Applications/Bank.app', '/Applications/Game.app']);
+      expect(mac.excludeApps, isEmpty);
+      final android = buildSnapshot(input(android: true)).snapshot;
+      expect([for (final l in android.lists) l.name], ['Direct']);
+      expect(android.excludeApps, ['/Applications/Bank.app', '/Applications/Game.app']);
+      expect(buildSnapshot(input(android: true, listsOn: false)).snapshot.excludeApps, isEmpty);
+      final none = buildSnapshot(SnapshotInput(vpn: true, servers: const [], rules: [rule('Apps', builtin: 'apps', source: 'builtin')], serviceRev: orderedRev));
+      expect(none.snapshot.lists, isEmpty, reason: 'no apps picked yet: nothing to match');
+    });
+
+    test('the final route is the profile\'s, naming its server', () {
+      final b = buildSnapshot(SnapshotInput(vpn: true, servers: [server('t1', 'Alpha')], rules: const [], finalAction: 'tunnel', finalServerId: 't1'));
+      expect([b.snapshot.final_4.action, b.snapshot.final_4.tunnel], ['tunnel', 'Alpha']);
+      final d = buildSnapshot(SnapshotInput(vpn: true, servers: const [], rules: const [], finalAction: 'direct'));
+      expect([d.snapshot.final_4.action, d.snapshot.final_4.tunnel], ['direct', '']);
+    });
+
+    test("a custom rule's rule-sets ride with its fields; not downloaded yet, an and or inverted rule waits for them", () {
+      Rule custom(String spec) => rule('C', source: 'custom', builder: spec, url: 'https://example.com/a.srs');
+      BuiltSnapshot build(Rule r, {List<Uint8List>? sets, int rev = orderedRev}) =>
+          buildSnapshot(SnapshotInput(vpn: true, servers: const [], rules: [r], serviceRev: rev, listSets: (_) => sets));
+      expect(build(custom('{"domain":["a.example"]}'), sets: [set]).snapshot.lists.single.rules.ruleSets.single, set);
+      expect(build(custom('{}'), sets: [set]).snapshot.lists.single.rules.ruleSets, hasLength(1), reason: 'addresses alone make a rule');
+      expect(build(custom('{"domain":["a.example"]}')).snapshot.lists.single.rules.ruleSets, isEmpty, reason: 'or: the fields alone match a part of it');
+      expect(build(custom('{"mode":"and","domain":["a.example"]}')).snapshot.lists, isEmpty);
+      expect(build(custom('{"domain":["a.example"]}'), sets: [set], rev: orderedRev - 1).snapshot.lists, isEmpty, reason: 'an older service would drop the sets');
     });
   });
 }

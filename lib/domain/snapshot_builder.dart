@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import '../store/database.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
+import 'builtin_rules.dart';
 import 'dns_list.dart';
 import 'fake_ip_range.dart';
 import 'names.dart';
@@ -26,7 +27,8 @@ class SnapshotInput {
     this.selectedId,
     this.blockQuic = false,
     this.blockStun = false,
-    this.blockIpv6 = true,
+    this.finalAction = 'tunnel',
+    this.finalServerId,
     this.stats = true,
     this.tlsFingerprint = '',
     this.tlsFragment = false,
@@ -53,11 +55,13 @@ class SnapshotInput {
     this.loadAll = false,
     this.suspended = false,
     this.serviceRev,
+    this.appsOutsideVpn = false,
     this.auto,
     this.testUrl = '',
     this.testTimeoutSec = 0,
     this.listText = _noText,
     this.listData = _noData,
+    this.listSets = _noSets,
   });
 
   final bool vpn;
@@ -72,7 +76,11 @@ class SnapshotInput {
   final List<Rule> rules;
   final bool listsOn;
   final String? selectedId;
-  final bool blockQuic, blockStun, blockIpv6, stats, tlsFragment, tlsRecordFragment;
+  final bool blockQuic, blockStun, stats, tlsFragment, tlsRecordFragment;
+
+  /// The profile's default route: where traffic no rule matches goes (direct, block, or tunnel: [finalServerId], or the active one).
+  final String finalAction;
+  final String? finalServerId;
   final String tlsFingerprint,
       dnsType,
       dnsServer,
@@ -106,13 +114,25 @@ class SnapshotInput {
   /// The service's API revision; null when it hasn't answered yet.
   final int? serviceRev;
 
+  /// Android: the apps rule's apps are left out of the VPN (`exclude_apps`) instead of being a rule; elsewhere they are a rule that
+  /// matches the applications.
+  final bool appsOutsideVpn;
+
   /// A rule's downloaded or imported text, and an imported rule-set's bytes; null when there is none yet.
   final String? Function(Rule) listText;
   final Uint8List? Function(Rule) listData;
+
+  /// A custom rule's downloaded rule-sets, in the order of its addresses; null when there are none yet.
+  final List<Uint8List>? Function(Rule) listSets;
 }
 
 String? _noText(Rule _) => null;
 Uint8List? _noData(Rule _) => null;
+List<Uint8List>? _noSets(Rule _) => null;
+
+/// The service revision from which lists apply in the order sent and route the LAN themselves (`Snapshot.ordered`). An older one applies
+/// block, direct, then tunnel lists, and keeps the LAN direct: it is sent the lists in that order.
+const orderedRev = 38;
 
 class BuiltSnapshot {
   const BuiltSnapshot(this.snapshot, this.problems);
@@ -226,15 +246,23 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
       : '';
 
   final lists = <pb.ListSpec>[];
+  final excludeApps = <String>[];
+  final ordered = (i.serviceRev ?? 0) >= orderedRev;
   for (final r in i.rules) {
-    if (r.action == 'none') {
-      continue; // a rule with no action isn't sent: the service never sees it
+    // A rule turned off isn't sent: the service never sees it. Block IPv6 is no list (see blockIpv6 below).
+    if (!r.enabled || r.builtin == BuiltinRule.ipv6.name) continue;
+    if (r.builtin == BuiltinRule.apps.name && i.appsOutsideVpn) {
+      if (i.listsOn) excludeApps.addAll(appsOf(r.spec)); // routing off: everything goes through the VPN, these apps too
+      continue;
     }
     final l = pb.ListSpec(name: capName(r.name), action: r.action);
     if (r.action == 'tunnel' && r.serverId != null) {
       l.tunnel = names[r.serverId] ?? '';
     }
-    switch (r.source) {
+    // A built-in rule is a custom one: its fields are the app's, or it is its rule-sets alone.
+    final builtin = BuiltinRule.of(r.builtin);
+    final source = builtin != null ? 'custom' : r.source;
+    switch (source) {
       case 'ruleset':
         final data = i.listData(r);
         if (data == null) continue;
@@ -242,9 +270,16 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
           ..format = 'ruleset'
           ..data = data;
       case 'custom':
-        final spec = r.spec == null
-            ? null
-            : ruleSpecFromJson(jsonDecode(r.spec!) as Map<String, dynamic>);
+        final json = builtin?.spec ?? (r.spec == null ? (builtin != null ? const <String, dynamic>{} : null) : jsonDecode(r.spec!) as Map<String, dynamic>);
+        final spec = json == null ? null : ruleSpecFromJson(json);
+        // Its addresses' rule-sets: an older service would drop them and match the other fields alone, so it is not sent the rule. Not
+        // downloaded yet, the other fields alone still match a part of what the rule does, unless they must all match (and) or the
+        // rule is inverted: then the rule waits for them.
+        if ((r.url ?? '').trim().isNotEmpty && spec != null) {
+          final sets = i.listSets(r);
+          if (!ordered || (sets == null && (spec.mode == 'and' || spec.invert))) continue;
+          spec.ruleSets.addAll(sets ?? const []);
+        }
         if (spec == null || _emptySpec(spec)) {
           continue; // a rule with no values yet applies nothing
         }
@@ -262,6 +297,14 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
     }
     lists.add(l);
   }
+  if (!ordered) {
+    // What an older service does anyway, so what it reports matches what it applies; each kind keeps the person's order.
+    const tier = {'block': 0, 'direct': 1};
+    final indexed = lists.indexed.toList()..sort((a, b) => (tier[a.$2.action] ?? 2) != (tier[b.$2.action] ?? 2) ? (tier[a.$2.action] ?? 2) - (tier[b.$2.action] ?? 2) : a.$1 - b.$1);
+    lists
+      ..clear()
+      ..addAll([for (final (_, l) in indexed) l]);
+  }
 
   final snap = pb.Snapshot(
     vpn: i.vpn && !i.suspended,
@@ -269,7 +312,10 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
     selected: selected,
     blockQuic: i.blockQuic,
     blockStun: i.blockStun,
-    blockIpv6: i.blockIpv6,
+    blockIpv6: i.rules.any((r) => r.builtin == BuiltinRule.ipv6.name && r.enabled),
+    ordered: ordered,
+    excludeApps: excludeApps,
+    final_4: pb.FinalSpec(action: i.finalAction, tunnel: i.finalAction == 'tunnel' && i.finalServerId != null ? names[i.finalServerId] ?? '' : ''),
     stats: i.stats,
     tlsFingerprint: i.tlsFingerprint,
     tlsFragment: i.tlsFragment,
@@ -331,7 +377,8 @@ bool _emptySpec(pb.RuleSpec s) =>
     s.network.isEmpty &&
     s.protocol.isEmpty &&
     s.client.isEmpty &&
-    s.ipVersion == 0;
+    s.ipVersion == 0 &&
+    s.ruleSets.isEmpty;
 
 /// A custom rule is stored as sing-box's field names (the core's `RuleSpec` JSON); the wire has the same names.
 pb.RuleSpec ruleSpecFromJson(Map<String, dynamic> j) {

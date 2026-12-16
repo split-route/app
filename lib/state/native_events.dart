@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -60,10 +59,7 @@ class LaunchAtLoginNotifier extends AsyncNotifier<bool> {
 
 final launchAtLoginProvider = AsyncNotifierProvider<LaunchAtLoginNotifier, bool>(LaunchAtLoginNotifier.new);
 
-AppL10n l10nFor(String pref) {
-  final code = pref == 'system' ? PlatformDispatcher.instance.locale.languageCode : pref;
-  return lookupAppL10n(Locale(code == 'fa' ? 'fa' : 'en'));
-}
+AppL10n l10nFor(String pref) => lookupAppL10n(localeOf(pref));
 
 /// Everything the operating system tells the app and the app tells it: the menu bar item and its menu, the quit question, sleep and
 /// wake, a change of network. Watched at the root so it lives as long as the app.
@@ -92,7 +88,7 @@ class NativeEventsNotifier extends Notifier<void> {
     void refresh<T>(T? a, T b) => _scheduleTray();
     ref.listen(connectionProvider, refresh);
     ref.listen(serversProvider.select((s) => (s.servers.length, s.selectedId)), refresh);
-    ref.listen(prefsProvider.select((p) => (p.get(D.profile), p.get(K.locale), p.get(D.vpnOn), p.get(D.traySpeed))), refresh);
+    ref.listen(prefsProvider.select((p) => (p.get(D.profile), p.get(K.locale), p.get(D.vpnOn), p.get(D.traySpeed), p.get(D.trayTime))), refresh);
     ref.listen(rulesProvider.select((s) => [for (final x in s.profiles) x.name].join('\u0000')), refresh);
     _scheduleTray();
   }
@@ -130,6 +126,7 @@ class NativeEventsNotifier extends Notifier<void> {
       since: conn.phase == Phase.on ? conn.since : null,
       timeTitle: l.trayConnectedTo('{time}'),
       speedView: p.get(D.traySpeed),
+      timeView: p.get(D.trayTime),
       items: [
         // Connected, the status line is the time (counted by the native side; the server is in the tooltip and the Servers menu) and
         // the speeds come under it from [_speed].
@@ -150,6 +147,8 @@ class NativeEventsNotifier extends Notifier<void> {
         ]),
         const TrayItem.separator(),
         TrayItem('speedView', l.traySpeedView, checked: p.get(D.traySpeed), key: 'k'),
+        TrayItem('timeView', l.trayTimeView, checked: p.get(D.trayTime), key: 't'),
+        const TrayItem.separator(),
         TrayItem('open', l.trayOpen),
         TrayItem('quit', l.trayQuit, key: 'q'),
       ],
@@ -171,6 +170,8 @@ class NativeEventsNotifier extends Notifier<void> {
         await _native.showWindow();
       case 'speedView':
         await ref.read(prefsProvider.notifier).set(D.traySpeed, !ref.read(prefsProvider).get(D.traySpeed));
+      case 'timeView':
+        await ref.read(prefsProvider.notifier).set(D.trayTime, !ref.read(prefsProvider).get(D.trayTime));
       case 'quit':
         // Through the system, like ⌘Q: it asks back (quitRequests) and the answer below ends the app. Replying with no request in
         // flight does nothing, which is why the menu's Quit used to do nothing.

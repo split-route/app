@@ -1750,8 +1750,40 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _finalActionMeta = const VerificationMeta(
+    'finalAction',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, name, position];
+  late final GeneratedColumn<String> finalAction = GeneratedColumn<String>(
+    'final_action',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('tunnel'),
+  );
+  static const VerificationMeta _finalServerIdMeta = const VerificationMeta(
+    'finalServerId',
+  );
+  @override
+  late final GeneratedColumn<String> finalServerId = GeneratedColumn<String>(
+    'final_server_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES servers (id) ON DELETE SET NULL',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    position,
+    finalAction,
+    finalServerId,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -1785,6 +1817,24 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
     } else if (isInserting) {
       context.missing(_positionMeta);
     }
+    if (data.containsKey('final_action')) {
+      context.handle(
+        _finalActionMeta,
+        finalAction.isAcceptableOrUnknown(
+          data['final_action']!,
+          _finalActionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('final_server_id')) {
+      context.handle(
+        _finalServerIdMeta,
+        finalServerId.isAcceptableOrUnknown(
+          data['final_server_id']!,
+          _finalServerIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1806,6 +1856,14 @@ class $ProfilesTable extends Profiles with TableInfo<$ProfilesTable, Profile> {
         DriftSqlType.int,
         data['${effectivePrefix}position'],
       )!,
+      finalAction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}final_action'],
+      )!,
+      finalServerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}final_server_id'],
+      ),
     );
   }
 
@@ -1819,13 +1877,27 @@ class Profile extends DataClass implements Insertable<Profile> {
   final String id;
   final String name;
   final int position;
-  const Profile({required this.id, required this.name, required this.position});
+
+  /// Where traffic no rule matches goes: direct | block | tunnel (the active server, or [finalServerId]).
+  final String finalAction;
+  final String? finalServerId;
+  const Profile({
+    required this.id,
+    required this.name,
+    required this.position,
+    required this.finalAction,
+    this.finalServerId,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['position'] = Variable<int>(position);
+    map['final_action'] = Variable<String>(finalAction);
+    if (!nullToAbsent || finalServerId != null) {
+      map['final_server_id'] = Variable<String>(finalServerId);
+    }
     return map;
   }
 
@@ -1834,6 +1906,10 @@ class Profile extends DataClass implements Insertable<Profile> {
       id: Value(id),
       name: Value(name),
       position: Value(position),
+      finalAction: Value(finalAction),
+      finalServerId: finalServerId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(finalServerId),
     );
   }
 
@@ -1846,6 +1922,8 @@ class Profile extends DataClass implements Insertable<Profile> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       position: serializer.fromJson<int>(json['position']),
+      finalAction: serializer.fromJson<String>(json['finalAction']),
+      finalServerId: serializer.fromJson<String?>(json['finalServerId']),
     );
   }
   @override
@@ -1855,19 +1933,37 @@ class Profile extends DataClass implements Insertable<Profile> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'position': serializer.toJson<int>(position),
+      'finalAction': serializer.toJson<String>(finalAction),
+      'finalServerId': serializer.toJson<String?>(finalServerId),
     };
   }
 
-  Profile copyWith({String? id, String? name, int? position}) => Profile(
+  Profile copyWith({
+    String? id,
+    String? name,
+    int? position,
+    String? finalAction,
+    Value<String?> finalServerId = const Value.absent(),
+  }) => Profile(
     id: id ?? this.id,
     name: name ?? this.name,
     position: position ?? this.position,
+    finalAction: finalAction ?? this.finalAction,
+    finalServerId: finalServerId.present
+        ? finalServerId.value
+        : this.finalServerId,
   );
   Profile copyWithCompanion(ProfilesCompanion data) {
     return Profile(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       position: data.position.present ? data.position.value : this.position,
+      finalAction: data.finalAction.present
+          ? data.finalAction.value
+          : this.finalAction,
+      finalServerId: data.finalServerId.present
+          ? data.finalServerId.value
+          : this.finalServerId,
     );
   }
 
@@ -1876,37 +1972,48 @@ class Profile extends DataClass implements Insertable<Profile> {
     return (StringBuffer('Profile(')
           ..write('id: $id, ')
           ..write('name: $name, ')
-          ..write('position: $position')
+          ..write('position: $position, ')
+          ..write('finalAction: $finalAction, ')
+          ..write('finalServerId: $finalServerId')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, position);
+  int get hashCode =>
+      Object.hash(id, name, position, finalAction, finalServerId);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Profile &&
           other.id == this.id &&
           other.name == this.name &&
-          other.position == this.position);
+          other.position == this.position &&
+          other.finalAction == this.finalAction &&
+          other.finalServerId == this.finalServerId);
 }
 
 class ProfilesCompanion extends UpdateCompanion<Profile> {
   final Value<String> id;
   final Value<String> name;
   final Value<int> position;
+  final Value<String> finalAction;
+  final Value<String?> finalServerId;
   final Value<int> rowid;
   const ProfilesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.position = const Value.absent(),
+    this.finalAction = const Value.absent(),
+    this.finalServerId = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ProfilesCompanion.insert({
     required String id,
     required String name,
     required int position,
+    this.finalAction = const Value.absent(),
+    this.finalServerId = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -1915,12 +2022,16 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<int>? position,
+    Expression<String>? finalAction,
+    Expression<String>? finalServerId,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (position != null) 'position': position,
+      if (finalAction != null) 'final_action': finalAction,
+      if (finalServerId != null) 'final_server_id': finalServerId,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1929,12 +2040,16 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     Value<String>? id,
     Value<String>? name,
     Value<int>? position,
+    Value<String>? finalAction,
+    Value<String?>? finalServerId,
     Value<int>? rowid,
   }) {
     return ProfilesCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       position: position ?? this.position,
+      finalAction: finalAction ?? this.finalAction,
+      finalServerId: finalServerId ?? this.finalServerId,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1951,6 +2066,12 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
     if (position.present) {
       map['position'] = Variable<int>(position.value);
     }
+    if (finalAction.present) {
+      map['final_action'] = Variable<String>(finalAction.value);
+    }
+    if (finalServerId.present) {
+      map['final_server_id'] = Variable<String>(finalServerId.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1963,6 +2084,8 @@ class ProfilesCompanion extends UpdateCompanion<Profile> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('position: $position, ')
+          ..write('finalAction: $finalAction, ')
+          ..write('finalServerId: $finalServerId, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2010,18 +2133,6 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
-  static const VerificationMeta _descriptionMeta = const VerificationMeta(
-    'description',
-  );
-  @override
-  late final GeneratedColumn<String> description = GeneratedColumn<String>(
-    'description',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant(''),
-  );
   static const VerificationMeta _sourceMeta = const VerificationMeta('source');
   @override
   late final GeneratedColumn<String> source = GeneratedColumn<String>(
@@ -2039,6 +2150,32 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _enabledMeta = const VerificationMeta(
+    'enabled',
+  );
+  @override
+  late final GeneratedColumn<bool> enabled = GeneratedColumn<bool>(
+    'enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _builtinMeta = const VerificationMeta(
+    'builtin',
+  );
+  @override
+  late final GeneratedColumn<String> builtin = GeneratedColumn<String>(
+    'builtin',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _serverIdMeta = const VerificationMeta(
     'serverId',
@@ -2146,9 +2283,10 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
     id,
     profileId,
     name,
-    description,
     source,
     action,
+    enabled,
+    builtin,
     serverId,
     spec,
     url,
@@ -2192,15 +2330,6 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
     } else if (isInserting) {
       context.missing(_nameMeta);
     }
-    if (data.containsKey('description')) {
-      context.handle(
-        _descriptionMeta,
-        description.isAcceptableOrUnknown(
-          data['description']!,
-          _descriptionMeta,
-        ),
-      );
-    }
     if (data.containsKey('source')) {
       context.handle(
         _sourceMeta,
@@ -2216,6 +2345,18 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
       );
     } else if (isInserting) {
       context.missing(_actionMeta);
+    }
+    if (data.containsKey('enabled')) {
+      context.handle(
+        _enabledMeta,
+        enabled.isAcceptableOrUnknown(data['enabled']!, _enabledMeta),
+      );
+    }
+    if (data.containsKey('builtin')) {
+      context.handle(
+        _builtinMeta,
+        builtin.isAcceptableOrUnknown(data['builtin']!, _builtinMeta),
+      );
     }
     if (data.containsKey('server_id')) {
       context.handle(
@@ -2301,10 +2442,6 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
         DriftSqlType.string,
         data['${effectivePrefix}name'],
       )!,
-      description: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}description'],
-      )!,
       source: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}source'],
@@ -2313,6 +2450,14 @@ class $RulesTable extends Rules with TableInfo<$RulesTable, Rule> {
         DriftSqlType.string,
         data['${effectivePrefix}action'],
       )!,
+      enabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}enabled'],
+      )!,
+      builtin: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}builtin'],
+      ),
       serverId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}server_id'],
@@ -2363,20 +2508,26 @@ class Rule extends DataClass implements Insertable<Rule> {
   final String profileId;
   final String name;
 
-  /// A line under the name; the person's own, or the catalog's.
-  final String description;
-
-  /// release | custom | import | ruleset | file
+  /// release | custom | import | ruleset | file | builtin
   final String source;
 
-  /// none | direct | block | tunnel
+  /// direct | block | tunnel
   final String action;
+
+  /// Off: kept, and never sent to the service.
+  final bool enabled;
+
+  /// source == builtin: which one (`BuiltinRule`), one of each per profile.
+  final String? builtin;
 
   /// action == tunnel only: null is the active server.
   final String? serverId;
 
   /// source == custom: the rule's `RuleSpec` JSON.
   final String? spec;
+
+  /// What is downloaded: an import's address; a release list's name; a built-in's release lists, space-separated; a custom rule's
+  /// rule-set addresses, one per line.
   final String? url;
   final int refreshHours;
   final DateTime? fetchedAt;
@@ -2390,9 +2541,10 @@ class Rule extends DataClass implements Insertable<Rule> {
     required this.id,
     required this.profileId,
     required this.name,
-    required this.description,
     required this.source,
     required this.action,
+    required this.enabled,
+    this.builtin,
     this.serverId,
     this.spec,
     this.url,
@@ -2409,9 +2561,12 @@ class Rule extends DataClass implements Insertable<Rule> {
     map['id'] = Variable<String>(id);
     map['profile_id'] = Variable<String>(profileId);
     map['name'] = Variable<String>(name);
-    map['description'] = Variable<String>(description);
     map['source'] = Variable<String>(source);
     map['action'] = Variable<String>(action);
+    map['enabled'] = Variable<bool>(enabled);
+    if (!nullToAbsent || builtin != null) {
+      map['builtin'] = Variable<String>(builtin);
+    }
     if (!nullToAbsent || serverId != null) {
       map['server_id'] = Variable<String>(serverId);
     }
@@ -2439,9 +2594,12 @@ class Rule extends DataClass implements Insertable<Rule> {
       id: Value(id),
       profileId: Value(profileId),
       name: Value(name),
-      description: Value(description),
       source: Value(source),
       action: Value(action),
+      enabled: Value(enabled),
+      builtin: builtin == null && nullToAbsent
+          ? const Value.absent()
+          : Value(builtin),
       serverId: serverId == null && nullToAbsent
           ? const Value.absent()
           : Value(serverId),
@@ -2469,9 +2627,10 @@ class Rule extends DataClass implements Insertable<Rule> {
       id: serializer.fromJson<String>(json['id']),
       profileId: serializer.fromJson<String>(json['profileId']),
       name: serializer.fromJson<String>(json['name']),
-      description: serializer.fromJson<String>(json['description']),
       source: serializer.fromJson<String>(json['source']),
       action: serializer.fromJson<String>(json['action']),
+      enabled: serializer.fromJson<bool>(json['enabled']),
+      builtin: serializer.fromJson<String?>(json['builtin']),
       serverId: serializer.fromJson<String?>(json['serverId']),
       spec: serializer.fromJson<String?>(json['spec']),
       url: serializer.fromJson<String?>(json['url']),
@@ -2490,9 +2649,10 @@ class Rule extends DataClass implements Insertable<Rule> {
       'id': serializer.toJson<String>(id),
       'profileId': serializer.toJson<String>(profileId),
       'name': serializer.toJson<String>(name),
-      'description': serializer.toJson<String>(description),
       'source': serializer.toJson<String>(source),
       'action': serializer.toJson<String>(action),
+      'enabled': serializer.toJson<bool>(enabled),
+      'builtin': serializer.toJson<String?>(builtin),
       'serverId': serializer.toJson<String?>(serverId),
       'spec': serializer.toJson<String?>(spec),
       'url': serializer.toJson<String?>(url),
@@ -2509,9 +2669,10 @@ class Rule extends DataClass implements Insertable<Rule> {
     String? id,
     String? profileId,
     String? name,
-    String? description,
     String? source,
     String? action,
+    bool? enabled,
+    Value<String?> builtin = const Value.absent(),
     Value<String?> serverId = const Value.absent(),
     Value<String?> spec = const Value.absent(),
     Value<String?> url = const Value.absent(),
@@ -2525,9 +2686,10 @@ class Rule extends DataClass implements Insertable<Rule> {
     id: id ?? this.id,
     profileId: profileId ?? this.profileId,
     name: name ?? this.name,
-    description: description ?? this.description,
     source: source ?? this.source,
     action: action ?? this.action,
+    enabled: enabled ?? this.enabled,
+    builtin: builtin.present ? builtin.value : this.builtin,
     serverId: serverId.present ? serverId.value : this.serverId,
     spec: spec.present ? spec.value : this.spec,
     url: url.present ? url.value : this.url,
@@ -2543,11 +2705,10 @@ class Rule extends DataClass implements Insertable<Rule> {
       id: data.id.present ? data.id.value : this.id,
       profileId: data.profileId.present ? data.profileId.value : this.profileId,
       name: data.name.present ? data.name.value : this.name,
-      description: data.description.present
-          ? data.description.value
-          : this.description,
       source: data.source.present ? data.source.value : this.source,
       action: data.action.present ? data.action.value : this.action,
+      enabled: data.enabled.present ? data.enabled.value : this.enabled,
+      builtin: data.builtin.present ? data.builtin.value : this.builtin,
       serverId: data.serverId.present ? data.serverId.value : this.serverId,
       spec: data.spec.present ? data.spec.value : this.spec,
       url: data.url.present ? data.url.value : this.url,
@@ -2570,9 +2731,10 @@ class Rule extends DataClass implements Insertable<Rule> {
           ..write('id: $id, ')
           ..write('profileId: $profileId, ')
           ..write('name: $name, ')
-          ..write('description: $description, ')
           ..write('source: $source, ')
           ..write('action: $action, ')
+          ..write('enabled: $enabled, ')
+          ..write('builtin: $builtin, ')
           ..write('serverId: $serverId, ')
           ..write('spec: $spec, ')
           ..write('url: $url, ')
@@ -2591,9 +2753,10 @@ class Rule extends DataClass implements Insertable<Rule> {
     id,
     profileId,
     name,
-    description,
     source,
     action,
+    enabled,
+    builtin,
     serverId,
     spec,
     url,
@@ -2611,9 +2774,10 @@ class Rule extends DataClass implements Insertable<Rule> {
           other.id == this.id &&
           other.profileId == this.profileId &&
           other.name == this.name &&
-          other.description == this.description &&
           other.source == this.source &&
           other.action == this.action &&
+          other.enabled == this.enabled &&
+          other.builtin == this.builtin &&
           other.serverId == this.serverId &&
           other.spec == this.spec &&
           other.url == this.url &&
@@ -2629,9 +2793,10 @@ class RulesCompanion extends UpdateCompanion<Rule> {
   final Value<String> id;
   final Value<String> profileId;
   final Value<String> name;
-  final Value<String> description;
   final Value<String> source;
   final Value<String> action;
+  final Value<bool> enabled;
+  final Value<String?> builtin;
   final Value<String?> serverId;
   final Value<String?> spec;
   final Value<String?> url;
@@ -2646,9 +2811,10 @@ class RulesCompanion extends UpdateCompanion<Rule> {
     this.id = const Value.absent(),
     this.profileId = const Value.absent(),
     this.name = const Value.absent(),
-    this.description = const Value.absent(),
     this.source = const Value.absent(),
     this.action = const Value.absent(),
+    this.enabled = const Value.absent(),
+    this.builtin = const Value.absent(),
     this.serverId = const Value.absent(),
     this.spec = const Value.absent(),
     this.url = const Value.absent(),
@@ -2664,9 +2830,10 @@ class RulesCompanion extends UpdateCompanion<Rule> {
     required String id,
     required String profileId,
     required String name,
-    this.description = const Value.absent(),
     required String source,
     required String action,
+    this.enabled = const Value.absent(),
+    this.builtin = const Value.absent(),
     this.serverId = const Value.absent(),
     this.spec = const Value.absent(),
     this.url = const Value.absent(),
@@ -2687,9 +2854,10 @@ class RulesCompanion extends UpdateCompanion<Rule> {
     Expression<String>? id,
     Expression<String>? profileId,
     Expression<String>? name,
-    Expression<String>? description,
     Expression<String>? source,
     Expression<String>? action,
+    Expression<bool>? enabled,
+    Expression<String>? builtin,
     Expression<String>? serverId,
     Expression<String>? spec,
     Expression<String>? url,
@@ -2705,9 +2873,10 @@ class RulesCompanion extends UpdateCompanion<Rule> {
       if (id != null) 'id': id,
       if (profileId != null) 'profile_id': profileId,
       if (name != null) 'name': name,
-      if (description != null) 'description': description,
       if (source != null) 'source': source,
       if (action != null) 'action': action,
+      if (enabled != null) 'enabled': enabled,
+      if (builtin != null) 'builtin': builtin,
       if (serverId != null) 'server_id': serverId,
       if (spec != null) 'spec': spec,
       if (url != null) 'url': url,
@@ -2725,9 +2894,10 @@ class RulesCompanion extends UpdateCompanion<Rule> {
     Value<String>? id,
     Value<String>? profileId,
     Value<String>? name,
-    Value<String>? description,
     Value<String>? source,
     Value<String>? action,
+    Value<bool>? enabled,
+    Value<String?>? builtin,
     Value<String?>? serverId,
     Value<String?>? spec,
     Value<String?>? url,
@@ -2743,9 +2913,10 @@ class RulesCompanion extends UpdateCompanion<Rule> {
       id: id ?? this.id,
       profileId: profileId ?? this.profileId,
       name: name ?? this.name,
-      description: description ?? this.description,
       source: source ?? this.source,
       action: action ?? this.action,
+      enabled: enabled ?? this.enabled,
+      builtin: builtin ?? this.builtin,
       serverId: serverId ?? this.serverId,
       spec: spec ?? this.spec,
       url: url ?? this.url,
@@ -2771,14 +2942,17 @@ class RulesCompanion extends UpdateCompanion<Rule> {
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
-    if (description.present) {
-      map['description'] = Variable<String>(description.value);
-    }
     if (source.present) {
       map['source'] = Variable<String>(source.value);
     }
     if (action.present) {
       map['action'] = Variable<String>(action.value);
+    }
+    if (enabled.present) {
+      map['enabled'] = Variable<bool>(enabled.value);
+    }
+    if (builtin.present) {
+      map['builtin'] = Variable<String>(builtin.value);
     }
     if (serverId.present) {
       map['server_id'] = Variable<String>(serverId.value);
@@ -2819,9 +2993,10 @@ class RulesCompanion extends UpdateCompanion<Rule> {
           ..write('id: $id, ')
           ..write('profileId: $profileId, ')
           ..write('name: $name, ')
-          ..write('description: $description, ')
           ..write('source: $source, ')
           ..write('action: $action, ')
+          ..write('enabled: $enabled, ')
+          ..write('builtin: $builtin, ')
           ..write('serverId: $serverId, ')
           ..write('spec: $spec, ')
           ..write('url: $url, ')
@@ -4699,6 +4874,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
     WritePropagation(
       on: TableUpdateQuery.onTableName(
+        'servers',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('profiles', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
         'profiles',
         limitUpdateKind: UpdateKind.delete,
       ),
@@ -5407,6 +5589,25 @@ final class $$ServersTableReferences
     );
   }
 
+  static MultiTypedResultKey<$ProfilesTable, List<Profile>> _profilesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.profiles,
+    aliasName: 'servers__id__profiles__final_server_id',
+  );
+
+  $$ProfilesTableProcessedTableManager get profilesRefs {
+    final manager = $$ProfilesTableTableManager(
+      $_db,
+      $_db.profiles,
+    ).filter((f) => f.finalServerId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_profilesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$RulesTable, List<Rule>> _rulesRefsTable(
     _$AppDatabase db,
   ) => MultiTypedResultKey.fromTable(
@@ -5537,6 +5738,31 @@ class $$ServersTableFilterComposer
           ),
     );
     return composer;
+  }
+
+  Expression<bool> profilesRefs(
+    Expression<bool> Function($$ProfilesTableFilterComposer f) f,
+  ) {
+    final $$ProfilesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.profiles,
+      getReferencedColumn: (t) => t.finalServerId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfilesTableFilterComposer(
+            $db: $db,
+            $table: $db.profiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
   }
 
   Expression<bool> rulesRefs(
@@ -5759,6 +5985,31 @@ class $$ServersTableAnnotationComposer
     return composer;
   }
 
+  Expression<T> profilesRefs<T extends Object>(
+    Expression<T> Function($$ProfilesTableAnnotationComposer a) f,
+  ) {
+    final $$ProfilesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.profiles,
+      getReferencedColumn: (t) => t.finalServerId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProfilesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.profiles,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> rulesRefs<T extends Object>(
     Expression<T> Function($$RulesTableAnnotationComposer a) f,
   ) {
@@ -5825,6 +6076,7 @@ class $$ServersTableTableManager
           Server,
           PrefetchHooks Function({
             bool subscriptionId,
+            bool profilesRefs,
             bool rulesRefs,
             bool autoModeServersRefs,
           })
@@ -5915,12 +6167,14 @@ class $$ServersTableTableManager
           prefetchHooksCallback:
               ({
                 subscriptionId = false,
+                profilesRefs = false,
                 rulesRefs = false,
                 autoModeServersRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
+                    if (profilesRefs) db.profiles,
                     if (rulesRefs) db.rules,
                     if (autoModeServersRefs) db.autoModeServers,
                   ],
@@ -5956,6 +6210,26 @@ class $$ServersTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
+                      if (profilesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Server,
+                          $ServersTable,
+                          Profile,
+                          $ProfilesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ServersTableReferences
+                              ._profilesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ServersTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).profilesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'final_server_id',
+                          typedResults: items,
+                        ),
                       if (rulesRefs)
                         await $_getPrefetchedDataByColumns<
                           Server,
@@ -6014,6 +6288,7 @@ typedef $$ServersTableProcessedTableManager =
       Server,
       PrefetchHooks Function({
         bool subscriptionId,
+        bool profilesRefs,
         bool rulesRefs,
         bool autoModeServersRefs,
       })
@@ -6022,18 +6297,39 @@ typedef $$ProfilesTableCreateCompanionBuilder = ProfilesCompanion Function({
   required String id,
   required String name,
   required int position,
+  Value<String> finalAction,
+  Value<String?> finalServerId,
   Value<int> rowid,
 });
 typedef $$ProfilesTableUpdateCompanionBuilder = ProfilesCompanion Function({
   Value<String> id,
   Value<String> name,
   Value<int> position,
+  Value<String> finalAction,
+  Value<String?> finalServerId,
   Value<int> rowid,
 });
 
 final class $$ProfilesTableReferences
     extends BaseReferences<_$AppDatabase, $ProfilesTable, Profile> {
   $$ProfilesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ServersTable _finalServerIdTable(_$AppDatabase db) =>
+      db.servers.createAlias('profiles__final_server_id__servers__id');
+
+  $$ServersTableProcessedTableManager? get finalServerId {
+    final $_column = $_itemColumn<String>('final_server_id');
+    if ($_column == null) return null;
+    final manager = $$ServersTableTableManager(
+      $_db,
+      $_db.servers,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_finalServerIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static MultiTypedResultKey<$RulesTable, List<Rule>> _rulesRefsTable(
     _$AppDatabase db,
@@ -6078,6 +6374,34 @@ class $$ProfilesTableFilterComposer
     column: $table.position,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<String> get finalAction => $composableBuilder(
+    column: $table.finalAction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ServersTableFilterComposer get finalServerId {
+    final $$ServersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.finalServerId,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableFilterComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<bool> rulesRefs(
     Expression<bool> Function($$RulesTableFilterComposer f) f,
@@ -6128,6 +6452,34 @@ class $$ProfilesTableOrderingComposer
     column: $table.position,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get finalAction => $composableBuilder(
+    column: $table.finalAction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ServersTableOrderingComposer get finalServerId {
+    final $$ServersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.finalServerId,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableOrderingComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$ProfilesTableAnnotationComposer
@@ -6147,6 +6499,34 @@ class $$ProfilesTableAnnotationComposer
 
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
+
+  GeneratedColumn<String> get finalAction => $composableBuilder(
+    column: $table.finalAction,
+    builder: (column) => column,
+  );
+
+  $$ServersTableAnnotationComposer get finalServerId {
+    final $$ServersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.finalServerId,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<T> rulesRefs<T extends Object>(
     Expression<T> Function($$RulesTableAnnotationComposer a) f,
@@ -6187,7 +6567,7 @@ class $$ProfilesTableTableManager
           $$ProfilesTableUpdateCompanionBuilder,
           (Profile, $$ProfilesTableReferences),
           Profile,
-          PrefetchHooks Function({bool rulesRefs})
+          PrefetchHooks Function({bool finalServerId, bool rulesRefs})
         > {
   $$ProfilesTableTableManager(_$AppDatabase db, $ProfilesTable table)
     : super(
@@ -6205,11 +6585,15 @@ class $$ProfilesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<int> position = const Value.absent(),
+                Value<String> finalAction = const Value.absent(),
+                Value<String?> finalServerId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProfilesCompanion(
                 id: id,
                 name: name,
                 position: position,
+                finalAction: finalAction,
+                finalServerId: finalServerId,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -6217,11 +6601,15 @@ class $$ProfilesTableTableManager
                 required String id,
                 required String name,
                 required int position,
+                Value<String> finalAction = const Value.absent(),
+                Value<String?> finalServerId = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ProfilesCompanion.insert(
                 id: id,
                 name: name,
                 position: position,
+                finalAction: finalAction,
+                finalServerId: finalServerId,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -6232,11 +6620,40 @@ class $$ProfilesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({rulesRefs = false}) {
+          prefetchHooksCallback: ({finalServerId = false, rulesRefs = false}) {
             return PrefetchHooks(
               db: db,
               explicitlyWatchedTables: [if (rulesRefs) db.rules],
-              addJoins: null,
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (finalServerId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.finalServerId,
+                        referencedTable: $$ProfilesTableReferences
+                            ._finalServerIdTable(db),
+                        referencedColumn: $$ProfilesTableReferences
+                            ._finalServerIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (rulesRefs)
@@ -6275,15 +6692,16 @@ typedef $$ProfilesTableProcessedTableManager =
       $$ProfilesTableUpdateCompanionBuilder,
       (Profile, $$ProfilesTableReferences),
       Profile,
-      PrefetchHooks Function({bool rulesRefs})
+      PrefetchHooks Function({bool finalServerId, bool rulesRefs})
     >;
 typedef $$RulesTableCreateCompanionBuilder = RulesCompanion Function({
   required String id,
   required String profileId,
   required String name,
-  Value<String> description,
   required String source,
   required String action,
+  Value<bool> enabled,
+  Value<String?> builtin,
   Value<String?> serverId,
   Value<String?> spec,
   Value<String?> url,
@@ -6299,9 +6717,10 @@ typedef $$RulesTableUpdateCompanionBuilder = RulesCompanion Function({
   Value<String> id,
   Value<String> profileId,
   Value<String> name,
-  Value<String> description,
   Value<String> source,
   Value<String> action,
+  Value<bool> enabled,
+  Value<String?> builtin,
   Value<String?> serverId,
   Value<String?> spec,
   Value<String?> url,
@@ -6371,11 +6790,6 @@ class $$RulesTableFilterComposer extends Composer<_$AppDatabase, $RulesTable> {
     builder: (column) => ColumnFilters(column),
   );
 
-  ColumnFilters<String> get description => $composableBuilder(
-    column: $table.description,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<String> get source => $composableBuilder(
     column: $table.source,
     builder: (column) => ColumnFilters(column),
@@ -6383,6 +6797,16 @@ class $$RulesTableFilterComposer extends Composer<_$AppDatabase, $RulesTable> {
 
   ColumnFilters<String> get action => $composableBuilder(
     column: $table.action,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get builtin => $composableBuilder(
+    column: $table.builtin,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6492,11 +6916,6 @@ class $$RulesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get description => $composableBuilder(
-    column: $table.description,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<String> get source => $composableBuilder(
     column: $table.source,
     builder: (column) => ColumnOrderings(column),
@@ -6504,6 +6923,16 @@ class $$RulesTableOrderingComposer
 
   ColumnOrderings<String> get action => $composableBuilder(
     column: $table.action,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get enabled => $composableBuilder(
+    column: $table.enabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get builtin => $composableBuilder(
+    column: $table.builtin,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -6609,16 +7038,17 @@ class $$RulesTableAnnotationComposer
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
 
-  GeneratedColumn<String> get description => $composableBuilder(
-    column: $table.description,
-    builder: (column) => column,
-  );
-
   GeneratedColumn<String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
 
   GeneratedColumn<String> get action =>
       $composableBuilder(column: $table.action, builder: (column) => column);
+
+  GeneratedColumn<bool> get enabled =>
+      $composableBuilder(column: $table.enabled, builder: (column) => column);
+
+  GeneratedColumn<String> get builtin =>
+      $composableBuilder(column: $table.builtin, builder: (column) => column);
 
   GeneratedColumn<String> get spec =>
       $composableBuilder(column: $table.spec, builder: (column) => column);
@@ -6726,9 +7156,10 @@ class $$RulesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> profileId = const Value.absent(),
                 Value<String> name = const Value.absent(),
-                Value<String> description = const Value.absent(),
                 Value<String> source = const Value.absent(),
                 Value<String> action = const Value.absent(),
+                Value<bool> enabled = const Value.absent(),
+                Value<String?> builtin = const Value.absent(),
                 Value<String?> serverId = const Value.absent(),
                 Value<String?> spec = const Value.absent(),
                 Value<String?> url = const Value.absent(),
@@ -6743,9 +7174,10 @@ class $$RulesTableTableManager
                 id: id,
                 profileId: profileId,
                 name: name,
-                description: description,
                 source: source,
                 action: action,
+                enabled: enabled,
+                builtin: builtin,
                 serverId: serverId,
                 spec: spec,
                 url: url,
@@ -6762,9 +7194,10 @@ class $$RulesTableTableManager
                 required String id,
                 required String profileId,
                 required String name,
-                Value<String> description = const Value.absent(),
                 required String source,
                 required String action,
+                Value<bool> enabled = const Value.absent(),
+                Value<String?> builtin = const Value.absent(),
                 Value<String?> serverId = const Value.absent(),
                 Value<String?> spec = const Value.absent(),
                 Value<String?> url = const Value.absent(),
@@ -6779,9 +7212,10 @@ class $$RulesTableTableManager
                 id: id,
                 profileId: profileId,
                 name: name,
-                description: description,
                 source: source,
                 action: action,
+                enabled: enabled,
+                builtin: builtin,
                 serverId: serverId,
                 spec: spec,
                 url: url,

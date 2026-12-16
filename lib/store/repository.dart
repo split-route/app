@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 
+import '../domain/builtin_rules.dart';
 import '../domain/credentials.dart' show splitCredentials;
 import '../domain/names.dart';
 import '../domain/subscription_sync.dart' show hashOptions;
@@ -185,9 +186,17 @@ class Repository {
   Future<Profile> addProfile(String name) async {
     final id = 'p${await _bump('profile_id') + 1}'; // p1 is the first one, made with the database
     final count = await db.profiles.count().getSingle();
-    await db.into(db.profiles).insert(ProfilesCompanion.insert(id: id, name: name.trim(), position: count));
+    await db.transaction(() async {
+      await db.into(db.profiles).insert(ProfilesCompanion.insert(id: id, name: name.trim(), position: count));
+      await db.addBuiltinRules(id);
+    });
     return (db.select(db.profiles)..where((p) => p.id.equals(id))).getSingle();
   }
+
+  /// Points every profile's country rule at [urls] (its rule-sets, one a line). Each is due for download at once: its copy is the last
+  /// country's.
+  Future<void> setCountryEverywhere(String urls) => (db.update(db.rules)..where((r) => r.builtin.equals(BuiltinRule.country.name)))
+      .write(RulesCompanion(url: Value(urls), checkedAt: const Value(null), lastError: const Value('')));
 
   Future<void> renameProfile(String id, String name) => (db.update(db.profiles)..where((p) => p.id.equals(id))).write(ProfilesCompanion(name: Value(name.trim())));
 
@@ -202,6 +211,35 @@ class Repository {
   Future<List<Rule>> rules(String profileId) =>
       (db.select(db.rules)..where((r) => r.profileId.equals(profileId))..orderBy([(r) => OrderingTerm.asc(r.position)])).get();
 
+  /// Where traffic no rule of [profileId] matches goes.
+  Future<void> setFinalRoute(String profileId, String action, String? serverId) =>
+      (db.update(db.profiles)..where((p) => p.id.equals(profileId))).write(ProfilesCompanion(finalAction: Value(action), finalServerId: Value(action == 'tunnel' ? serverId : null)));
+
+  /// Puts [profileId]'s rules in the order of [ids] (the rules it names; Block IPv6 stays first, where it applies).
+  Future<void> reorderRules(String profileId, List<String> ids) => db.transaction(() async {
+        final rows = await rules(profileId);
+        final pinned = [for (final r in rows) if (r.builtin == 'ipv6') r.id];
+        final rest = [for (final id in ids) if (!pinned.contains(id) && rows.any((r) => r.id == id)) id];
+        final order = [...pinned, ...rest, for (final r in rows) if (!pinned.contains(r.id) && !rest.contains(r.id)) r.id];
+        for (final (i, id) in order.indexed) {
+          await (db.update(db.rules)..where((r) => r.id.equals(id))).write(RulesCompanion(position: Value(i)));
+        }
+      });
+
+  /// Turns a built-in rule on or off in every profile.
+  Future<void> setBuiltinEverywhere(BuiltinRule b, {required bool enabled}) =>
+      (db.update(db.rules)..where((r) => r.builtin.equals(b.name))).write(RulesCompanion(enabled: Value(enabled)));
+
+  /// Puts [profileId]'s own rules in the order an older service applied them (block, then direct, then tunnel; each kind in its own
+  /// order), after the built-in ones, which keep theirs.
+  Future<void> orderOwnRulesByAction(String profileId) async {
+    const tier = {'block': 0, 'direct': 1};
+    final rows = await rules(profileId);
+    final own = [for (final r in rows) if (r.builtin == null) r];
+    final sorted = own.indexed.toList()..sort((a, b) => (tier[a.$2.action] ?? 2) != (tier[b.$2.action] ?? 2) ? (tier[a.$2.action] ?? 2) - (tier[b.$2.action] ?? 2) : a.$1 - b.$1);
+    await reorderRules(profileId, [for (final r in rows) if (r.builtin != null) r.id, for (final (_, r) in sorted) r.id]);
+  }
+
   Future<Rule> addRule({
     required String profileId,
     required String name,
@@ -210,11 +248,12 @@ class Repository {
     String? serverId,
     String? spec,
     String? url,
-    String description = '',
+    bool enabled = true,
     int entryCount = 0,
   }) =>
       db.transaction(() async {
-        final taken = {for (final r in await rules(profileId)) r.name.toLowerCase()};
+        final have = await rules(profileId);
+        final taken = {for (final r in have) r.name.toLowerCase()};
         name = capName(name.trim());
         if (taken.contains(name.toLowerCase())) throw StoreError('A rule named "$name" exists.');
         final id = 'r${await _bump('rule_id')}';
@@ -227,15 +266,16 @@ class Repository {
               serverId: Value(serverId),
               spec: Value(spec),
               url: Value(url),
-              description: Value(description),
+              enabled: Value(enabled),
               entryCount: Value(entryCount),
-              position: taken.length,
+              position: have.isEmpty ? 0 : have.last.position + 1, // after the last: positions may have gaps
             ));
         return (db.select(db.rules)..where((r) => r.id.equals(id))).getSingle();
       });
 
   Future<void> updateRule(String id, RulesCompanion c) => (db.update(db.rules)..where((r) => r.id.equals(id))).write(c);
-  Future<void> removeRule(String id) => (db.delete(db.rules)..where((r) => r.id.equals(id))).go();
+  /// Removes a rule of the person's own; a built-in one stays (it can be turned off).
+  Future<void> removeRule(String id) => (db.delete(db.rules)..where((r) => r.id.equals(id) & r.builtin.isNull())).go();
 
   // ───────────── traffic
 

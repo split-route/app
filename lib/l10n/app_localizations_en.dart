@@ -760,9 +760,6 @@ class AppL10nEn extends AppL10n {
   String get language => 'Language';
 
   @override
-  String get langSystem => 'System';
-
-  @override
   String get killSwitch => 'Kill switch';
 
   @override
@@ -1432,12 +1429,6 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
-  String get ruleDescription => 'Description';
-
-  @override
-  String get ruleOptional => 'Optional';
-
-  @override
   String get readyUnreachable =>
       'Can\'t reach the server to see which ready-made rules it has.';
 
@@ -1623,43 +1614,6 @@ class AppL10nEn extends AppL10n {
   @override
   String get ruleRuleSetNote =>
       'This rule is a sing-box rule-set, kept exactly as it was imported: sing-box runs every entry in it. To change its entries, import a new file or address. The name, description and action can be changed above.';
-
-  @override
-  String get actionNone => 'No Action';
-
-  @override
-  String get legacyTitle => 'Bring your data from the earlier version?';
-
-  @override
-  String legacyMsg(int rules, int servers, int subscriptions) {
-    return 'Found $servers servers, $subscriptions subscriptions and $rules rules from the earlier Splitroute. They are copied here; the earlier app\'s files stay as they are.';
-  }
-
-  @override
-  String get legacyImport => 'Import';
-
-  @override
-  String get legacyLater => 'Not now';
-
-  @override
-  String get legacyNever => 'Don\'t ask again';
-
-  @override
-  String legacyDone(int rules, int servers, int subscriptions) {
-    return 'Imported $servers servers, $subscriptions subscriptions and $rules rules.';
-  }
-
-  @override
-  String legacySkipped(String list) {
-    return 'Left out: $list';
-  }
-
-  @override
-  String get legacyRow => 'Import from the earlier version';
-
-  @override
-  String get legacyRowDesc =>
-      'Servers, subscriptions, rules, sign-ins and settings of the earlier Splitroute. Nothing in it is changed.';
 
   @override
   String get trayOpen => 'Open Splitroute';
@@ -2143,4 +2097,124 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get upgradeCopyDetails => 'Copy details';
+
+  @override
+  String get builtinLan => 'Bypass LAN';
+
+  @override
+  String get builtinApple => 'Apple services';
+
+  @override
+  String get builtinAds => 'Ads and malware';
+
+  @override
+  String get builtinCountry => 'Sites in a country';
+
+  @override
+  String get builtinIpv6Desc =>
+      'Refuses IPv6 everywhere, before any rule, so no site is reached around the VPN over IPv6. The local network\'s own IPv6 stays local.';
+
+  @override
+  String get builtinLanDesc =>
+      'Your local network: private, link-local, loopback and multicast addresses, IPv4 and IPv6.';
+
+  @override
+  String get builtinAppleDesc =>
+      'Apple\'s own services: iCloud, the App Store, push notifications, software updates and Maps.';
+
+  @override
+  String get builtinAdsDesc =>
+      'Ad networks, trackers, malware and phishing sites, from ready-made lists that update by themselves.';
+
+  @override
+  String get builtinCountryDesc =>
+      'The country\'s websites and its address ranges, from ready-made lists that update by themselves.';
+
+  @override
+  String get country => 'Country';
+
+  @override
+  String get dragToReorder =>
+      'Drag to reorder: rules apply from the top, the first that matches decides';
+
+  @override
+  String get finalRoute => 'Final route';
+
+  @override
+  String get finalRouteSub => 'Everything no rule matches';
+
+  @override
+  String get ruleSetUrls => 'Rule-set URLs';
+
+  @override
+  String get ruleSetUrlsHint =>
+      'One address per line, each a sing-box rule-set (.srs or JSON). Together they are one field: a connection any of them matches.';
+
+  @override
+  String get onboardingTitle => 'Welcome to Split Route';
+
+  @override
+  String get onboardingSubtitle =>
+      'Choose your language, look and region. You can change them later in Settings.';
+
+  @override
+  String get region => 'Region';
+
+  @override
+  String get regionNote => 'Sites in this country skip the proxy.';
+
+  @override
+  String get getStarted => 'Get started';
+
+  @override
+  String get builtinRanges => 'Address ranges';
+
+  @override
+  String get trayTimeView => 'Show Connection Time in Menu Bar';
+
+  @override
+  String get serviceRow => 'Background service';
+
+  @override
+  String get serviceRowNote =>
+      'Routes your traffic. Asks for your password once.';
+
+  @override
+  String get serviceInstalled => 'Installed';
+
+  @override
+  String get serviceNoAnswer =>
+      'The service was installed but doesn\'t answer yet. Try again in a moment.';
+
+  @override
+  String get builtinApps => 'Bypass apps';
+
+  @override
+  String get builtinAppsDesc =>
+      'The apps you pick connect directly, outside the proxy.';
+
+  @override
+  String get builtinAppsDescAndroid =>
+      'The apps you pick are left out of the VPN and connect directly.';
+
+  @override
+  String get searchApps => 'Search apps';
+
+  @override
+  String get noAppsMatch => 'No apps match';
+
+  @override
+  String get appsUnreadable => 'The installed apps could not be read.';
+
+  @override
+  String appsChosen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count apps chosen',
+      one: '1 app chosen',
+      zero: 'No apps chosen',
+    );
+    return '$_temp0';
+  }
 }

@@ -436,10 +436,12 @@ class _SprSearchToolbarState extends State<SprSearchToolbar> {
 
 /// A search input that is always open and as wide as its parent (a phone's page, above the list it filters).
 class SprSearchField extends StatefulWidget {
-  const SprSearchField({super.key, required this.value, required this.onChanged, required this.hint});
+  const SprSearchField({super.key, required this.value, required this.onChanged, required this.hint, this.autofocus = false, this.onSubmitted});
   final String value;
   final ValueChanged<String> onChanged;
   final String hint;
+  final bool autofocus;
+  final ValueChanged<String>? onSubmitted;
 
   @override
   State<SprSearchField> createState() => _SprSearchFieldState();
@@ -468,6 +470,8 @@ class _SprSearchFieldState extends State<SprSearchField> {
           Expanded(
             child: TextField(
               controller: _ctl,
+              autofocus: widget.autofocus,
+              onSubmitted: widget.onSubmitted,
               onChanged: (v) {
                 widget.onChanged(v);
                 setState(() {});

@@ -420,61 +420,67 @@ class _TrafficChart extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final l = AppL10n.of(context);
     final maxY = data.fold<double>(1, (a, b) => math.max(a, (b.down + b.up).toDouble())) * 1.1;
-    return BarChart(
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.easeOutCubic,
-      BarChartData(
-        maxY: maxY,
-        alignment: BarChartAlignment.spaceAround,
-        gridData: FlGridData(horizontalInterval: maxY / 4, getDrawingHorizontalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.6), strokeWidth: 1, dashArray: [3, 4]), getDrawingVerticalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.4), strokeWidth: 1, dashArray: [3, 4])),
-        borderData: FlBorderData(show: false),
-        titlesData: _titles(context, data, range),
-        barTouchData: BarTouchData(
-          touchTooltipData: BarTouchTooltipData(
-            getTooltipColor: (_) => c.ink.withValues(alpha: 0.94),
-            tooltipBorderRadius: BorderRadius.circular(10),
-            tooltipPadding: const EdgeInsets.all(10),
-            maxContentWidth: 260,
-            fitInsideHorizontally: true,
-            fitInsideVertically: true,
-            getTooltipItem: (group, gi, rod, ri) {
-              final b = data[group.x];
-              final s = fontStyle(12, 400, c.ground, null, 1.5);
-              final bold = fontStyle(12, 700, c.ground, null, 1.5);
-              return BarTooltipItem(
-                '${_tipRange(b, range, locale)}\n',
-                bold,
-                textAlign: TextAlign.start,
-                children: [
-                  _tipGap,
-                  ..._tipLine('${l.download}: ${bytesText(b.down)}', s, bold),
-                  ..._tipLine('${l.upload}: ${bytesText(b.up)}', s, bold),
-                  _tipGap,
-                  ..._tipLine('${l.viaServer}: ↓${bytesText(b.proxyDown)} / ↑${bytesText(b.proxyUp)}', s, bold, soft: true),
-                  ..._tipLine('${l.viaDirect}: ↓${bytesText(b.directDown)} / ↑${bytesText(b.directUp)}', s, bold, soft: true, last: true),
-                ],
-              );
-            },
+    final s = fontStyle(12, 400, c.ground, null, 1.5);
+    final bold = fontStyle(12, 700, c.ground, null, 1.5);
+    return _FadingTip(
+      tip: (i) {
+        final b = data[i];
+        return TextSpan(
+          text: '${_tipRange(b, range, locale)}\n',
+          style: bold,
+          children: [
+            _tipGap,
+            ..._tipLine('${l.download}: ${bytesText(b.down)}', s, bold),
+            ..._tipLine('${l.upload}: ${bytesText(b.up)}', s, bold),
+            _tipGap,
+            ..._tipLine('${l.viaServer}: ↓${bytesText(b.proxyDown)} / ↑${bytesText(b.proxyUp)}', s, bold, soft: true),
+            ..._tipLine('${l.viaDirect}: ↓${bytesText(b.directDown)} / ↑${bytesText(b.directUp)}', s, bold, soft: true, last: true),
+          ],
+        );
+      },
+      chart: (touched) => BarChart(
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOutCubic,
+        BarChartData(
+          maxY: maxY,
+          alignment: BarChartAlignment.spaceAround,
+          gridData: FlGridData(
+            horizontalInterval: maxY / 4,
+            getDrawingHorizontalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.6), strokeWidth: 1, dashArray: [3, 4]),
+            getDrawingVerticalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.4), strokeWidth: 1, dashArray: [3, 4]),
           ),
+          borderData: FlBorderData(show: false),
+          titlesData: _titles(context, data, range),
+          barTouchData: BarTouchData(
+            // The tooltip is _FadingTip's: the chart draws none, and says what the pointer is over.
+            touchTooltipData: BarTouchTooltipData(getTooltipItem: (_, _, _, _) => null),
+            touchCallback: (e, r) => touched(e, r?.spot?.touchedBarGroupIndex),
+          ),
+          barGroups: [
+            for (var i = 0; i < data.length; i++)
+              () {
+                // One column per slot: what went through a server and what went straight out, the bigger from the bottom.
+                final proxy = (data[i].proxyDown + data[i].proxyUp).toDouble(), direct = (data[i].directDown + data[i].directUp).toDouble();
+                final proxyFirst = proxy >= direct;
+                final first = proxyFirst ? proxy : direct, firstColor = proxyFirst ? c.success : c.accent;
+                final secondColor = proxyFirst ? c.accent : c.success;
+                return BarChartGroupData(
+                  x: i,
+                  barRods: [
+                    BarChartRodData(
+                      toY: (proxy + direct) * grow,
+                      width: data.length > 20 ? 7 : 12,
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+                      rodStackItems: [
+                        BarChartRodStackItem(0, first * grow, firstColor),
+                        BarChartRodStackItem(first * grow, (proxy + direct) * grow, secondColor),
+                      ],
+                    ),
+                  ],
+                );
+              }(),
+          ],
         ),
-        barGroups: [
-          for (var i = 0; i < data.length; i++)
-            () {
-              // One column per slot: what went through a server and what went straight out, the bigger from the bottom.
-              final proxy = (data[i].proxyDown + data[i].proxyUp).toDouble(), direct = (data[i].directDown + data[i].directUp).toDouble();
-              final proxyFirst = proxy >= direct;
-              final first = proxyFirst ? proxy : direct, firstColor = proxyFirst ? c.success : c.accent;
-              final secondColor = proxyFirst ? c.accent : c.success;
-              return BarChartGroupData(x: i, barRods: [
-                BarChartRodData(
-                  toY: (proxy + direct) * grow,
-                  width: data.length > 20 ? 7 : 12,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
-                  rodStackItems: [BarChartRodStackItem(0, first * grow, firstColor), BarChartRodStackItem(first * grow, (proxy + direct) * grow, secondColor)],
-                ),
-              ]);
-            }(),
-        ],
       ),
     );
   }
@@ -497,20 +503,29 @@ class _SpeedChart extends StatelessWidget {
     final maxY = data.fold<double>(1, (a, b) => math.max(a, math.max(sq(b.peakDown), sq(b.peakUp)))) * 1.1;
 
     LineChartBarData peak(List<double> ys, Color color) => LineChartBarData(
-          spots: [for (var i = 0; i < ys.length; i++) FlSpot(i.toDouble(), ys[i] * grow)],
-          isCurved: true,
-          curveSmoothness: 0.22,
-          color: color,
-          barWidth: 2,
-          dotData: const FlDotData(show: false),
-          belowBarData: BarAreaData(show: true, gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [color.withValues(alpha: 0.22), color.withValues(alpha: 0)])),
-        );
+      spots: [for (var i = 0; i < ys.length; i++) FlSpot(i.toDouble(), ys[i] * grow)],
+      isCurved: true,
+      curveSmoothness: 0.22,
+      color: color,
+      barWidth: 2,
+      dotData: const FlDotData(show: false),
+      belowBarData: BarAreaData(
+        show: true,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [color.withValues(alpha: 0.22), color.withValues(alpha: 0)],
+        ),
+      ),
+    );
     LineChartBarData avg(List<double> ys, Color color) => LineChartBarData(
-          spots: [for (var i = 0; i < ys.length; i++) FlSpot(i.toDouble(), ys[i] * grow)],
-          color: Colors.transparent,
-          barWidth: 0,
-          dotData: FlDotData(getDotPainter: (_, _, _, _) => FlDotCirclePainter(radius: 3, color: color, strokeWidth: 1.5, strokeColor: c.surface)),
-        );
+      spots: [for (var i = 0; i < ys.length; i++) FlSpot(i.toDouble(), ys[i] * grow)],
+      color: Colors.transparent,
+      barWidth: 0,
+      dotData: FlDotData(
+        getDotPainter: (_, _, _, _) => FlDotCirclePainter(radius: 3, color: color, strokeWidth: 1.5, strokeColor: c.surface),
+      ),
+    );
 
     final bars = [
       peak([for (final b in data) sq(b.peakDown)], c.accent),
@@ -518,52 +533,132 @@ class _SpeedChart extends StatelessWidget {
       avg([for (final b in data) sq(b.avgDown)], c.accent),
       avg([for (final b in data) sq(b.avgUp)], c.violet),
     ];
-    return LineChart(
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.easeOutCubic,
-      LineChartData(
-        minY: 0,
-        maxY: maxY,
-        minX: 0,
-        maxX: (data.length - 1).toDouble(),
-        gridData: FlGridData(horizontalInterval: maxY / 4, getDrawingHorizontalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.6), strokeWidth: 1, dashArray: [3, 4]), getDrawingVerticalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.4), strokeWidth: 1, dashArray: [3, 4])),
-        borderData: FlBorderData(show: false),
-        titlesData: _titles(context, data, range, yAxis: (v) => speedText(v * v, unit)),
-        lineBarsData: bars,
-        lineTouchData: LineTouchData(
-          touchSpotThreshold: 40,
-          touchTooltipData: LineTouchTooltipData(
-            getTooltipColor: (_) => c.ink.withValues(alpha: 0.94),
-            tooltipBorderRadius: BorderRadius.circular(10),
-            tooltipPadding: const EdgeInsets.all(10),
-            maxContentWidth: 260,
-            fitInsideHorizontally: true,
-            fitInsideVertically: true,
-            getTooltipItems: (spots) {
-              if (spots.isEmpty) return [];
-              final b = data[spots.first.x.toInt().clamp(0, data.length - 1)];
-              final s = fontStyle(12, 400, c.ground, null, 1.5);
-              final bold = fontStyle(12, 700, c.ground, null, 1.5);
-              // One tooltip for the column: the first touched line carries the text, the others stay empty.
-              return [
-                for (var i = 0; i < spots.length; i++)
-                  i == 0
-                      ? LineTooltipItem('${_tipRange(b, range, locale)}\n', bold, textAlign: TextAlign.start, children: [
-                          _tipGap,
-                          ..._tipLine('${l.download}: ${l.tipAvg(speedText(b.avgDown, unit))}', s, bold),
-                          ..._tipLine(l.tipPeak(speedText(b.peakDown.toDouble(), unit)), s, bold),
-                          _tipGap,
-                          ..._tipLine('${l.upload}: ${l.tipAvg(speedText(b.avgUp, unit))}', s, bold),
-                          ..._tipLine(l.tipPeak(speedText(b.peakUp.toDouble(), unit)), s, bold, last: true),
-                        ])
-                      : null,
-              ];
-            },
+    final s = fontStyle(12, 400, c.ground, null, 1.5);
+    final bold = fontStyle(12, 700, c.ground, null, 1.5);
+    return _FadingTip(
+      tip: (i) {
+        final b = data[i];
+        return TextSpan(
+          text: '${_tipRange(b, range, locale)}\n',
+          style: bold,
+          children: [
+            _tipGap,
+            ..._tipLine('${l.download}: ${l.tipAvg(speedText(b.avgDown, unit))}', s, bold),
+            ..._tipLine(l.tipPeak(speedText(b.peakDown.toDouble(), unit)), s, bold),
+            _tipGap,
+            ..._tipLine('${l.upload}: ${l.tipAvg(speedText(b.avgUp, unit))}', s, bold),
+            ..._tipLine(l.tipPeak(speedText(b.peakUp.toDouble(), unit)), s, bold, last: true),
+          ],
+        );
+      },
+      chart: (touched) => LineChart(
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOutCubic,
+        LineChartData(
+          minY: 0,
+          maxY: maxY,
+          minX: 0,
+          maxX: (data.length - 1).toDouble(),
+          gridData: FlGridData(
+            horizontalInterval: maxY / 4,
+            getDrawingHorizontalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.6), strokeWidth: 1, dashArray: [3, 4]),
+            getDrawingVerticalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.4), strokeWidth: 1, dashArray: [3, 4]),
+          ),
+          borderData: FlBorderData(show: false),
+          titlesData: _titles(context, data, range, yAxis: (v) => speedText(v * v, unit)),
+          lineBarsData: bars,
+          lineTouchData: LineTouchData(
+            touchSpotThreshold: 40,
+            // The tooltip is _FadingTip's: the chart draws none (one empty item per touched line), and says what the pointer is over.
+            touchTooltipData: LineTouchTooltipData(getTooltipItems: (spots) => [for (final _ in spots) null]),
+            touchCallback: (e, r) => touched(e, r?.lineBarSpots?.firstOrNull?.x.toInt().clamp(0, data.length - 1)),
           ),
         ),
       ),
     );
   }
+}
+
+/// A chart's tooltip, drawn over it and faded in and out (fl_chart paints its own at once, with no way to animate it). [chart] gets the
+/// callback its touch data reports to: the event, and the slot under the pointer (null: none). The tooltip sits above the pointer,
+/// kept inside the chart, and keeps its last text while it fades out.
+class _FadingTip extends StatefulWidget {
+  const _FadingTip({required this.chart, required this.tip});
+  final Widget Function(void Function(FlTouchEvent event, int? slot) touched) chart;
+  final TextSpan Function(int slot) tip;
+
+  @override
+  State<_FadingTip> createState() => _FadingTipState();
+}
+
+class _FadingTipState extends State<_FadingTip> {
+  int? _slot;
+  Offset _at = Offset.zero;
+  bool _shown = false;
+
+  void _touched(FlTouchEvent e, int? slot) {
+    final show = e.isInterestedForInteractions && slot != null;
+    if (show == _shown && slot == (_slot ?? slot) && e.localPosition == _at) return;
+    setState(() {
+      _shown = show;
+      if (show) _slot = slot;
+      if (e.localPosition case final at?) _at = at;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final slot = _slot;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        widget.chart(_touched),
+        if (slot != null)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: AnimatedOpacity(
+                opacity: _shown ? 1 : 0,
+                duration: const Duration(milliseconds: 120),
+                curve: Curves.easeOut,
+                child: CustomSingleChildLayout(
+                  delegate: _TipLayout(_at),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 260),
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(color: c.ink.withValues(alpha: 0.94), borderRadius: BorderRadius.circular(10)),
+                      child: Text.rich(widget.tip(slot), textAlign: TextAlign.start),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Puts the tooltip above [at], centered on it, inside the chart; under it when there is no room above.
+class _TipLayout extends SingleChildLayoutDelegate {
+  const _TipLayout(this.at);
+  final Offset at;
+  static const _margin = 12.0;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) => constraints.loosen();
+
+  @override
+  Offset getPositionForChild(Size size, Size child) {
+    final x = (at.dx - child.width / 2).clamp(0.0, math.max(0.0, size.width - child.width)).toDouble();
+    final above = at.dy - _margin - child.height;
+    final y = above >= 0 ? above : math.min(at.dy + _margin, math.max(0.0, size.height - child.height));
+    return Offset(x, y);
+  }
+
+  @override
+  bool shouldRelayout(_TipLayout old) => old.at != at;
 }
 
 /// A short empty line between the sections of a tooltip: a line break set in a small type is a small gap.

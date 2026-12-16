@@ -108,7 +108,6 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
         if (!up && !outdated) SprSection(children: [SprFormRow(title: l.serviceUnavailableNote, icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning))]),
         if (up) ...[
           SprSection(title: l.traffic, children: [
-            SprToggleRow(title: l.blockIpv6, value: p.get(K.blockIpv6), onChanged: (v) => set(K.blockIpv6, v)),
             SprToggleRow(title: l.blockStun, subtitle: l.blockStunDesc, value: p.get(K.blockStun), onChanged: (v) => set(K.blockStun, v)),
             SprToggleRow(title: l.blockQuic, subtitle: l.blockQuicDesc, value: p.get(K.blockQuic), onChanged: (v) => set(K.blockQuic, v)),
           ]),

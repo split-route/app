@@ -144,6 +144,8 @@ class Snapshot extends $pb.GeneratedMessage {
     $core.bool? tlsRecordFragment,
     AutoSpec? auto,
     LatencySpec? latency,
+    $core.bool? ordered,
+    $core.Iterable<$core.String>? excludeApps,
   }) {
     final result = Snapshot._();
     if (vpn != null) result.vpn = vpn;
@@ -168,6 +170,8 @@ class Snapshot extends $pb.GeneratedMessage {
     if (tlsRecordFragment != null) result.tlsRecordFragment = tlsRecordFragment;
     if (auto != null) result.auto = auto;
     if (latency != null) result.latency = latency;
+    if (ordered != null) result.ordered = ordered;
+    if (excludeApps != null) result.excludeApps.addAll(excludeApps);
     return result;
   }
 
@@ -214,6 +218,8 @@ class Snapshot extends $pb.GeneratedMessage {
         subBuilder: AutoSpec.$_createMessage)
     ..aOM<LatencySpec>(23, _omitFieldNames ? '' : 'latency',
         subBuilder: LatencySpec.$_createMessage)
+    ..aOB(24, _omitFieldNames ? '' : 'ordered')
+    ..pPS(25, _omitFieldNames ? '' : 'excludeApps')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -427,6 +433,18 @@ class Snapshot extends $pb.GeneratedMessage {
   void clearLatency() => $_clearField(23);
   @$pb.TagNumber(23)
   LatencySpec ensureLatency() => $_ensure(21);
+
+  @$pb.TagNumber(24)
+  $core.bool get ordered => $_getBF(22);
+  @$pb.TagNumber(24)
+  set ordered($core.bool value) => $_setBool(22, value);
+  @$pb.TagNumber(24)
+  $core.bool hasOrdered() => $_has(22);
+  @$pb.TagNumber(24)
+  void clearOrdered() => $_clearField(24);
+
+  @$pb.TagNumber(25)
+  $pb.PbList<$core.String> get excludeApps => $_getList(23);
 }
 
 class FinalSpec extends $pb.GeneratedMessage {
@@ -1394,6 +1412,7 @@ class RuleSpec extends $pb.GeneratedMessage {
     $core.Iterable<$core.String>? protocol,
     $core.Iterable<$core.String>? client,
     $core.int? ipVersion,
+    $core.Iterable<$core.List<$core.int>>? ruleSets,
   }) {
     final result = RuleSpec._();
     if (mode != null) result.mode = mode;
@@ -1414,6 +1433,7 @@ class RuleSpec extends $pb.GeneratedMessage {
     if (protocol != null) result.protocol.addAll(protocol);
     if (client != null) result.client.addAll(client);
     if (ipVersion != null) result.ipVersion = ipVersion;
+    if (ruleSets != null) result.ruleSets.addAll(ruleSets);
     return result;
   }
 
@@ -1447,6 +1467,8 @@ class RuleSpec extends $pb.GeneratedMessage {
     ..pPS(15, _omitFieldNames ? '' : 'protocol')
     ..pPS(16, _omitFieldNames ? '' : 'client')
     ..aI(17, _omitFieldNames ? '' : 'ipVersion')
+    ..p<$core.List<$core.int>>(
+        18, _omitFieldNames ? '' : 'ruleSets', $pb.PbFieldType.PY)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1537,6 +1559,9 @@ class RuleSpec extends $pb.GeneratedMessage {
   $core.bool hasIpVersion() => $_has(16);
   @$pb.TagNumber(17)
   void clearIpVersion() => $_clearField(17);
+
+  @$pb.TagNumber(18)
+  $pb.PbList<$core.List<$core.int>> get ruleSets => $_getList(17);
 }
 
 class StatusRequest extends $pb.GeneratedMessage {
@@ -4260,256 +4285,6 @@ class RestartResponse extends $pb.GeneratedMessage {
       _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<RestartResponse>(
           RestartResponse.$_createMessage);
   static RestartResponse? _defaultInstance;
-}
-
-class LegacyExportRequest extends $pb.GeneratedMessage {
-  factory LegacyExportRequest() => LegacyExportRequest._();
-
-  LegacyExportRequest._();
-
-  factory LegacyExportRequest.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      LegacyExportRequest()..mergeFromBuffer(data, registry);
-  factory LegacyExportRequest.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      LegacyExportRequest()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'LegacyExportRequest',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
-      createEmptyInstance: LegacyExportRequest.$_createMessage)
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  LegacyExportRequest clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  LegacyExportRequest copyWith(void Function(LegacyExportRequest) updates) =>
-      super.copyWith((message) => updates(message as LegacyExportRequest))
-          as LegacyExportRequest;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  @$core
-      .Deprecated('Use LegacyExportRequest() / LegacyExportRequest.new instead')
-  static LegacyExportRequest create() => LegacyExportRequest._();
-  static $pb.GeneratedMessage $_createMessage() => LegacyExportRequest._();
-  @$core.override
-  LegacyExportRequest createEmptyInstance() => LegacyExportRequest._();
-  @$core.pragma('dart2js:noInline')
-  static LegacyExportRequest getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<LegacyExportRequest>(
-          LegacyExportRequest.$_createMessage);
-  static LegacyExportRequest? _defaultInstance;
-}
-
-class LegacyState extends $pb.GeneratedMessage {
-  factory LegacyState({
-    $core.Iterable<$core.MapEntry<$core.String, LegacyTunnel>>? tunnels,
-    $core.Iterable<$core.MapEntry<$core.String, LegacySub>>? subscriptions,
-  }) {
-    final result = LegacyState._();
-    if (tunnels != null) result.tunnels.addEntries(tunnels);
-    if (subscriptions != null) result.subscriptions.addEntries(subscriptions);
-    return result;
-  }
-
-  LegacyState._();
-
-  factory LegacyState.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      LegacyState()..mergeFromBuffer(data, registry);
-  factory LegacyState.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      LegacyState()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'LegacyState',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
-      createEmptyInstance: LegacyState.$_createMessage)
-    ..m<$core.String, LegacyTunnel>(1, _omitFieldNames ? '' : 'tunnels',
-        entryClassName: 'LegacyState.TunnelsEntry',
-        keyFieldType: $pb.PbFieldType.OS,
-        valueFieldType: $pb.PbFieldType.OM,
-        valueCreator: LegacyTunnel.$_createMessage,
-        valueDefaultOrMaker: LegacyTunnel.getDefault,
-        packageName: const $pb.PackageName('splitroute.v1'))
-    ..m<$core.String, LegacySub>(2, _omitFieldNames ? '' : 'subscriptions',
-        entryClassName: 'LegacyState.SubscriptionsEntry',
-        keyFieldType: $pb.PbFieldType.OS,
-        valueFieldType: $pb.PbFieldType.OM,
-        valueCreator: LegacySub.$_createMessage,
-        valueDefaultOrMaker: LegacySub.getDefault,
-        packageName: const $pb.PackageName('splitroute.v1'))
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  LegacyState clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  LegacyState copyWith(void Function(LegacyState) updates) =>
-      super.copyWith((message) => updates(message as LegacyState))
-          as LegacyState;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  @$core.Deprecated('Use LegacyState() / LegacyState.new instead')
-  static LegacyState create() => LegacyState._();
-  static $pb.GeneratedMessage $_createMessage() => LegacyState._();
-  @$core.override
-  LegacyState createEmptyInstance() => LegacyState._();
-  @$core.pragma('dart2js:noInline')
-  static LegacyState getDefault() =>
-      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<LegacyState>(
-          LegacyState.$_createMessage);
-  static LegacyState? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  $pb.PbMap<$core.String, LegacyTunnel> get tunnels => $_getMap(0);
-
-  @$pb.TagNumber(2)
-  $pb.PbMap<$core.String, LegacySub> get subscriptions => $_getMap(1);
-}
-
-class LegacyTunnel extends $pb.GeneratedMessage {
-  factory LegacyTunnel({
-    $core.String? profile,
-    $core.String? options,
-  }) {
-    final result = LegacyTunnel._();
-    if (profile != null) result.profile = profile;
-    if (options != null) result.options = options;
-    return result;
-  }
-
-  LegacyTunnel._();
-
-  factory LegacyTunnel.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      LegacyTunnel()..mergeFromBuffer(data, registry);
-  factory LegacyTunnel.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      LegacyTunnel()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'LegacyTunnel',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
-      createEmptyInstance: LegacyTunnel.$_createMessage)
-    ..aOS(1, _omitFieldNames ? '' : 'profile')
-    ..aOS(2, _omitFieldNames ? '' : 'options')
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  LegacyTunnel clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  LegacyTunnel copyWith(void Function(LegacyTunnel) updates) =>
-      super.copyWith((message) => updates(message as LegacyTunnel))
-          as LegacyTunnel;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  @$core.Deprecated('Use LegacyTunnel() / LegacyTunnel.new instead')
-  static LegacyTunnel create() => LegacyTunnel._();
-  static $pb.GeneratedMessage $_createMessage() => LegacyTunnel._();
-  @$core.override
-  LegacyTunnel createEmptyInstance() => LegacyTunnel._();
-  @$core.pragma('dart2js:noInline')
-  static LegacyTunnel getDefault() =>
-      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<LegacyTunnel>(
-          LegacyTunnel.$_createMessage);
-  static LegacyTunnel? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  $core.String get profile => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set profile($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasProfile() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearProfile() => $_clearField(1);
-
-  @$pb.TagNumber(2)
-  $core.String get options => $_getSZ(1);
-  @$pb.TagNumber(2)
-  set options($core.String value) => $_setString(1, value);
-  @$pb.TagNumber(2)
-  $core.bool hasOptions() => $_has(1);
-  @$pb.TagNumber(2)
-  void clearOptions() => $_clearField(2);
-}
-
-class LegacySub extends $pb.GeneratedMessage {
-  factory LegacySub({
-    $core.String? url,
-    Usage? usage,
-  }) {
-    final result = LegacySub._();
-    if (url != null) result.url = url;
-    if (usage != null) result.usage = usage;
-    return result;
-  }
-
-  LegacySub._();
-
-  factory LegacySub.fromBuffer($core.List<$core.int> data,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      LegacySub()..mergeFromBuffer(data, registry);
-  factory LegacySub.fromJson($core.String json,
-          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
-      LegacySub()..mergeFromJson(json, registry);
-
-  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
-      _omitMessageNames ? '' : 'LegacySub',
-      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
-      createEmptyInstance: LegacySub.$_createMessage)
-    ..aOS(1, _omitFieldNames ? '' : 'url')
-    ..aOM<Usage>(2, _omitFieldNames ? '' : 'usage',
-        subBuilder: Usage.$_createMessage)
-    ..hasRequiredFields = false;
-
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  LegacySub clone() => deepCopy();
-  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
-  LegacySub copyWith(void Function(LegacySub) updates) =>
-      super.copyWith((message) => updates(message as LegacySub)) as LegacySub;
-
-  @$core.override
-  $pb.BuilderInfo get info_ => _i;
-
-  @$core.pragma('dart2js:noInline')
-  @$core.Deprecated('Use LegacySub() / LegacySub.new instead')
-  static LegacySub create() => LegacySub._();
-  static $pb.GeneratedMessage $_createMessage() => LegacySub._();
-  @$core.override
-  LegacySub createEmptyInstance() => LegacySub._();
-  @$core.pragma('dart2js:noInline')
-  static LegacySub getDefault() => _defaultInstance ??=
-      $pb.GeneratedMessage.$_defaultFor<LegacySub>(LegacySub.$_createMessage);
-  static LegacySub? _defaultInstance;
-
-  @$pb.TagNumber(1)
-  $core.String get url => $_getSZ(0);
-  @$pb.TagNumber(1)
-  set url($core.String value) => $_setString(0, value);
-  @$pb.TagNumber(1)
-  $core.bool hasUrl() => $_has(0);
-  @$pb.TagNumber(1)
-  void clearUrl() => $_clearField(1);
-
-  @$pb.TagNumber(2)
-  Usage get usage => $_getN(1);
-  @$pb.TagNumber(2)
-  set usage(Usage value) => $_setField(2, value);
-  @$pb.TagNumber(2)
-  $core.bool hasUsage() => $_has(1);
-  @$pb.TagNumber(2)
-  void clearUsage() => $_clearField(2);
-  @$pb.TagNumber(2)
-  Usage ensureUsage() => $_ensure(1);
 }
 
 class Usage extends $pb.GeneratedMessage {

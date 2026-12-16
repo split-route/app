@@ -225,7 +225,6 @@
   "unitBits": "بیت (Mbps)",
   "unitBytes": "بایت (MB/s)",
   "language": "زبان",
-  "langSystem": "سیستم",
   "killSwitch": "کلید قطع اضطراری",
   "killSwitchDesc": "با قطع اتصال، همه ترافیک را مسدود می‌کند",
   "killSwitchLan": "اجازه به شبکه محلی",
@@ -422,8 +421,6 @@
   "hoursChoice": "{n} ساعت",
   "hour1": "۱ ساعت",
   "daysChoice": "{n} روز",
-  "ruleDescription": "توضیح",
-  "ruleOptional": "اختیاری",
   "readyUnreachable": "به سرور دسترسی نیست تا قواعد آماده را ببینم.",
   "readyAllAdded": "همه قواعد آماده افزوده شده‌اند.",
   "ruleActionsNote": "«بدون اقدام» قاعده را نگه می‌دارد ولی اعمال نمی‌کند. «مستقیم» از همه سرورها می‌گذرد. «مسدود» ترافیک را رها می‌کند. «سرور فعال» آن را از سروری که به آن وصلید می‌فرستد. تغییرها بلافاصله اعمال می‌شوند.",
@@ -481,16 +478,6 @@
   "any": "هر کدام",
   "ruleEditTitle": "ویرایش قاعده",
   "ruleRuleSetNote": "این قاعده یک rule-set مربوط به sing-box است که دقیقاً همان‌طور که وارد شده نگه داشته شده است. برای تغییر ورودی‌های آن فایل یا نشانی تازه‌ای وارد کنید. نام، توضیح و اقدام را می‌شود تغییر داد.",
-  "actionNone": "بدون اقدام",
-  "legacyTitle": "داده‌های نسخه قبلی آورده شود؟",
-  "legacyMsg": "{servers} سرور، {subscriptions} اشتراک و {rules} قاعده از Splitroute قبلی پیدا شد. اینجا کپی می‌شوند؛ فایل‌های برنامه قبلی دست‌نخورده می‌مانند.",
-  "legacyImport": "وارد کردن",
-  "legacyLater": "اکنون نه",
-  "legacyNever": "دیگر نپرس",
-  "legacyDone": "{servers} سرور، {subscriptions} اشتراک و {rules} قاعده وارد شد.",
-  "legacySkipped": "کنار گذاشته شد: {list}",
-  "legacyRow": "وارد کردن از نسخه قبلی",
-  "legacyRowDesc": "سرورها، اشتراک‌ها، قواعد، ورودها و تنظیمات Splitroute قبلی. هیچ چیز در آن تغییر نمی‌کند.",
   "trayOpen": "باز کردن Splitroute",
   "trayQuit": "خروج از Splitroute",
   "rulesAction": "عمل",
@@ -625,7 +612,13 @@
   "autoModeMinStay": "حداقل ماندن",
   "autoModeInterval": "سنجش کامل هر",
   "valueDefault": "{value} (پیش‌فرض)",
-  "@valueDefault": {"placeholders": {"value": {"type": "String"}}},
+  "@valueDefault": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "autoModeJitter": "وزن نوسان",
   "autoModeMaxSwitches": "بیشترین جابه‌جایی در نیم‌ساعت",
   "autoModeServers": "سرورها",
@@ -675,12 +668,27 @@
   "dnsSystem": "سیستم",
   "dnsSystemDesc": "سرورهای DNS تنظیم‌شده در شبکهٔ شما",
   "dnsListSummary": "{first} +{count}",
-  "@dnsListSummary": {"placeholders": {"first": {"type": "String"}, "count": {"type": "int"}}},
+  "@dnsListSummary": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dnsListOrder": "به ترتیب شماره پرسیده می‌شوند؛ اگر یکی خطا بدهد یا کند باشد، بعدی. برای انتقال به آخر دوباره انتخابش کنید.",
   "dnsListAdd": "افزودن سرور…",
   "dnsListNeedOne": "دست‌کم یک سرور انتخاب کنید.",
   "dnsListFull": "حداکثر {max} سرور.",
-  "@dnsListFull": {"placeholders": {"max": {"type": "int"}}},
+  "@dnsListFull": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "dnsServers": "سرورهای DNS",
   "addNewServer": "افزودن سرور جدید",
   "upgradeTitle": "در حال به‌روزرسانی اسپلیت روت…",
@@ -688,5 +696,38 @@
   "upgradeFailedTitle": "به‌روزرسانی کامل نشد",
   "upgradeFailedBody": "چیزی از دست نرفته است. دوباره تلاش کنید؛ اگر باز هم نشد، جزئیات را کپی کنید و برای ما بفرستید.",
   "upgradeRetry": "تلاش دوباره",
-  "upgradeCopyDetails": "کپی جزئیات"
+  "upgradeCopyDetails": "کپی جزئیات",
+  "builtinLan": "دور زدن شبکه محلی",
+  "builtinApple": "سرویس‌های اپل",
+  "builtinAds": "تبلیغات و بدافزار",
+  "builtinCountry": "سایت‌های یک کشور",
+  "builtinIpv6Desc": "IPv6 را پیش از هر قانونی همه‌جا مسدود می‌کند تا هیچ سایتی از بیرون VPN با IPv6 باز نشود. IPv6 خود شبکه محلی محلی می‌ماند.",
+  "builtinLanDesc": "شبکه محلی شما: آدرس‌های خصوصی، لینک‌محلی، loopback و multicast، هم IPv4 و هم IPv6.",
+  "builtinAppleDesc": "سرویس‌های خود اپل: iCloud، اپ‌استور، اعلان‌ها، به‌روزرسانی‌های نرم‌افزار و نقشه.",
+  "builtinAdsDesc": "شبکه‌های تبلیغاتی، ردیاب‌ها، بدافزار و سایت‌های فیشینگ، از فهرست‌های آماده‌ای که خودشان به‌روز می‌شوند.",
+  "builtinCountryDesc": "وب‌سایت‌ها و محدوده‌های آدرس کشور، از فهرست‌های آماده‌ای که خودشان به‌روز می‌شوند.",
+  "country": "کشور",
+  "dragToReorder": "برای جابه‌جایی بکشید: قانون‌ها از بالا اعمال می‌شوند و اولین قانونی که منطبق شود تصمیم می‌گیرد",
+  "finalRoute": "مسیر نهایی",
+  "finalRouteSub": "هر چیزی که با هیچ قانونی منطبق نشود",
+  "ruleSetUrls": "آدرس‌های Rule-set",
+  "ruleSetUrlsHint": "در هر خط یک آدرس، هر کدام یک rule-set سینگ‌باکس (.srs یا JSON). همه با هم یک فیلد هستند: اتصالی که با هر کدام منطبق شود.",
+  "onboardingTitle": "به Split Route خوش آمدید",
+  "onboardingSubtitle": "زبان، ظاهر و منطقه خود را انتخاب کنید. بعداً می‌توانید آن‌ها را در تنظیمات تغییر دهید.",
+  "region": "منطقه",
+  "regionNote": "سایت‌های این کشور بدون پروکسی باز می‌شوند.",
+  "getStarted": "شروع",
+  "builtinRanges": "محدوده‌های آدرس",
+  "trayTimeView": "نمایش زمان اتصال در نوار منو",
+  "serviceRow": "سرویس پس‌زمینه",
+  "serviceRowNote": "ترافیک شما را مسیریابی می‌کند. رمز عبور یک بار پرسیده می‌شود.",
+  "serviceInstalled": "نصب شد",
+  "serviceNoAnswer": "سرویس نصب شد اما هنوز پاسخ نمی‌دهد. کمی بعد دوباره امتحان کنید.",
+  "builtinApps": "عبور برنامه‌ها",
+  "builtinAppsDesc": "برنامه‌هایی که انتخاب می‌کنید مستقیم و بدون پروکسی متصل می‌شوند.",
+  "builtinAppsDescAndroid": "برنامه‌هایی که انتخاب می‌کنید از VPN خارج می‌شوند و مستقیم متصل می‌شوند.",
+  "searchApps": "جستجوی برنامه‌ها",
+  "noAppsMatch": "برنامه‌ای پیدا نشد",
+  "appsUnreadable": "فهرست برنامه‌های نصب‌شده خوانده نشد.",
+  "appsChosen": "{count, plural, =0{برنامه‌ای انتخاب نشده} other{{count} برنامه انتخاب شده}}"
 }

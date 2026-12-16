@@ -19,6 +19,7 @@ final class NativeBridge: NSObject {
   private var since: Date?
   private var timeTitle = "{time}"
   private var speedView = false
+  private var timeView = false
   private var speedLine = ""
   private var speedUp = ""
   private var speedDown = ""
@@ -95,9 +96,50 @@ final class NativeBridge: NSObject {
       result(nil)
     case "qr.read":
       readQr(path: args?["path"] as? String, result)
+    case "apps.list":
+      DispatchQueue.global(qos: .userInitiated).async {
+        let apps = Self.installedApps()
+        DispatchQueue.main.async { result(apps) }
+      }
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  // MARK: Installed applications
+
+  /// The applications in the usual folders (and their Utilities), each with its name, its bundle's path and a 64-pixel icon as PNG,
+  /// sorted by name. A path is what a rule matches: the application and everything inside it (its helpers).
+  static func installedApps() -> [[String: Any]] {
+    let fm = FileManager.default
+    let home = fm.homeDirectoryForCurrentUser.path
+    let roots = ["/Applications", "/Applications/Utilities", "/System/Applications", "/System/Applications/Utilities", "\(home)/Applications"]
+    var seen = Set<String>()
+    var apps: [[String: Any]] = []
+    for root in roots {
+      for item in (try? fm.contentsOfDirectory(atPath: root)) ?? [] where item.hasSuffix(".app") {
+        let path = (root as NSString).appendingPathComponent(item)
+        // An app reached by a link (Safari in /Applications) counts once, at its real place.
+        let real = (path as NSString).resolvingSymlinksInPath
+        guard seen.insert(real).inserted, real != Bundle.main.bundlePath else { continue }
+        var name = fm.displayName(atPath: real)
+        if name.hasSuffix(".app") { name = String(name.dropLast(4)) }
+        var app: [String: Any] = ["id": real, "name": name]
+        if let png = pngIcon(NSWorkspace.shared.icon(forFile: real), side: 64) { app["icon"] = FlutterStandardTypedData(bytes: png) }
+        apps.append(app)
+      }
+    }
+    return apps.sorted { ($0["name"] as! String).localizedStandardCompare($1["name"] as! String) == .orderedAscending }
+  }
+
+  private static func pngIcon(_ image: NSImage, side: Int) -> Data? {
+    guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: side, pixelsHigh: side, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                                     isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0) else { return nil }
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    image.draw(in: NSRect(x: 0, y: 0, width: side, height: side))
+    NSGraphicsContext.restoreGraphicsState()
+    return rep.representation(using: .png, properties: [:])
   }
 
   // MARK: QR codes in an image
@@ -136,6 +178,7 @@ final class NativeBridge: NSObject {
     if since == nil || !wasOn { speedLine = ""; speedUp = ""; speedDown = "" } // a new connection starts from nothing
     timeTitle = m["timeTitle"] as? String ?? "{time}"
     speedView = m["speedView"] as? Bool ?? false
+    timeView = m["timeView"] as? Bool ?? false
     item?.button?.toolTip = tip
     statItems = [:]
     item?.menu = buildMenu((m["items"] as? [[String: Any]]) ?? [])
@@ -153,18 +196,25 @@ final class NativeBridge: NSObject {
   }
 
   /// The time connected, `HH:MM:SS` like the app's own (format.dart `uptime`).
-  private func tick() {
-    guard let since, let mi = statItems["stat.time"] else { return }
+  private var elapsed: String? {
+    guard let since else { return nil }
     let s = max(0, Int(Date().timeIntervalSince(since)))
-    let t = String(format: "%02d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60)
-    mi.title = timeTitle.replacingOccurrences(of: "{time}", with: t)
+    return String(format: "%02d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60)
   }
 
-  /// The icon alone, or with the speeds beside it while connected and the speed view is on.
+  private func tick() {
+    guard let t = elapsed else { return }
+    statItems["stat.time"]?.title = timeTitle.replacingOccurrences(of: "{time}", with: t)
+    if timeView { drawButton() }
+  }
+
+  /// The icon alone, or, while connected, with the time and the speeds beside it when those views are on.
   private func drawButton() {
     guard let item else { return }
-    if speedView && since != nil {
-      let img = Self.speedImage(state: iconState, tip: tip, up: speedUp.isEmpty ? "0↑" : speedUp, down: speedDown.isEmpty ? "0↓" : speedDown)
+    if (speedView || timeView) && since != nil {
+      let img = Self.statusImage(
+        state: iconState, tip: tip, time: timeView ? elapsed : nil,
+        speeds: speedView ? (speedUp.isEmpty ? "0↑" : speedUp, speedDown.isEmpty ? "0↓" : speedDown) : nil)
       item.length = img.size.width
       item.button?.image = img
     } else {
@@ -179,23 +229,36 @@ final class NativeBridge: NSObject {
     ("888.8Mbps↓" as NSString).size(withAttributes: [.font: speedFont]).width,
     ("888.8MB/s↓" as NSString).size(withAttributes: [.font: speedFont]).width))
 
-  /// The icon with two lines of speeds after it, up on top (Shadowrocket's speed view). Drawn at display time in the menu bar's own
-  /// text color, so it reads on a light or a dark bar.
-  static func speedImage(state: String, tip: String?, up: String, down: String) -> NSImage {
+  private static let timeFont = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+  private static let timeWidth = ceil(("88:88:88" as NSString).size(withAttributes: [.font: timeFont]).width)
+
+  /// The icon, then the time connected on one line, then two lines of speeds, up on top (Shadowrocket's speed view): each only when
+  /// given. Drawn at display time in the menu bar's own text color, so it reads on a light or a dark bar. Every part has a fixed
+  /// width, so the menu bar does not shift as the numbers change.
+  static func statusImage(state: String, tip: String?, time: String?, speeds: (up: String, down: String)?) -> NSImage {
     let icon = menuBarIcon(state: state, tip: tip)
     let gap: CGFloat = 3
     let height = NSStatusBar.system.thickness
-    let size = NSSize(width: icon.size.width + gap + speedWidth + 2, height: height)
-    let img = NSImage(size: size, flipped: false) { _ in
+    let width = icon.size.width + (time != nil ? gap + timeWidth : 0) + (speeds != nil ? gap + speedWidth : 0) + 2
+    let img = NSImage(size: NSSize(width: width, height: height), flipped: false) { _ in
       icon.draw(in: NSRect(x: 0, y: (height - icon.size.height) / 2, width: icon.size.width, height: icon.size.height))
-      let style = NSMutableParagraphStyle()
-      style.alignment = .right
-      let attrs: [NSAttributedString.Key: Any] = [.font: speedFont, .foregroundColor: NSColor.labelColor, .paragraphStyle: style]
-      let lineH = ceil(speedFont.ascender - speedFont.descender)
-      let x = icon.size.width + gap
-      let mid = height / 2
-      (up as NSString).draw(in: NSRect(x: x, y: mid - 1, width: speedWidth, height: lineH), withAttributes: attrs)
-      (down as NSString).draw(in: NSRect(x: x, y: mid - lineH + 1, width: speedWidth, height: lineH), withAttributes: attrs)
+      var x = icon.size.width + gap
+      if let time {
+        let lineH = ceil(timeFont.ascender - timeFont.descender)
+        (time as NSString).draw(
+          in: NSRect(x: x, y: (height - lineH) / 2, width: timeWidth, height: lineH),
+          withAttributes: [.font: timeFont, .foregroundColor: NSColor.labelColor])
+        x += timeWidth + gap
+      }
+      if let speeds {
+        let style = NSMutableParagraphStyle()
+        style.alignment = .right
+        let attrs: [NSAttributedString.Key: Any] = [.font: speedFont, .foregroundColor: NSColor.labelColor, .paragraphStyle: style]
+        let lineH = ceil(speedFont.ascender - speedFont.descender)
+        let mid = height / 2
+        (speeds.up as NSString).draw(in: NSRect(x: x, y: mid - 1, width: speedWidth, height: lineH), withAttributes: attrs)
+        (speeds.down as NSString).draw(in: NSRect(x: x, y: mid - lineH + 1, width: speedWidth, height: lineH), withAttributes: attrs)
+      }
       return true
     }
     img.isTemplate = false

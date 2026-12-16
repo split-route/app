@@ -5,7 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../app.dart' show appLocalizationsDelegates, localeOf, themeModeOf;
+import '../../app.dart' show appLocalizationsDelegates, themeModeOf;
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/theme/theme.dart';

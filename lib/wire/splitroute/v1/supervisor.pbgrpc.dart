@@ -111,13 +111,6 @@ class SupervisorClient extends $grpc.Client {
     return $createUnaryCall(_$restart, request, options: options);
   }
 
-  $grpc.ResponseFuture<$0.LegacyState> legacyExport(
-    $0.LegacyExportRequest request, {
-    $grpc.CallOptions? options,
-  }) {
-    return $createUnaryCall(_$legacyExport, request, options: options);
-  }
-
   /// Watch (API rev 34) is the service's events: the whole status first, then again after every change, the per-second speeds while
   /// recording, and a heartbeat every few seconds. It ends when the service restarts or the client falls behind; the client
   /// subscribes again and gets the whole status again, so nothing is replayed. The unary calls stay: Status is always the truth.
@@ -194,11 +187,6 @@ class SupervisorClient extends $grpc.Client {
           '/splitroute.v1.Supervisor/Restart',
           ($0.RestartRequest value) => value.writeToBuffer(),
           $0.RestartResponse.fromBuffer);
-  static final _$legacyExport =
-      $grpc.ClientMethod<$0.LegacyExportRequest, $0.LegacyState>(
-          '/splitroute.v1.Supervisor/LegacyExport',
-          ($0.LegacyExportRequest value) => value.writeToBuffer(),
-          $0.LegacyState.fromBuffer);
   static final _$watch = $grpc.ClientMethod<$0.WatchRequest, $0.WatchEvent>(
       '/splitroute.v1.Supervisor/Watch',
       ($0.WatchRequest value) => value.writeToBuffer(),
@@ -294,14 +282,6 @@ abstract class SupervisorServiceBase extends $grpc.Service {
         false,
         ($core.List<$core.int> value) => $0.RestartRequest.fromBuffer(value),
         ($0.RestartResponse value) => value.writeToBuffer()));
-    $addMethod($grpc.ServiceMethod<$0.LegacyExportRequest, $0.LegacyState>(
-        'LegacyExport',
-        legacyExport_Pre,
-        false,
-        false,
-        ($core.List<$core.int> value) =>
-            $0.LegacyExportRequest.fromBuffer(value),
-        ($0.LegacyState value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.WatchRequest, $0.WatchEvent>(
         'Watch',
         watch_Pre,
@@ -406,14 +386,6 @@ abstract class SupervisorServiceBase extends $grpc.Service {
 
   $async.Future<$0.RestartResponse> restart(
       $grpc.ServiceCall call, $0.RestartRequest request);
-
-  $async.Future<$0.LegacyState> legacyExport_Pre($grpc.ServiceCall $call,
-      $async.Future<$0.LegacyExportRequest> $request) async {
-    return legacyExport($call, await $request);
-  }
-
-  $async.Future<$0.LegacyState> legacyExport(
-      $grpc.ServiceCall call, $0.LegacyExportRequest request);
 
   $async.Stream<$0.WatchEvent> watch_Pre(
       $grpc.ServiceCall $call, $async.Future<$0.WatchRequest> $request) async* {

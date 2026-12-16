@@ -28,7 +28,6 @@ abstract interface class ServiceApi {
   Future<pb.LogsResponse> logs();
   Future<void> answer(String id, String username, String password);
   Future<void> restart();
-  Future<pb.LegacyState> legacyExport();
 
   // The stateless parsers (the core's Tools service).
   Future<pb.Nodes> parseLinks(String text);
@@ -79,7 +78,6 @@ class LinkedService implements ServiceApi {
   @override
   Future<void> restart() => link.supervisor.restart(pb.RestartRequest()).then((_) {});
   @override
-  Future<pb.LegacyState> legacyExport() => link.supervisor.legacyExport(pb.LegacyExportRequest());
   @override
   Future<pb.Nodes> parseLinks(String text) => link.tools.parseLinks(pb.ParseLinksRequest(text: text));
   @override

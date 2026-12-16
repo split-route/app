@@ -68,11 +68,6 @@ class FakeSupervisor extends SupervisorServiceBase {
     ServiceCall call,
     RestartRequest request,
   ) async => RestartResponse();
-  @override
-  Future<LegacyState> legacyExport(
-    ServiceCall call,
-    LegacyExportRequest request,
-  ) async => LegacyState();
 
   /// Watch: the status first, then whatever [events] gets, until the call is cancelled or [dropWatchers] is called.
   final events = StreamController<WatchEvent>.broadcast();

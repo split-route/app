@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sealed_countries/sealed_countries.dart';
 
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
@@ -8,20 +10,40 @@ import '../../core/theme/text_styles.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
-import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/flag_icon.dart';
 import '../../core/widgets/page_scaffold.dart';
+import '../../domain/builtin_rules.dart';
+import '../../domain/describe.dart' show flagOf;
 import '../../domain/server_groups.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import 'rule_dialogs.dart';
 
-String actionLabel(AppL10n l, RuleAction a) => switch (a) { RuleAction.direct => l.actionDirect, RuleAction.block => l.actionBlock, RuleAction.tunnel => l.actionTunnel, RuleAction.none => l.actionNone };
+String actionLabel(AppL10n l, RuleAction a) => switch (a) { RuleAction.direct => l.actionDirect, RuleAction.block => l.actionBlock, RuleAction.tunnel => l.actionTunnel };
 
-Color actionTone(AppColors c, RuleAction a) => switch (a) { RuleAction.direct => c.accent, RuleAction.block => c.danger, RuleAction.tunnel => c.success, RuleAction.none => c.inkSecondary };
+Color actionTone(AppColors c, RuleAction a) => switch (a) { RuleAction.direct => c.accent, RuleAction.block => c.danger, RuleAction.tunnel => c.success };
 
-IconData actionIcon(RuleAction a) => switch (a) { RuleAction.direct => LucideIcons.arrowRight, RuleAction.block => LucideIcons.ban, RuleAction.tunnel => LucideIcons.shield, RuleAction.none => LucideIcons.circleSlash };
+IconData actionIcon(RuleAction a) => switch (a) { RuleAction.direct => LucideIcons.arrowRight, RuleAction.block => LucideIcons.ban, RuleAction.tunnel => LucideIcons.shield };
+
+/// A country's name, for the countries the release has lists of; the code for any other.
+/// A country's name in the app's language (ISO 3166 two-letter code), or the code when it has none.
+String countryName(AppL10n l, String code) {
+  final country = WorldCountry.maybeFromCodeShort(code.toUpperCase());
+  final language = NaturalLanguage.maybeFromCodeShort(l.localeName.split('_').first);
+  return (language == null ? null : country?.maybeCommonNameFor(BasicTypedLocale(language))) ?? country?.name.common ?? code.toUpperCase();
+}
+
+/// The name a rule shows: a built-in one's translated, the person's own as they wrote it.
+String ruleTitle(AppL10n l, RoutingRule r) => switch (BuiltinRule.of(r.builtin)) {
+  BuiltinRule.ipv6 => l.blockIpv6,
+  BuiltinRule.lan => l.builtinLan,
+  BuiltinRule.apps => l.builtinApps,
+  BuiltinRule.apple => l.builtinApple,
+  BuiltinRule.ads => l.builtinAds,
+  BuiltinRule.country => l.builtinCountry,
+  null => r.name,
+};
 
 class RoutingPage extends ConsumerWidget {
   const RoutingPage({super.key});
@@ -32,8 +54,8 @@ class RoutingPage extends ConsumerWidget {
     final l = AppL10n.of(context);
     final st = ref.watch(rulesProvider);
     final q = st.query.trim().toLowerCase();
-    final rules = st.rules.where((r) => q.isEmpty || r.name.toLowerCase().contains(q) || r.note.toLowerCase().contains(q)).toList();
-    // A phone: the search is an input above the rules (when there are any), not an icon in the top bar.
+    final rules = st.rules.where((r) => q.isEmpty || ruleTitle(l, r).toLowerCase().contains(q) || r.note.toLowerCase().contains(q)).toList();
+    // A phone: the search is an input above the rules, not an icon in the top bar.
     final phone = context.isCompact;
 
     return SprPageScaffold(
@@ -48,26 +70,87 @@ class RoutingPage extends ConsumerWidget {
       children: [
         const _RoutingCard(),
         const SizedBox(height: 16),
-        if (phone && st.rules.isNotEmpty) ...[
+        if (phone) ...[
           SprSearchField(value: st.query, onChanged: ref.read(rulesProvider.notifier).setQuery, hint: l.searchRules),
           const SizedBox(height: 16),
         ],
-        if (st.rules.isEmpty)
-          SprPanel(child: SprEmptyState(icon: LucideIcons.gitBranch, title: l.routingEmptyTitle, message: l.routingEmptyMsg, action: l.addRule, onAction: () => showAddRule(context)))
-        else if (rules.isEmpty)
+        if (rules.isEmpty && q.isNotEmpty)
           Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.noRulesMatch, style: AppText.body.copyWith(color: c.inkSecondary))))
         else
-          SprPanel(
-            child: Column(children: [
-              for (var i = 0; i < rules.length; i++) ...[if (i > 0) const SprHairline(indent: 60), _RuleRow(rule: rules[i])],
-            ]),
-          ),
+          // Searching shows what matches, in order, with nothing to drag: an order among some rules says nothing of the rest.
+          SprPanel(child: _RuleList(rules: rules, canReorder: q.isEmpty, query: q)),
       ],
     );
   }
 }
 
-/// The profile and its default route, one card: the profile menu on top, the default route under it (a row like Auto Select's).
+/// The rules in the order they apply: Block IPv6 first (it applies before any rule), the rest dragged into any order, then the final
+/// route, which takes whatever no rule matched.
+class _RuleList extends ConsumerStatefulWidget {
+  const _RuleList({required this.rules, required this.canReorder, this.query = ''});
+  final List<RoutingRule> rules;
+  final String query;
+  final bool canReorder;
+
+  @override
+  ConsumerState<_RuleList> createState() => _RuleListState();
+}
+
+class _RuleListState extends ConsumerState<_RuleList> {
+  /// The order just dropped, shown until the database has it (a drop must not jump back for a frame).
+  List<String>? _dropped;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final pinned = [for (final r in widget.rules) if (r.builtin == BuiltinRule.ipv6.name) r];
+    var movable = [for (final r in widget.rules) if (r.builtin != BuiltinRule.ipv6.name) r];
+    final dropped = _dropped;
+    if (dropped != null) {
+      final ids = [for (final r in movable) r.id];
+      // Kept while the rows are the same ones and the database still has the old order.
+      if (ids.join(',') == dropped.join(',') || ids.length != dropped.length || !ids.every(dropped.contains)) {
+        _dropped = null;
+      } else {
+        movable = [for (final id in dropped) movable.firstWhere((r) => r.id == id)];
+      }
+    }
+    final l = AppL10n.of(context);
+    final q = widget.query.trim().toLowerCase();
+    // The final route is a row like the rules: a search that doesn't match it leaves it out.
+    final showFinal = q.isEmpty || l.finalRoute.toLowerCase().contains(q) || l.finalRouteSub.toLowerCase().contains(q);
+    return Column(children: [
+      for (final (i, r) in pinned.indexed) ...[if (i > 0) const SprHairline(indent: 72), _RuleRow(rule: r)],
+      if (pinned.isNotEmpty && movable.isNotEmpty) const SprHairline(indent: 72),
+      ReorderableList(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: movable.length,
+        proxyDecorator: (child, _, _) => Material(color: c.surface, elevation: 6, borderRadius: BorderRadius.circular(12), child: child),
+        onReorderItem: (from, to) {
+          final ids = [for (final r in movable) r.id];
+          ids.insert(to, ids.removeAt(from));
+          setState(() => _dropped = ids);
+          ref.read(rulesProvider.notifier).reorder(ids);
+        },
+        itemBuilder: (context, i) => Column(
+          key: ValueKey(movable[i].id),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (i > 0) const SprHairline(indent: 72),
+            _RuleRow(rule: movable[i], index: widget.canReorder ? i : null),
+          ],
+        ),
+      ),
+      if (showFinal) ...[
+        if (pinned.isNotEmpty || movable.isNotEmpty) const SprHairline(indent: 72),
+        const _FinalRow(),
+      ],
+    ]);
+  }
+}
+
+/// The profile: its menu, with new, rename and delete.
 class _RoutingCard extends ConsumerWidget {
   const _RoutingCard();
 
@@ -80,44 +163,113 @@ class _RoutingCard extends ConsumerWidget {
     // Empty while the rows load, and stale if the saved profile was removed.
     final profile = st.profiles.where((p) => p.id == st.profileId).firstOrNull ?? st.profiles.firstOrNull;
     return SprPanel(
-      child: Column(children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(children: [
-            SprIconTile(icon: LucideIcons.gitBranch, tone: c.violet, size: 40),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(l.routing, style: AppText.heading.copyWith(color: c.ink)),
-                if (!phone) Text(l.routingProfileSub, style: AppText.secondary.copyWith(color: c.inkSecondary)),
-              ]),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(children: [
+          SprIconTile(icon: LucideIcons.gitBranch, tone: c.violet, size: 40),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(l.routing, style: AppText.heading.copyWith(color: c.ink)),
+              if (!phone) Text(l.routingProfileSub, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+            ]),
+          ),
+          if (profile != null)
+            SprSelect<String>(
+              title: l.trayProfile,
+              options: [for (final p in st.profiles) p.id],
+              selected: profile.id,
+              label: (id) => st.profiles.firstWhere((p) => p.id == id).name,
+              leading: Icon(LucideIcons.layers, size: 14, color: c.inkSecondary),
+              onChanged: (id) => switchProfile(context, ref, id),
+              footer: profileMenuFooter(context, ref, l, c, st, profile),
             ),
-            if (profile != null)
-              SprSelect<String>(
-                title: l.trayProfile,
-                options: [for (final p in st.profiles) p.id],
-                selected: profile.id,
-                label: (id) => st.profiles.firstWhere((p) => p.id == id).name,
-                leading: Icon(LucideIcons.layers, size: 14, color: c.inkSecondary),
-                onChanged: (id) => switchProfile(context, ref, id),
-                footer: profileMenuFooter(context, ref, l, c, st, profile),
-              ),
-          ]),
-        ),
-      ]),
+        ]),
+      ),
     );
   }
 }
 
-class _RuleRow extends ConsumerWidget {
-  const _RuleRow({required this.rule});
+/// The leading slot of a row: the drag handle, or room for one, so every row's icon lines up.
+class _Handle extends StatelessWidget {
+  const _Handle({this.index});
+  final int? index;
+
+  @override
+  Widget build(BuildContext context) {
+    final i = index;
+    if (i == null) return const SizedBox(width: 22);
+    return ReorderableDragStartListener(
+      index: i,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.grab,
+        child: Tooltip(
+          message: AppL10n.of(context).dragToReorder,
+          child: SizedBox(width: 22, height: 36, child: Icon(LucideIcons.gripVertical, size: 16, color: context.c.inkSecondary)),
+        ),
+      ),
+    );
+  }
+}
+
+/// The action under a rule's name, in its color (a server's name for one), and what else says what the rule is.
+class _ActionLine extends ConsumerWidget {
+  const _ActionLine({required this.rule});
   final RoutingRule rule;
 
-  IconData get _icon => switch (rule.kind) {
-        RuleKind.ready => LucideIcons.package,
-        RuleKind.url => LucideIcons.link,
-        RuleKind.file => LucideIcons.fileText,
-        RuleKind.custom => LucideIcons.listPlus,
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.c;
+    final l = AppL10n.of(context);
+    final bad = rule.problem != null && rule.progress == null; // trying again: the progress shows, not the last failure
+    final tone = actionTone(c, rule.action);
+    final serverName = ref.watch(serversProvider.select((s) => s.servers.where((x) => x.id == rule.serverId).map((x) => x.name).firstOrNull));
+    final text = rule.action == RuleAction.tunnel ? (serverName ?? l.activeServer) : actionLabel(l, rule.action);
+    final soft = AppText.secondary.copyWith(color: bad ? c.danger : c.inkSecondary);
+    final country = rule.country;
+    return Row(children: [
+      Icon(actionIcon(rule.action), size: 12, color: tone),
+      const SizedBox(width: 5),
+      Flexible(child: Text(text, style: AppText.secondary.copyWith(color: tone, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
+      if (country != null) ...[
+        Text('  ·  ', style: soft),
+        SprFlagIcon(flagOf(country), size: 14),
+        const SizedBox(width: 5),
+        Flexible(child: Text(countryName(l, country), style: soft, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      ],
+      if (rule.progress case final p?) ...[
+        // A download in flight says how far it got, in place of the note.
+        Text('  ·  ', style: soft),
+        SizedBox.square(dimension: 10, child: CircularProgressIndicator(value: p == 0 ? null : p, strokeWidth: 1.5, color: c.accent, backgroundColor: c.hairline)),
+        if (p > 0) ...[const SizedBox(width: 5), Text(NumberFormat.percentPattern(l.localeName).format(p), style: soft)],
+      ] else if (rule.note.isNotEmpty) ...[
+        Text('  ·  ', style: soft),
+        Flexible(child: Text(rule.note, style: soft, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      ],
+    ]);
+  }
+}
+
+class _RuleRow extends ConsumerWidget {
+  const _RuleRow({required this.rule, this.index});
+  final RoutingRule rule;
+
+  /// Its place among the rules that can be dragged; null: it can't be (Block IPv6, or while searching).
+  final int? index;
+
+  IconData get _icon => switch (BuiltinRule.of(rule.builtin)) {
+        BuiltinRule.ipv6 => LucideIcons.globeLock,
+        BuiltinRule.lan => LucideIcons.network,
+        BuiltinRule.apps => LucideIcons.layoutGrid,
+        BuiltinRule.apple => LucideIcons.apple,
+        BuiltinRule.ads => LucideIcons.shieldBan,
+        BuiltinRule.country => LucideIcons.earth,
+        null => switch (rule.kind) {
+            RuleKind.ready => LucideIcons.package,
+            RuleKind.url => LucideIcons.link,
+            RuleKind.file => LucideIcons.fileText,
+            RuleKind.custom || RuleKind.builtin => LucideIcons.listPlus,
+          },
       };
 
   @override
@@ -125,67 +277,47 @@ class _RuleRow extends ConsumerWidget {
     final c = context.c;
     final l = AppL10n.of(context);
     final n = ref.read(rulesProvider.notifier);
-    final bad = rule.problem != null;
+    final bad = rule.problem != null && rule.progress == null;
+    final builtin = BuiltinRule.of(rule.builtin);
+    // Block IPv6 has nothing to edit: it blocks.
+    final editable = builtin != BuiltinRule.ipv6;
     return SprPressable(
       behavior: HitTestBehavior.translucent,
+      onTap: editable ? () => showEditRule(context, rule) : null,
       builder: (context, hover, _, _) => AnimatedContainer(
         duration: kFast,
-        color: hover ? c.hover : Colors.transparent,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        color: hover && editable ? c.hover : Colors.transparent,
+        padding: const EdgeInsetsDirectional.fromSTEB(6, 10, 12, 10),
         child: Column(children: [
-          LayoutBuilder(builder: (context, box) {
-            final phone = box.maxWidth < 520;
-            final menu = _ActionMenu(action: rule.action, serverId: rule.serverId, onPick: (a, id) => n.setAction(rule.id, a, serverId: id));
-            final more = SprMenuButton<String>(
-              minWidth: 170,
-              title: rule.name,
-              onSelected: (v) {
-                switch (v) {
-                  case 'edit':
-                    showEditRule(context, rule);
-                  case 'update':
-                    n.retryDownload(rule.id);
-                  case 'delete':
-                    showConfirm(context, title: l.deleteRuleTitle, message: l.deleteRuleMsg, confirmLabel: l.delete, destructive: true).then((r) {
-                      if (r.ok) n.remove(rule.id);
-                    });
-                }
-              },
-              entries: [
-                SprMenuOption<String>('edit', l.editRule, icon: LucideIcons.pencil),
-                if (rule.kind == RuleKind.url || rule.kind == RuleKind.ready) SprMenuOption<String>('update', l.updateNow, icon: LucideIcons.refreshCw),
-                SprMenuOption<String>('delete', l.deleteRule, icon: LucideIcons.trash2, tone: c.danger, tintLabel: true),
-              ],
-              builder: (context, open, hover) => Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(shape: BoxShape.circle, color: open || hover ? c.hover : Colors.transparent),
-                child: Icon(LucideIcons.ellipsis, size: 17, color: c.inkSecondary),
-              ),
-            );
-            final title = Row(children: [
-              SprIconTile(icon: bad ? LucideIcons.triangleAlert : _icon, tone: bad ? c.danger : c.inkSecondary, size: 30),
-              const SizedBox(width: 14),
-              Expanded(
+          Row(children: [
+            _Handle(index: index),
+            const SizedBox(width: 6),
+            SprIconTile(icon: bad ? LucideIcons.triangleAlert : _icon, tone: bad ? c.danger : c.inkSecondary, size: 30),
+            const SizedBox(width: 14),
+            Expanded(
+              // A rule turned off is dimmed: it is kept, and applies nothing.
+              child: AnimatedOpacity(
+                duration: kFast,
+                opacity: rule.enabled ? 1 : 0.55,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(rule.name, style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 1),
-                  Text(rule.note, style: AppText.secondary.copyWith(color: bad ? c.danger : c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(ruleTitle(l, rule), style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 2),
+                  _ActionLine(rule: rule),
                 ]),
               ),
-            ]);
-            // A phone: the action goes under the name instead of squeezing it.
-            if (phone) {
-              return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [Expanded(child: title), more]),
-                Padding(padding: const EdgeInsetsDirectional.only(start: 44, top: 2), child: menu),
-              ]);
-            }
-            return Row(children: [Expanded(child: title), const SizedBox(width: 8), menu, const SizedBox(width: 6), more]);
-          }),
+            ),
+            const SizedBox(width: 8),
+            SprSwitch(value: rule.enabled, label: ruleTitle(l, rule), onChanged: (v) => n.setEnabled(rule.id, v)),
+            // The row opens the rule: the chevron says so (Block IPv6 has nothing to open).
+            const SizedBox(width: 6),
+            SizedBox(
+              width: 18,
+              child: editable ? Icon(context.isRtl ? LucideIcons.chevronLeft : LucideIcons.chevronRight, size: 16, color: c.inkSecondary) : null,
+            ),
+          ]),
           if (bad)
             Padding(
-              padding: const EdgeInsets.only(top: 8, left: 44),
+              padding: const EdgeInsetsDirectional.only(top: 8, start: 72),
               child: Row(children: [
                 Expanded(child: Text(rule.problem!, style: AppText.secondary.copyWith(color: c.danger))),
                 SprButton(l.retry, compact: true, onPressed: () => n.retryDownload(rule.id)),
@@ -197,38 +329,70 @@ class _RuleRow extends ConsumerWidget {
   }
 }
 
-/// Direct, Block or a server, as a menu in a capsule tinted by the action (a rule's, or the default route's, which has no "none").
-class _ActionMenu extends ConsumerWidget {
-  const _ActionMenu({required this.action, required this.serverId, required this.onPick, });
+/// Where traffic no rule matches goes: always last, never off, never moved.
+class _FinalRow extends ConsumerWidget {
+  const _FinalRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.c;
+    final l = AppL10n.of(context);
+    final st = ref.watch(rulesProvider);
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 12, 12, 12),
+      child: Row(children: [
+        const _Handle(),
+        const SizedBox(width: 6),
+        SprIconTile(icon: LucideIcons.flag, tone: c.violet, size: 30),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(l.finalRoute, style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+            const SizedBox(height: 2),
+            Text(l.finalRouteSub, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        RuleActionMenu(action: st.finalAction, serverId: st.finalServerId, onPick: ref.read(rulesProvider.notifier).setFinal, proxyWord: true),
+      ]),
+    );
+  }
+}
+
+/// Direct, Block or a server, as a menu in a capsule tinted by the action: a rule's, in its sheet, and the final route's.
+class RuleActionMenu extends ConsumerWidget {
+  const RuleActionMenu({super.key, required this.action, required this.serverId, required this.onPick, this.proxyWord = false});
   final RuleAction action;
   final String? serverId;
   final void Function(RuleAction action, String? serverId) onPick;
+
+  /// The active server is called Proxy (the final route's word for it).
+  final bool proxyWord;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
     final l = AppL10n.of(context);
     final tone = actionTone(c, action);
+    final active = proxyWord ? l.actionTunnel : l.activeServer;
     // Only the servers and their groups, not the pings and the tests that change all the time.
     final (servers, subscriptions) = ref.watch(serversProvider.select((s) => (s.servers, s.subscriptions)));
     final serverName = servers.where((s) => s.id == serverId).map((s) => s.name).firstOrNull;
-    final text = action == RuleAction.tunnel ? (serverName ?? l.activeServer) : actionLabel(l, action);
+    final text = action == RuleAction.tunnel ? (serverName ?? active) : actionLabel(l, action);
     return SprMenuButton<String>(
       minWidth: 220,
       title: l.rulesAction,
       onSelected: (v) {
-        if (v == 'none') onPick(RuleAction.none, null);
         if (v == 'direct') onPick(RuleAction.direct, null);
         if (v == 'block') onPick(RuleAction.block, null);
         if (v == 'active') onPick(RuleAction.tunnel, null);
         if (v.startsWith('s:')) onPick(RuleAction.tunnel, v.substring(2));
       },
       entries: [
-        SprMenuOption('none', l.actionNone, icon: LucideIcons.circleSlash, tone: c.inkSecondary, selected: action == RuleAction.none),
-        SprMenuOption('direct', l.actionDirect, icon: LucideIcons.arrowRight, tone: c.accent, selected: action == RuleAction.direct),
-        SprMenuOption('block', l.actionBlock, icon: LucideIcons.ban, tone: c.danger, selected: action == RuleAction.block),
+        SprMenuOption('direct', l.actionDirect, icon: actionIcon(RuleAction.direct), tone: c.accent, selected: action == RuleAction.direct),
+        SprMenuOption('block', l.actionBlock, icon: actionIcon(RuleAction.block), tone: c.danger, selected: action == RuleAction.block),
         const SprMenuDivider(),
-        SprMenuOption('active', l.activeServer, icon: LucideIcons.shield, tone: c.success, selected: action == RuleAction.tunnel && serverId == null),
+        SprMenuOption('active', active, icon: actionIcon(RuleAction.tunnel), tone: c.success, selected: action == RuleAction.tunnel && serverId == null),
         for (final g in groupServers(servers, subscriptions)) ...[
           SprMenuHeader(g.title ?? l.addedServers),
           for (final s in g.servers) SprMenuOption('s:${s.id}', s.name, leading: SprFlagIcon(s.flag, size: 18, cdn: s.cdn), selected: action == RuleAction.tunnel && serverId == s.id),

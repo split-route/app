@@ -752,9 +752,6 @@ class AppL10nFa extends AppL10n {
   String get language => 'زبان';
 
   @override
-  String get langSystem => 'سیستم';
-
-  @override
   String get killSwitch => 'کلید قطع اضطراری';
 
   @override
@@ -1422,12 +1419,6 @@ class AppL10nFa extends AppL10n {
   }
 
   @override
-  String get ruleDescription => 'توضیح';
-
-  @override
-  String get ruleOptional => 'اختیاری';
-
-  @override
   String get readyUnreachable => 'به سرور دسترسی نیست تا قواعد آماده را ببینم.';
 
   @override
@@ -1612,43 +1603,6 @@ class AppL10nFa extends AppL10n {
   @override
   String get ruleRuleSetNote =>
       'این قاعده یک rule-set مربوط به sing-box است که دقیقاً همان‌طور که وارد شده نگه داشته شده است. برای تغییر ورودی‌های آن فایل یا نشانی تازه‌ای وارد کنید. نام، توضیح و اقدام را می‌شود تغییر داد.';
-
-  @override
-  String get actionNone => 'بدون اقدام';
-
-  @override
-  String get legacyTitle => 'داده‌های نسخه قبلی آورده شود؟';
-
-  @override
-  String legacyMsg(int rules, int servers, int subscriptions) {
-    return '$servers سرور، $subscriptions اشتراک و $rules قاعده از Splitroute قبلی پیدا شد. اینجا کپی می‌شوند؛ فایل‌های برنامه قبلی دست‌نخورده می‌مانند.';
-  }
-
-  @override
-  String get legacyImport => 'وارد کردن';
-
-  @override
-  String get legacyLater => 'اکنون نه';
-
-  @override
-  String get legacyNever => 'دیگر نپرس';
-
-  @override
-  String legacyDone(int rules, int servers, int subscriptions) {
-    return '$servers سرور، $subscriptions اشتراک و $rules قاعده وارد شد.';
-  }
-
-  @override
-  String legacySkipped(String list) {
-    return 'کنار گذاشته شد: $list';
-  }
-
-  @override
-  String get legacyRow => 'وارد کردن از نسخه قبلی';
-
-  @override
-  String get legacyRowDesc =>
-      'سرورها، اشتراک‌ها، قواعد، ورودها و تنظیمات Splitroute قبلی. هیچ چیز در آن تغییر نمی‌کند.';
 
   @override
   String get trayOpen => 'باز کردن Splitroute';
@@ -2123,4 +2077,123 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get upgradeCopyDetails => 'کپی جزئیات';
+
+  @override
+  String get builtinLan => 'دور زدن شبکه محلی';
+
+  @override
+  String get builtinApple => 'سرویس‌های اپل';
+
+  @override
+  String get builtinAds => 'تبلیغات و بدافزار';
+
+  @override
+  String get builtinCountry => 'سایت‌های یک کشور';
+
+  @override
+  String get builtinIpv6Desc =>
+      'IPv6 را پیش از هر قانونی همه‌جا مسدود می‌کند تا هیچ سایتی از بیرون VPN با IPv6 باز نشود. IPv6 خود شبکه محلی محلی می‌ماند.';
+
+  @override
+  String get builtinLanDesc =>
+      'شبکه محلی شما: آدرس‌های خصوصی، لینک‌محلی، loopback و multicast، هم IPv4 و هم IPv6.';
+
+  @override
+  String get builtinAppleDesc =>
+      'سرویس‌های خود اپل: iCloud، اپ‌استور، اعلان‌ها، به‌روزرسانی‌های نرم‌افزار و نقشه.';
+
+  @override
+  String get builtinAdsDesc =>
+      'شبکه‌های تبلیغاتی، ردیاب‌ها، بدافزار و سایت‌های فیشینگ، از فهرست‌های آماده‌ای که خودشان به‌روز می‌شوند.';
+
+  @override
+  String get builtinCountryDesc =>
+      'وب‌سایت‌ها و محدوده‌های آدرس کشور، از فهرست‌های آماده‌ای که خودشان به‌روز می‌شوند.';
+
+  @override
+  String get country => 'کشور';
+
+  @override
+  String get dragToReorder =>
+      'برای جابه‌جایی بکشید: قانون‌ها از بالا اعمال می‌شوند و اولین قانونی که منطبق شود تصمیم می‌گیرد';
+
+  @override
+  String get finalRoute => 'مسیر نهایی';
+
+  @override
+  String get finalRouteSub => 'هر چیزی که با هیچ قانونی منطبق نشود';
+
+  @override
+  String get ruleSetUrls => 'آدرس‌های Rule-set';
+
+  @override
+  String get ruleSetUrlsHint =>
+      'در هر خط یک آدرس، هر کدام یک rule-set سینگ‌باکس (.srs یا JSON). همه با هم یک فیلد هستند: اتصالی که با هر کدام منطبق شود.';
+
+  @override
+  String get onboardingTitle => 'به Split Route خوش آمدید';
+
+  @override
+  String get onboardingSubtitle =>
+      'زبان، ظاهر و منطقه خود را انتخاب کنید. بعداً می‌توانید آن‌ها را در تنظیمات تغییر دهید.';
+
+  @override
+  String get region => 'منطقه';
+
+  @override
+  String get regionNote => 'سایت‌های این کشور بدون پروکسی باز می‌شوند.';
+
+  @override
+  String get getStarted => 'شروع';
+
+  @override
+  String get builtinRanges => 'محدوده‌های آدرس';
+
+  @override
+  String get trayTimeView => 'نمایش زمان اتصال در نوار منو';
+
+  @override
+  String get serviceRow => 'سرویس پس‌زمینه';
+
+  @override
+  String get serviceRowNote =>
+      'ترافیک شما را مسیریابی می‌کند. رمز عبور یک بار پرسیده می‌شود.';
+
+  @override
+  String get serviceInstalled => 'نصب شد';
+
+  @override
+  String get serviceNoAnswer =>
+      'سرویس نصب شد اما هنوز پاسخ نمی‌دهد. کمی بعد دوباره امتحان کنید.';
+
+  @override
+  String get builtinApps => 'عبور برنامه‌ها';
+
+  @override
+  String get builtinAppsDesc =>
+      'برنامه‌هایی که انتخاب می‌کنید مستقیم و بدون پروکسی متصل می‌شوند.';
+
+  @override
+  String get builtinAppsDescAndroid =>
+      'برنامه‌هایی که انتخاب می‌کنید از VPN خارج می‌شوند و مستقیم متصل می‌شوند.';
+
+  @override
+  String get searchApps => 'جستجوی برنامه‌ها';
+
+  @override
+  String get noAppsMatch => 'برنامه‌ای پیدا نشد';
+
+  @override
+  String get appsUnreadable => 'فهرست برنامه‌های نصب‌شده خوانده نشد.';
+
+  @override
+  String appsChosen(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count برنامه انتخاب شده',
+      zero: 'برنامه‌ای انتخاب نشده',
+    );
+    return '$_temp0';
+  }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value, driftRuntimeOptions;
 import 'package:drift/native.dart';
@@ -11,13 +12,14 @@ import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:splitroute/domain/sync.dart';
 import 'package:splitroute/link/daemon_link.dart';
+import 'package:splitroute/link/service_installer.dart';
 import 'package:splitroute/models/models.dart' as ui;
 import 'package:splitroute/native/native_api.dart';
+import 'package:splitroute/net/http.dart';
 import 'package:splitroute/state/prefs.dart';
 import 'package:splitroute/state/services.dart';
 import 'package:splitroute/store/database.dart';
 import 'package:splitroute/store/files.dart';
-import 'package:splitroute/store/legacy_import.dart';
 import 'package:splitroute/store/repository.dart';
 import 'package:splitroute/store/secrets.dart';
 import 'package:splitroute/wire/splitroute/v1/supervisor.pb.dart' as pb;
@@ -124,7 +126,6 @@ class FakeService implements ServiceApi {
   @override
   Future<void> restart() async {}
   @override
-  Future<pb.LegacyState> legacyExport() async => pb.LegacyState();
   @override
   Future<pb.Nodes> parseLinks(String text) async {
     // A sing-box configuration with one outbound or endpoint comes back as one node (the real importer does the same, with its checks).
@@ -183,12 +184,12 @@ Future<void> seed(Repository repo, AppDatabase db) async {
           id: r.id,
           profileId: 'p1',
           name: r.name,
-          source: switch (r.kind) { ui.RuleKind.ready => 'release', ui.RuleKind.url => 'import', ui.RuleKind.file => 'file', ui.RuleKind.custom => 'custom' },
+          source: switch (r.kind) { ui.RuleKind.ready => 'release', ui.RuleKind.url => 'import', ui.RuleKind.file => 'file', ui.RuleKind.custom => 'custom', ui.RuleKind.builtin => 'builtin' },
           action: r.action.name,
           serverId: Value(r.serverId),
           entryCount: Value(r.entries),
           lastError: Value(r.problem ?? ''),
-          position: j++,
+          position: 100 + j++, // after the built-in rules every profile has
         ));
   }
 }
@@ -208,9 +209,9 @@ class Harness {
 }
 
 /// Everything the app needs, in memory. [prefsValues] seeds the preferences.
-Future<Harness> harness({Map<String, Object> prefsValues = const {}, bool seeded = true, NativeApi? native}) async {
+Future<Harness> harness({Map<String, Object> prefsValues = const {}, bool seeded = true, NativeApi? native, Fetcher? fetcher}) async {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true; // every test has its own in-memory database
-  SharedPreferences.setMockInitialValues(prefsValues);
+  SharedPreferences.setMockInitialValues({K.onboarded.name: true, ...prefsValues});
   final prefs = await SharedPreferences.getInstance();
   final db = AppDatabase(NativeDatabase.memory());
   final tmp = Directory.systemTemp.createTempSync('sr');
@@ -224,9 +225,10 @@ Future<Harness> harness({Map<String, Object> prefsValues = const {}, bool seeded
     listFilesProvider.overrideWithValue(ListFiles(Directory('${tmp.path}/lists'))),
     secretsProvider.overrideWithValue(secrets),
     apiProvider.overrideWithValue(service),
+    fetcherProvider.overrideWithValue(fetcher ?? const OfflineFetcher()),
+    installerProvider.overrideWithValue(FakeInstaller(service)),
     nativeProvider.overrideWithValue(native ?? NoNative()),
     // Never the real Swift app's data of whoever runs the tests.
-    legacyRootProvider.overrideWithValue(LegacyRoot(Directory('${tmp.path}/no-legacy'))),
   ]);
 }
 
@@ -245,6 +247,7 @@ class FakeNative implements NativeApi {
   String tooltip = '';
   DateTime? since;
   bool speedView = false;
+  bool timeView = false;
   final speeds = <(String, String, String)>[];
 
   @override
@@ -256,12 +259,13 @@ class FakeNative implements NativeApi {
   @override
   Stream<void> get quitRequests => quits.stream;
   @override
-  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items, DateTime? since, String timeTitle = '{time}', bool speedView = false}) async {
+  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items, DateTime? since, String timeTitle = '{time}', bool speedView = false, bool timeView = false}) async {
     this.icon = icon;
     this.tooltip = tooltip;
     this.items = items;
     this.since = since;
     this.speedView = speedView;
+    this.timeView = timeView;
   }
 
   @override
@@ -294,4 +298,39 @@ class FakeNative implements NativeApi {
     qrReads.add(path);
     return qr;
   }
+}
+
+/// Tests never go to the network: every address answers 404.
+class OfflineFetcher implements Fetcher {
+  const OfflineFetcher();
+
+  @override
+  Future<FetchResult> get(Uri url, {int limit = 8 << 20, String? userAgent, Map<String, String> headers = const {}, void Function(double?)? progress, bool allowHttp = false}) async =>
+      FetchResult(404, Uint8List(0), const {});
+}
+
+/// Installing never asks the system here: it brings the fake service up, as an install starts the real one.
+class FakeInstaller implements ServiceInstaller {
+  FakeInstaller(this.service);
+  final FakeService service;
+  var installs = 0;
+
+  @override
+  Future<String?> install() async {
+    installs++;
+    service.down = false;
+    return null;
+  }
+
+  @override
+  Future<String?> uninstall() async {
+    service.down = true;
+    return null;
+  }
+
+  @override
+  String? get binary => '/fake/splitrouted';
+
+  @override
+  bool get available => true;
 }

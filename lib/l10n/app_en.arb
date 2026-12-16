@@ -326,7 +326,6 @@
   "unitBits": "Bits (Mbps)",
   "unitBytes": "Bytes (MB/s)",
   "language": "Language",
-  "langSystem": "System",
   "killSwitch": "Kill switch",
   "killSwitchDesc": "Blocks all traffic when the connection drops",
   "killSwitchLan": "Allow the local network",
@@ -666,8 +665,6 @@
       }
     }
   },
-  "ruleDescription": "Description",
-  "ruleOptional": "Optional",
   "readyUnreachable": "Can't reach the server to see which ready-made rules it has.",
   "readyAllAdded": "Every ready-made rule is added.",
   "ruleActionsNote": "No Action keeps a rule without applying it. Direct skips every server. Block drops the traffic. Active Server sends it through the server you're connected with. Changes apply right away.",
@@ -725,49 +722,6 @@
   "any": "Any",
   "ruleEditTitle": "Edit rule",
   "ruleRuleSetNote": "This rule is a sing-box rule-set, kept exactly as it was imported: sing-box runs every entry in it. To change its entries, import a new file or address. The name, description and action can be changed above.",
-  "actionNone": "No Action",
-  "legacyTitle": "Bring your data from the earlier version?",
-  "legacyMsg": "Found {servers} servers, {subscriptions} subscriptions and {rules} rules from the earlier Splitroute. They are copied here; the earlier app's files stay as they are.",
-  "@legacyMsg": {
-    "placeholders": {
-      "rules": {
-        "type": "int"
-      },
-      "servers": {
-        "type": "int"
-      },
-      "subscriptions": {
-        "type": "int"
-      }
-    }
-  },
-  "legacyImport": "Import",
-  "legacyLater": "Not now",
-  "legacyNever": "Don't ask again",
-  "legacyDone": "Imported {servers} servers, {subscriptions} subscriptions and {rules} rules.",
-  "@legacyDone": {
-    "placeholders": {
-      "rules": {
-        "type": "int"
-      },
-      "servers": {
-        "type": "int"
-      },
-      "subscriptions": {
-        "type": "int"
-      }
-    }
-  },
-  "legacySkipped": "Left out: {list}",
-  "@legacySkipped": {
-    "placeholders": {
-      "list": {
-        "type": "String"
-      }
-    }
-  },
-  "legacyRow": "Import from the earlier version",
-  "legacyRowDesc": "Servers, subscriptions, rules, sign-ins and settings of the earlier Splitroute. Nothing in it is changed.",
   "trayOpen": "Open Splitroute",
   "trayQuit": "Quit Splitroute",
   "trayServer": "Server",
@@ -940,7 +894,13 @@
   "autoModeMinStay": "Stay at least",
   "autoModeInterval": "Full test every",
   "valueDefault": "{value} (Default)",
-  "@valueDefault": {"placeholders": {"value": {"type": "String"}}},
+  "@valueDefault": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
   "autoModeJitter": "Weight of jitter",
   "autoModeMaxSwitches": "Most moves per half hour",
   "autoModeServers": "Servers",
@@ -990,12 +950,27 @@
   "dnsSystem": "System",
   "dnsSystemDesc": "The DNS servers set on your network",
   "dnsListSummary": "{first} +{count}",
-  "@dnsListSummary": {"placeholders": {"first": {"type": "String"}, "count": {"type": "int"}}},
+  "@dnsListSummary": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "dnsListOrder": "Asked in the order of the numbers; the next when one fails or is slow. Tick again to move one last.",
   "dnsListAdd": "Add a resolver…",
   "dnsListNeedOne": "Choose at least one resolver.",
   "dnsListFull": "At most {max} resolvers.",
-  "@dnsListFull": {"placeholders": {"max": {"type": "int"}}},
+  "@dnsListFull": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
   "dnsServers": "DNS servers",
   "addNewServer": "Add new server",
   "upgradeTitle": "Updating Split Route…",
@@ -1003,5 +978,45 @@
   "upgradeFailedTitle": "The update could not finish",
   "upgradeFailedBody": "Nothing was lost. Try again; if it keeps failing, copy the details and send them to us.",
   "upgradeRetry": "Try again",
-  "upgradeCopyDetails": "Copy details"
+  "upgradeCopyDetails": "Copy details",
+  "builtinLan": "Bypass LAN",
+  "builtinApple": "Apple services",
+  "builtinAds": "Ads and malware",
+  "builtinCountry": "Sites in a country",
+  "builtinIpv6Desc": "Refuses IPv6 everywhere, before any rule, so no site is reached around the VPN over IPv6. The local network's own IPv6 stays local.",
+  "builtinLanDesc": "Your local network: private, link-local, loopback and multicast addresses, IPv4 and IPv6.",
+  "builtinAppleDesc": "Apple's own services: iCloud, the App Store, push notifications, software updates and Maps.",
+  "builtinAdsDesc": "Ad networks, trackers, malware and phishing sites, from ready-made lists that update by themselves.",
+  "builtinCountryDesc": "The country's websites and its address ranges, from ready-made lists that update by themselves.",
+  "country": "Country",
+  "dragToReorder": "Drag to reorder: rules apply from the top, the first that matches decides",
+  "finalRoute": "Final route",
+  "finalRouteSub": "Everything no rule matches",
+  "ruleSetUrls": "Rule-set URLs",
+  "ruleSetUrlsHint": "One address per line, each a sing-box rule-set (.srs or JSON). Together they are one field: a connection any of them matches.",
+  "onboardingTitle": "Welcome to Split Route",
+  "onboardingSubtitle": "Choose your language, look and region. You can change them later in Settings.",
+  "region": "Region",
+  "regionNote": "Sites in this country skip the proxy.",
+  "getStarted": "Get started",
+  "builtinRanges": "Address ranges",
+  "trayTimeView": "Show Connection Time in Menu Bar",
+  "serviceRow": "Background service",
+  "serviceRowNote": "Routes your traffic. Asks for your password once.",
+  "serviceInstalled": "Installed",
+  "serviceNoAnswer": "The service was installed but doesn't answer yet. Try again in a moment.",
+  "builtinApps": "Bypass apps",
+  "builtinAppsDesc": "The apps you pick connect directly, outside the proxy.",
+  "builtinAppsDescAndroid": "The apps you pick are left out of the VPN and connect directly.",
+  "searchApps": "Search apps",
+  "noAppsMatch": "No apps match",
+  "appsUnreadable": "The installed apps could not be read.",
+  "appsChosen": "{count, plural, =0{No apps chosen} =1{1 app chosen} other{{count} apps chosen}}",
+  "@appsChosen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

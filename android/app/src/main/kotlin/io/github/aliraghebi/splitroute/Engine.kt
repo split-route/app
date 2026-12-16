@@ -223,8 +223,45 @@ object Engine {
                     "failed"
                 },
             )
+            "apps.list" -> Thread {
+                val apps = try {
+                    installedApps(ctx)
+                } catch (e: Exception) {
+                    null
+                }
+                main.post { result.success(apps) }
+            }.start()
             else -> result.notImplemented()
         }
+    }
+
+    /**
+     * The apps a person can open (those with a launcher entry, the manifest's <queries> makes them visible), but this one: each with
+     * its label, package name and a 96-pixel icon as PNG, sorted by label.
+     */
+    private fun installedApps(ctx: Context): List<Map<String, Any>> {
+        val pm = ctx.packageManager
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val found = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.queryIntentActivities(launcher, PackageManager.ResolveInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.queryIntentActivities(launcher, 0)
+        }
+        return found.map { it.activityInfo.applicationInfo }
+            .distinctBy { it.packageName }
+            .filter { it.packageName != ctx.packageName }
+            .map { info ->
+                val icon = pm.getApplicationIcon(info)
+                val side = 96
+                val bmp = android.graphics.Bitmap.createBitmap(side, side, android.graphics.Bitmap.Config.ARGB_8888)
+                icon.setBounds(0, 0, side, side)
+                icon.draw(android.graphics.Canvas(bmp))
+                val png = java.io.ByteArrayOutputStream().also { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+                bmp.recycle()
+                mapOf("id" to info.packageName, "name" to pm.getApplicationLabel(info).toString(), "icon" to png)
+            }
+            .sortedBy { (it["name"] as String).lowercase() }
     }
 
     fun launch(ctx: Context, call: MethodCall, apiOnly: Boolean = false): Boolean {

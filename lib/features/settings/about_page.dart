@@ -9,10 +9,8 @@ import '../../core/widgets/basics.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/prefs.dart';
-import '../../state/services.dart' show legacyRootProvider;
 import '../../state/updates.dart';
 import '../shared/update_widgets.dart';
-import '../shell/legacy_offer.dart';
 
 export '../../core/app_version.dart' show kAppVersion;
 
@@ -129,20 +127,6 @@ class _AboutPageState extends ConsumerState<AboutPage> {
             ),
           ],
         ),
-        if (ref.watch(legacyRootProvider).exists)
-          SprSection(
-            children: [
-              SprFormRow(
-                title: l.legacyRow,
-                subtitle: l.legacyRowDesc,
-                trailing: SprButton(
-                  l.legacyImport,
-                  compact: true,
-                  onPressed: () => offerLegacyImport(context, ref, ask: false),
-                ),
-              ),
-            ],
-          ),
         Padding(
           padding: const EdgeInsetsDirectional.only(start: 4),
           child: Text(

@@ -16,6 +16,9 @@ void main() {
   });
   tearDown(() => db.close());
 
+  /// A profile's rules of the person's own (every profile also has the built-in ones).
+  Future<List<Rule>> own(String profileId) async => [for (final r in await repo.rules(profileId)) if (r.builtin == null) r];
+
   Future<Server> add(String name, {String? sub, String? via}) => repo.addServer(name: name, protocol: 'vless', options: '{}', subscriptionId: sub, viaServerId: via);
 
   test('server ids never come back and match what the service accepts', () async {
@@ -33,7 +36,7 @@ void main() {
     final srv = await add('Exit');
     await repo.addRule(profileId: 'p1', name: 'R', source: 'custom', action: 'tunnel', serverId: srv.id);
     await repo.removeServer(srv.id);
-    expect((await repo.rules('p1')).single.serverId, isNull);
+    expect((await own('p1')).single.serverId, isNull);
   });
 
   test('names are unique ignoring case: a duplicate gets a number', () async {
@@ -66,7 +69,7 @@ void main() {
     await repo.addRule(profileId: 'p1', name: 'R', source: 'release', action: 'tunnel', serverId: b.id);
     await expectLater(repo.removeServer(a.id), throwsA(isA<StoreError>().having((e) => e.message, 'message', contains('"B" goes through'))));
     await repo.removeServer(b.id);
-    expect((await repo.rules('p1')).single.serverId, isNull);
+    expect((await own('p1')).single.serverId, isNull);
   });
 
   test('removing a subscription removes its servers, and a rule that used one goes to the active server', () async {
@@ -76,7 +79,7 @@ void main() {
     final keep = await add('Mine');
     final rule = await repo.addRule(profileId: 'p1', name: 'R', source: 'release', action: 'tunnel', serverId: s1.id);
     await repo.removeSubscription(sub.id);
-    expect((await repo.rules('p1')).single.serverId, isNull);
+    expect((await own('p1')).single.serverId, isNull);
     expect(rule.id, isNotEmpty);
     expect((await repo.servers()).map((s) => s.id), [keep.id]);
     expect(await repo.subscriptions(), isEmpty);
@@ -87,8 +90,8 @@ void main() {
     await expectLater(repo.addRule(profileId: 'p1', name: 'ads', source: 'release', action: 'block'), throwsA(isA<StoreError>()));
     final work = await repo.addProfile('Work');
     await repo.addRule(profileId: work.id, name: 'Ads', source: 'release', action: 'direct');
-    expect(await repo.rules('p1'), hasLength(1));
-    expect(await repo.rules(work.id), hasLength(1));
+    expect(await own('p1'), hasLength(1));
+    expect(await own(work.id), hasLength(1));
     await repo.removeProfile(work.id);
     expect(await repo.rules(work.id), isEmpty, reason: 'its rules went with it');
     await expectLater(repo.removeProfile('p1'), throwsA(isA<StoreError>()));
@@ -149,5 +152,42 @@ void main() {
       await repo.removeSubscription(sub.id);
       expect((await repo.autoModes()).where((m) => m.mode.subscriptionId == sub.id), isEmpty);
     });
+  });
+
+  test('every profile has the built-in rules once, Block IPv6 first, and its own rules after them in the order dragged', () async {
+    final work = await repo.addProfile('Work');
+    for (final p in ['p1', work.id]) {
+      final rules = await repo.rules(p);
+      expect(rules.first.builtin, 'ipv6');
+      expect([for (final r in rules) r.builtin], containsAll(['ipv6', 'lan', 'ads', 'country']));
+      expect({for (final r in rules) r.position}.length, rules.length, reason: 'no two rules share a place');
+      expect([for (final r in rules) if (r.builtin != null) r.enabled], [for (final r in rules) if (r.builtin != null) r.builtin == 'lan' || r.builtin == 'country']);
+    }
+    final a = await repo.addRule(profileId: 'p1', name: 'A', source: 'custom', action: 'direct');
+    final b = await repo.addRule(profileId: 'p1', name: 'B', source: 'custom', action: 'block');
+    var ids = [for (final r in await repo.rules('p1')) r.id];
+    expect(ids.sublist(ids.length - 2), [a.id, b.id], reason: 'a new rule goes last');
+    // Dragged: B to the top. Block IPv6 stays first wherever it is sent.
+    await repo.reorderRules('p1', [b.id, 'p1-ipv6', ...ids.where((id) => id != b.id && id != 'p1-ipv6')]);
+    ids = [for (final r in await repo.rules('p1')) r.id];
+    expect(ids.take(2), ['p1-ipv6', b.id]);
+    // A built-in one is never removed.
+    await repo.removeRule('p1-lan');
+    expect(ids, contains('p1-lan'));
+    expect([for (final r in await repo.rules('p1')) r.id], contains('p1-lan'));
+  });
+
+  test('the final route is per profile, Proxy until changed, and a server it names going away sends it to the active one', () async {
+    var p = (await repo.profiles()).single;
+    expect([p.finalAction, p.finalServerId], ['tunnel', null]);
+    final srv = await add('Exit');
+    await repo.setFinalRoute('p1', 'tunnel', srv.id);
+    await repo.setFinalRoute((await repo.addProfile('Work')).id, 'direct', srv.id);
+    final work = (await repo.profiles()).last;
+    expect([work.finalAction, work.finalServerId], ['direct', null], reason: 'only a tunnel names a server');
+    await db.customStatement('PRAGMA foreign_keys = ON');
+    await repo.removeServer(srv.id);
+    p = (await repo.profiles()).first;
+    expect([p.finalAction, p.finalServerId], ['tunnel', null]);
   });
 }

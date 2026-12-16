@@ -50,19 +50,47 @@ class PingResult {
 }
 
 /// What a rule does with what it matches. `none` keeps the rule without applying it (the service never sees it).
-enum RuleAction { direct, block, tunnel, none }
+enum RuleAction { direct, block, tunnel }
 
-enum RuleKind { ready, url, file, custom }
+enum RuleKind { ready, url, file, custom, builtin }
 
 class RoutingRule {
-  const RoutingRule({required this.id, required this.name, required this.note, required this.action, this.serverId, this.kind = RuleKind.ready, this.entries = 0, this.problem, this.progress});
+  const RoutingRule({
+    required this.id,
+    required this.name,
+    required this.note,
+    required this.action,
+    this.serverId,
+    this.kind = RuleKind.ready,
+    this.builtin,
+    this.enabled = true,
+    this.country,
+    this.apps = const [],
+    this.entries = 0,
+    this.problem,
+    this.progress,
+  });
 
   final String id;
+
+  /// The stored name; a built-in rule shows a translated one.
   final String name;
+
+  /// What it is and how much it holds (`Custom · 2 entries`).
   final String note;
   final RuleAction action;
   final String? serverId;
   final RuleKind kind;
+
+  /// Set for one of the rules every profile has (`BuiltinRule.name`): it can't be renamed, changed or removed.
+  final String? builtin;
+  final bool enabled;
+
+  /// The country rule's country code.
+  final String? country;
+
+  /// The apps rule's apps (`appsOf`).
+  final List<String> apps;
   final int entries;
 
   /// A failed download or import, shown under the row with a retry.
@@ -71,18 +99,20 @@ class RoutingRule {
   /// A download in progress, 0 to 1.
   final double? progress;
 
-  RoutingRule withProgress(double p) => RoutingRule(id: id, name: name, note: note, action: action, serverId: serverId, kind: kind, entries: entries, problem: problem, progress: p);
-
-  RoutingRule copyWith({RuleAction? action, String? serverId, bool clearServer = false}) => RoutingRule(
+  RoutingRule withProgress(double p) => RoutingRule(
     id: id,
     name: name,
     note: note,
-    action: action ?? this.action,
-    serverId: clearServer ? null : (serverId ?? this.serverId),
+    action: action,
+    serverId: serverId,
     kind: kind,
+    builtin: builtin,
+    enabled: enabled,
+    country: country,
+    apps: apps,
     entries: entries,
     problem: problem,
-    progress: progress,
+    progress: p,
   );
 }
 

@@ -143,7 +143,7 @@ void main() {
     expect(st.servers.firstWhere((s) => s.id == 's1').flag, '🇩🇪');
     expect(st.servers.firstWhere((s) => s.id == 's1').protocol, 'VLESS · TCP');
     expect(st.subscriptions.map((s) => s.id), ['nord', 'aurora']);
-    expect(c.read(rulesProvider).rules.length, 7);
+    expect(c.read(rulesProvider).rules.where((r) => r.builtin == null).length, 7);
     expect(c.read(rulesProvider).rules.firstWhere((r) => r.id == 'r5').problem, isNotNull);
   });
 

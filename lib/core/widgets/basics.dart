@@ -688,15 +688,16 @@ class SprTextField extends StatelessWidget {
         isDense: true,
         hintText: hint,
         hintStyle: style.copyWith(color: c.inkSecondary.withValues(alpha: 0.7)),
+        // The search fields' fill, no line until it has the focus.
         filled: true,
-        fillColor: c.inset,
+        fillColor: c.control,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
-          vertical: 10,
+          vertical: 13,
         ),
-        enabledBorder: border(c.hairline),
+        enabledBorder: border(Colors.transparent),
         focusedBorder: border(c.accent, 1.5),
-        border: border(c.hairline),
+        border: border(Colors.transparent),
         suffixIcon: suffix,
       ),
     );

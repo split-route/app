@@ -4,7 +4,9 @@ import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
 
 import '../core/platform.dart';
+import '../domain/builtin_rules.dart';
 import '../domain/names.dart';
+import '../domain/releases.dart' show describeRelease;
 
 part 'database.g.dart';
 
@@ -93,6 +95,10 @@ class Profiles extends Table {
   TextColumn get id => text()();
   TextColumn get name => text().withLength(min: 1, max: 64)();
   IntColumn get position => integer()();
+
+  /// Where traffic no rule matches goes: direct | block | tunnel (the active server, or [finalServerId]).
+  TextColumn get finalAction => text().withDefault(const Constant('tunnel'))();
+  TextColumn get finalServerId => text().nullable().references(Servers, #id, onDelete: KeyAction.setNull)();
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -106,14 +112,17 @@ class Rules extends Table {
       text().references(Profiles, #id, onDelete: KeyAction.cascade)();
   TextColumn get name => text().withLength(min: 1, max: 64)();
 
-  /// A line under the name; the person's own, or the catalog's.
-  TextColumn get description => text().withDefault(const Constant(''))();
-
-  /// release | custom | import | ruleset | file
+  /// release | custom | import | ruleset | file | builtin
   TextColumn get source => text()();
 
-  /// none | direct | block | tunnel
+  /// direct | block | tunnel
   TextColumn get action => text()();
+
+  /// Off: kept, and never sent to the service.
+  BoolColumn get enabled => boolean().withDefault(const Constant(true))();
+
+  /// source == builtin: which one (`BuiltinRule`), one of each per profile.
+  TextColumn get builtin => text().nullable()();
 
   /// action == tunnel only: null is the active server.
   TextColumn get serverId => text().nullable().references(
@@ -123,6 +132,9 @@ class Rules extends Table {
   )();
   /// source == custom: the rule's `RuleSpec` JSON.
   TextColumn get spec => text().nullable()();
+
+  /// What is downloaded: an import's address; a release list's name; a built-in's release lists, space-separated; a custom rule's
+  /// rule-set addresses, one per line.
   TextColumn get url => text().nullable()();
   IntColumn get refreshHours => integer().withDefault(const Constant(0))();
   DateTimeColumn get fetchedAt => dateTime().nullable()();
@@ -215,14 +227,16 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) async {
       await m.createAll();
       await _autoModeIndexes();
+      await _builtinIndex();
       await into(profiles).insert(ProfilesCompanion.insert(id: 'p1', name: 'Default', position: 0));
+      await addBuiltinRules('p1');
     },
     // A newer schema than the app knows is refused by drift itself; a migration is a new `from` branch in [_upgrade], never an edit.
     //
@@ -241,7 +255,15 @@ class AppDatabase extends _$AppDatabase {
         await customStatement('PRAGMA user_version = $to');
       });
     },
-    beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
+    beforeOpen: (_) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+      // A built-in rule a newer app has (or one this system now offers) is added to every profile; a no-op once they have them all.
+      await transaction(() async {
+        for (final p in await select(profiles).get()) {
+          await addBuiltinRules(p.id, fresh: false);
+        }
+      });
+    },
   );
 
   Future<bool> _hasTable(String table) async =>
@@ -260,6 +282,63 @@ class AppDatabase extends _$AppDatabase {
     await customStatement('CREATE INDEX IF NOT EXISTS auto_modes_group ON auto_modes (subscription_id)');
     await customStatement("CREATE UNIQUE INDEX IF NOT EXISTS auto_modes_chosen ON auto_modes (ifnull(subscription_id, '')) WHERE chosen");
     await customStatement("CREATE UNIQUE INDEX IF NOT EXISTS auto_modes_name ON auto_modes (ifnull(subscription_id, ''), lower(name))");
+  }
+
+  /// One built-in rule of each kind per profile.
+  Future<void> _builtinIndex() => customStatement('CREATE UNIQUE INDEX IF NOT EXISTS rules_builtin ON rules (profile_id, builtin) WHERE builtin IS NOT NULL');
+
+  /// Gives [profileId] the built-in rules it does not have, before its own rules, each as a new profile starts it ([fresh]) or, for a
+  /// profile that already routes ([fresh] false), so that nothing changes: the LAN direct (the service always kept it so), the rest off.
+  /// [ipv6] is the Block IPv6 rule's state (the setting it replaces).
+  Future<void> addBuiltinRules(String profileId, {bool fresh = true, bool? ipv6}) async {
+    final have = {for (final r in await (select(rules)..where((r) => r.profileId.equals(profileId))).get()) ?r.builtin};
+    final add = [for (final b in BuiltinRule.values) if (b.offered && !have.contains(b.name)) b];
+    if (add.isEmpty) return;
+    // A rule of the person's own named like a built-in is renamed (names are unique per profile).
+    for (final b in add) {
+      await customStatement(
+        "UPDATE rules SET name = substr(name, 1, 52) || ' (own)' WHERE profile_id = ? AND builtin IS NULL AND lower(name) = lower(?)",
+        [profileId, b.storedName],
+      );
+    }
+    // Each goes right after the built-in before it in the enum's order (first when there is none), so a rule a newer app adds lands
+    // where a new profile would have it, before the person's own.
+    for (final b in add) {
+      final before = BuiltinRule.values.take(b.index).map((x) => x.name).toList();
+      final at = before.isEmpty
+          ? 0
+          : (await customSelect(
+                      'SELECT MAX(position) + 1 AS p FROM rules WHERE profile_id = ? AND builtin IN (${List.filled(before.length, '?').join(',')})',
+                      variables: [Variable<String>(profileId), for (final n in before) Variable<String>(n)],
+                    ).getSingle())
+                  .read<int?>('p') ??
+              0;
+      await customStatement('UPDATE rules SET position = position + 1 WHERE profile_id = ? AND position >= ?', [profileId, at]);
+      await into(rules).insert(RulesCompanion.insert(
+        id: b.idIn(profileId),
+        profileId: profileId,
+        name: b.storedName,
+        source: 'builtin',
+        builtin: Value(b.name),
+        action: b.action,
+        enabled: Value(b == BuiltinRule.ipv6 ? (ipv6 ?? b.on) : (fresh ? b.on : b == BuiltinRule.lan)),
+        url: Value(b.ruleSets?.join('\n')),
+        entryCount: Value(b.entries),
+        position: at,
+      ));
+    }
+    await _renumber(profileId);
+  }
+
+  /// Numbers [profileId]'s rules 0, 1, 2... in their order, Block IPv6 first (it applies before any rule).
+  Future<void> _renumber(String profileId) async {
+    final ids = await customSelect(
+      "SELECT id FROM rules WHERE profile_id = ? ORDER BY builtin IS NOT 'ipv6', position, rowid",
+      variables: [Variable<String>(profileId)],
+    ).get();
+    for (final (i, r) in ids.indexed) {
+      await customStatement('UPDATE rules SET position = ? WHERE id = ?', [i, r.read<String>('id')]);
+    }
   }
 
   /// Every step from [from] to [schemaVersion], inside the upgrade's transaction.
@@ -294,7 +373,7 @@ class AppDatabase extends _$AppDatabase {
       // The credentials' one-time move is an app upgrade now (`AppUpgrader`), which keeps its own record.
       await customStatement("DELETE FROM meta WHERE key = 'credentials_moved'");
     }
-    if (from < 2) await add(rules, rules.description);
+    // Version 2 added rules.description, which version 12 dropped: a database that old skips both.
     if (from < 4) {
       await add(subscriptions, subscriptions.udpRelay);
       await add(subscriptions, subscriptions.allowInsecure);
@@ -355,6 +434,35 @@ class AppDatabase extends _$AppDatabase {
         UPDATE auto_modes SET position = CASE strategy WHEN 'sticky' THEN 0 WHEN 'round_robin' THEN 1 WHEN 'fastest' THEN 2 WHEN 'first_alive' THEN 3 ELSE 4 END
         WHERE builtin = 1
       """);
+    }
+    if (from < 12) {
+      // Rules apply in the person's order, can be turned off, and every profile has the built-in ones and its own default route.
+      await add(rules, rules.enabled);
+      await add(rules, rules.builtin);
+      await add(profiles, profiles.finalAction);
+      await add(profiles, profiles.finalServerId);
+      await drop('rules', 'description');
+      await _builtinIndex();
+      // "No action" is a rule turned off now; it keeps the action its list suggests.
+      for (final r in await customSelect("SELECT id, source, url FROM rules WHERE action = 'none'").get()) {
+        final url = r.readNullable<String>('url');
+        final action = r.read<String>('source') == 'release' && url != null ? describeRelease(url).action : 'tunnel';
+        await customStatement('UPDATE rules SET enabled = 0, action = ? WHERE id = ?', [action, r.read<String>('id')]);
+      }
+      // The service applied block lists, then direct, then tunnel ones; the order on the screen is now the order they apply in, so it
+      // becomes that order once (each kind keeps its own order), and nothing routes differently.
+      await customStatement('''
+        UPDATE rules SET position = (
+          SELECT COUNT(*) FROM rules o WHERE o.profile_id = rules.profile_id AND (
+            CASE o.action WHEN 'block' THEN 0 WHEN 'direct' THEN 1 ELSE 2 END < CASE rules.action WHEN 'block' THEN 0 WHEN 'direct' THEN 1 ELSE 2 END
+            OR (o.action = rules.action AND (o.position < rules.position OR (o.position = rules.position AND o.id < rules.id)))))
+      ''');
+      for (final p in await customSelect('SELECT id FROM profiles').get()) {
+        await addBuiltinRules(p.read<String>('id'), fresh: false);
+      }
+      // Block IPv6 was a setting (on by default), which the database cannot read: an app upgrade copies it into the rules. Only a
+      // database from before has a setting to copy; a new one starts with the rule off.
+      await customStatement("INSERT OR REPLACE INTO meta (key, value) VALUES ('ipv6_from_setting', 1)");
     }
     if (from < 3) {
       // Names are counted in bytes by the service: one too long for it makes it refuse the whole snapshot. Cut the rows already stored.

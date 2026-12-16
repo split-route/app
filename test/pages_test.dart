@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,7 @@ import 'package:splitroute/app.dart';
 import 'package:splitroute/core/widgets/controls.dart' show SprSearchField;
 import 'package:splitroute/features/servers/add_flow.dart' show canReadQrImage;
 import 'package:splitroute/features/shell/shell.dart';
+import 'package:splitroute/models/models.dart' show StatBucket;
 import 'package:splitroute/state/app_state.dart';
 import 'support/harness.dart';
 
@@ -96,6 +99,54 @@ void main() {
       expect(t.getCenter(qr).dx, lessThan(t.getCenter(add).dx));
       expect(t.getCenter(qr).dy, closeTo(t.getCenter(add).dy, 1), reason: 'both in the header');
     }
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(milliseconds: 10)); // drift closes its streams on a zero-length timer
+  });
+
+  testWidgets("a chart's tooltip fades in over the slot under the pointer and out when it leaves", (t) async {
+    // A day of traffic in every slot, so the chart has a column under the pointer wherever it is.
+    final now = DateTime.now();
+    final buckets = [
+      for (var i = 0; i < 24; i++)
+        StatBucket(
+          start: now.subtract(Duration(hours: 24 - i)),
+          end: now.subtract(Duration(hours: 23 - i)),
+          proxyDown: 4 << 20, directDown: 1 << 20, proxyUp: 1 << 20, directUp: 1 << 19,
+          avgDown: 1000, peakDown: 4000, avgUp: 500, peakUp: 2000,
+        ),
+    ];
+    final h = await t.runAsync(harness) as Harness;
+    t.view.physicalSize = const Size(950, 1400); // tall: the charts are below the totals, and a scrolled-off chart is not built
+    t.view.devicePixelRatio = 1;
+    addTearDown(() => t.view.resetPhysicalSize());
+    await t.pumpWidget(ProviderScope(
+      overrides: [
+        ...h.overrides,
+        statsRowsProvider.overrideWith((_, _) async => const []),
+        statsProvider.overrideWith((_, _) => buckets),
+      ],
+      child: const SplitrouteApp(),
+    ));
+    await t.pump(const Duration(milliseconds: 400));
+    final c = ProviderScope.containerOf(t.element(find.byType(Shell)));
+    await _go(t, c, Destination.statistics);
+    await t.pump(const Duration(seconds: 1)); // the columns rise
+    final chart = find.byType(BarChart);
+    expect(chart, findsOneWidget);
+    final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    final box = t.getRect(chart);
+    // Across the chart's columns, until one answers.
+    double opacity() => t.widgetList<AnimatedOpacity>(find.descendant(of: find.byType(Stack), matching: find.byType(AnimatedOpacity))).firstOrNull?.opacity ?? 0;
+    for (var x = box.left + 10; x < box.right - 60 && opacity() == 0; x += 6) {
+      await mouse.moveTo(Offset(x, box.bottom - 40));
+      await t.pump();
+    }
+    expect(opacity(), 1, reason: 'shown over a column');
+    await mouse.moveTo(Offset(box.left - 200, box.top - 200));
+    await t.pump();
+    expect(opacity(), 0, reason: 'fading out once the pointer leaves');
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(milliseconds: 10)); // drift closes its streams on a zero-length timer
   });

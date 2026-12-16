@@ -878,7 +878,7 @@ packages:
     source: hosted
     version: "3.5.0"
   sealed_countries:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: sealed_countries
       sha256: "51a9bd8bbff2c4c538672a851b1ff51c7a9c99f55980edcac1f749fed9fb121a"
@@ -995,7 +995,7 @@ packages:
     source: hosted
     version: "1.10.2"
   sqlite3:
-    dependency: "direct main"
+    dependency: "direct dev"
     description:
       name: sqlite3
       sha256: "1ae2e821614e7b69628ecb64273e8bc5401b14ab166ee7ea0035c35bb136cbd7"

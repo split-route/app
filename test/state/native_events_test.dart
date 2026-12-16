@@ -137,6 +137,11 @@ void main() {
     expect(native.items.firstWhere((i) => i.id == 'speedView').checked, isTrue);
     native.tray.add('speedView');
     await until(() => !native.speedView);
+    expect(native.timeView, isFalse);
+    native.tray.add('timeView');
+    await until(() => native.timeView);
+    expect(c.read(prefsProvider).get(D.trayTime), isTrue);
+    expect(native.items.firstWhere((i) => i.id == 'timeView').checked, isTrue);
   });
 
   test('the speeds are written short beside the icon, in the unit of the settings', () {

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../domain/builtin_rules.dart';
 import 'database.dart';
 import 'repository.dart';
 import 'secrets.dart';
@@ -41,6 +42,14 @@ final appUpgrades = <AppUpgrade>[
   }),
   // Credentials saved before they were kept in the secure store. Optional: a locked keychain must not keep the app from opening.
   AppUpgrade('0.8-credentials-to-secure-store', (c) => c.repo.moveCredentialsToSecrets(), required: false),
+  // Block IPv6 moved from the advanced settings into every profile's rules: each takes the setting's value (it was on by default).
+  // Only a database the schema upgrade marked (one from before) has a setting to take; a new one keeps the rule off.
+  AppUpgrade('0.9-block-ipv6-to-rules', (c) async {
+    final marked = (await c.db.customSelect("SELECT 1 FROM meta WHERE key = 'ipv6_from_setting'").get()).isNotEmpty;
+    if (marked) await c.repo.setBuiltinEverywhere(BuiltinRule.ipv6, enabled: c.prefs.getBool('blockIpv6') ?? true);
+    await c.prefs.remove('blockIpv6');
+    await c.db.customStatement("DELETE FROM meta WHERE key = 'ipv6_from_setting'");
+  }),
 ];
 
 /// Brings the person's data up to this version: the database schema, then each [AppUpgrade] not done yet. `main` shows the upgrade

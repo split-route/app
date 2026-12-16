@@ -24,14 +24,24 @@ bool _subDue(Subscription s, DateTime now, Duration interval, bool onOpen, DateT
   return last == null || now.difference(last) >= interval;
 }
 
-/// The rules whose download is due. A release or imported list is checked at its own interval (0: the default); one that was never
+/// The rules whose download is due: every one turned on that downloads something (a release or imported list, a built-in rule's
+/// lists, a custom rule's rule-sets). Each is checked at its own interval (0: the default); one that was never
 /// tried is due at once; a failed one waits [retryAfterFailure].
 /// [onOpen] makes every downloadable one due once at launch.
 List<String> dueRules(List<Rule> rules, DateTime now, {required int defaultHours, bool onOpen = false}) {
   return [
     for (final r in rules)
-      if (r.url != null && (r.source == 'release' || r.source == 'import') && (onOpen || _ruleDue(r, now, Duration(hours: r.refreshHours == 0 ? defaultHours : r.refreshHours)))) r.id
+      if (r.url != null && r.enabled && (onOpen || _ruleDue(r, now, Duration(hours: r.refreshHours == 0 ? defaultHours : r.refreshHours)))) r.id
   ];
+}
+
+/// A rule just turned on is downloaded at once when it has no copy yet, or (with automatic updates on) its copy is older than its
+/// interval: it was skipped while it was off.
+bool staleOnEnable(Rule r, DateTime now, {required int defaultHours, required bool autoUpdate}) {
+  if (r.url == null) return false;
+  final got = r.fetchedAt;
+  if (got == null) return true;
+  return autoUpdate && now.difference(got) >= Duration(hours: r.refreshHours == 0 ? defaultHours : r.refreshHours);
 }
 
 bool _ruleDue(Rule r, DateTime now, Duration interval) {

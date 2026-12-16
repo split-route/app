@@ -8,6 +8,7 @@ import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/window_drag_zone.dart';
+import '../../domain/deep_link.dart' show LinkImport;
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart' show Phase;
 import '../../state/app_state.dart';
@@ -27,7 +28,6 @@ import '../shared/actions.dart' show confirmKillSwitchStop;
 import '../statistics/statistics_page.dart';
 import '../tools/tools_page.dart';
 import 'bottom_nav.dart';
-import 'legacy_offer.dart';
 import 'sidebar.dart';
 
 const _digits = [
@@ -157,99 +157,105 @@ class Shell extends ConsumerWidget {
         if (context.mounted) _askSignIn(context, ref, ref.read(signInRequestProvider));
       });
     }
-    ref.listen(deepLinkProvider, (_, link) {
+    void openLink(LinkImport? link) {
       if (link == null) return;
       ref.read(deepLinkProvider.notifier).clear();
       importFromLink(context, ref, link);
-    });
+    }
+
+    ref.listen(deepLinkProvider, (_, link) => openLink(link));
+    // One that came before there was a Shell (the app opened by it, or during the first-run page): opened once the first frame is up.
+    if (ref.read(deepLinkProvider) != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) openLink(ref.read(deepLinkProvider));
+      });
+    }
     final reduce = MediaQuery.of(context).disableAnimations;
     final mod = defaultTargetPlatformIsApple(context)
         ? LogicalKeyboardKey.meta
         : LogicalKeyboardKey.control;
     final isRtl = context.isRtl;
 
-    return LegacyOffer(
-      child: CallbackShortcuts(
-        bindings: {
-          for (var i = 0; i < _digits.length; i++)
-            SingleActivator(
-              _digits[i],
-              meta: mod == LogicalKeyboardKey.meta,
-              control: mod == LogicalKeyboardKey.control,
-            ): () =>
-                ref.read(navProvider.notifier).go(Destination.values[i]),
-        },
-        child: Focus(
-          autofocus: true,
-          child: Scaffold(
-            backgroundColor: context.c.ground,
-            body: switch (context.sizeClass) {
-              // A phone: the page over a bottom bar. On macOS the traffic lights need a strip of their own.
-              // The bar floats over the page (no strip of its own): the page shows around the capsule, and its content has room to
-              // scroll clear of it (PageScaffold's bottom padding).
-              SizeClass.compact => SafeArea(
-                bottom: false,
-                child: Stack(
-                  children: [
-                    Column(
-                      children: [
-                        // On macOS the traffic lights sit over the page's top here (there is no sidebar to hold them): room for them, with a margin.
-                        if (isMacOS)
-                          SizedBox(height: 36, width: double.infinity),
-                        Expanded(
-                          child: _SwipeNav(
-                            page: nav.page,
-                            isRtl: isRtl,
-                            onGo: (d) => ref.read(navProvider.notifier).go(d),
-                            pageOf: (d) => _page(d, phone: true),
-                            child: _pages(
-                              nav,
-                              reduce,
-                              bottomBar: true,
-                              isRtl: isRtl,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const Align(
-                      alignment: Alignment.bottomCenter,
-                      child: BottomNav(),
-                    ),
-                    // The top strip drags the window here too (the strip for the traffic lights and the top of the page).
-                    if (isDesktop)
-                      const PositionedDirectional(top: 0, start: 0, end: 0, height: 60, child: SprWindowDragZone()),
-                  ],
-                ),
-              ),
-              // The whole top edge drags the window: the 10 px of window background above the sidebar panel and the page.
-              _ => Stack(
+    return CallbackShortcuts(
+      bindings: {
+        for (var i = 0; i < _digits.length; i++)
+          SingleActivator(
+            _digits[i],
+            meta: mod == LogicalKeyboardKey.meta,
+            control: mod == LogicalKeyboardKey.control,
+          ): () =>
+              ref.read(navProvider.notifier).go(Destination.values[i]),
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          backgroundColor: context.c.ground,
+          body: switch (context.sizeClass) {
+            // A phone: the page over a bottom bar. On macOS the traffic lights need a strip of their own.
+            // The bar floats over the page (no strip of its own): the page shows around the capsule, and its content has room to
+            // scroll clear of it (PageScaffold's bottom padding).
+            SizeClass.compact => SafeArea(
+              bottom: false,
+              child: Stack(
                 children: [
-                  Row(
+                  Column(
                     children: [
-                      Sidebar(rail: context.sizeClass == SizeClass.medium),
+                      // On macOS the traffic lights sit over the page's top here (there is no sidebar to hold them): room for them, with a margin.
+                      if (isMacOS)
+                        SizedBox(height: 36, width: double.infinity),
                       Expanded(
-                        child: _pages(
-                          nav,
-                          reduce,
-                          bottomBar: false,
+                        child: _SwipeNav(
+                          page: nav.page,
                           isRtl: isRtl,
+                          onGo: (d) => ref.read(navProvider.notifier).go(d),
+                          pageOf: (d) => _page(d, phone: true),
+                          child: _pages(
+                            nav,
+                            reduce,
+                            bottomBar: true,
+                            isRtl: isRtl,
+                          ),
                         ),
                       ),
                     ],
                   ),
+                  const Align(
+                    alignment: Alignment.bottomCenter,
+                    child: BottomNav(),
+                  ),
+                  // The top strip drags the window here too (the strip for the traffic lights and the top of the page).
                   if (isDesktop)
-                    PositionedDirectional(
-                      top: 0,
-                      start: 0,
-                      end: 0,
-                      height: 60,
-                      child: SprWindowDragZone(),
-                    ),
+                    const PositionedDirectional(top: 0, start: 0, end: 0, height: 60, child: SprWindowDragZone()),
                 ],
               ),
-            },
-          ),
+            ),
+            // The whole top edge drags the window: the 10 px of window background above the sidebar panel and the page.
+            _ => Stack(
+              children: [
+                Row(
+                  children: [
+                    Sidebar(rail: context.sizeClass == SizeClass.medium),
+                    Expanded(
+                      child: _pages(
+                        nav,
+                        reduce,
+                        bottomBar: false,
+                        isRtl: isRtl,
+                      ),
+                    ),
+                  ],
+                ),
+                if (isDesktop)
+                  PositionedDirectional(
+                    top: 0,
+                    start: 0,
+                    end: 0,
+                    height: 60,
+                    child: SprWindowDragZone(),
+                  ),
+              ],
+            ),
+          },
         ),
       ),
     );
