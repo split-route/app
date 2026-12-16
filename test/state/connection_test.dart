@@ -47,7 +47,7 @@ void main() {
   test('a server that needs a sign-in shows as failed with that reason, not as connecting', () async {
     c.listen(syncProvider, (_, _) {});
     c.listen(connectionProvider, (_, _) {});
-    c.read(prefsProvider.notifier).set(D.selectedServer, 'h2'); // Office OpenVPN, needs auth
+    unawaited(c.read(prefsProvider.notifier).set(D.selectedServer, 'h2')); // Office OpenVPN, needs auth
     c.read(connectionProvider.notifier).toggle();
     await until(() => c.read(connectionProvider).phase == Phase.failed);
     expect(c.read(connectionProvider).error, 'needs_auth');
@@ -57,7 +57,7 @@ void main() {
     c.listen(syncProvider, (_, _) {});
     c.listen(connectionProvider, (_, _) {});
     c.listen(signInRequestProvider, (_, _) {});
-    c.read(prefsProvider.notifier).set(D.selectedServer, 'h2'); // Office OpenVPN, needs auth, none saved
+    unawaited(c.read(prefsProvider.notifier).set(D.selectedServer, 'h2')); // Office OpenVPN, needs auth, none saved
     c.read(connectionProvider.notifier).toggle();
     await until(() => c.read(signInRequestProvider) == 'h2');
     expect(c.read(signInRequestProvider.notifier).rejected, isFalse);
@@ -82,8 +82,8 @@ void main() {
     h.service
       ..refusedPassword = 'old'
       ..refusedError = 'authentication failed: terminal (auth-retry none)';
-    c.read(prefsProvider.notifier).set(D.selectedServer, 'h2');
-    c.read(prefsProvider.notifier).set(D.vpnOn, true); // no attempt of the person's
+    unawaited(c.read(prefsProvider.notifier).set(D.selectedServer, 'h2'));
+    unawaited(c.read(prefsProvider.notifier).set(D.vpnOn, true)); // no attempt of the person's
     await until(() => c.read(signInRequestProvider) == 'h2');
     expect(c.read(connectionProvider).error, 'auth_refused');
   });
@@ -94,7 +94,7 @@ void main() {
     c.listen(signInRequestProvider, (_, _) {});
     await c.read(secretsProvider).saveServer('h2', const Secret(username: 'u', password: 'old'));
     h.service.refusedPassword = 'old';
-    c.read(prefsProvider.notifier).set(D.selectedServer, 'h2');
+    unawaited(c.read(prefsProvider.notifier).set(D.selectedServer, 'h2'));
     c.read(connectionProvider.notifier).toggle();
     await until(() => c.read(signInRequestProvider) == 'h2');
     expect(c.read(connectionProvider).error, 'auth_refused');
@@ -151,10 +151,10 @@ void main() {
     c.listen(serverRowsProvider, (_, _) {});
     await until(() => c.read(serverRowsProvider).hasValue);
     final n = c.read(serversProvider.notifier);
-    n.select('s1');
+    unawaited(n.select('s1'));
     expect(await n.remove('s1'), contains('active server')); // the active server is never deleted
     expect(c.read(serversProvider).servers.any((s) => s.id == 's1'), isTrue);
-    n.select('s2');
+    unawaited(n.select('s2'));
     final why = await n.remove('s1'); // rule "Streaming" tunnels through it
     expect(why, isNull);
     await until(() => !c.read(serversProvider).servers.any((s) => s.id == 's1'));

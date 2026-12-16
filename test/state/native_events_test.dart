@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:splitroute/core/format.dart';
-import 'package:splitroute/native/native_api.dart' show TrayItem;
 import 'package:splitroute/models/models.dart';
+import 'package:splitroute/native/native_api.dart' show TrayItem;
 import 'package:splitroute/state/app_state.dart';
 import 'package:splitroute/state/native_events.dart';
 import 'package:splitroute/state/prefs.dart';
@@ -113,7 +113,7 @@ void main() {
     expect(ids, isNot(contains('routing')));
     final profiles = native.items.firstWhere((i) => i.id == 'profiles').submenu!;
     expect(profiles.where((i) => i.checked).length, 1);
-    native.tray.add('${profiles.firstWhere((i) => !i.checked).id}');
+    native.tray.add(profiles.firstWhere((i) => !i.checked).id);
     await until(() => native.items.firstWhere((i) => i.id == 'profiles').submenu!.firstWhere((i) => i.checked).id == profiles.firstWhere((i) => !i.checked).id);
     native.tray.add('server:s2');
     await until(() => c.read(prefsProvider).get(D.selectedServer) == 's2');

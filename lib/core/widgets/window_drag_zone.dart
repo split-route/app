@@ -1,13 +1,14 @@
 import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:window_manager/window_manager.dart' show WindowManager;
+
+import '../app_window.dart';
 
 /// The strip along the window's top that drags the window and, on a double click, does the title bar's action.
 /// It lies over the page, so a press on a button, a field or anything else that takes a click is left to that widget: it neither
 /// drags nor maximizes.
-class WindowDragZone extends StatefulWidget {
-  const WindowDragZone({super.key});
+class SprWindowDragZone extends StatefulWidget {
+  const SprWindowDragZone({super.key});
 
   /// Whether something under [at] takes a click or text (a button, a switch, a field, a menu): such a press is not the window's.
   @visibleForTesting
@@ -24,10 +25,10 @@ class WindowDragZone extends StatefulWidget {
   }
 
   @override
-  State<WindowDragZone> createState() => _WindowDragZoneState();
+  State<SprWindowDragZone> createState() => _SprWindowDragZoneState();
 }
 
-class _WindowDragZoneState extends State<WindowDragZone> {
+class _SprWindowDragZoneState extends State<SprWindowDragZone> {
   bool _blocked = false, _dragging = false;
   Offset _down = Offset.zero;
   DateTime _lastDown = DateTime.fromMillisecondsSinceEpoch(0);
@@ -41,13 +42,13 @@ class _WindowDragZoneState extends State<WindowDragZone> {
         onPointerDown: (e) {
           _dragging = false;
           _down = e.position;
-          _blocked = WindowDragZone.interactiveAt(context, e.position);
+          _blocked = SprWindowDragZone.interactiveAt(context, e.position);
           if (_blocked || e.buttons != kPrimaryButton) return;
           final now = DateTime.now();
           // The system's own title bar action (maximize, restore or minimize, whichever the person set in System Settings).
           if (now.difference(_lastDown) < const Duration(milliseconds: 400) && (e.position - _lastAt).distance < 8) {
             _lastDown = DateTime.fromMillisecondsSinceEpoch(0);
-            WindowManager.instance.getCurrent()?.performTitleBarDoubleClick();
+            AppWindow.current?.performTitleBarDoubleClick();
           } else {
             _lastDown = now;
             _lastAt = e.position;
@@ -56,7 +57,7 @@ class _WindowDragZoneState extends State<WindowDragZone> {
         onPointerMove: (e) {
           if (_blocked || _dragging || e.buttons != kPrimaryButton || (e.position - _down).distance < 4) return;
           _dragging = true;
-          WindowManager.instance.getCurrent()?.startDragging();
+          AppWindow.current?.startDragging();
         },
         child: const SizedBox.expand(),
       );

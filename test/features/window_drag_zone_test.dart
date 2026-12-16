@@ -18,18 +18,18 @@ void main() {
           return Stack(children: [
             Row(children: [
               const SizedBox(width: 300),
-              AppButton('Go', onPressed: () {}),
+              SprButton('Go', onPressed: () {}),
               const SizedBox(width: 20),
               const SizedBox(width: 200, child: TextField()),
             ]),
-            const Positioned(top: 0, left: 0, right: 0, height: 60, child: WindowDragZone()),
+            const Positioned(top: 0, left: 0, right: 0, height: 60, child: SprWindowDragZone()),
           ]);
         }),
       ),
     ));
-    expect(WindowDragZone.interactiveAt(ctx, t.getCenter(find.text('Go'))), isTrue);
-    expect(WindowDragZone.interactiveAt(ctx, t.getCenter(find.byType(TextField))), isTrue);
-    expect(WindowDragZone.interactiveAt(ctx, const Offset(100, 30)), isFalse);
+    expect(SprWindowDragZone.interactiveAt(ctx, t.getCenter(find.text('Go'))), isTrue);
+    expect(SprWindowDragZone.interactiveAt(ctx, t.getCenter(find.byType(TextField))), isTrue);
+    expect(SprWindowDragZone.interactiveAt(ctx, const Offset(100, 30)), isFalse);
   });
 
   testWidgets('a double click in a field under the zone still selects a word', (t) async {
@@ -42,7 +42,7 @@ void main() {
       home: Scaffold(
         body: Stack(children: [
           Padding(padding: const EdgeInsets.only(top: 10), child: SizedBox(width: 300, child: TextField(controller: ctl))),
-          const Positioned(top: 0, left: 0, right: 0, height: 60, child: WindowDragZone()),
+          const Positioned(top: 0, left: 0, right: 0, height: 60, child: SprWindowDragZone()),
         ]),
       ),
     ));

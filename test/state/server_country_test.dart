@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:splitroute/net/http.dart';
 import 'package:splitroute/state/app_state.dart';
 import 'package:splitroute/state/services.dart';
-import 'package:splitroute/store/database.dart' show ServersCompanion;
+import 'package:splitroute/store/database.dart' show Server, ServersCompanion;
 import 'package:splitroute/wire/splitroute/v1/supervisor.pb.dart' as pb;
 
 import '../support/harness.dart';
@@ -37,8 +37,9 @@ void main() {
     ); // a test finished meanwhile
     final end = DateTime.now().add(const Duration(seconds: 5));
     while (await country() != 'NL') {
-      if (DateTime.now().isAfter(end))
+      if (DateTime.now().isAfter(end)) {
         fail('the exit country was never written');
+      }
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
     h.service.countriesGate!.complete();
@@ -72,7 +73,7 @@ void main() {
     h.service.onCountries = asked.addAll;
     c.listen(syncProvider, (_, _) {});
     c.listen(serversProvider, (_, _) {});
-    String of(List<dynamic> rows, String id) => rows.firstWhere((s) => s.id == id).country as String;
+    String of(List<Server> rows, String id) => rows.firstWhere((s) => s.id == id).country;
 
     await until(() => asked.contains('s2'));
     final end = DateTime.now().add(const Duration(seconds: 3));
