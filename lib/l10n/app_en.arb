@@ -51,7 +51,6 @@
   "pillUnprotected": "Unprotected",
   "pillEstablishing": "Establishing",
   "pillFailed": "Connection failed",
-  "pillNeedsSignIn": "Needs sign-in",
   "pillSignInRejected": "Sign-in rejected",
   "noServerTitle": "No server",
   "noServerMsg": "No server is selected or added yet. Add one to connect.",
@@ -169,7 +168,6 @@
       }
     }
   },
-  "needsSignInLabel": "Needs sign-in",
   "updatedBang": "Updated!",
   "groupEmpty": "This group has no servers.",
   "behindCloudflare": "Behind Cloudflare",
@@ -253,6 +251,14 @@
         "type": "String"
       },
       "action": {
+        "type": "String"
+      }
+    }
+  },
+  "routeTestBypass": "Direct: the profile of “{server}” sends this address around the VPN",
+  "@routeTestBypass": {
+    "placeholders": {
+      "server": {
         "type": "String"
       }
     }
@@ -455,6 +461,19 @@
   "serverOptionsNote": "The server's settings as the engine reads them. The service refuses anything that reads a file.",
   "serverOverride": "Server address",
   "serverOverrideNote": "Replaces the profile's remote lines. Host, host:port or [v6]:port.",
+  "ovpnImportTitle": "Import an OpenVPN profile",
+  "ovpnImportSubtitle": "Unless you save the sign-in here, it is asked for each time the server connects.",
+  "ovpnSaveSignIn": "Save the user name and password",
+  "ovpnImportServer": "Server: {address}",
+  "@ovpnImportServer": {
+    "placeholders": {
+      "address": {
+        "type": "String"
+      }
+    }
+  },
+  "ovpnChooseAnother": "Choose another…",
+  "ovpnImportSignInNote": "What you enter here is saved in this device's secure store.",
   "signInTitle": "Sign in",
   "signInUser": "User name",
   "signInPassword": "Password",

@@ -608,7 +608,13 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
       final r = await ref.read(apiProvider).routeTest(q);
       final action = RuleAction.values.firstWhere((a) => a.name == r.action, orElse: () => RuleAction.tunnel);
       if (!mounted) return;
-      setState(() => _result = r.kind == 'list' ? l.routeTestDecided(r.list, actionLabel(l, action)) : l.routeTestNoMatch(actionLabel(l, action)));
+      setState(
+        () => _result = switch (r.kind) {
+          'list' => l.routeTestDecided(r.list, actionLabel(l, action)),
+          'bypass' => l.routeTestBypass(r.tunnel), // the service sends the server's name
+          _ => l.routeTestNoMatch(actionLabel(l, action)),
+        },
+      );
     } on GrpcError catch (e) {
       if (mounted) setState(() => _result = e.message ?? 'The service could not answer.');
     }

@@ -152,17 +152,16 @@ class _HomePageState extends ConsumerState<HomePage> {
       Phase.on => (autoMode == null ? l.pillProtected : autoModeLabel(l, autoMode.mode), c.success),
       Phase.connecting => (l.pillEstablishing, c.accent),
       Phase.off => (l.pillUnprotected, c.warning),
-      Phase.failed => (
-      needsAuth ? l.pillNeedsSignIn : (conn.error == 'auth_refused' ? l.pillSignInRejected : l.pillFailed),
-      c.danger,
-      ),
+      // No sign-in: the dialog asks for one; cancelled, nothing failed, the VPN is only not on yet.
+      Phase.failed when needsAuth => (l.pillUnprotected, c.warning),
+      Phase.failed => (conn.error == 'auth_refused' ? l.pillSignInRejected : l.pillFailed, c.danger),
     };
 
     final subtitle = switch (phase) {
       Phase.on => null,
       Phase.off => null,
       Phase.failed => switch (conn.error) {
-        'needs_auth' => l.pillNeedsSignIn,
+        'needs_auth' => null,
         'auth_refused' => l.signInRejected,
         'service_down' => l.serviceStopped,
         'service_old' => l.serviceOld,

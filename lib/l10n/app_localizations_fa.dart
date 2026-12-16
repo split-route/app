@@ -125,9 +125,6 @@ class AppL10nFa extends AppL10n {
   String get pillFailed => 'اتصال ناموفق';
 
   @override
-  String get pillNeedsSignIn => 'نیاز به ورود';
-
-  @override
   String get pillSignInRejected => 'ورود رد شد';
 
   @override
@@ -393,9 +390,6 @@ class AppL10nFa extends AppL10n {
   }
 
   @override
-  String get needsSignInLabel => 'نیاز به ورود';
-
-  @override
   String get updatedBang => 'به‌روز شد!';
 
   @override
@@ -617,6 +611,11 @@ class AppL10nFa extends AppL10n {
   @override
   String routeTestDecided(String rule, String action) {
     return 'تصمیم با «$rule»: $action';
+  }
+
+  @override
+  String routeTestBypass(String server) {
+    return 'مستقیم: پروفایل «$server» این آدرس را از بیرون VPN می‌فرستد';
   }
 
   @override
@@ -1033,6 +1032,28 @@ class AppL10nFa extends AppL10n {
   @override
   String get serverOverrideNote =>
       'خطوط remote پروفایل را جایگزین می‌کند. host یا host:port یا [v6]:port.';
+
+  @override
+  String get ovpnImportTitle => 'وارد کردن پروفایل OpenVPN';
+
+  @override
+  String get ovpnImportSubtitle =>
+      'اگر اطلاعات ورود را اینجا ذخیره نکنید، هر بار هنگام اتصال پرسیده می‌شود.';
+
+  @override
+  String get ovpnSaveSignIn => 'ذخیره نام کاربری و رمز';
+
+  @override
+  String ovpnImportServer(String address) {
+    return 'سرور: $address';
+  }
+
+  @override
+  String get ovpnChooseAnother => 'انتخاب فایل دیگر…';
+
+  @override
+  String get ovpnImportSignInNote =>
+      'آنچه اینجا وارد می‌کنید در فضای امن این دستگاه ذخیره می‌شود.';
 
   @override
   String get signInTitle => 'ورود';

@@ -18,6 +18,7 @@ import '../../domain/deep_link.dart' show LinkImport, asciiHostOf, isSubscriptio
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../store/repository.dart' show StoreError;
+import 'ovpn_import.dart';
 import 'server_dialogs.dart' show showAddManually, showAddSubscription;
 
 enum _How { clipboard, qr, file, subscription, manual }
@@ -288,19 +289,15 @@ Future<void> _importFile(BuildContext context, WidgetRef ref) async {
   final r = await FilePicker.pickFiles(type: FileType.any);
   final path = r.firstOrNull?.path;
   if (path == null || !context.mounted) return;
+  // An OpenVPN profile has its own dialog: what it is, a name, and the sign-in (optional), before anything is saved.
+  if (path.toLowerCase().endsWith('.ovpn')) return showOpenVpnImport(context, path);
   await _run(context, () async {
     final f = File(path);
     if (await f.length() > 8 << 20) throw const StoreError('The file is larger than 8 MB.');
     final text = utf8.decode(await f.readAsBytes(), allowMalformed: true);
-    final name = path.split(RegExp(r'[\\/]')).last;
-    final n = ref.read(serversProvider.notifier);
-    // An OpenVPN profile has its own steps; everything else (share links, a WireGuard file, sing-box JSON) is read like pasted text.
-    if (name.toLowerCase().endsWith('.ovpn')) {
-      await n.addOpenVpn(name.replaceFirst(RegExp(r'\.[^.]*$'), ''), text);
-    } else {
-      final res = await n.addFromText(text);
-      if (res.added == 0) throw StoreError(res.skipped.isEmpty ? 'No server found in the file.' : res.skipped.join('\n'));
-    }
+    // Everything but an OpenVPN profile (share links, a WireGuard file, sing-box JSON) is read like pasted text.
+    final res = await ref.read(serversProvider.notifier).addFromText(text);
+    if (res.added == 0) throw StoreError(res.skipped.isEmpty ? 'No server found in the file.' : res.skipped.join('\n'));
   });
 }
 

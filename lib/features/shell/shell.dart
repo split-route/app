@@ -136,11 +136,13 @@ class Shell extends ConsumerWidget {
     );
   }
 
-  /// The server refused the sign-in of the person's attempt: a new one is asked for, saying so. Cancelled, the saved one stays.
+  /// The server has no sign-in, or refused the one of the person's attempt: one is asked for (saying it was refused). Cancelled, a
+  /// saved one stays.
   void _askSignIn(BuildContext context, WidgetRef ref, String? id) {
     if (id == null) return;
-    ref.read(signInRequestProvider.notifier).clear();
-    if (id.isNotEmpty) showSignIn(context, id, rejected: true);
+    final n = ref.read(signInRequestProvider.notifier);
+    n.clear();
+    if (id.isNotEmpty) showSignIn(context, id, rejected: n.rejected);
   }
 
   @override

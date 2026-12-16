@@ -131,6 +131,8 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
       final first = ref.read(serverRowsProvider).value?.firstOrNull;
       if (first != null) ref.read(prefsProvider.notifier).set(D.selectedServer, first.id);
     }
+    // A sign-in the person chose not to save lasts one connection: each new one asks again.
+    ref.read(secretsProvider).forgetSessionSignIns();
     markAttempt();
     _sync.retry(const ['*']); // the user asked: a server that failed may be tried again
     ref.read(prefsProvider.notifier).set(D.vpnOn, true);
@@ -153,17 +155,24 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
 
 final connectionProvider = NotifierProvider<ConnectionNotifier, ConnectionState>(ConnectionNotifier.new);
 
-/// A server whose sign-in the server refused: the shell asks for a new one (on Android the app is opened for it when the refusal came
-/// while it was not on screen). Null once asked. A refusal leaves the saved sign-in as it is: the person may
-/// fix the account on the server's side and retry with it.
+/// A server to ask a sign-in for: one with none (not given at import, or given for one connection only), or one whose sign-in the
+/// server refused ([rejected]). The shell asks (on Android the app is opened for it when this came while it was not on screen). Null
+/// once asked. A refusal leaves the saved sign-in as it is: the person may fix the account on the server's side and retry with it.
 class SignInRequestNotifier extends Notifier<String?> {
+  /// Whether the server refused the sign-in it has, rather than having none.
+  bool rejected = false;
+
   @override
   String? build() {
     ref.listen(connectionProvider, (prev, c) {
       final conn = ref.read(connectionProvider.notifier);
-      if (c.error != 'auth_refused') return;
-      // Every refusal, the person's attempt or not; one that only goes on (a status update) is asked again only for a new attempt.
-      if (conn.takeAttempt() || prev?.error != 'auth_refused') state = conn.server;
+      if (c.error != 'auth_refused' && c.error != 'needs_auth') return;
+      // Each time it starts, the person's attempt or not; one that only goes on (a status update) is asked again only for a new
+      // attempt.
+      if (conn.takeAttempt() || prev?.error != c.error) {
+        rejected = c.error == 'auth_refused';
+        state = conn.server;
+      }
     });
     return null;
   }

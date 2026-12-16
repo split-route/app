@@ -26,7 +26,6 @@ import 'add_flow.dart' show canScanQr, scanQrAndImport, showAddServers;
 import 'server_dialogs.dart' show showSubscriptionDialog;
 import 'server_editor.dart';
 import 'auto_select.dart';
-import 'sign_in.dart';
 
 class ServersPage extends ConsumerWidget {
   const ServersPage({super.key});
@@ -986,10 +985,7 @@ class _ServerRow extends ConsumerWidget {
     // In use: carrying connections now. A pooled set shares them all; otherwise only the route's current server does.
     final inUse = inAuto == 2 || (inAuto == 1 && pooled);
     return Pressable(
-      onTap: () {
-        ref.read(serversProvider.notifier).select(server.id);
-        if (server.needsAuth) showSignIn(context, server.id);
-      },
+      onTap: () => ref.read(serversProvider.notifier).select(server.id), // a sign-in is asked for when it connects
       semanticLabel: server.name,
       builder: (context, hover, pressed, focused) => AnimatedContainer(
         duration: kFast,
@@ -1007,10 +1003,7 @@ class _ServerRow extends ConsumerWidget {
                 _ActiveMark(
                   active: selected,
                   label: l.activeServer,
-                  onTap: () {
-                    ref.read(serversProvider.notifier).select(server.id);
-                    if (server.needsAuth) showSignIn(context, server.id);
-                  },
+                  onTap: () => ref.read(serversProvider.notifier).select(server.id),
                 ),
                 const SizedBox(width: 8),
                 SizedBox(
@@ -1035,7 +1028,7 @@ class _ServerRow extends ConsumerWidget {
                       Text.rich(
                         TextSpan(
                           children: [
-                            if (!server.needsAuth && inUse)
+                            if (inUse)
                               TextSpan(
                                 text: '${l.serverInUse} · ',
                                 style: TextStyle(
@@ -1043,15 +1036,11 @@ class _ServerRow extends ConsumerWidget {
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                            TextSpan(
-                              text: server.needsAuth
-                                  ? l.needsSignInLabel
-                                  : server.protocol,
-                            ),
+                            TextSpan(text: server.protocol),
                           ],
                         ),
                         style: AppText.secondary.copyWith(
-                          color: server.needsAuth ? c.warning : c.inkSecondary,
+                          color: c.inkSecondary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,

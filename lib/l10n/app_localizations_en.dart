@@ -125,9 +125,6 @@ class AppL10nEn extends AppL10n {
   String get pillFailed => 'Connection failed';
 
   @override
-  String get pillNeedsSignIn => 'Needs sign-in';
-
-  @override
   String get pillSignInRejected => 'Sign-in rejected';
 
   @override
@@ -397,9 +394,6 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
-  String get needsSignInLabel => 'Needs sign-in';
-
-  @override
   String get updatedBang => 'Updated!';
 
   @override
@@ -625,6 +619,11 @@ class AppL10nEn extends AppL10n {
   @override
   String routeTestDecided(String rule, String action) {
     return 'Decided by “$rule”: $action';
+  }
+
+  @override
+  String routeTestBypass(String server) {
+    return 'Direct: the profile of “$server” sends this address around the VPN';
   }
 
   @override
@@ -1044,6 +1043,28 @@ class AppL10nEn extends AppL10n {
   @override
   String get serverOverrideNote =>
       'Replaces the profile\'s remote lines. Host, host:port or [v6]:port.';
+
+  @override
+  String get ovpnImportTitle => 'Import an OpenVPN profile';
+
+  @override
+  String get ovpnImportSubtitle =>
+      'Unless you save the sign-in here, it is asked for each time the server connects.';
+
+  @override
+  String get ovpnSaveSignIn => 'Save the user name and password';
+
+  @override
+  String ovpnImportServer(String address) {
+    return 'Server: $address';
+  }
+
+  @override
+  String get ovpnChooseAnother => 'Choose another…';
+
+  @override
+  String get ovpnImportSignInNote =>
+      'What you enter here is saved in this device\'s secure store.';
 
   @override
   String get signInTitle => 'Sign in';

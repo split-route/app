@@ -137,7 +137,10 @@ class FakeService implements ServiceApi {
     }
   }
   @override
-  Future<pb.TunnelCheck> checkProfile(String text) async => pb.TunnelCheck();
+  Future<pb.TunnelCheck> checkProfile(String text) async => pb.TunnelCheck(
+    remotes: [for (final m in RegExp(r'^remote (\S+)(?: (\d+))?', multiLine: true).allMatches(text)) '${m[1]}:${m[2] ?? 1194}'],
+    needsAuth: text.contains('auth-user-pass'),
+  );
   @override
   Future<pb.Entries> parseEntries(String text, {String format = 'import', bool wantLines = false}) async =>
       pb.Entries(count: text.split('\n').where((l) => l.trim().isNotEmpty).length);

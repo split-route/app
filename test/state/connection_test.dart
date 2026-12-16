@@ -53,6 +53,27 @@ void main() {
     expect(c.read(connectionProvider).error, 'needs_auth');
   });
 
+  test('no sign-in asks for one when connecting; one not remembered lasts that connection only', () async {
+    c.listen(syncProvider, (_, _) {});
+    c.listen(connectionProvider, (_, _) {});
+    c.listen(signInRequestProvider, (_, _) {});
+    c.read(prefsProvider.notifier).set(D.selectedServer, 'h2'); // Office OpenVPN, needs auth, none saved
+    c.read(connectionProvider.notifier).toggle();
+    await until(() => c.read(signInRequestProvider) == 'h2');
+    expect(c.read(signInRequestProvider.notifier).rejected, isFalse);
+    c.read(signInRequestProvider.notifier).clear();
+
+    await c.read(secretsProvider).saveServer('h2', const Secret(username: 'u', password: 'p'), remember: false);
+    c.read(connectionProvider.notifier).retry();
+    await until(() => c.read(connectionProvider).phase == Phase.on);
+
+    c.read(connectionProvider.notifier).toggle(); // off
+    await until(() => c.read(connectionProvider).phase == Phase.off);
+    c.read(connectionProvider.notifier).toggle(); // on again: asked again
+    await until(() => c.read(signInRequestProvider) == 'h2');
+    expect(c.read(secretsProvider).serverSecret('h2'), isNull);
+  });
+
   test('a refusal the person did not start (a reconnect) asks too, in the OpenVPN wording of an older service', () async {
     c.listen(syncProvider, (_, _) {});
     c.listen(connectionProvider, (_, _) {});

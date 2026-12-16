@@ -319,12 +319,6 @@ abstract class AppL10n {
   /// **'Connection failed'**
   String get pillFailed;
 
-  /// No description provided for @pillNeedsSignIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Needs sign-in'**
-  String get pillNeedsSignIn;
-
   /// No description provided for @pillSignInRejected.
   ///
   /// In en, this message translates to:
@@ -775,12 +769,6 @@ abstract class AppL10n {
   /// **'{count, plural, =1{1 minute left} other{{count} minutes left}}'**
   String minutesLeft(num count);
 
-  /// No description provided for @needsSignInLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Needs sign-in'**
-  String get needsSignInLabel;
-
   /// No description provided for @updatedBang.
   ///
   /// In en, this message translates to:
@@ -1200,6 +1188,12 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Decided by “{rule}”: {action}'**
   String routeTestDecided(String rule, String action);
+
+  /// No description provided for @routeTestBypass.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct: the profile of “{server}” sends this address around the VPN'**
+  String routeTestBypass(String server);
 
   /// No description provided for @routeTestNoMatch.
   ///
@@ -1968,6 +1962,42 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Replaces the profile\'s remote lines. Host, host:port or [v6]:port.'**
   String get serverOverrideNote;
+
+  /// No description provided for @ovpnImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import an OpenVPN profile'**
+  String get ovpnImportTitle;
+
+  /// No description provided for @ovpnImportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unless you save the sign-in here, it is asked for each time the server connects.'**
+  String get ovpnImportSubtitle;
+
+  /// No description provided for @ovpnSaveSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the user name and password'**
+  String get ovpnSaveSignIn;
+
+  /// No description provided for @ovpnImportServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server: {address}'**
+  String ovpnImportServer(String address);
+
+  /// No description provided for @ovpnChooseAnother.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose another…'**
+  String get ovpnChooseAnother;
+
+  /// No description provided for @ovpnImportSignInNote.
+  ///
+  /// In en, this message translates to:
+  /// **'What you enter here is saved in this device\'s secure store.'**
+  String get ovpnImportSignInNote;
 
   /// No description provided for @signInTitle.
   ///

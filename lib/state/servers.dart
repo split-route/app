@@ -9,6 +9,7 @@ import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
 
 import '../domain/describe.dart';
 import '../domain/server_form.dart' as form;
+import '../domain/snapshot_builder.dart' show Secret;
 import '../domain/subscription_sync.dart';
 import '../link/daemon_link.dart' show streamApiRev;
 import '../models/models.dart';
@@ -479,7 +480,8 @@ class ServersNotifier extends Notifier<ServersState> {
   }
 
   /// Adds an OpenVPN profile after the core has checked it.
-  Future<void> addOpenVpn(String name, String profile) async {
+  /// Adds an OpenVPN profile. [signIn], when it has anything, is saved with it; without one it is asked for when the server connects.
+  Future<void> addOpenVpn(String name, String profile, {Secret? signIn}) async {
     final check = await ref.read(apiProvider).checkProfile(profile);
     if (check.refused.isNotEmpty) throw StoreError(check.refused);
     final s = await _repo.addServer(
@@ -490,6 +492,7 @@ class ServersNotifier extends Notifier<ServersState> {
       keyEncrypted: check.keyEncrypted,
       warning: check.scripts.isEmpty ? '' : 'Runs ${check.scripts.join(', ')}',
     );
+    if (signIn != null && (signIn.hasSignIn || signIn.keyPassword.isNotEmpty)) await ref.read(secretsProvider).saveServer(s.id, signIn);
     if (ref.read(prefsProvider).get(D.selectedServer).isEmpty) select(s.id);
     unawaited(testAfterSync([s.id]));
   }
