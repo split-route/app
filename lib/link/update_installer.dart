@@ -5,9 +5,9 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/platform.dart';
 import '../domain/updates.dart';
 import '../net/http.dart';
-import '../core/platform.dart';
 
 /// Downloads a release of the app, checks it against the checksum the release publishes, and installs it. The proof is the checksum
 /// only (it comes from the same release as the file, so it finds a damaged download, not a replaced release); on Android the system
@@ -74,20 +74,23 @@ class UpdateInstaller {
   /// Why this copy can't update itself, or null when it can.
   String? blockedReason() {
     if (android) return null; // the system installer decides, and refuses an APK signed with another key
-    if (!isMacOS)
+    if (!isMacOS) {
       return 'Updating in the app is only available on macOS. Install the update from the release page.';
+    }
     final b = bundle;
     if (b == null) return 'This is a development build.';
-    if (b.contains('/AppTranslocation/'))
+    if (b.contains('/AppTranslocation/')) {
       return 'Move Split Route to your Applications folder first.';
+    }
     if (const [
       '/opt/homebrew/Caskroom/splitroute',
       '/usr/local/Caskroom/splitroute',
     ].any((d) => Directory(d).existsSync())) {
       return 'Installed with Homebrew: run brew upgrade --cask splitroute.';
     }
-    if (!_writable(Directory(p.dirname(b))))
+    if (!_writable(Directory(p.dirname(b)))) {
       return "The app's folder isn't writable by you. Install the update from the release page.";
+    }
     return null;
   }
 
@@ -127,10 +130,11 @@ class UpdateInstaller {
     void Function(double?)? progress,
   }) async {
     final zipUrl = info.asset, shaUrl = info.sha256;
-    if (zipUrl == null || shaUrl == null)
+    if (zipUrl == null || shaUrl == null) {
       throw const FetchError(
         'This release has no app archive to download. Get it from the release page.',
       );
+    }
     final d = dir(info.version);
     if (d.existsSync()) await d.delete(recursive: true);
     await d.create(recursive: true);
@@ -138,8 +142,9 @@ class UpdateInstaller {
     try {
       final shaFile = await fetcher.get(shaUrl, limit: 4096);
       final want = shaFile.status == 200 ? parseChecksum(shaFile.text) : null;
-      if (want == null)
+      if (want == null) {
         throw const FetchError("The checksum of the update can't be read.");
+      }
       if (android) {
         final apk = File(p.join(d.path, 'download.apk'));
         await downloader.download(
@@ -148,18 +153,20 @@ class UpdateInstaller {
           limit: maxApk,
           progress: progress,
         );
-        if (await _sha256(apk) != want)
+        if (await _sha256(apk) != want) {
           throw const FetchError(
             "The download is damaged (its checksum doesn't match). Try again.",
           );
+        }
         return await apk.rename(stagedApk(info.version).path);
       }
       final zip = File(p.join(d.path, 'Splitroute.zip'));
       await downloader.download(zipUrl, zip, limit: maxZip, progress: progress);
-      if (await _sha256(zip) != want)
+      if (await _sha256(zip) != want) {
         throw const FetchError(
           "The download is damaged (its checksum doesn't match). Try again.",
         );
+      }
       final out = Directory(p.join(d.path, 'extract'));
       await _unzip(zip, out);
       final items = out
@@ -167,8 +174,9 @@ class UpdateInstaller {
           .map((e) => p.basename(e.path))
           .where((n) => !n.startsWith('.') && n != '__MACOSX')
           .toList();
-      if (items.length != 1 || items.first != 'Splitroute.app')
+      if (items.length != 1 || items.first != 'Splitroute.app') {
         throw const FetchError("The archive doesn't hold just Splitroute.app.");
+      }
       final app = Directory(p.join(out.path, 'Splitroute.app'));
       await _checkBundle(app, info.version);
       await app.rename(staged(info.version).path);
@@ -191,10 +199,12 @@ class UpdateInstaller {
             p.join(bundle!, 'Contents', 'Info.plist'),
             'CFBundleIdentifier',
           );
-    if (id == null || (mine != null && id != mine))
+    if (id == null || (mine != null && id != mine)) {
       throw const FetchError('The downloaded app is not Split Route.');
-    if (await _plist(plist, 'CFBundleShortVersionString') != version)
+    }
+    if (await _plist(plist, 'CFBundleShortVersionString') != version) {
       throw FetchError('The downloaded app is not version $version.');
+    }
   }
 
   static Future<String?> _plist(String file, String key) async {
@@ -247,12 +257,14 @@ if mv "$tmp" "$dest"; then rm -rf "$old" "$work"; else mv "$old" "$dest"; rm -rf
   Future<void> install(String version, String current) async {
     final why = blockedReason();
     if (why != null) throw FetchError(why);
-    if (!isNewer(version, current))
+    if (!isNewer(version, current)) {
       throw const FetchError('That is not a newer version.');
+    }
     if (android) {
       final apk = stagedApk(version);
-      if (!apk.existsSync())
+      if (!apk.existsSync()) {
         throw const FetchError('The update is not downloaded.');
+      }
       switch (await installApk(apk.path, version)) {
         case 'started':
           return;
@@ -270,8 +282,9 @@ if mv "$tmp" "$dest"; then rm -rf "$old" "$work"; else mv "$old" "$dest"; rm -rf
       }
     }
     final app = staged(version);
-    if (!app.existsSync())
+    if (!app.existsSync()) {
       throw const FetchError('The update is not downloaded.');
+    }
     await _checkBundle(app, version);
     final script = File(p.join(dir(version).path, 'swap.sh'));
     await script.writeAsString(swapScript, flush: true);

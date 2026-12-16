@@ -27,7 +27,7 @@ void main() {
     t.view.devicePixelRatio = 1;
     String? picked;
     final names = ['Alpha 1', 'Alpha 2', 'Beta 1', 'Beta 2', 'Beta 3', 'Gamma 1', 'Gamma 2', 'Gamma 3', 'Delta 1', 'Delta 2'];
-    await t.pumpWidget(app(SelectMenu<String>(
+    await t.pumpWidget(app(SprSelect<String>(
       options: names,
       selected: 'Beta 1',
       label: (s) => s,
@@ -60,7 +60,7 @@ void main() {
     t.view.physicalSize = const Size(800, 700);
     t.view.devicePixelRatio = 1;
     var picked = 0;
-    await t.pumpWidget(app(SelectMenu<int>(options: const [1, 2, 3], selected: 1, label: (i) => 'Item $i', onChanged: (_) => picked++)));
+    await t.pumpWidget(app(SprSelect<int>(options: const [1, 2, 3], selected: 1, label: (i) => 'Item $i', onChanged: (_) => picked++)));
     await t.tap(find.text('Item 1'));
     await t.pump(const Duration(milliseconds: 200));
     expect(find.text('Item 3'), findsOneWidget);
@@ -75,7 +75,7 @@ void main() {
     expect(picked, 0);
     // An action entry runs its own callback instead of reporting a value.
     var action = 0;
-    await t.pumpWidget(app(SelectMenu<int>(options: const [1], selected: 1, label: (i) => 'Item $i', onChanged: (_) => picked++, footer: [MenuOption<int>(null, 'Do it', onTap: () => action++)])));
+    await t.pumpWidget(app(SprSelect<int>(options: const [1], selected: 1, label: (i) => 'Item $i', onChanged: (_) => picked++, footer: [SprMenuOption<int>(null, 'Do it', onTap: () => action++)])));
     await t.tap(find.text('Item 1'));
     await t.pump(const Duration(milliseconds: 200));
     await t.tap(find.text('Do it'));

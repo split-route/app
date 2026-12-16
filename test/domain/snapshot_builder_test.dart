@@ -25,10 +25,10 @@ Server server(
   options: options,
   needsAuth: needsAuth,
   keyEncrypted: keyEncrypted,
-  via: via,
-  serverOverride: override,
+  viaServerId: via,
+  remoteOverride: override,
   country: '',
-  sourceSha: '',
+  sourceHash: '',
   warning: '',
   position: 0,
 );
@@ -47,12 +47,10 @@ Rule rule(
   source: source,
   action: action,
   serverId: serverId,
-  builder: builder,
+  spec: builder,
   refreshHours: 0,
-  etag: '',
-  sha256: '',
   lastError: '',
-  entries: 0,
+  entryCount: 0,
   position: 0,
 );
 

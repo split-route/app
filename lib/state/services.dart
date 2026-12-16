@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
+import '../core/platform.dart' show isMobile;
 import '../domain/dns_list.dart';
 import '../domain/fake_ip_range.dart';
 import '../domain/proxy_credentials.dart' show newProxyPassword;
@@ -13,9 +14,8 @@ import '../domain/snapshot_builder.dart';
 import '../domain/sync.dart';
 import '../link/daemon_link.dart';
 import '../link/service_installer.dart';
-import '../core/platform.dart' show isMobile;
-import '../link/watch_client.dart';
 import '../link/update_installer.dart';
+import '../link/watch_client.dart';
 import '../native/native_api.dart';
 import '../net/http.dart';
 import '../store/database.dart';
@@ -102,14 +102,14 @@ final ruleRowsProvider = StreamProvider<List<Rule>>((ref) {
   return ref.watch(repoProvider).watchRules(profile);
 });
 
-/// The preferences whose change reaches the service: everything the snapshot is built from.
-/// The resolvers the tunnels use, read once: what is stored that the service would accept, and the default when nothing is.
+/// The resolvers the tunnels use: what is stored that the service would accept, and the default when nothing is.
 List<DnsEntry> _tunnelDns(Prefs p) => tunnelDnsEntries(
   p.get(K.dnsList),
   legacyType: p.get(K.dnsType),
   legacyServer: p.get(K.dnsServer),
 );
 
+/// The preferences whose change reaches the service: everything the snapshot is built from.
 const _snapshotPrefs = <PrefKey<dynamic>>[
   D.vpnOn,
   D.selectedServer,
@@ -214,8 +214,9 @@ class SyncNotifier extends Notifier<SyncState> {
   void _startWatch(SyncState s) {
     if (_watch != null ||
         s.link != LinkState.up ||
-        (s.status?.apiRev ?? 0) < streamApiRev)
+        (s.status?.apiRev ?? 0) < streamApiRev) {
       return;
+    }
     final api = ref.read(apiProvider);
     _watch = WatchClient<pb.WatchEvent>(
       api.watch,
@@ -286,7 +287,7 @@ class SyncNotifier extends Notifier<SyncState> {
     if (autoGroup.isNotEmpty) {
       final gid = autoGroup == '-' ? null : autoGroup;
       final m = (await repo.autoModes())
-          .where((x) => x.mode.groupId == gid && x.mode.chosen)
+          .where((x) => x.mode.subscriptionId == gid && x.mode.chosen)
           .firstOrNull;
       if (m != null) {
         auto = AutoPlan(
@@ -305,6 +306,7 @@ class SyncNotifier extends Notifier<SyncState> {
         );
       }
     }
+    final tunnelDns = _tunnelDns(p);
     return buildSnapshot(
       SnapshotInput(
         auto: auto,
@@ -324,11 +326,11 @@ class SyncNotifier extends Notifier<SyncState> {
         tlsRecordFragment: p.get(K.tlsRecordFragment),
         // A stored address the service would refuse is sent as the default: one bad setting must not stop the VPN. A stored URL
         // carries its own protocol.
-        dnsType: _tunnelDns(p).first.endpoint?.type ?? '',
-        dnsServer: _tunnelDns(p).first.endpoint?.host ?? '',
-        dnsPort: _tunnelDns(p).first.endpoint?.port ?? 0,
-        dnsPath: _tunnelDns(p).first.endpoint?.path ?? '',
-        dnsFallback: _tunnelDns(p).skip(1).toList(),
+        dnsType: tunnelDns.first.endpoint?.type ?? '',
+        dnsServer: tunnelDns.first.endpoint?.host ?? '',
+        dnsPort: tunnelDns.first.endpoint?.port ?? 0,
+        dnsPath: tunnelDns.first.endpoint?.path ?? '',
+        dnsFallback: tunnelDns.skip(1).toList(),
         dnsDirect: directDnsEntries(p.get(K.dnsDirect)),
         // Like the resolver: a stored range the service would refuse is sent as the default, so one bad setting can't stop the VPN.
         fakeIp: p.get(K.fakeIp),

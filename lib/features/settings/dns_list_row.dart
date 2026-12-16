@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
-import '../../core/widgets/controls.dart' show DialogMenuButton;
+import '../../core/widgets/controls.dart' show SprDialogMenuButton;
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../domain/dns_list.dart';
@@ -48,10 +48,10 @@ class DnsListRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final first = dnsEntryLabel(l, entries.first);
-    return FormRow(
+    return SprFormRow(
       title: title,
       subtitle: subtitle,
-      trailing: DialogMenuButton(
+      trailing: SprDialogMenuButton(
         label: entries.length == 1 ? first : l.dnsListSummary(first, entries.length - 1),
         onTap: () async {
           final r = await showDnsListDialog(context, title: title, entries: entries, allowSystem: allowSystem);
@@ -66,7 +66,7 @@ class DnsListRow extends StatelessWidget {
 /// Null when cancelled; the list is never empty (a direct list with nothing ticked is the system's own, saved as the default).
 Future<List<DnsEntry>?> showDnsListDialog(BuildContext context, {required String title, required List<DnsEntry> entries, required bool allowSystem}) {
   final l = AppL10n.of(context);
-  var picked = [...entries];
+  final picked = [...entries];
   String? note;
   return showAppDialog<List<DnsEntry>>(
     context,
@@ -90,13 +90,13 @@ Future<List<DnsEntry>?> showDnsListDialog(BuildContext context, {required String
 
       Widget row(DnsEntry e, {String? sub}) {
         final at = picked.indexOf(e);
-        return Pressable(
+        return SprPressable(
           onTap: () => toggle(e),
           builder: (_, hover, _, _) => Container(
             color: hover ? c.hover : Colors.transparent,
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 9),
             child: Row(children: [
-              AppCheck(value: at >= 0),
+              SprCheckbox(value: at >= 0),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -124,19 +124,19 @@ Future<List<DnsEntry>?> showDnsListDialog(BuildContext context, {required String
       }
 
       final empty = picked.isEmpty && !allowSystem;
-      return AppDialog(
+      return SprDialog(
         title: title,
         subtitle: l.dnsListOrder,
         width: 460,
         bodyPadding: EdgeInsets.zero,
         actions: [
-          AppButton(l.cancel, onPressed: () => Navigator.pop(ctx)),
-          AppButton(l.save, kind: ButtonKind.solid, onPressed: empty ? null : () => Navigator.pop(ctx, picked.isEmpty ? const [DnsEntry.system] : picked)),
+          SprButton(l.cancel, onPressed: () => Navigator.pop(ctx)),
+          SprButton(l.save, kind: SprButtonKind.solid, onPressed: empty ? null : () => Navigator.pop(ctx, picked.isEmpty ? const [DnsEntry.system] : picked)),
         ],
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           if (allowSystem) row(DnsEntry.system, sub: l.dnsSystemDesc),
           for (final e in custom) row(e),
-          Pressable(
+          SprPressable(
             onTap: add,
             builder: (_, hover, _, _) => Container(
               color: hover ? c.hover : Colors.transparent,

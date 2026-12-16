@@ -11,7 +11,7 @@ class FakeService implements ServiceApi {
   String bootId = 'b1';
   int apiRev = requiredApiRev;
   bool down = false;
-  Object? failApply;
+  Exception? failApply;
   final applied = <pb.Snapshot>[];
   Completer<void>? hold;
 
@@ -19,7 +19,7 @@ class FakeService implements ServiceApi {
   Future<pb.StatusResponse?> status() async => down ? null : pb.StatusResponse(bootId: bootId, apiRev: apiRev);
 
   @override
-  noSuchMethod(Invocation i) => super.noSuchMethod(i);
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 
   @override
   Future<void> apply(pb.Snapshot s) async {

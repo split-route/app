@@ -1,14 +1,15 @@
 import 'dart:io';
 
 import 'package:flutter/services.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
 import 'package:splitroute/features/home/home_widgets.dart' show PowerButton;
 import 'package:splitroute/features/shell/shell.dart';
 import 'package:splitroute/models/models.dart';
 import 'package:splitroute/state/app_state.dart';
+
 import '../support/harness.dart';
 
 /// With the kill switch on, a stop asks the one question that no setting skips: stopping also lifts the kill switch's block.

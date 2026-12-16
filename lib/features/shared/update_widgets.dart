@@ -36,28 +36,28 @@ class UpdateButton extends ConsumerWidget {
     final l = AppL10n.of(context);
     final up = ref.read(updateProvider.notifier);
     if (!u.selfInstall) {
-      return AppButton(
+      return SprButton(
         l.openReleasePage,
-        kind: ButtonKind.solid,
+        kind: SprButtonKind.solid,
         compact: true,
         onPressed: () => launchUrl(Uri.parse(u.info!.url)),
       );
     }
     return u.staged
-        ? AppButton(
+        ? SprButton(
             l.installUpdate,
-            kind: ButtonKind.solid,
+            kind: SprButtonKind.solid,
             compact: true,
             busy: u.installing,
             onPressed: up.install,
           )
         : SizedBox(
             width: 104, // fixed, so the button keeps its size as the percent counts up
-            child: AppButton(
+            child: SprButton(
               u.downloading
                   ? '${((u.progress ?? 0) * 100).round()}%'
                   : l.downloadUpdate,
-              kind: ButtonKind.solid,
+              kind: SprButtonKind.solid,
               compact: true,
               busy: u.downloading,
               busyIcon: u.downloading ? const _DownloadingIcon() : null,
@@ -102,7 +102,7 @@ class UpdateBanner extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            IconTile(
+            SprIconTile(
               icon: LucideIcons.circleArrowDown,
               tone: c.accent,
               size: 34,
@@ -112,14 +112,14 @@ class UpdateBanner extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  FadeText(
+                  SprFadeText(
                     updateTitle(l, u),
                     style: AppText.bodyStrong.copyWith(color: c.ink),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 2),
-                  FadeText(
+                  SprFadeText(
                     updateLine(l, u)!,
                     style: AppText.caption.copyWith(color: c.inkSecondary),
                     maxLines: 1,

@@ -9,8 +9,8 @@ import 'basics.dart';
 
 /// A menu in a capsule whose arrow turns up while it is open (every dropdown in the app). [groupOf] puts a header over each run of
 /// options of one group; [decorate] gives an option an icon and a color, [leadingOf] a widget (a flag) in front of its name.
-class SelectMenu<T> extends StatelessWidget {
-  const SelectMenu({
+class SprSelect<T> extends StatelessWidget {
+  const SprSelect({
     super.key,
     required this.options,
     required this.selected,
@@ -42,7 +42,7 @@ class SelectMenu<T> extends StatelessWidget {
   final bool enabled;
 
   /// Extra entries after the options (for "New profile…").
-  final List<MenuEntry<T>>? footer;
+  final List<SprMenuEntry<T>>? footer;
   final String? Function(T)? groupOf;
   final ({IconData icon, Color tone})? Function(T)? decorate;
   final Widget? Function(T)? leadingOf;
@@ -66,14 +66,14 @@ class SelectMenu<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final entries = <MenuEntry<T>>[];
+    final entries = <SprMenuEntry<T>>[];
     String? group;
     for (final o in options) {
       final g = groupOf?.call(o);
-      if (g != null && g != group) entries.add(MenuHeader<T>(g));
+      if (g != null && g != group) entries.add(SprMenuHeader<T>(g));
       group = g ?? group;
       final d = decorate?.call(o);
-      entries.add(MenuOption<T>(o, label(o), subtitle: subtitleOf?.call(o), icon: d?.icon, tone: d?.tone, leading: leadingOf?.call(o), selected: o == selected));
+      entries.add(SprMenuOption<T>(o, label(o), subtitle: subtitleOf?.call(o), icon: d?.icon, tone: d?.tone, leading: leadingOf?.call(o), selected: o == selected));
     }
     if (footer != null) entries.addAll(footer!);
     // The closed control shows the chosen option's icon too.
@@ -81,21 +81,21 @@ class SelectMenu<T> extends StatelessWidget {
     if (compactIcon != null && context.isCompact) {
       return Opacity(
         opacity: enabled ? 1 : 0.45,
-        child: AppMenuButton<T>(
+        child: SprMenuButton<T>(
           enabled: enabled,
           title: title,
           sheetAction: sheetAction,
           entries: entries,
           onSelected: onChanged,
           builder: (context, open, hover) => IgnorePointer(
-            child: RoundButton(icon: compactIcon!, tooltip: label(selected), size: 34, active: open || hover, onPressed: () {}),
+            child: SprRoundButton(icon: compactIcon!, tooltip: label(selected), size: 34, active: open || hover, onPressed: () {}),
           ),
         ),
       );
     }
     return Opacity(
       opacity: enabled ? 1 : 0.45,
-      child: AppMenuButton<T>(
+      child: SprMenuButton<T>(
         enabled: enabled,
         title: title,
         minWidth: menuWidth ?? 230,
@@ -147,17 +147,17 @@ class SelectMenu<T> extends StatelessWidget {
   }
 }
 
-/// The closed control of a [SelectMenu] that opens something else on a tap (a dialog): the same capsule and arrow, with the text of
+/// The closed control of a [SprSelect] that opens something else on a tap (a dialog): the same capsule and arrow, with the text of
 /// what is chosen. A settings row treats it like a dropdown (on a phone its description goes behind an info icon).
-class DialogMenuButton extends StatelessWidget {
-  const DialogMenuButton({super.key, required this.label, required this.onTap});
+class SprDialogMenuButton extends StatelessWidget {
+  const SprDialogMenuButton({super.key, required this.label, required this.onTap});
   final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Pressable(
+    return SprPressable(
       onTap: onTap,
       builder: (_, hover, pressed, _) => AnimatedContainer(
         duration: kFast,
@@ -178,8 +178,8 @@ class DialogMenuButton extends StatelessWidget {
 }
 
 /// Text tabs with a pill that slides to the chosen one (range control, dialog tabs).
-class SegmentTabs<T> extends StatelessWidget {
-  const SegmentTabs({super.key, required this.options, required this.selected, required this.label, required this.onChanged, this.expand = false, this.iconOf, this.toneOf, this.collapse = false});
+class SprSegmentTabs<T> extends StatelessWidget {
+  const SprSegmentTabs({super.key, required this.options, required this.selected, required this.label, required this.onChanged, this.expand = false, this.iconOf, this.toneOf, this.collapse = false});
   final List<T> options;
   final T selected;
   final String Function(T) label;
@@ -230,7 +230,7 @@ class SegmentTabs<T> extends StatelessWidget {
                   width: widthOf(k),
                   top: 0,
                   bottom: 0,
-                  child: Pressable(
+                  child: SprPressable(
                     onTap: () => onChanged(options[k]),
                     semanticLabel: label(options[k]),
                     builder: (context, hover, pressed, focused) => Container(
@@ -307,7 +307,7 @@ class SegmentTabs<T> extends StatelessWidget {
           children: [
             for (final o in options)
               Expanded(
-                child: Pressable(
+                child: SprPressable(
                   onTap: () => onChanged(o),
                   semanticLabel: label(o),
                   builder: (context, hover, pressed, focused) => Container(
@@ -347,17 +347,17 @@ class SegmentTabs<T> extends StatelessWidget {
 }
 
 /// The search button of the top bar: a round button that opens into a field.
-class SearchToolbar extends StatefulWidget {
-  const SearchToolbar({super.key, required this.value, required this.onChanged, required this.hint});
+class SprSearchToolbar extends StatefulWidget {
+  const SprSearchToolbar({super.key, required this.value, required this.onChanged, required this.hint});
   final String value;
   final ValueChanged<String> onChanged;
   final String hint;
 
   @override
-  State<SearchToolbar> createState() => _SearchToolbarState();
+  State<SprSearchToolbar> createState() => _SprSearchToolbarState();
 }
 
-class _SearchToolbarState extends State<SearchToolbar> {
+class _SprSearchToolbarState extends State<SprSearchToolbar> {
   final _focus = FocusNode();
   late final TextEditingController _ctl = TextEditingController(text: widget.value);
   bool _open = false;
@@ -414,7 +414,7 @@ class _SearchToolbarState extends State<SearchToolbar> {
                     ),
                   ),
                 ),
-                Pressable(
+                SprPressable(
                   onTap: () {
                     _ctl.clear();
                     widget.onChanged('');
@@ -429,23 +429,23 @@ class _SearchToolbarState extends State<SearchToolbar> {
                 ),
               ],
             )
-          : RoundButton(icon: LucideIcons.search, onPressed: _expand, tooltip: widget.hint.replaceAll('…', '')),
+          : SprRoundButton(icon: LucideIcons.search, onPressed: _expand, tooltip: widget.hint.replaceAll('…', '')),
     );
   }
 }
 
 /// A search input that is always open and as wide as its parent (a phone's page, above the list it filters).
-class SearchField extends StatefulWidget {
-  const SearchField({super.key, required this.value, required this.onChanged, required this.hint});
+class SprSearchField extends StatefulWidget {
+  const SprSearchField({super.key, required this.value, required this.onChanged, required this.hint});
   final String value;
   final ValueChanged<String> onChanged;
   final String hint;
 
   @override
-  State<SearchField> createState() => _SearchFieldState();
+  State<SprSearchField> createState() => _SprSearchFieldState();
 }
 
-class _SearchFieldState extends State<SearchField> {
+class _SprSearchFieldState extends State<SprSearchField> {
   late final TextEditingController _ctl = TextEditingController(text: widget.value);
 
   @override
@@ -483,7 +483,7 @@ class _SearchFieldState extends State<SearchField> {
             ),
           ),
           if (_ctl.text.isNotEmpty)
-            Pressable(
+            SprPressable(
               onTap: () {
                 _ctl.clear();
                 widget.onChanged('');
@@ -504,8 +504,8 @@ class _SearchFieldState extends State<SearchField> {
 }
 
 /// A group of top-bar buttons.
-class ToolbarGroup extends StatelessWidget {
-  const ToolbarGroup({super.key, required this.children});
+class SprToolbarGroup extends StatelessWidget {
+  const SprToolbarGroup({super.key, required this.children});
   final List<Widget> children;
   @override
   Widget build(BuildContext context) => Row(

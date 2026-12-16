@@ -2,19 +2,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_version.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
-
-import '../shared/update_widgets.dart';
-import '../shell/legacy_offer.dart';
 import '../../state/prefs.dart';
 import '../../state/services.dart' show legacyRootProvider;
 import '../../state/updates.dart';
-
-import '../../core/app_version.dart';
+import '../shared/update_widgets.dart';
+import '../shell/legacy_offer.dart';
 
 export '../../core/app_version.dart' show kAppVersion;
 
@@ -39,7 +37,7 @@ class _AboutPageState extends ConsumerState<AboutPage> {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 24),
-          child: Panel(
+          child: SprPanel(
             radius: Radii.card,
             padding: const EdgeInsets.all(24),
             child: Row(
@@ -94,10 +92,10 @@ class _AboutPageState extends ConsumerState<AboutPage> {
             ),
           ),
         ),
-        SettingsSection(
+        SprSection(
           title: l.about,
           children: [
-            FormRow(
+            SprFormRow(
               title: u.info != null ? updateTitle(l, u) : l.checkUpdates,
               beside: true,
               fade: true,
@@ -109,7 +107,7 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                   // With an update found there is nothing left to check: checking again would drop the found version, and a download
                   // in progress with it.
                   if (u.info == null)
-                    AppButton(
+                    SprButton(
                       l.checkUpdates,
                       busy: u.checking,
                       compact: true,
@@ -118,12 +116,12 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                 ],
               ),
             ),
-            ToggleRow(
+            SprToggleRow(
               title: l.autoCheck,
               value: p.get(K.autoUpdateCheck),
               onChanged: (v) => set(K.autoUpdateCheck, v),
             ),
-            ToggleRow(
+            SprToggleRow(
               title: l.autoDownload,
               value: p.get(K.autoUpdateDownload),
               enabled: p.get(K.autoUpdateCheck),
@@ -132,12 +130,12 @@ class _AboutPageState extends ConsumerState<AboutPage> {
           ],
         ),
         if (ref.watch(legacyRootProvider).exists)
-          SettingsSection(
+          SprSection(
             children: [
-              FormRow(
+              SprFormRow(
                 title: l.legacyRow,
                 subtitle: l.legacyRowDesc,
-                trailing: AppButton(
+                trailing: SprButton(
                   l.legacyImport,
                   compact: true,
                   onPressed: () => offerLegacyImport(context, ref, ask: false),

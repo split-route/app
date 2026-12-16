@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/text_styles.dart';
 import '../../core/theme/colors.dart';
+import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
@@ -45,7 +45,7 @@ class BottomNav extends ConsumerWidget {
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             for (final d in bottomNavPages)
-              Pressable(
+              SprPressable(
                 onTap: () {
                   if (d == current && d == page) {
                     ref.read(scrollTopProvider.notifier).request();

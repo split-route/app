@@ -1,3 +1,4 @@
+import 'dart:async';
 // A tool, not a check: `SHOTS=/tmp/shots flutter test test/shots_test.dart --update-goldens` writes a PNG of the main screens (connected
 // Home, the pages, and a few dialogs) for a look at the app without a window. Does nothing when SHOTS is not set.
 import 'dart:io';
@@ -68,7 +69,7 @@ void main() {
       Future<void> dialog(String name, Future<void> Function(BuildContext) open) async {
         c.read(navProvider.notifier).go(Destination.servers);
         await settle(2);
-        open(t.element(find.byType(Shell)));
+        unawaited(open(t.element(find.byType(Shell))));
         await settle(3);
         await shot(name);
         Navigator.of(t.element(find.byType(Shell)), rootNavigator: true).pop();
@@ -84,8 +85,8 @@ void main() {
       await t.sendKeyEvent(LogicalKeyboardKey.escape);
       await settle(2);
 
-      await dialog('add_server', (ctx) => showAddManually(ctx));
-      await dialog('add_rule', (ctx) => showAddRule(ctx));
+      await dialog('add_server', showAddManually);
+      await dialog('add_rule', showAddRule);
       await dialog('edit_server', (ctx) => showEditServer(ctx, c.read(serversProvider).servers.first));
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(milliseconds: 10));

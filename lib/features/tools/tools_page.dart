@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/responsive.dart';
@@ -50,7 +50,7 @@ class ToolsPage extends StatelessWidget {
     ];
     final columns = context.isCompact ? 1 : (context.isMedium ? 2 : 3);
     const gap = 12.0;
-    return PageScaffold(
+    return SprPageScaffold(
       title: l.tools,
       children: [
         for (var i = 0; i < tools.length; i += columns) ...[
@@ -95,7 +95,7 @@ class _ToolCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Pressable(
+    return SprPressable(
       onTap: () =>
           launchUrl(Uri.parse(tool.url), mode: LaunchMode.externalApplication),
       builder: (context, hover, pressed, focused) => focusRing(

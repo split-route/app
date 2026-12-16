@@ -21,8 +21,9 @@ class FakeSupervisor extends SupervisorServiceBase {
   @override
   Future<ApplyResponse> apply(ServiceCall call, ApplyRequest request) async {
     applied = request;
-    if (request.snapshot.tunnels.any((t) => t.id.contains('/')))
+    if (request.snapshot.tunnels.any((t) => t.id.contains('/'))) {
       throw GrpcError.invalidArgument('tunnel id: bad');
+    }
     return ApplyResponse();
   }
 

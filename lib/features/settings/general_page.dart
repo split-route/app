@@ -6,20 +6,19 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/platform.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
-import '../../link/daemon_link.dart' show LinkState;
-import '../../link/service_installer.dart';
-import '../../state/native_events.dart' show launchAtLoginProvider;
-import '../../domain/sync.dart' show SyncState;
-import '../../state/services.dart';
-
-import '../../core/widgets/basics.dart' show AppButton, RoundButton;
+import '../../core/widgets/basics.dart' show SprButton, SprRoundButton;
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
-import '../shared/actions.dart' show setKillSwitch;
 import '../../core/widgets/page_scaffold.dart';
+import '../../domain/sync.dart' show SyncState;
 import '../../l10n/app_localizations.dart';
-import '../../state/prefs.dart';
+import '../../link/daemon_link.dart' show LinkState;
 import '../../link/service_installer.dart' show ServiceInstaller;
+import '../../link/service_installer.dart';
+import '../../state/native_events.dart' show launchAtLoginProvider;
+import '../../state/prefs.dart';
+import '../../state/services.dart';
+import '../shared/actions.dart' show setKillSwitch;
 
 /// The row's text: what it does, and what the service says about it (armed, or why it could not change): the one safety signal.
 String _killSwitchLine(AppL10n l, bool wanted, SyncState sync) {
@@ -63,8 +62,8 @@ class GeneralPage extends ConsumerWidget {
     Future<void> editUrl() async {
       final v = await showValueDialog(context, title: l.testUrl, hint: 'http://example.com/generate_204', note: l.testUrlNote, current: preset == null ? testUrl : p.get(K.testCustomUrl), mono: true, check: checkUrl);
       if (v != null) {
-        set(K.testCustomUrl, v);
-        set(K.testUrl, v);
+        await set(K.testCustomUrl, v);
+        await set(K.testUrl, v);
       }
     }
 
@@ -72,14 +71,14 @@ class GeneralPage extends ConsumerWidget {
       context,
       title: l.general,
       children: [
-        if (!up) SettingsSection(children: [FormRow(title: l.serviceUnavailableNote, icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning))]),
+        if (!up) SprSection(children: [SprFormRow(title: l.serviceUnavailableNote, icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning))]),
         if (isAndroid) const _BatteryWarning(),
         if (warnings.isNotEmpty)
-          SettingsSection(title: l.warnings, children: [for (final w in warnings) FormRow(title: w, icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning))]),
-        SettingsSection(title: l.appearance, children: [
-          FormRow(
+          SprSection(title: l.warnings, children: [for (final w in warnings) SprFormRow(title: w, icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning))]),
+        SprSection(title: l.appearance, children: [
+          SprFormRow(
             title: l.theme,
-            trailing: SelectMenu<String>(
+            trailing: SprSelect<String>(
               options: const ['system', 'light', 'dark'],
               selected: p.get(K.theme),
               label: (v) => switch (v) { 'light' => l.themeLight, 'dark' => l.themeDark, _ => l.themeSystem },
@@ -87,18 +86,18 @@ class GeneralPage extends ConsumerWidget {
               onChanged: (v) => set(K.theme, v),
             ),
           ),
-          FormRow(
+          SprFormRow(
             title: l.speedUnit,
-            trailing: SelectMenu<String>(
+            trailing: SprSelect<String>(
               options: const ['bits', 'bytes'],
               selected: p.get(K.speedUnit),
               label: (v) => v == 'bytes' ? l.unitBytes : l.unitBits,
               onChanged: (v) => set(K.speedUnit, v),
             ),
           ),
-          FormRow(
+          SprFormRow(
             title: l.language,
-            trailing: SelectMenu<String>(
+            trailing: SprSelect<String>(
               options: const ['system', 'en', 'fa'],
               selected: p.get(K.locale),
               label: (v) => switch (v) { 'en' => 'English', 'fa' => 'فارسی', _ => l.langSystem },
@@ -107,35 +106,35 @@ class GeneralPage extends ConsumerWidget {
           ),
         ]),
         if (up) ...[
-          SettingsSection(title: l.killSwitch, footer: isAndroid ? l.killSwitchNoteAndroid : l.killSwitchNote, children: [
-            ToggleRow(
+          SprSection(title: l.killSwitch, footer: isAndroid ? l.killSwitchNoteAndroid : l.killSwitchNote, children: [
+            SprToggleRow(
               title: l.killSwitchRowTitle,
               subtitle: _killSwitchLine(l, p.get(K.killSwitch), sync),
               value: p.get(K.killSwitch),
               onChanged: (v) => setKillSwitch(context, ref, v),
             ),
-            ToggleRow(title: l.killSwitchLan, subtitle: l.killSwitchLanDesc, value: p.get(K.killSwitchLan), enabled: p.get(K.killSwitch), onChanged: (v) => set(K.killSwitchLan, v)),
+            SprToggleRow(title: l.killSwitchLan, subtitle: l.killSwitchLanDesc, value: p.get(K.killSwitchLan), enabled: p.get(K.killSwitch), onChanged: (v) => set(K.killSwitchLan, v)),
             if (isAndroid) const _SystemVpnRow(),
           ]),
-          SettingsSection(title: l.connection, children: [
+          SprSection(title: l.connection, children: [
             // Waking, sleeping and "always on" are the desktop's: Android has its own Always-on VPN (the row above).
             if (!isAndroid) ...[
-            ToggleRow(title: l.alwaysOn, subtitle: l.alwaysOnDesc, value: p.get(K.alwaysOn), onChanged: (v) => set(K.alwaysOn, v)),
-            ToggleRow(
+            SprToggleRow(title: l.alwaysOn, subtitle: l.alwaysOnDesc, value: p.get(K.alwaysOn), onChanged: (v) => set(K.alwaysOn, v)),
+            SprToggleRow(
               title: l.disconnectOnSleep,
               subtitle: p.get(K.killSwitch) ? l.disconnectOnSleepDesc : null,
               value: p.get(K.disconnectOnSleep) && !p.get(K.killSwitch),
               enabled: !p.get(K.killSwitch),
               onChanged: (v) => set(K.disconnectOnSleep, v),
             ),
-            ToggleRow(title: l.showDisconnectMessage, value: p.get(K.showDisconnectMessage), enabled: p.get(K.disconnectOnSleep) && !p.get(K.killSwitch), onChanged: (v) => set(K.showDisconnectMessage, v)),
+            SprToggleRow(title: l.showDisconnectMessage, value: p.get(K.showDisconnectMessage), enabled: p.get(K.disconnectOnSleep) && !p.get(K.killSwitch), onChanged: (v) => set(K.showDisconnectMessage, v)),
             ],
-            FormRow(
+            SprFormRow(
               title: l.testUrl,
               subtitle: testUrl,
               subtitleLines: 1,
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                SelectMenu<String>(
+                SprSelect<String>(
                   options: [for (final e in testUrlPresets) e.$1, l.testUrlCustom],
                   selected: urlChoice,
                   label: (v) => v,
@@ -147,25 +146,25 @@ class GeneralPage extends ConsumerWidget {
                 ),
                 if (preset == null) ...[
                   const SizedBox(width: 8),
-                  RoundButton(icon: LucideIcons.pencil, size: 28, tooltip: l.testUrlEdit, onPressed: editUrl),
+                  SprRoundButton(icon: LucideIcons.pencil, size: 28, tooltip: l.testUrlEdit, onPressed: editUrl),
                 ],
               ]),
             ),
           ]),
         ],
         if (!isAndroid)
-        SettingsSection(title: l.startup, children: [
-          ToggleRow(
+        SprSection(title: l.startup, children: [
+          SprToggleRow(
             title: l.launchAtLogin,
             value: ref.watch(launchAtLoginProvider).value ?? false,
             onChanged: (v) => ref.read(launchAtLoginProvider.notifier).set(v),
           ),
         ]),
-        SettingsSection(title: l.subUpdates, children: [
-          ToggleRow(title: l.updateAuto, value: p.get(K.subAutoUpdate), onChanged: (v) => set(K.subAutoUpdate, v)),
-          FormRow(
+        SprSection(title: l.subUpdates, children: [
+          SprToggleRow(title: l.updateAuto, value: p.get(K.subAutoUpdate), onChanged: (v) => set(K.subAutoUpdate, v)),
+          SprFormRow(
             title: l.updateEvery,
-            trailing: SelectMenu<int>(
+            trailing: SprSelect<int>(
               options: const [1, 3, 6, 12, 24, 48, 168],
               selected: p.get(K.subInterval),
               enabled: p.get(K.subAutoUpdate),
@@ -173,15 +172,15 @@ class GeneralPage extends ConsumerWidget {
               onChanged: (v) => set(K.subInterval, v),
             ),
           ),
-          ToggleRow(title: l.updateOnOpen, value: p.get(K.subOnOpen), onChanged: (v) => set(K.subOnOpen, v)),
-          FormRow(title: l.lastAttempt, trailing: Text(when(p.get(K.subLast)), style: AppText.body.copyWith(color: c.inkSecondary))),
-          FormRow(title: l.nextAttempt, trailing: Text(p.get(K.subAutoUpdate) ? next(p.get(K.subLast), p.get(K.subInterval)) : l.off, style: AppText.body.copyWith(color: c.inkSecondary))),
+          SprToggleRow(title: l.updateOnOpen, value: p.get(K.subOnOpen), onChanged: (v) => set(K.subOnOpen, v)),
+          SprFormRow(title: l.lastAttempt, trailing: Text(when(p.get(K.subLast)), style: AppText.body.copyWith(color: c.inkSecondary))),
+          SprFormRow(title: l.nextAttempt, trailing: Text(p.get(K.subAutoUpdate) ? next(p.get(K.subLast), p.get(K.subInterval)) : l.off, style: AppText.body.copyWith(color: c.inkSecondary))),
         ]),
-        SettingsSection(title: l.ruleUpdates, children: [
-          ToggleRow(title: l.updateAuto, value: p.get(K.ruleAutoUpdate), onChanged: (v) => set(K.ruleAutoUpdate, v)),
-          FormRow(
+        SprSection(title: l.ruleUpdates, children: [
+          SprToggleRow(title: l.updateAuto, value: p.get(K.ruleAutoUpdate), onChanged: (v) => set(K.ruleAutoUpdate, v)),
+          SprFormRow(
             title: l.updateEvery,
-            trailing: SelectMenu<int>(
+            trailing: SprSelect<int>(
               options: const [6, 12, 24, 48, 168],
               selected: p.get(K.ruleInterval),
               enabled: p.get(K.ruleAutoUpdate),
@@ -189,18 +188,18 @@ class GeneralPage extends ConsumerWidget {
               onChanged: (v) => set(K.ruleInterval, v),
             ),
           ),
-          ToggleRow(title: l.updateOnOpen, value: p.get(K.ruleOnOpen), onChanged: (v) => set(K.ruleOnOpen, v)),
-          FormRow(title: l.lastAttempt, trailing: Text(when(p.get(K.ruleLast)), style: AppText.body.copyWith(color: c.inkSecondary))),
-          FormRow(title: l.nextAttempt, trailing: Text(p.get(K.ruleAutoUpdate) ? next(p.get(K.ruleLast), p.get(K.ruleInterval)) : l.off, style: AppText.body.copyWith(color: c.inkSecondary))),
+          SprToggleRow(title: l.updateOnOpen, value: p.get(K.ruleOnOpen), onChanged: (v) => set(K.ruleOnOpen, v)),
+          SprFormRow(title: l.lastAttempt, trailing: Text(when(p.get(K.ruleLast)), style: AppText.body.copyWith(color: c.inkSecondary))),
+          SprFormRow(title: l.nextAttempt, trailing: Text(p.get(K.ruleAutoUpdate) ? next(p.get(K.ruleLast), p.get(K.ruleInterval)) : l.off, style: AppText.body.copyWith(color: c.inkSecondary))),
         ]),
-        SettingsSection(title: l.confirmations, children: [
-          ToggleRow(title: l.confirmDisconnectRow, value: p.get(K.confirmDisconnect), onChanged: (v) => set(K.confirmDisconnect, v)),
-          ToggleRow(title: l.confirmProfileRow, value: p.get(K.confirmProfile), onChanged: (v) => set(K.confirmProfile, v)),
-          ToggleRow(title: l.confirmKillSwitchRow, value: p.get(K.confirmKillSwitch), onChanged: (v) => set(K.confirmKillSwitch, v)),
+        SprSection(title: l.confirmations, children: [
+          SprToggleRow(title: l.confirmDisconnectRow, value: p.get(K.confirmDisconnect), onChanged: (v) => set(K.confirmDisconnect, v)),
+          SprToggleRow(title: l.confirmProfileRow, value: p.get(K.confirmProfile), onChanged: (v) => set(K.confirmProfile, v)),
+          SprToggleRow(title: l.confirmKillSwitchRow, value: p.get(K.confirmKillSwitch), onChanged: (v) => set(K.confirmKillSwitch, v)),
           if (!isAndroid)
-          FormRow(
+          SprFormRow(
             title: l.quitAction,
-            trailing: SelectMenu<String>(
+            trailing: SprSelect<String>(
               options: const ['ask', 'disconnect', 'keep'],
               selected: p.get(K.quitAction),
               label: (v) => switch (v) { 'keep' => l.quitKeep, 'disconnect' => l.quitDisconnect, _ => l.quitAsk },
@@ -254,10 +253,10 @@ class _SystemVpnRowState extends State<_SystemVpnRow> with WidgetsBindingObserve
     final l = AppL10n.of(context);
     final s = _state;
     final desc = s == null || !s.alwaysOn ? l.systemVpnDescOff : (s.lockdown ? l.systemVpnDescOn : l.systemVpnDescAlwaysOnly);
-    return FormRow(
+    return SprFormRow(
       title: l.systemVpnTitle,
       subtitle: desc,
-      trailing: AppButton(l.openSettings, compact: true, onPressed: ServiceInstaller.openSystemVpnSettings),
+      trailing: SprButton(l.openSettings, compact: true, onPressed: ServiceInstaller.openSystemVpnSettings),
     );
   }
 }
@@ -302,12 +301,12 @@ class _BatteryWarningState extends State<_BatteryWarning> with WidgetsBindingObs
   Widget build(BuildContext context) {
     if (!_restricted) return const SizedBox.shrink();
     final l = AppL10n.of(context);
-    return SettingsSection(children: [
-      FormRow(
+    return SprSection(children: [
+      SprFormRow(
         title: l.batteryWarnTitle,
         subtitle: l.batteryWarnDesc,
         icon: Icon(LucideIcons.batteryWarning, size: 18, color: context.c.warning),
-        trailing: AppButton(l.openSettings, compact: true, onPressed: ServiceInstaller.openBatterySettings),
+        trailing: SprButton(l.openSettings, compact: true, onPressed: ServiceInstaller.openBatterySettings),
       ),
     ]);
   }

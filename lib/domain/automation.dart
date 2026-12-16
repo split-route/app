@@ -8,7 +8,7 @@ Duration _wait(Duration interval, bool failed) => failed && retryAfterFailure < 
 
 /// The subscriptions whose update is due: never updated, or last good update older than the interval (a failed one is tried again
 /// after [retryAfterFailure]). [onOpen] makes every one due once at launch.
-List<String> dueSubscriptions(List<Subscription> subs, DateTime now, {required int intervalHours, bool onOpen = false, DateTime? lastAttempt(String id)?}) {
+List<String> dueSubscriptions(List<Subscription> subs, DateTime now, {required int intervalHours, bool onOpen = false, DateTime? Function(String id)? lastAttempt}) {
   final interval = Duration(hours: intervalHours);
   return [
     for (final s in subs)

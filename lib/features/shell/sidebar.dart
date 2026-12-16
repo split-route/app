@@ -2,13 +2,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import 'destination_meta.dart';
-import '../../core/platform.dart';
 
 const double kSidebarWidth = 256;
 const double kRailWidth = 90;
@@ -56,7 +56,7 @@ class Sidebar extends ConsumerWidget {
 
       return SizedBox(
         height: _h,
-        child: Pressable(
+        child: SprPressable(
           onTap: () => open(d),
           semanticLabel: d.title(l),
           tooltip: rail ? d.title(l) : null,

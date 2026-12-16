@@ -9,8 +9,8 @@ import '../theme/text_styles.dart';
 import 'basics.dart';
 
 /// A sheet in the look of the app: a title, a body and buttons at the end.
-class AppDialog extends StatelessWidget {
-  const AppDialog({super.key, required this.title, this.subtitle, required this.child, this.actions = const [], this.width = 520, this.leading, this.scrollable = true, this.bodyPadding = const EdgeInsets.fromLTRB(24, 4, 24, 20)});
+class SprDialog extends StatelessWidget {
+  const SprDialog({super.key, required this.title, this.subtitle, required this.child, this.actions = const [], this.width = 520, this.leading, this.scrollable = true, this.bodyPadding = const EdgeInsets.fromLTRB(24, 4, 24, 20)});
   final String title;
   final String? subtitle;
   final Widget child;
@@ -52,7 +52,7 @@ class AppDialog extends StatelessWidget {
           ),
           Flexible(child: scrollable ? SingleChildScrollView(child: body) : body),
           if (actions.isNotEmpty) ...[
-            const Hairline(),
+            const SprHairline(),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
@@ -111,22 +111,22 @@ Future<ConfirmResult> showConfirm(
   final ok = await showAppDialog<bool>(
         context,
         (ctx) => StatefulBuilder(
-          builder: (ctx, setState) => AppDialog(
+          builder: (ctx, setState) => SprDialog(
             title: title,
             width: 420,
             scrollable: false,
             actions: [
-              if (!hideCancel) AppButton(cancelLabel ?? l.cancel, onPressed: () => Navigator.pop(ctx, false)),
-              AppButton(confirmLabel, kind: destructive ? ButtonKind.danger : ButtonKind.solid, onPressed: () => Navigator.pop(ctx, true)),
+              if (!hideCancel) SprButton(cancelLabel ?? l.cancel, onPressed: () => Navigator.pop(ctx, false)),
+              SprButton(confirmLabel, kind: destructive ? SprButtonKind.danger : SprButtonKind.solid, onPressed: () => Navigator.pop(ctx, true)),
             ],
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
               Text(message, style: AppText.body.copyWith(color: ctx.c.inkSecondary)),
               if (offerDontAsk) ...[
                 const SizedBox(height: 14),
-                Pressable(
+                SprPressable(
                   onTap: () => setState(() => dontAsk = !dontAsk),
                   builder: (_, _, _, _) => Row(mainAxisSize: MainAxisSize.min, children: [
-                    AppCheck(value: dontAsk),
+                    SprCheckbox(value: dontAsk),
                     const SizedBox(width: 8),
                     Text(dontAskLabel ?? l.dontAskAgain, style: AppText.body.copyWith(color: ctx.c.ink)),
                   ]),
@@ -140,8 +140,8 @@ Future<ConfirmResult> showConfirm(
   return (ok: ok, dontAskAgain: dontAsk && (ok || rememberOnCancel));
 }
 
-class AppCheck extends StatelessWidget {
-  const AppCheck({super.key, required this.value});
+class SprCheckbox extends StatelessWidget {
+  const SprCheckbox({super.key, required this.value});
   final bool value;
 
   @override
@@ -181,16 +181,16 @@ Future<String?> showValueDialog(BuildContext context,
         Navigator.pop(ctx, v);
       }
 
-      return AppDialog(
+      return SprDialog(
         title: title,
         width: 440,
         scrollable: false,
         actions: [
-          AppButton(l.cancel, onPressed: () => Navigator.pop(ctx)),
-          AppButton(l.save, kind: ButtonKind.solid, onPressed: commit),
+          SprButton(l.cancel, onPressed: () => Navigator.pop(ctx)),
+          SprButton(l.save, kind: SprButtonKind.solid, onPressed: commit),
         ],
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          AppField(controller: ctl, hint: hint, mono: mono, autofocus: true, onSubmitted: (_) => commit()),
+          SprTextField(controller: ctl, hint: hint, mono: mono, autofocus: true, onSubmitted: (_) => commit()),
           if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, style: AppText.secondary.copyWith(color: ctx.c.danger)))
           else if (note != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(note, style: AppText.secondary.copyWith(color: ctx.c.inkSecondary))),
         ]),
@@ -205,22 +205,22 @@ Future<({QuitChoice choice, bool remember})> showQuitDialog(BuildContext context
   final r = await showAppDialog<QuitChoice>(
     context,
     (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => AppDialog(
+      builder: (ctx, setState) => SprDialog(
         title: l.quitTitle,
         width: 460,
         scrollable: false,
         actions: [
-          AppButton(l.cancel, onPressed: () => Navigator.pop(ctx, QuitChoice.cancel)),
+          SprButton(l.cancel, onPressed: () => Navigator.pop(ctx, QuitChoice.cancel)),
           const Spacer(),
-          AppButton(l.quitKeepOn, onPressed: () => Navigator.pop(ctx, QuitChoice.keepOn)),
-          AppButton(l.quitTurnOff, kind: ButtonKind.solid, onPressed: () => Navigator.pop(ctx, QuitChoice.turnOff)),
+          SprButton(l.quitKeepOn, onPressed: () => Navigator.pop(ctx, QuitChoice.keepOn)),
+          SprButton(l.quitTurnOff, kind: SprButtonKind.solid, onPressed: () => Navigator.pop(ctx, QuitChoice.turnOff)),
         ],
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Text(l.quitMsg, style: AppText.body.copyWith(color: ctx.c.inkSecondary)),
           const SizedBox(height: 14),
-          Pressable(
+          SprPressable(
             onTap: () => setState(() => remember = !remember),
-            builder: (_, _, _, _) => Row(mainAxisSize: MainAxisSize.min, children: [AppCheck(value: remember), const SizedBox(width: 8), Text(l.dontAskAgain, style: AppText.body.copyWith(color: ctx.c.ink))]),
+            builder: (_, _, _, _) => Row(mainAxisSize: MainAxisSize.min, children: [SprCheckbox(value: remember), const SizedBox(width: 8), Text(l.dontAskAgain, style: AppText.body.copyWith(color: ctx.c.ink))]),
           ),
         ]),
       ),

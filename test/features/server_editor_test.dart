@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -34,7 +35,7 @@ void main() {
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
     await t.pump(const Duration(milliseconds: 300));
     final server = c.read(serversProvider).servers.first;
-    showEditServer(t.element(find.byType(Shell)), server);
+    unawaited(showEditServer(t.element(find.byType(Shell)), server));
     for (var i = 0; i < 3; i++) {
       await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
       await t.pump(const Duration(milliseconds: 300));
@@ -56,7 +57,7 @@ void main() {
     await t.tap(find.text('Save'));
     await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await t.pump(const Duration(milliseconds: 500));
-    final row = (await t.runAsync(() => repo.servers()))!.first;
+    final row = (await t.runAsync(repo.servers))!.first;
     expect(jsonDecode(row.options), isNot(contains('uuid')), reason: 'the credential is in the secure store, not the database');
     final saved = jsonDecode(repo.secrets.withCredentials(row.id, row.protocol, row.options)) as Map<String, dynamic>;
     expect(saved['server'], 'b.example');

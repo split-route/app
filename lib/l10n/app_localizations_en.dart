@@ -280,7 +280,7 @@ class AppL10nEn extends AppL10n {
   String get scopeGroup => 'Active group';
 
   @override
-  String get addedServers => 'Added Servers';
+  String get addedServers => 'My Servers';
 
   @override
   String serverCount(int count) {
@@ -463,6 +463,15 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get clipboardEmpty => 'The clipboard is empty.';
+
+  @override
+  String get addQrImage => 'QR code from an image';
+
+  @override
+  String get qrNotFound => 'No QR code was found in the image.';
+
+  @override
+  String get qrImageUnreadable => 'The image could not be opened.';
 
   @override
   String get nothingToImport =>
@@ -1048,13 +1057,6 @@ class AppL10nEn extends AppL10n {
   String get ovpnImportTitle => 'Import an OpenVPN profile';
 
   @override
-  String get ovpnImportSubtitle =>
-      'Unless you save the sign-in here, it is asked for each time the server connects.';
-
-  @override
-  String get ovpnSaveSignIn => 'Save the user name and password';
-
-  @override
   String ovpnImportServer(String address) {
     return 'Server: $address';
   }
@@ -1063,8 +1065,11 @@ class AppL10nEn extends AppL10n {
   String get ovpnChooseAnother => 'Choose another…';
 
   @override
+  String get optional => 'Optional';
+
+  @override
   String get ovpnImportSignInNote =>
-      'What you enter here is saved in this device\'s secure store.';
+      'Fill these in and they are saved in this device\'s secure store. Leave them empty and you are asked each time the server connects.';
 
   @override
   String get signInTitle => 'Sign in';
@@ -2118,4 +2123,24 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get addNewServer => 'Add new server';
+
+  @override
+  String get upgradeTitle => 'Updating Split Route…';
+
+  @override
+  String get upgradeBody =>
+      'This may take a moment, depending on how much data you have. Please keep the app open until it finishes.';
+
+  @override
+  String get upgradeFailedTitle => 'The update could not finish';
+
+  @override
+  String get upgradeFailedBody =>
+      'Nothing was lost. Try again; if it keeps failing, copy the details and send them to us.';
+
+  @override
+  String get upgradeRetry => 'Try again';
+
+  @override
+  String get upgradeCopyDetails => 'Copy details';
 }

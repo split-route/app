@@ -1,13 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
 import 'package:flutter/services.dart' show MethodCall, MethodChannel;
+import 'package:flutter/widgets.dart' show AppLifecycleListener, AppLifecycleState, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/format.dart';
 import '../core/platform.dart';
-import '../link/daemon_link.dart' show LinkState;
 import '../l10n/app_localizations.dart';
+import '../link/daemon_link.dart' show LinkState;
 import '../link/service_installer.dart';
 import '../models/models.dart';
 import 'connection.dart';
@@ -84,8 +84,9 @@ class AndroidNotificationNotifier extends Notifier<void> {
         _sync();
       case 'tile' when c.arguments == 'connect':
         final phase = ref.read(connectionProvider).phase;
-        if (phase == Phase.off || phase == Phase.failed)
+        if (phase == Phase.off || phase == Phase.failed) {
           ref.read(connectionProvider.notifier).toggle();
+        }
       case 'tile' when c.arguments == 'disconnectDontAsk':
         // Asked by the native question with "Don't ask again" ticked: the setting goes off, as in the app's own question.
         await ref.read(prefsProvider.notifier).set(K.confirmDisconnect, false);

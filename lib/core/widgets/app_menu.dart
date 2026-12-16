@@ -9,24 +9,24 @@ import '../theme/text_styles.dart';
 import 'basics.dart';
 
 /// The name a menu below it gets as the title of its phone sheet unless it is given one (a settings row gives its own title).
-class MenuTitle extends InheritedWidget {
-  const MenuTitle({super.key, required this.title, required super.child});
+class SprMenuTitle extends InheritedWidget {
+  const SprMenuTitle({super.key, required this.title, required super.child});
   final String title;
 
-  static String? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<MenuTitle>()?.title;
+  static String? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SprMenuTitle>()?.title;
 
   @override
-  bool updateShouldNotify(MenuTitle old) => title != old.title;
+  bool updateShouldNotify(SprMenuTitle old) => title != old.title;
 }
 
-/// One line of an [AppMenuButton]'s menu.
-sealed class MenuEntry<T> {
-  const MenuEntry();
+/// One line of an [SprMenuButton]'s menu.
+sealed class SprMenuEntry<T> {
+  const SprMenuEntry();
 }
 
 /// A choice. With [onTap] it is an action (it does not report [value]); [selected] shows the check.
-class MenuOption<T> extends MenuEntry<T> {
-  const MenuOption(this.value, this.label, {this.subtitle, this.icon, this.tone, this.leading, this.selected = false, this.tintLabel = false, this.onTap});
+class SprMenuOption<T> extends SprMenuEntry<T> {
+  const SprMenuOption(this.value, this.label, {this.subtitle, this.icon, this.tone, this.leading, this.selected = false, this.tintLabel = false, this.onTap});
   final T? value;
   final String label;
 
@@ -43,20 +43,20 @@ class MenuOption<T> extends MenuEntry<T> {
 }
 
 /// A title over a group of choices (a subscription's name over its servers).
-class MenuHeader<T> extends MenuEntry<T> {
-  const MenuHeader(this.text);
+class SprMenuHeader<T> extends SprMenuEntry<T> {
+  const SprMenuHeader(this.text);
   final String text;
 }
 
-class MenuDivider<T> extends MenuEntry<T> {
-  const MenuDivider();
+class SprMenuDivider<T> extends SprMenuEntry<T> {
+  const SprMenuDivider();
 }
 
 /// A menu that opens under (or over, when there is no room below) its button: hover and hand cursor on every choice, headers, a
 /// search field when the list is long, and a short fade. Replaces Material's popup menu, which has none of these.
-class AppMenuButton<T> extends StatefulWidget {
-  const AppMenuButton({super.key, required this.entries, required this.onSelected, required this.builder, this.enabled = true, this.minWidth = 190, this.title, this.sheetAction});
-  final List<MenuEntry<T>> entries;
+class SprMenuButton<T> extends StatefulWidget {
+  const SprMenuButton({super.key, required this.entries, required this.onSelected, required this.builder, this.enabled = true, this.minWidth = 190, this.title, this.sheetAction});
+  final List<SprMenuEntry<T>> entries;
   final ValueChanged<T> onSelected;
   final Widget Function(BuildContext context, bool open, bool hover) builder;
   final bool enabled;
@@ -72,10 +72,10 @@ class AppMenuButton<T> extends StatefulWidget {
   static const searchFrom = 8;
 
   @override
-  State<AppMenuButton<T>> createState() => _AppMenuButtonState<T>();
+  State<SprMenuButton<T>> createState() => _SprMenuButtonState<T>();
 }
 
-class _AppMenuButtonState<T> extends State<AppMenuButton<T>> {
+class _SprMenuButtonState<T> extends State<SprMenuButton<T>> {
   final _link = LayerLink();
   OverlayEntry? _entry;
   bool _hover = false;
@@ -99,7 +99,7 @@ class _AppMenuButtonState<T> extends State<AppMenuButton<T>> {
   Future<void> _showSheet() async {
     final screen = MediaQuery.sizeOf(context);
     final c = context.c;
-    final title = widget.title ?? MenuTitle.of(context);
+    final title = widget.title ?? SprMenuTitle.of(context);
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -214,14 +214,14 @@ class _AppMenuButtonState<T> extends State<AppMenuButton<T>> {
 
 class _Panel<T> extends StatefulWidget {
   const _Panel({required this.entries, required this.width, required this.maxHeight, required this.up, required this.alignEnd, required this.onClose, required this.onPick, this.sheet = false});
-  final List<MenuEntry<T>> entries;
+  final List<SprMenuEntry<T>> entries;
   final double width, maxHeight;
   final bool up, alignEnd;
 
   /// In a bottom sheet: no frame of its own, full width, taller rows.
   final bool sheet;
   final VoidCallback onClose;
-  final ValueChanged<MenuOption<T>> onPick;
+  final ValueChanged<SprMenuOption<T>> onPick;
 
   @override
   State<_Panel<T>> createState() => _PanelState<T>();
@@ -241,7 +241,7 @@ class _PanelState<T> extends State<_Panel<T>> {
     });
   }
 
-  bool get _searchable => widget.entries.whereType<MenuOption<T>>().where((o) => o.onTap == null).length > AppMenuButton.searchFrom;
+  bool get _searchable => widget.entries.whereType<SprMenuOption<T>>().where((o) => o.onTap == null).length > SprMenuButton.searchFrom;
 
   @override
   void dispose() {
@@ -251,15 +251,15 @@ class _PanelState<T> extends State<_Panel<T>> {
   }
 
   /// The entries that match the search: a header stays only with a match under it, dividers and actions only without a search.
-  List<MenuEntry<T>> get _shown {
+  List<SprMenuEntry<T>> get _shown {
     if (_q.isEmpty) return widget.entries;
-    final q = _q.toLowerCase(), out = <MenuEntry<T>>[];
-    MenuHeader<T>? pending;
+    final q = _q.toLowerCase(), out = <SprMenuEntry<T>>[];
+    SprMenuHeader<T>? pending;
     for (final e in widget.entries) {
       switch (e) {
-        case MenuHeader<T>():
+        case SprMenuHeader<T>():
           pending = e;
-        case MenuOption<T>() when e.onTap == null && e.label.toLowerCase().contains(q):
+        case SprMenuOption<T>() when e.onTap == null && e.label.toLowerCase().contains(q):
           if (pending != null) out.add(pending);
           pending = null;
           out.add(e);
@@ -274,7 +274,7 @@ class _PanelState<T> extends State<_Panel<T>> {
     final c = context.c;
     final l = AppL10n.of(context);
     final shown = _shown;
-    final firstMatch = shown.whereType<MenuOption<T>>().firstOrNull;
+    final firstMatch = shown.whereType<SprMenuOption<T>>().firstOrNull;
     final panel = Material(
       type: MaterialType.transparency,
       // Its own focus scope: an overlay is not a route, and without a scope the focus would stay on the page below, which
@@ -305,7 +305,7 @@ class _PanelState<T> extends State<_Panel<T>> {
               if (_searchable)
                 Padding(
                   padding: widget.sheet ? const EdgeInsets.fromLTRB(14, 8, 14, 4) : const EdgeInsets.fromLTRB(8, 8, 8, 4),
-                  child: AppField(
+                  child: SprTextField(
                     controller: _query,
                     hint: l.search,
                     autofocus: !widget.sheet,
@@ -321,12 +321,12 @@ class _PanelState<T> extends State<_Panel<T>> {
                     : ListView(shrinkWrap: true, padding: widget.sheet ? const EdgeInsets.all(14).copyWith(top: 6, bottom: 6) : const EdgeInsets.all(6), children: [
                         for (final e in shown)
                           switch (e) {
-                            MenuHeader<T>() => Padding(
+                            SprMenuHeader<T>() => Padding(
                                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
                                 child: Text(e.text, style: AppText.caption.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                               ),
-                            MenuDivider<T>() => Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Container(height: 1, color: c.hairline)),
-                            MenuOption<T>() => _Row<T>(option: e, tall: widget.sheet, tick: widget.entries.any((x) => x is MenuOption<T> && x.selected), onTap: () => widget.onPick(e)),
+                            SprMenuDivider<T>() => Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Container(height: 1, color: c.hairline)),
+                            SprMenuOption<T>() => _Row<T>(option: e, tall: widget.sheet, tick: widget.entries.any((x) => x is SprMenuOption<T> && x.selected), onTap: () => widget.onPick(e)),
                           },
                       ]),
               ),
@@ -356,7 +356,7 @@ class _PanelState<T> extends State<_Panel<T>> {
 
 class _Row<T> extends StatelessWidget {
   const _Row({required this.option, required this.onTap, this.tall = false, this.tick = true});
-  final MenuOption<T> option;
+  final SprMenuOption<T> option;
   final bool tall;
 
   /// Room at the start for the check mark: only a menu that has a chosen option (not one of plain actions) keeps it.
@@ -368,7 +368,7 @@ class _Row<T> extends StatelessWidget {
     final c = context.c;
     final o = option;
     final tone = o.tone ?? c.ink;
-    return Pressable(
+    return SprPressable(
       onTap: onTap,
       semanticLabel: o.label,
       builder: (context, hover, pressed, focused) => Container(

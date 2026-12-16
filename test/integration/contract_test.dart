@@ -1,7 +1,6 @@
 @TestOn('mac-os || linux')
 library;
 
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -71,9 +70,9 @@ void main() {
     options: options,
     needsAuth: false,
     keyEncrypted: false,
-    serverOverride: '',
+    remoteOverride: '',
     country: '',
-    sourceSha: '',
+    sourceHash: '',
     warning: '',
     position: 0,
   );
@@ -308,7 +307,7 @@ void main() {
     expect(n.nodes.single.name, 'Frankfurt 01');
     expect(n.nodes.single.protocol, 'vless');
     expect(
-      jsonDecode(utf8.decode(n.nodes.single.options))['server'],
+      (jsonDecode(utf8.decode(n.nodes.single.options)) as Map<String, Object?>)['server'],
       'example.com',
     );
     final e = await api.parseEntries('example.com\n# comment\n8.8.8.0/24\n');

@@ -14,9 +14,9 @@ void main() {
     expect(f.headersText(o, p), 'Host: h.example\nUser-Agent: UA\nAccept: a\nAccept: b');
     expect(f.headersText(o, p, hostApart: true), 'User-Agent: UA\nAccept: a\nAccept: b');
     f.setHeaders(o, p, 'Referer: https://x/\nX: 1\nX: 2\nno colon here\nhost: ignored', hostApart: true);
-    expect(o['transport']['headers'], {'Host': 'h.example', 'Referer': 'https://x/', 'X': ['1', '2']});
+    expect((o['transport'] as Map<String, Object?>)['headers'], {'Host': 'h.example', 'Referer': 'https://x/', 'X': ['1', '2']});
     f.setHeaders(o, p, '', hostApart: true);
-    expect(o['transport']['headers'], {'Host': 'h.example'});
+    expect((o['transport'] as Map<String, Object?>)['headers'], {'Host': 'h.example'});
     f.setHeaders(o, p, '');
     expect((o['transport'] as Map).containsKey('headers'), isFalse);
   });

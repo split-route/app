@@ -1,14 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show debugPrint;
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/models.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
-import 'services.dart';
-import 'navigation.dart';
 import 'connection.dart';
+import 'navigation.dart';
+import 'services.dart';
 
 // ───────────────────────── Traffic (Home's speed cards)
 
@@ -61,8 +60,9 @@ class TrafficNotifier extends Notifier<TrafficState> {
     _events?.cancel();
     _events = null;
     if (on && home) {
-      if (live)
+      if (live) {
         _events = ref.read(syncProvider.notifier).speeds.listen(_sample);
+      }
       _timer = Timer.periodic(
         live ? _everyLive : _every,
         (_) => unawaited(_poll(speeds: !live)),
@@ -105,8 +105,9 @@ class TrafficNotifier extends Notifier<TrafficState> {
                       ? DateTime.now().millisecondsSinceEpoch - 60000
                       : _since),
           );
-      if (!r.recording)
+      if (!r.recording) {
         debugPrint('traffic: the service is not recording (stats off)');
+      }
       if (!r.recording) return;
       final session = r.hasSession() ? r.session : null;
       if (r.speeds.isEmpty) {

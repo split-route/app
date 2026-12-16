@@ -66,22 +66,22 @@ class _SignInState extends ConsumerState<_SignIn> {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
-    return AppDialog(
+    return SprDialog(
       title: l.signInTitle,
       subtitle: l.signInNote,
       width: 440,
       actions: [
-        AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(l.signInTitle, kind: ButtonKind.solid, onPressed: _user.text.isEmpty && _pass.text.isEmpty ? null : _go),
+        SprButton(l.cancel, onPressed: () => Navigator.pop(context)),
+        SprButton(l.signInTitle, kind: SprButtonKind.solid, onPressed: _user.text.isEmpty && _pass.text.isEmpty ? null : _go),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (widget.rejected)
           Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(l.signInRejected, style: AppText.body.copyWith(color: c.danger))),
-        Labeled(l.signInUser, AppField(controller: _user, autofocus: true, onChanged: (_) => setState(() {}))),
-        Labeled(l.signInPassword, AppField(controller: _pass, obscure: true, onChanged: (_) => setState(() {}), onSubmitted: (_) => _go())),
-        if (_keyNeeded) Labeled(l.signInKeyPassword, AppField(controller: _key, obscure: true)),
+        Labeled(l.signInUser, SprTextField(controller: _user, autofocus: true, onChanged: (_) => setState(() {}))),
+        Labeled(l.signInPassword, SprTextField(controller: _pass, obscure: true, onChanged: (_) => setState(() {}), onSubmitted: (_) => _go())),
+        if (_keyNeeded) Labeled(l.signInKeyPassword, SprTextField(controller: _key, obscure: true)),
         Row(children: [
-          AppSwitch(value: _remember, onChanged: (v) => setState(() => _remember = v)),
+          SprSwitch(value: _remember, onChanged: (v) => setState(() => _remember = v)),
           const SizedBox(width: 10),
           Expanded(child: Text(l.signInRemember, style: AppText.body.copyWith(color: c.ink))),
         ]),

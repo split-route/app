@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/platform.dart';
@@ -7,17 +8,15 @@ import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
-import 'dns_list_row.dart';
-import 'proxy_section.dart';
+import '../../domain/dns_list.dart';
 import '../../domain/fake_ip_range.dart';
 import '../../l10n/app_localizations.dart';
 import '../../link/daemon_link.dart' show LinkState;
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-
-import '../../domain/dns_list.dart';
 import '../../state/prefs.dart';
 import '../../state/services.dart';
 import 'about_page.dart' show kAppVersion;
+import 'dns_list_row.dart';
+import 'proxy_section.dart';
 
 class AdvancedPage extends ConsumerStatefulWidget {
   const AdvancedPage({super.key});
@@ -85,7 +84,7 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
     Future<void> editFakeRange() async {
       final v = await showValueDialog(context, title: l.fakeIpRange, hint: defaultFakeIpRange, note: l.fakeIpRangeNote, current: fakeRange, check: (v) => canonicalFakeIpRange(v) == null ? l.fakeIpRangeError : null);
       final canon = v == null ? null : canonicalFakeIpRange(v);
-      if (canon != null) set(K.fakeIpRange, canon == defaultFakeIpRange ? '' : canon);
+      if (canon != null) await set(K.fakeIpRange, canon == defaultFakeIpRange ? '' : canon);
     }
 
     // The MTU: the usual sizes, or a number from 1280 to 9000.
@@ -98,7 +97,7 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
         return n != null && n >= 1280 && n <= 9000 ? null : l.mtuValueError;
       });
       final n = v == null ? null : int.tryParse(v);
-      if (n != null && n >= 1280 && n <= 9000) set(K.tunMtu, n);
+      if (n != null && n >= 1280 && n <= 9000) await set(K.tunMtu, n);
     }
 
     final outdated = sync.link == LinkState.tooOld;
@@ -106,28 +105,28 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
       context,
       title: l.advanced,
       children: [
-        if (!up && !outdated) SettingsSection(children: [FormRow(title: l.serviceUnavailableNote, icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning))]),
+        if (!up && !outdated) SprSection(children: [SprFormRow(title: l.serviceUnavailableNote, icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning))]),
         if (up) ...[
-          SettingsSection(title: l.traffic, children: [
-            ToggleRow(title: l.blockIpv6, value: p.get(K.blockIpv6), onChanged: (v) => set(K.blockIpv6, v)),
-            ToggleRow(title: l.blockStun, subtitle: l.blockStunDesc, value: p.get(K.blockStun), onChanged: (v) => set(K.blockStun, v)),
-            ToggleRow(title: l.blockQuic, subtitle: l.blockQuicDesc, value: p.get(K.blockQuic), onChanged: (v) => set(K.blockQuic, v)),
+          SprSection(title: l.traffic, children: [
+            SprToggleRow(title: l.blockIpv6, value: p.get(K.blockIpv6), onChanged: (v) => set(K.blockIpv6, v)),
+            SprToggleRow(title: l.blockStun, subtitle: l.blockStunDesc, value: p.get(K.blockStun), onChanged: (v) => set(K.blockStun, v)),
+            SprToggleRow(title: l.blockQuic, subtitle: l.blockQuicDesc, value: p.get(K.blockQuic), onChanged: (v) => set(K.blockQuic, v)),
           ]),
-          SettingsSection(title: l.serverAccess, children: [
-            FormRow(
+          SprSection(title: l.serverAccess, children: [
+            SprFormRow(
               title: l.tlsFingerprint,
               subtitle: l.fingerprintDesc,
-              trailing: SelectMenu<String>(
+              trailing: SprSelect<String>(
                 options: const ['', 'chrome', 'firefox', 'safari', 'edge', 'ios', 'android', 'random'],
                 selected: p.get(K.tlsFingerprint),
                 label: (v) => _tlsLabel(l, v),
                 onChanged: (v) => set(K.tlsFingerprint, v),
               ),
             ),
-            ToggleRow(title: l.tlsFragment, subtitle: l.tlsFragmentDesc, value: p.get(K.tlsFragment), onChanged: (v) => set(K.tlsFragment, v)),
-            ToggleRow(title: l.tlsRecordFragment, subtitle: l.tlsRecordFragmentDesc, value: p.get(K.tlsRecordFragment), onChanged: (v) => set(K.tlsRecordFragment, v)),
+            SprToggleRow(title: l.tlsFragment, subtitle: l.tlsFragmentDesc, value: p.get(K.tlsFragment), onChanged: (v) => set(K.tlsFragment, v)),
+            SprToggleRow(title: l.tlsRecordFragment, subtitle: l.tlsRecordFragmentDesc, value: p.get(K.tlsRecordFragment), onChanged: (v) => set(K.tlsRecordFragment, v)),
           ]),
-          SettingsSection(title: l.network, children: [
+          SprSection(title: l.network, children: [
             DnsListRow(
               title: l.dnsServers,
               subtitle: l.dnsDesc,
@@ -143,21 +142,21 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
               // The default, the system's own, is kept as nothing.
               onChanged: (v) => set(K.dnsDirect, v.length == 1 && v.first.isSystem ? '' : encodeDnsList(v)),
             ),
-            ToggleRow(title: l.preferServerDns, subtitle: l.preferServerDnsDesc, value: p.get(K.preferServerDns), onChanged: (v) => set(K.preferServerDns, v)),
-            FormRow(
+            SprToggleRow(title: l.preferServerDns, subtitle: l.preferServerDnsDesc, value: p.get(K.preferServerDns), onChanged: (v) => set(K.preferServerDns, v)),
+            SprFormRow(
               title: l.mtu,
-              trailing: SelectMenu<int>(
+              trailing: SprSelect<int>(
                 options: [...mtuPresets, customMtu],
                 selected: mtuPresets.contains(mtu) ? mtu : customMtu,
                 label: (v) => v == customMtu ? l.mtuCustom : (v == 0 ? l.mtuChoice(l.mtuDefault) : l.mtuChoice('$v')),
                 onChanged: (v) => v == customMtu ? editMtu() : set(K.tunMtu, v),
               ),
             ),
-            ToggleRow(title: l.fakeIp, subtitle: l.fakeIpDesc, value: p.get(K.fakeIp), onChanged: (v) => set(K.fakeIp, v)),
+            SprToggleRow(title: l.fakeIp, subtitle: l.fakeIpDesc, value: p.get(K.fakeIp), onChanged: (v) => set(K.fakeIp, v)),
             if (p.get(K.fakeIp))
-            FormRow(
+            SprFormRow(
               title: l.fakeIpRange,
-              trailing: SelectMenu<String>(
+              trailing: SprSelect<String>(
                 options: const ['', fakeCustomChoice],
                 selected: fakeCustom ? fakeCustomChoice : '',
                 label: (v) => v == fakeCustomChoice ? (fakeCustom ? fakeRange : l.resolverCustom) : l.fakeIpRangeDefault(defaultFakeIpRange),
@@ -169,25 +168,25 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
         ],
         // Android has no separate service: the tunnel runs inside the app.
         if (!isAndroid)
-        SettingsSection(title: l.systemService, children: [
+        SprSection(title: l.systemService, children: [
           if (outdated)
-            FormRow(
+            SprFormRow(
               title: l.serviceUpdateTitle,
               subtitle: l.serviceUpdateDesc(sync.status?.version ?? '', kAppVersion),
-              trailing: AppButton(l.restart, busy: _restarting, compact: true, onPressed: _restart),
+              trailing: SprButton(l.restart, busy: _restarting, compact: true, onPressed: _restart),
             ),
           Builder(builder: (context) {
-            return FormRow(
+            return SprFormRow(
               title: up ? l.serviceRestartTitle : (outdated ? l.serviceOld : l.serviceStopped),
               subtitle: _error ?? (up ? l.serviceRestartDesc : (sync.status == null ? null : l.serviceRunningVersion(sync.status!.version))),
               icon: Container(width: 9, height: 9, decoration: BoxDecoration(color: up ? c.success : (outdated ? c.warning : c.danger), shape: BoxShape.circle)),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (up || outdated) ...[
-                  AppButton(l.restart, busy: _restarting, compact: true, onPressed: _restart),
+                  SprButton(l.restart, busy: _restarting, compact: true, onPressed: _restart),
                   const SizedBox(width: 8),
-                  AppButton(l.uninstall, kind: ButtonKind.danger, compact: true, onPressed: _uninstall),
+                  SprButton(l.uninstall, kind: SprButtonKind.danger, compact: true, onPressed: _uninstall),
                 ] else
-                  AppButton(l.serviceInstall, kind: ButtonKind.solid, busy: _installing, compact: true, onPressed: _install),
+                  SprButton(l.serviceInstall, kind: SprButtonKind.solid, busy: _installing, compact: true, onPressed: _install),
               ]),
             );
           }),

@@ -51,9 +51,9 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     final peakUp = data.fold<int>(0, (a, b) => math.max(a, b.peakUp));
 
     String rangeLabel(StatsRange r) => switch (r) { StatsRange.today => l.rangeToday, StatsRange.week => l.rangeWeek, StatsRange.month => l.rangeMonth, StatsRange.threeMonths => l.range3Months };
-    return PageScaffold(
+    return SprPageScaffold(
       title: l.statistics,
-      actions: RoundButton(
+      actions: SprRoundButton(
         icon: LucideIcons.broom,
         tooltip: l.deleteStats,
         onPressed: () async {
@@ -69,7 +69,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
           padding: const EdgeInsets.only(bottom: 16),
           child: Align(
             alignment: AlignmentDirectional.centerStart,
-            child: SegmentTabs<StatsRange>(
+            child: SprSegmentTabs<StatsRange>(
               options: StatsRange.values,
               selected: range,
               expand: context.isCompact,
@@ -102,7 +102,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
         if (loading && !hasData)
           const SizedBox(height: 280)
         else if (!hasData)
-          Panel(child: Padding(padding: const EdgeInsets.symmetric(vertical: 56), child: Center(child: Text(l.nothingRecorded, style: AppText.body.copyWith(color: c.inkSecondary)))))
+          SprPanel(child: Padding(padding: const EdgeInsets.symmetric(vertical: 56), child: Center(child: Text(l.nothingRecorded, style: AppText.body.copyWith(color: c.inkSecondary)))))
         else ...[
           const SizedBox(height: 12),
           _ChartCard(title: l.trafficChart, legend: [(l.viaServer, c.success), (l.viaDirect, c.accent)], child: _Rise(builder: (grow) => _TrafficChart(data: data, range: range, grow: grow))),
@@ -133,7 +133,7 @@ class _TotalCard extends StatelessWidget {
       shape: shape,
       quiet: quiet,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [IconTile(icon: icon, tone: tone), const SizedBox(width: 10), Text(title, style: AppText.bodyStrong.copyWith(color: c.inkSecondary))]),
+        Row(children: [SprIconTile(icon: icon, tone: tone), const SizedBox(width: 10), Text(title, style: AppText.bodyStrong.copyWith(color: c.inkSecondary))]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
           TextRoller(p[0], style: fontStyle(28, 700, c.ink, -0.8)),
@@ -164,7 +164,7 @@ class _PeakCard extends StatelessWidget {
       shape: shape,
       quiet: quiet,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [IconTile(icon: LucideIcons.gauge, tone: c.accent), const SizedBox(width: 10), Text(l.peakSpeed, style: AppText.bodyStrong.copyWith(color: c.inkSecondary))]),
+        Row(children: [SprIconTile(icon: LucideIcons.gauge, tone: c.accent), const SizedBox(width: 10), Text(l.peakSpeed, style: AppText.bodyStrong.copyWith(color: c.inkSecondary))]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
           TextRoller(d.value, style: fontStyle(28, 700, c.ink, -0.8)),
@@ -215,7 +215,7 @@ class _StatCard extends StatelessWidget {
     // The Panel clips to its rounded corners, so a wave with no padding around it follows them. It sits quietly in the background: a
     // lot fainter still, and with no dot, when the three cards are side by side (quiet).
     final strength = quiet ? 0.1 : 0.4;
-    return Panel(
+    return SprPanel(
       radius: Radii.card,
       child: Stack(children: [
         Positioned.fill(
@@ -340,7 +340,7 @@ class _ChartCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Panel(
+    return SprPanel(
       radius: Radii.card,
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

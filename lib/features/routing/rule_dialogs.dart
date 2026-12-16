@@ -4,22 +4,22 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
-import '../../core/widgets/app_menu.dart' show MenuDivider, MenuEntry, MenuOption;
+import '../../core/widgets/app_menu.dart' show SprMenuDivider, SprMenuEntry, SprMenuOption;
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/toast.dart';
-import '../../l10n/app_localizations.dart';
-import '../../models/models.dart';
-import 'package:grpc/grpc.dart' show GrpcError;
-
 import '../../domain/names.dart';
 import '../../domain/releases.dart' show catalog, describeRelease, releaseNames;
+import '../../l10n/app_localizations.dart';
+import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/prefs.dart';
 import '../../state/services.dart' show apiProvider, fetcherProvider, repoProvider;
@@ -27,7 +27,6 @@ import '../../store/repository.dart' show StoreError;
 import '../servers/add_flow.dart' show HowRow;
 import '../servers/server_dialogs.dart' show Labeled;
 import 'routing_page.dart' show actionLabel;
-import '../../core/platform.dart';
 
 Future<void> showEditRule(BuildContext context, RoutingRule rule) => showAppDialog<void>(context, (_) => _RuleDialog(editing: rule));
 
@@ -61,12 +60,12 @@ class _AddRuleHowDialog extends StatelessWidget {
       (_Kind.file, LucideIcons.fileDown, l.ruleAddFile, l.ruleAddFileHelp),
       (_Kind.custom, LucideIcons.pencil, l.ruleAddCustom, l.ruleAddCustomHelp),
     ];
-    return AppDialog(
+    return SprDialog(
       title: l.addHow,
       width: 420,
       scrollable: false,
       bodyPadding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
-      actions: [AppButton(l.cancel, onPressed: () => Navigator.pop(context))],
+      actions: [SprButton(l.cancel, onPressed: () => Navigator.pop(context))],
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [for (final (kind, icon, label, help) in options) HowRow(icon: icon, label: label, help: help, onTap: () => Navigator.pop(context, kind))],
@@ -95,7 +94,7 @@ Future<void> showRouteTest(BuildContext context) => showAppDialog<void>(context,
 Future<void> showNewProfile(BuildContext context, WidgetRef ref) async {
   final l = AppL10n.of(context);
   final name = await showValueDialog(context, title: l.newProfile.replaceAll('…', ''), hint: l.name, mono: false);
-  if (name != null && name.isNotEmpty) ref.read(rulesProvider.notifier).addProfile(name);
+  if (name != null && name.isNotEmpty) await ref.read(rulesProvider.notifier).addProfile(name);
 }
 
 /// Makes [id] the routing profile, asking first unless the person turned the question off.
@@ -105,18 +104,18 @@ Future<void> switchProfile(BuildContext context, WidgetRef ref, String id) async
   if (ref.read(prefsProvider).get(K.confirmProfile)) {
     final r = await showConfirm(context, title: l.confirmProfileTitle, message: l.confirmProfileMsg, confirmLabel: l.change, offerDontAsk: true);
     if (!r.ok || !context.mounted) return;
-    if (r.dontAskAgain) ref.read(prefsProvider.notifier).set(K.confirmProfile, false);
+    if (r.dontAskAgain) await ref.read(prefsProvider.notifier).set(K.confirmProfile, false);
   }
   ref.read(rulesProvider.notifier).setProfile(id);
 }
 
 /// What follows the profiles in their menu: a new profile, and rename and delete for the one in use.
-List<MenuEntry<String>> profileMenuFooter(BuildContext context, WidgetRef ref, AppL10n l, AppColors c, RulesState st, RoutingProfile profile) => [
-      const MenuDivider<String>(),
-      MenuOption<String>(null, l.newProfile, icon: LucideIcons.plus, tone: c.accent, onTap: () => showNewProfile(context, ref)),
-      MenuOption<String>(null, l.renameProfile, icon: LucideIcons.pencil, onTap: () => showRenameProfile(context, ref, profile.id, profile.name)),
+List<SprMenuEntry<String>> profileMenuFooter(BuildContext context, WidgetRef ref, AppL10n l, AppColors c, RulesState st, RoutingProfile profile) => [
+      const SprMenuDivider<String>(),
+      SprMenuOption<String>(null, l.newProfile, icon: LucideIcons.plus, tone: c.accent, onTap: () => showNewProfile(context, ref)),
+      SprMenuOption<String>(null, l.renameProfile, icon: LucideIcons.pencil, onTap: () => showRenameProfile(context, ref, profile.id, profile.name)),
       // The last profile can't go.
-      if (st.profiles.length > 1) MenuOption<String>(null, l.deleteProfile, icon: LucideIcons.trash2, tone: c.danger, tintLabel: true, onTap: () => showDeleteProfile(context, ref, profile.id)),
+      if (st.profiles.length > 1) SprMenuOption<String>(null, l.deleteProfile, icon: LucideIcons.trash2, tone: c.danger, tintLabel: true, onTap: () => showDeleteProfile(context, ref, profile.id)),
     ];
 
 Future<void> showRenameProfile(BuildContext context, WidgetRef ref, String id, String current) async {
@@ -202,7 +201,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
 
   bool get _editing => widget.editing != null;
 
-  TextEditingController _ctl(String key) => _fieldCtl.putIfAbsent(key, () => TextEditingController());
+  TextEditingController _ctl(String key) => _fieldCtl.putIfAbsent(key, TextEditingController.new);
 
   @override
   void initState() {
@@ -238,8 +237,8 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     if (row == null || !mounted) return;
     _desc.text = row.description;
     _serverId = row.serverId;
-    if (row.source == 'custom' && row.builder != null) {
-      final j = jsonDecode(row.builder!) as Map<String, dynamic>;
+    if (row.source == 'custom' && row.spec != null) {
+      final j = jsonDecode(row.spec!) as Map<String, dynamic>;
       for (final g in _fieldGroups(AppL10n.of(context))) {
         for (final f in g.$2) {
           final v = j[f.key];
@@ -400,7 +399,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
 
   Widget _chips(List<String> all, Set<String> picked) => Wrap(spacing: 6, runSpacing: 6, children: [
         for (final v in all)
-          Pressable(
+          SprPressable(
             onTap: () => setState(() => picked.contains(v) ? picked.remove(v) : picked.add(v)),
             builder: (_, hover, _, _) {
               final on = picked.contains(v);
@@ -418,10 +417,10 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   Widget _customBuilder(AppL10n l) {
     final c = context.c;
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Labeled(l.name, AppField(controller: _name, onChanged: (_) => setState(() {}))),
-      Labeled(l.ruleDescription, AppField(controller: _desc, hint: l.ruleOptional)),
-      _row(l.ruleLogic, _mode == 'or' ? l.ruleLogicOr : l.ruleLogicAnd, SelectMenu<String>(options: const ['or', 'and'], selected: _mode, label: (v) => v.toUpperCase(), onChanged: (v) => setState(() => _mode = v), width: 90)),
-      _row(l.ruleInvert, l.ruleInvertDesc, AppSwitch(value: _invert, onChanged: (v) => setState(() => _invert = v), label: l.ruleInvert)),
+      Labeled(l.name, SprTextField(controller: _name, onChanged: (_) => setState(() {}))),
+      Labeled(l.ruleDescription, SprTextField(controller: _desc, hint: l.ruleOptional)),
+      _row(l.ruleLogic, _mode == 'or' ? l.ruleLogicOr : l.ruleLogicAnd, SprSelect<String>(options: const ['or', 'and'], selected: _mode, label: (v) => v.toUpperCase(), onChanged: (v) => setState(() => _mode = v), width: 90)),
+      _row(l.ruleInvert, l.ruleInvertDesc, SprSwitch(value: _invert, onChanged: (v) => setState(() => _invert = v), label: l.ruleInvert)),
       for (final g in _fieldGroups(l)) ...[
         Padding(padding: const EdgeInsets.only(top: 6, bottom: 8), child: Text(g.$1, style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
         if (g.$1 == l.ruleGroupProgram) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.ruleProgramNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
@@ -429,9 +428,9 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           Labeled(
             f.title,
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              AppField(controller: _ctl(f.key), mono: true, hint: f.example.split('\n').first, minLines: 1, maxLines: 4, onChanged: (_) => setState(() {})),
+              SprTextField(controller: _ctl(f.key), mono: true, hint: f.example.split('\n').first, minLines: 1, maxLines: 4, onChanged: (_) => setState(() {})),
               Padding(padding: const EdgeInsets.only(top: 4), child: Text(f.hint, style: AppText.caption.copyWith(color: c.inkSecondary))),
-              if (f.key == 'applications' && isMacOS) Padding(padding: const EdgeInsets.only(top: 6), child: AppButton(l.addApplications, compact: true, onPressed: _pickApplications)),
+              if (f.key == 'applications' && isMacOS) Padding(padding: const EdgeInsets.only(top: 6), child: SprButton(l.addApplications, compact: true, onPressed: _pickApplications)),
             ]),
           ),
       ],
@@ -440,7 +439,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       _row(l.fNetwork, l.fNetworkHint, _chips(_networks, _network)),
       _row(l.fProtocol, l.fProtocolHint, SizedBox(width: 260, child: _chips(_protocols, _protocol))),
       _row(l.fClient, l.fClientHint, SizedBox(width: 260, child: _chips(_clients, _client))),
-      _row(l.fIpVersion, l.fIpVersionHint, SelectMenu<int>(options: const [0, 4, 6], selected: _ipVersion, label: (v) => v == 0 ? l.any : 'IPv$v', onChanged: (v) => setState(() => _ipVersion = v), width: 100)),
+      _row(l.fIpVersion, l.fIpVersionHint, SprSelect<int>(options: const [0, 4, 6], selected: _ipVersion, label: (v) => v == 0 ? l.any : 'IPv$v', onChanged: (v) => setState(() => _ipVersion = v), width: 100)),
       Text(l.ruleTrafficNote, style: AppText.secondary.copyWith(color: c.inkSecondary)),
     ]);
   }
@@ -456,7 +455,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
         if (!added.contains(describeRelease(n).title) && (q.isEmpty || describeRelease(n).title.toLowerCase().contains(q) || describeRelease(n).description.toLowerCase().contains(q))) describeRelease(n),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      AppField(controller: _query, hint: l.searchRules, onChanged: (_) => setState(() {})),
+      SprTextField(controller: _query, hint: l.searchRules, onChanged: (_) => setState(() {})),
       const SizedBox(height: 12),
       if (_releaseFailed) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.readyUnreachable, style: AppText.secondary.copyWith(color: c.warning))),
       if (items.isEmpty)
@@ -473,7 +472,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
                 ]),
               ),
               const SizedBox(width: 10),
-              SelectMenu<RuleAction>(
+              SprSelect<RuleAction>(
                 options: const [RuleAction.none, RuleAction.direct, RuleAction.block, RuleAction.tunnel],
                 selected: _readyActions[e.name] ?? _actionOfCatalog(e.action),
                 label: (a) => a == RuleAction.tunnel ? l.activeServer : actionLabel(l, a),
@@ -481,7 +480,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
                 width: 150,
               ),
               const SizedBox(width: 8),
-              AppButton(l.add, compact: true, onPressed: () async {
+              SprButton(l.add, compact: true, onPressed: () async {
                 final why = await ref.read(rulesProvider.notifier).addRelease(e.name, action: _readyActions[e.name] ?? _actionOfCatalog(e.action));
                 if (mounted) setState(() => _error = why);
               }),
@@ -502,34 +501,34 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     final servers = ref.watch(serversProvider).servers;
     final editingCustom = _editing && widget.editing!.kind == RuleKind.custom;
     final showAction = !(_kind == _Kind.ready && !_editing);
-    return AppDialog(
+    return SprDialog(
       title: _editing
           ? widget.editing!.name
           : switch (_kind) { _Kind.ready => l.ruleAddReady, _Kind.url => l.ruleAddUrl, _Kind.file => l.ruleAddFile, _Kind.custom => l.ruleAddCustom },
       width: 620,
       actions: [
-        AppButton(_kind == _Kind.ready && !_editing ? l.done : l.cancel, onPressed: () => Navigator.pop(context)),
-        if (!(_kind == _Kind.ready && !_editing)) AppButton(_editing ? l.save : (_kind == _Kind.file ? l.importBtn : l.add), kind: ButtonKind.solid, onPressed: _valid && !_busy ? _save : null),
+        SprButton(_kind == _Kind.ready && !_editing ? l.done : l.cancel, onPressed: () => Navigator.pop(context)),
+        if (!(_kind == _Kind.ready && !_editing)) SprButton(_editing ? l.save : (_kind == _Kind.file ? l.importBtn : l.add), kind: SprButtonKind.solid, onPressed: _valid && !_busy ? _save : null),
       ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (_editing && !editingCustom) ...[
-          Labeled(l.name, AppField(controller: _name, onChanged: (_) => setState(() {}))),
-          Labeled(l.ruleDescription, AppField(controller: _desc, hint: l.ruleOptional)),
+          Labeled(l.name, SprTextField(controller: _name, onChanged: (_) => setState(() {}))),
+          Labeled(l.ruleDescription, SprTextField(controller: _desc, hint: l.ruleOptional)),
         ] else if (editingCustom || (!_editing && _kind == _Kind.custom))
           _customBuilder(l)
         else
           switch (_kind) {
             _Kind.ready => _readyList(l, rules.rules, servers),
             _Kind.url => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Labeled(l.name, AppField(controller: _name, onChanged: (_) => setState(() {}))),
-                Labeled(l.ruleDescription, AppField(controller: _desc, hint: l.ruleOptional)),
-                Labeled(l.ruleUrlField, AppField(controller: _url, hint: 'https://', mono: true, onChanged: (_) => setState(() {}))),
+                Labeled(l.name, SprTextField(controller: _name, onChanged: (_) => setState(() {}))),
+                Labeled(l.ruleDescription, SprTextField(controller: _desc, hint: l.ruleOptional)),
+                Labeled(l.ruleUrlField, SprTextField(controller: _url, hint: 'https://', mono: true, onChanged: (_) => setState(() {}))),
               ]),
             _Kind.file => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                FormRowBox(title: _fileName ?? l.noFileChosen, trailing: AppButton(l.chooseFile, compact: true, onPressed: _pickFile)),
+                FormRowBox(title: _fileName ?? l.noFileChosen, trailing: SprButton(l.chooseFile, compact: true, onPressed: _pickFile)),
                 const SizedBox(height: 14),
-                Labeled(l.name, AppField(controller: _name, onChanged: (_) => setState(() {}))),
-                Labeled(l.ruleDescription, AppField(controller: _desc, hint: l.ruleOptional)),
+                Labeled(l.name, SprTextField(controller: _name, onChanged: (_) => setState(() {}))),
+                Labeled(l.ruleDescription, SprTextField(controller: _desc, hint: l.ruleOptional)),
                 Text(l.ruleFileNote, style: AppText.secondary.copyWith(color: c.inkSecondary)),
               ]),
             _Kind.custom => const SizedBox.shrink(),
@@ -540,7 +539,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
             l.action,
             Row(children: [
               Flexible(
-                child: SelectMenu<RuleAction>(
+                child: SprSelect<RuleAction>(
                   options: const [RuleAction.none, RuleAction.direct, RuleAction.block, RuleAction.tunnel],
                   selected: _action,
                   label: (a) => a == RuleAction.tunnel ? l.activeServer : actionLabel(l, a),
@@ -551,7 +550,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
               if (_action == RuleAction.tunnel) ...[
                 const SizedBox(width: 10),
                 Flexible(
-                  child: SelectMenu<String?>(
+                  child: SprSelect<String?>(
                     options: [null, ...servers.map((s) => s.id)],
                     selected: _serverId,
                     label: (id) => id == null ? l.activeServer : servers.firstWhere((s) => s.id == id).name,
@@ -624,13 +623,13 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
-    return AppDialog(
+    return SprDialog(
       title: l.testRoute,
       width: 480,
       scrollable: false,
-      actions: [AppButton(l.close, onPressed: () => Navigator.pop(context)), AppButton(l.testRoute, kind: ButtonKind.solid, onPressed: _run)],
+      actions: [SprButton(l.close, onPressed: () => Navigator.pop(context)), SprButton(l.testRoute, kind: SprButtonKind.solid, onPressed: _run)],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        AppField(controller: _ctl, hint: l.routeTestHint, mono: true, autofocus: true, onSubmitted: (_) => _run()),
+        SprTextField(controller: _ctl, hint: l.routeTestHint, mono: true, autofocus: true, onSubmitted: (_) => _run()),
         AnimatedSize(
           duration: kMed,
           alignment: Alignment.topCenter,

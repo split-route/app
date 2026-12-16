@@ -31,7 +31,7 @@ Future<void> toggleConnection(BuildContext context, WidgetRef ref) async {
   } else if (stopping && ref.read(prefsProvider).get(K.confirmDisconnect)) {
     final r = await showConfirm(context, title: l.confirmDisconnectTitle, message: l.confirmDisconnectMsg, confirmLabel: l.disconnect, offerDontAsk: true);
     if (!r.ok || !context.mounted) return;
-    if (r.dontAskAgain) ref.read(prefsProvider.notifier).set(K.confirmDisconnect, false);
+    if (r.dontAskAgain) await ref.read(prefsProvider.notifier).set(K.confirmDisconnect, false);
   }
   // The connection may have changed while the question was open: only a stop that is still one goes on (a toggle on an "off" one
   // would turn the connection back on).

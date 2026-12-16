@@ -7,9 +7,9 @@ import '../../state/app_state.dart';
 import '../responsive.dart';
 import '../theme/colors.dart';
 import '../theme/text_styles.dart';
-import 'app_menu.dart' show MenuTitle;
+import 'app_menu.dart' show SprMenuTitle;
 import 'basics.dart';
-import 'controls.dart' show DialogMenuButton, SelectMenu;
+import 'controls.dart' show SprDialogMenuButton, SprSelect;
 import 'dialogs.dart';
 
 /// The room a phone's page leaves at its end for the floating bottom bar (its height and margins).
@@ -17,8 +17,8 @@ const double kBottomBarRoom = 100;
 
 /// A page: a title with its buttons on top (a rule shows under it once the content scrolls) and the content below,
 /// centered and at most 860 wide. Choosing the open page in the sidebar again scrolls it to the top.
-class PageScaffold extends ConsumerStatefulWidget {
-  const PageScaffold({super.key, this.title, this.actions, this.header, this.leading, required this.children, this.maxWidth = 860, this.centerVertically = false});
+class SprPageScaffold extends ConsumerStatefulWidget {
+  const SprPageScaffold({super.key, this.title, this.actions, this.header, this.leading, required this.children, this.maxWidth = 860, this.centerVertically = false});
 
   final String? title;
   final Widget? actions;
@@ -35,10 +35,10 @@ class PageScaffold extends ConsumerStatefulWidget {
   final bool centerVertically;
 
   @override
-  ConsumerState<PageScaffold> createState() => _PageScaffoldState();
+  ConsumerState<SprPageScaffold> createState() => _SprPageScaffoldState();
 }
 
-class _PageScaffoldState extends ConsumerState<PageScaffold> {
+class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
   final _scroll = ScrollController();
   bool _scrolled = false;
 
@@ -58,7 +58,7 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
   }
 
   /// The title in the middle, a button at each end; both ends are as wide as one button so the title stays centered.
-  Widget _centeredHeader(dynamic c) {
+  Widget _centeredHeader(AppColors c) {
     const slot = BoxConstraints(minWidth: 44);
     return Row(
       children: [
@@ -169,8 +169,8 @@ class _PageScaffoldState extends ConsumerState<PageScaffold> {
 }
 
 /// A group of settings: a small title over a panel of rows.
-class SettingsSection extends StatelessWidget {
-  const SettingsSection({super.key, this.title, required this.children, this.footer});
+class SprSection extends StatelessWidget {
+  const SprSection({super.key, this.title, required this.children, this.footer});
 
   final String? title;
   final List<Widget> children;
@@ -192,10 +192,10 @@ class SettingsSection extends StatelessWidget {
                 style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600),
               ),
             ),
-          Panel(
+          SprPanel(
             child: Column(
               children: [
-                for (var i = 0; i < children.length; i++) ...[if (i > 0) const Hairline(indent: 16), children[i]],
+                for (var i = 0; i < children.length; i++) ...[if (i > 0) const SprHairline(indent: 16), children[i]],
               ],
             ),
           ),
@@ -212,8 +212,8 @@ class SettingsSection extends StatelessWidget {
 
 /// A label on the left, its control on the right. In a narrow row (a phone) the control goes under the label, full width
 /// (`stack`), so a long title is never squeezed; a switch stays on the right (`stack: false`).
-class FormRow extends StatelessWidget {
-  const FormRow({super.key, required this.title, this.subtitle, this.trailing, this.onTap, this.icon, this.stack = true, this.beside = false, this.fade = false, this.subtitleLines});
+class SprFormRow extends StatelessWidget {
+  const SprFormRow({super.key, required this.title, this.subtitle, this.trailing, this.onTap, this.icon, this.stack = true, this.beside = false, this.fade = false, this.subtitleLines});
 
   final String title;
   final String? subtitle;
@@ -236,18 +236,18 @@ class FormRow extends StatelessWidget {
     final c = context.c;
     final l = AppL10n.of(context);
     // A phone: a switch or a dropdown sits beside the title, and the help text is behind an info icon after it.
-    final phone = context.isCompact && (trailing is SelectMenu || trailing is DialogMenuButton || (!stack && trailing != null));
+    final phone = context.isCompact && (trailing is SprSelect || trailing is SprDialogMenuButton || (!stack && trailing != null));
     final help = phone && subtitle != null;
     final texts = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        fade ? FadeText(title, style: AppText.body.copyWith(color: c.ink)) : Text(title, style: AppText.body.copyWith(color: c.ink)),
+        fade ? SprFadeText(title, style: AppText.body.copyWith(color: c.ink)) : Text(title, style: AppText.body.copyWith(color: c.ink)),
         if (subtitle != null && !help)
           Padding(
             padding: const EdgeInsets.only(top: 2),
             child: fade
-                ? FadeText(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary))
+                ? SprFadeText(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary))
                 : Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: subtitleLines, overflow: subtitleLines == null ? null : TextOverflow.ellipsis),
           ),
       ],
@@ -273,7 +273,7 @@ class FormRow extends StatelessWidget {
                     const SizedBox(height: 10),
                     Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: MenuTitle(title: title, child: trailing!),
+                      child: SprMenuTitle(title: title, child: trailing!),
                     ),
                   ],
                 )
@@ -281,15 +281,15 @@ class FormRow extends StatelessWidget {
                   children: [
                     if (icon != null) ...[icon!, const SizedBox(width: 12)],
                     Expanded(child: texts),
-                    if (trailing != null) ...[const SizedBox(width: 12), MenuTitle(title: title, child: trailing!)],
+                    if (trailing != null) ...[const SizedBox(width: 12), SprMenuTitle(title: title, child: trailing!)],
                     if (help) ...[
                       const SizedBox(width: 4),
-                      Pressable(
+                      SprPressable(
                         onTap: () => showAppDialog<void>(
                           context,
-                          (ctx) => AppDialog(
+                          (ctx) => SprDialog(
                             title: title,
-                            actions: [AppButton(l.close, kind: ButtonKind.solid, onPressed: () => Navigator.pop(ctx))],
+                            actions: [SprButton(l.close, kind: SprButtonKind.solid, onPressed: () => Navigator.pop(ctx))],
                             child: Text(subtitle!, style: AppText.body.copyWith(color: c.inkSecondary)),
                           ),
                         ),
@@ -306,7 +306,7 @@ class FormRow extends StatelessWidget {
       },
     );
     if (onTap == null) return row;
-    return Pressable(
+    return SprPressable(
       onTap: onTap,
       builder: (_, hover, _, _) => AnimatedContainer(duration: kFast, color: hover ? c.hover : Colors.transparent, child: row),
     );
@@ -314,8 +314,8 @@ class FormRow extends StatelessWidget {
 }
 
 /// A row with a switch; the whole row is the switch.
-class ToggleRow extends StatelessWidget {
-  const ToggleRow({super.key, required this.title, this.subtitle, required this.value, required this.onChanged, this.enabled = true});
+class SprToggleRow extends StatelessWidget {
+  const SprToggleRow({super.key, required this.title, this.subtitle, required this.value, required this.onChanged, this.enabled = true});
 
   final String title;
   final String? subtitle;
@@ -326,13 +326,13 @@ class ToggleRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Opacity(
     opacity: enabled ? 1 : 0.5,
-    child: FormRow(
+    child: SprFormRow(
       title: title,
       subtitle: subtitle,
       onTap: enabled ? () => onChanged(!value) : null,
       stack: false,
       trailing: IgnorePointer(
-        child: AppSwitch(value: value, onChanged: enabled ? onChanged : null, label: title),
+        child: SprSwitch(value: value, onChanged: enabled ? onChanged : null, label: title),
       ),
     ),
   );
@@ -340,15 +340,15 @@ class ToggleRow extends StatelessWidget {
 
 /// Set on a phone, where General, Advanced and About are one "Settings" page with tabs: the tab pages then give only their content
 /// (the host has the title and the tabs, and slides the content when the tab changes).
-class SettingsEmbed extends InheritedWidget {
-  const SettingsEmbed({super.key, required super.child});
+class SprSettingsEmbed extends InheritedWidget {
+  const SprSettingsEmbed({super.key, required super.child});
 
-  static bool of(BuildContext context) => context.getInheritedWidgetOfExactType<SettingsEmbed>() != null;
+  static bool of(BuildContext context) => context.getInheritedWidgetOfExactType<SprSettingsEmbed>() != null;
 
   @override
-  bool updateShouldNotify(SettingsEmbed old) => false;
+  bool updateShouldNotify(SprSettingsEmbed old) => false;
 }
 
 /// A settings tab page: the whole page on a wide window, only its content inside the phone's Settings page.
 Widget settingsPage(BuildContext context, {required String title, required List<Widget> children}) =>
-    SettingsEmbed.of(context) ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children) : PageScaffold(title: title, children: children);
+    SprSettingsEmbed.of(context) ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children) : SprPageScaffold(title: title, children: children);

@@ -10,7 +10,7 @@ import 'daemon_link.dart' show androidSocketDir, defaultSocketPath;
 /// (`splitrouted install` copies itself to a root-owned place and registers with launchd or systemd); this class only asks the OS for
 /// the administrator's approval to run it.
 class ServiceInstaller {
-  ServiceInstaller({String? binary}) : _binary = binary;
+  ServiceInstaller({this._binary});
   final String? _binary;
 
   /// The program shipped with the app: next to the executable in `Resources` (macOS) or `lib` (Linux), or `SPLITROUTED` for a

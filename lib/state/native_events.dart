@@ -4,13 +4,13 @@ import 'dart:ui' show Locale, PlatformDispatcher;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/format.dart';
+import '../domain/server_groups.dart';
 import '../l10n/app_localizations.dart';
 import '../link/daemon_link.dart';
 import '../models/models.dart';
 import '../native/native_api.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'app_state.dart';
-import '../domain/server_groups.dart';
 import 'prefs.dart';
 import 'services.dart';
 
@@ -176,7 +176,7 @@ class NativeEventsNotifier extends Notifier<void> {
         // flight does nothing, which is why the menu's Quit used to do nothing.
         await _native.terminateApp();
       default:
-        if (id.startsWith('server:')) ref.read(serversProvider.notifier).select(id.substring(7));
+        if (id.startsWith('server:')) await ref.read(serversProvider.notifier).select(id.substring(7));
         if (id.startsWith('profile:')) ref.read(rulesProvider.notifier).setProfile(id.substring(8));
     }
   }

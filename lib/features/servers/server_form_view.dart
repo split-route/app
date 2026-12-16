@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -116,11 +115,11 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
     Widget control;
     switch (f.kind) {
       case form.Kind.toggle:
-        control = AppSwitch(value: form.boolean(_c.opts, f.path), label: f.title, onChanged: (v) => _edit(() => form.setBool(_c.opts, f.path, v)));
+        control = SprSwitch(value: form.boolean(_c.opts, f.path), label: f.title, onChanged: (v) => _edit(() => form.setBool(_c.opts, f.path, v)));
       case form.Kind.choice:
         final choices = form.choicesOf(f, _c.opts);
         final cur = form.current(f, _c.opts);
-        control = SelectMenu<String>(
+        control = SprSelect<String>(
           options: [for (final x in choices) x.value],
           selected: choices.any((x) => x.value == cur) ? cur : (choices.isEmpty ? '' : choices.first.value),
           label: (v) => choices.firstWhere((x) => x.value == v, orElse: () => form.Choice(v, v)).label,
@@ -134,7 +133,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             label,
             const SizedBox(height: 8),
-            SegmentTabs<String>(
+            SprSegmentTabs<String>(
               options: [for (final x in choices) x.value],
               selected: form.current(f, _c.opts),
               label: (v) => choices.firstWhere((x) => x.value == v, orElse: () => form.Choice(v, v)).label,
@@ -151,7 +150,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
             const SizedBox(height: 8),
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final v in form.chipValues(f, _c.opts))
-                Pressable(
+                SprPressable(
                   onTap: () => _edit(() => form.toggleChip(_c.opts, f.path, v)),
                   builder: (_, hover, _, _) {
                     final on = form.listOf(_c.opts, f.path).contains(v);
@@ -169,9 +168,9 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
       case form.Kind.stepper:
         final v = form.value(_c.opts, f.path);
         control = Row(mainAxisSize: MainAxisSize.min, children: [
-          RoundButton(icon: LucideIcons.minus, size: 28, tooltip: '−', onPressed: () => _edit(() => form.stepBy(_c.opts, f, -1))),
+          SprRoundButton(icon: LucideIcons.minus, size: 28, tooltip: '−', onPressed: () => _edit(() => form.stepBy(_c.opts, f, -1))),
           SizedBox(width: 64, child: Center(child: Text(v is int ? '$v' : '—', style: AppText.mono(13, 600).copyWith(color: c.ink)))),
-          RoundButton(icon: LucideIcons.plus, size: 28, tooltip: '+', onPressed: () => _edit(() => form.stepBy(_c.opts, f, 1))),
+          SprRoundButton(icon: LucideIcons.plus, size: 28, tooltip: '+', onPressed: () => _edit(() => form.stepBy(_c.opts, f, 1))),
         ]);
       case form.Kind.map:
         return Padding(
@@ -223,7 +222,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
     final ctl = _ctl(id, text);
     return Focus(
       onFocusChange: (has) => has ? _focused.add(id) : _focused.remove(id),
-      child: AppField(
+      child: SprTextField(
         controller: ctl,
         mono: true,
         hint: f.placeholder,
@@ -252,14 +251,14 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
     // A WireGuard peer or the multiplex card of a server that has none yet starts folded: its Advanced is the whole card.
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: Panel(
+      child: SprPanel(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Padding(padding: const EdgeInsets.only(top: 4, bottom: 2), child: Text(s.title, style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
             for (final f in main) _fieldRow(l, f, '$key/${f.path.join('.')}/${f.title}'),
             if (adv.isNotEmpty) ...[
-              Pressable(
+              SprPressable(
                 onTap: () => setState(() => _open.contains(key) ? _open.remove(key) : _open.add(key)),
                 builder: (_, _, _, _) => Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
@@ -289,7 +288,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Labeled(
         l.serverType,
-        SelectMenu<String>(
+        SprSelect<String>(
           options: form.order.contains(kind) ? form.order : [kind, ...form.order],
           selected: kind,
           label: protocolName,
@@ -302,7 +301,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
           width: 220,
         ),
       ),
-      SegmentTabs<form.Tab>(
+      SprSegmentTabs<form.Tab>(
         options: tabs,
         selected: _tab,
         label: tabLabel,
@@ -319,7 +318,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
       const SizedBox(height: 16),
       if (_tab == form.Tab.json)
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          AppField(controller: _json, mono: true, minLines: 12, maxLines: 20),
+          SprTextField(controller: _json, mono: true, minLines: 12, maxLines: 20),
           Padding(padding: const EdgeInsets.only(top: 6), child: Text(_jsonError ?? l.serverOptionsNote, style: AppText.secondary.copyWith(color: _jsonError == null ? c.inkSecondary : c.danger))),
         ])
       else

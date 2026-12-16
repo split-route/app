@@ -280,7 +280,7 @@ class AppL10nFa extends AppL10n {
   String get scopeGroup => 'گروه فعال';
 
   @override
-  String get addedServers => 'سرورهای افزوده';
+  String get addedServers => 'سرورهای من';
 
   @override
   String serverCount(int count) {
@@ -458,6 +458,15 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get clipboardEmpty => 'کلیپ‌بورد خالی است.';
+
+  @override
+  String get addQrImage => 'کد QR از روی تصویر';
+
+  @override
+  String get qrNotFound => 'کد QR در تصویر پیدا نشد.';
+
+  @override
+  String get qrImageUnreadable => 'تصویر باز نشد.';
 
   @override
   String get nothingToImport =>
@@ -1037,13 +1046,6 @@ class AppL10nFa extends AppL10n {
   String get ovpnImportTitle => 'وارد کردن پروفایل OpenVPN';
 
   @override
-  String get ovpnImportSubtitle =>
-      'اگر اطلاعات ورود را اینجا ذخیره نکنید، هر بار هنگام اتصال پرسیده می‌شود.';
-
-  @override
-  String get ovpnSaveSignIn => 'ذخیره نام کاربری و رمز';
-
-  @override
   String ovpnImportServer(String address) {
     return 'سرور: $address';
   }
@@ -1052,8 +1054,11 @@ class AppL10nFa extends AppL10n {
   String get ovpnChooseAnother => 'انتخاب فایل دیگر…';
 
   @override
+  String get optional => 'اختیاری';
+
+  @override
   String get ovpnImportSignInNote =>
-      'آنچه اینجا وارد می‌کنید در فضای امن این دستگاه ذخیره می‌شود.';
+      'اگر این‌ها را پر کنید، در فضای امن این دستگاه ذخیره می‌شوند. اگر خالی بگذارید، هر بار هنگام اتصال پرسیده می‌شوند.';
 
   @override
   String get signInTitle => 'ورود';
@@ -2098,4 +2103,24 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get addNewServer => 'افزودن سرور جدید';
+
+  @override
+  String get upgradeTitle => 'در حال به‌روزرسانی اسپلیت روت…';
+
+  @override
+  String get upgradeBody =>
+      'بسته به حجم داده‌های شما ممکن است کمی طول بکشد. لطفاً تا پایان کار، برنامه را باز نگه دارید.';
+
+  @override
+  String get upgradeFailedTitle => 'به‌روزرسانی کامل نشد';
+
+  @override
+  String get upgradeFailedBody =>
+      'چیزی از دست نرفته است. دوباره تلاش کنید؛ اگر باز هم نشد، جزئیات را کپی کنید و برای ما بفرستید.';
+
+  @override
+  String get upgradeRetry => 'تلاش دوباره';
+
+  @override
+  String get upgradeCopyDetails => 'کپی جزئیات';
 }

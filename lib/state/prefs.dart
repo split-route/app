@@ -95,14 +95,13 @@ extension PrefsRef on WidgetRef {
   void setPref<T>(PrefKey<T> k, T v) => read(prefsProvider.notifier).set(k, v);
 }
 
-/// What the user wants the service to run. These are the app's own state (not engine state): the snapshot is built from them.
-/// Ready-made test addresses, the most used first (every one of them answers with an empty or tiny body; the first group are the
-/// endpoints phones and browsers themselves ask). The names are unique: a site that answers both on http and https is listed twice.
-/// Hiddify's list is covered, and Fedora and GNOME (a Linux desktop's own checks) kept.
 /// How long each try of a server test waits for an answer. Fixed: a CDN-fronted server can take several seconds for a first handshake,
 /// and a name with several addresses may spend sing-box's 5s connect timeout on one that is blocked before it dials the next.
 const testTimeoutSec = 10;
 
+/// Ready-made test addresses, the most used first (every one of them answers with an empty or tiny body; the first group are the
+/// endpoints phones and browsers themselves ask). The names are unique: a site that answers both on http and https is listed twice.
+/// Hiddify's list is covered, and Fedora and GNOME (a Linux desktop's own checks) kept.
 const testUrlPresets = <(String, String)>[
   ('Apple', 'http://captive.apple.com/hotspot-detect.html'),
   ('Cloudflare', 'http://cp.cloudflare.com/generate_204'),
@@ -122,6 +121,7 @@ const testUrlPresets = <(String, String)>[
   ('GNOME', 'http://nmcheck.gnome.org/check_network_status.txt'),
 ];
 
+/// What the user wants the service to run. These are the app's own state (not engine state): the snapshot is built from them.
 abstract final class D {
   static const vpnOn = PrefKey<bool>('vpnOn', false);
 

@@ -42,16 +42,16 @@ class ProxySection extends ConsumerWidget {
 
     Future<void> editPort() async {
       final v = await showValueDialog(context, title: l.proxyPort, hint: '7890', current: '$port', check: (v) => validProxyPort(v) ? null : l.proxyPortError);
-      if (v != null) set(D.proxyPort, int.parse(v));
+      if (v != null) await set(D.proxyPort, int.parse(v));
     }
 
     Future<void> editUser() async {
       final v = await showValueDialog(context, title: l.proxyUser, hint: 'splitroute', current: p.get(D.proxyUser), check: (v) => validProxyUser(v) ? null : l.proxyUserError);
-      if (v != null) set(D.proxyUser, v);
+      if (v != null) await set(D.proxyUser, v);
     }
 
-    return SettingsSection(title: l.proxySection, children: [
-      ToggleRow(
+    return SprSection(title: l.proxySection, children: [
+      SprToggleRow(
         title: l.proxyMode,
         subtitle: l.proxyModeDesc,
         value: on,
@@ -61,13 +61,13 @@ class ProxySection extends ConsumerWidget {
         },
       ),
       if (on) ...[
-        FormRow(
+        SprFormRow(
           title: l.proxyAddress,
           subtitle: lan ? l.proxyAddressLan(port) : '127.0.0.1:$port',
-          trailing: RoundButton(icon: LucideIcons.copy, size: 28, tooltip: l.copy, onPressed: () => copy(lan ? '$port' : '127.0.0.1:$port')),
+          trailing: SprRoundButton(icon: LucideIcons.copy, size: 28, tooltip: l.copy, onPressed: () => copy(lan ? '$port' : '127.0.0.1:$port')),
         ),
-        FormRow(title: l.proxyPort, subtitle: '$port', trailing: RoundButton(icon: LucideIcons.pencil, size: 28, tooltip: l.edit, onPressed: editPort)),
-        ToggleRow(
+        SprFormRow(title: l.proxyPort, subtitle: '$port', trailing: SprRoundButton(icon: LucideIcons.pencil, size: 28, tooltip: l.edit, onPressed: editPort)),
+        SprToggleRow(
           title: l.proxyLan,
           subtitle: l.proxyLanDesc,
           value: lan,
@@ -79,7 +79,7 @@ class ProxySection extends ConsumerWidget {
             await set(D.proxyLan, v);
           },
         ),
-        ToggleRow(
+        SprToggleRow(
           title: l.proxyAuth,
           subtitle: l.proxyAuthDesc,
           value: auth,
@@ -90,15 +90,15 @@ class ProxySection extends ConsumerWidget {
           },
         ),
         if (auth) ...[
-          FormRow(title: l.proxyUser, subtitle: p.get(D.proxyUser), trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            RoundButton(icon: LucideIcons.copy, size: 28, tooltip: l.copy, onPressed: () => copy(p.get(D.proxyUser))),
+          SprFormRow(title: l.proxyUser, subtitle: p.get(D.proxyUser), trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            SprRoundButton(icon: LucideIcons.copy, size: 28, tooltip: l.copy, onPressed: () => copy(p.get(D.proxyUser))),
             const SizedBox(width: 8),
-            RoundButton(icon: LucideIcons.pencil, size: 28, tooltip: l.edit, onPressed: editUser),
+            SprRoundButton(icon: LucideIcons.pencil, size: 28, tooltip: l.edit, onPressed: editUser),
           ])),
-          FormRow(title: l.proxyPassword, subtitle: '••••••••••••••••••••', trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            RoundButton(icon: LucideIcons.copy, size: 28, tooltip: l.copy, onPressed: () => copy(secrets.proxyPassword)),
+          SprFormRow(title: l.proxyPassword, subtitle: '••••••••••••••••••••', trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+            SprRoundButton(icon: LucideIcons.copy, size: 28, tooltip: l.copy, onPressed: () => copy(secrets.proxyPassword)),
             const SizedBox(width: 8),
-            RoundButton(icon: LucideIcons.refreshCw, size: 28, tooltip: l.proxyRegenerate, onPressed: () => secrets.setProxyPassword(newProxyPassword())),
+            SprRoundButton(icon: LucideIcons.refreshCw, size: 28, tooltip: l.proxyRegenerate, onPressed: () => secrets.setProxyPassword(newProxyPassword())),
           ])),
         ],
       ],

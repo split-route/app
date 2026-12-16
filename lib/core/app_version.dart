@@ -11,6 +11,6 @@ const kAppVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.7.0')
 const kSingBoxVersion = '1.14.8';
 
 /// What the app's own downloads say they are unless a subscription sets its own User-Agent. It starts the way sing-box's own client
-/// apps do ("SFA/<version> (<build>; sing-box <version>)"): panels (Hiddify's among them) match the client by the start and serve the
+/// apps do (`SFA/<version> (<build>; sing-box <version>)`): panels (Hiddify's among them) match the client by the start and serve the
 /// sing-box JSON for it, built for the sing-box version named. Then the app's own name and version.
 final defaultUserAgent = 'SFA/$kSingBoxVersion (${Platform.operatingSystem}; sing-box $kSingBoxVersion) Splitroute/$kAppVersion';

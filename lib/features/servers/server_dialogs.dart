@@ -1,5 +1,9 @@
+import 'dart:async';
+
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,24 +12,15 @@ import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
-import '../../l10n/app_localizations.dart';
-import '../../models/models.dart';
-
-import 'package:grpc/grpc.dart' show GrpcError;
-
 import '../../domain/deep_link.dart' show isSubscriptionLink;
 import '../../domain/server_form.dart' as form;
-
-import 'dart:async';
-
-import 'package:drift/drift.dart' show Value;
-
-import '../../store/database.dart' show SubscriptionsCompanion;
-
+import '../../l10n/app_localizations.dart';
+import '../../models/models.dart';
 import '../../state/app_state.dart';
-import 'server_form_view.dart';
 import '../../state/services.dart' show repoProvider, secretsProvider;
+import '../../store/database.dart' show SubscriptionsCompanion;
 import '../../store/repository.dart' show StoreError;
+import 'server_form_view.dart';
 
 /// The add dialog for one way of adding: a subscription, or a pasted text and a hand-made server (the two tabs).
 /// [url] and [text] fill the form when an import that could not finish hands over to it.
@@ -170,18 +165,18 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
       _Tab.subscription => l.tabSubscription,
       _Tab.manual => l.tabManual,
     };
-    return AppDialog(
+    return SprDialog(
       title: switch (widget.tabs) { [_Tab.subscription] => l.addSubscription, [_Tab.paste, _Tab.manual] => l.addManually, _ => l.addServers },
       width: 560,
       actions: [
-        AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(l.add, kind: ButtonKind.solid, busy: _busy, onPressed: _canAdd ? _add : null),
+        SprButton(l.cancel, onPressed: () => Navigator.pop(context)),
+        SprButton(l.add, kind: SprButtonKind.solid, busy: _busy, onPressed: _canAdd ? _add : null),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (widget.tabs.length > 1) ...[
-            SegmentTabs<_Tab>(
+            SprSegmentTabs<_Tab>(
               options: widget.tabs,
               selected: _tab,
               label: tabLabel,
@@ -207,11 +202,11 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                   _Tab.paste => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      AppField(controller: _paste, hint: l.pasteHint, mono: true, minLines: 7, maxLines: 7, onChanged: (_) => setState(() {})),
+                      SprTextField(controller: _paste, hint: l.pasteHint, mono: true, minLines: 7, maxLines: 7, onChanged: (_) => setState(() {})),
                       const SizedBox(height: 10),
                       Row(
                         children: [
-                          AppButton(
+                          SprButton(
                             l.tabPaste,
                             icon: LucideIcons.clipboard,
                             compact: true,
@@ -227,9 +222,9 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                   _Tab.subscription => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Labeled(l.subscriptionUrl, AppField(controller: _subUrl, hint: 'https://', onChanged: (_) => setState(() {}))),
-                      Labeled(l.subscriptionName, AppField(controller: _subName)),
-                      Pressable(
+                      Labeled(l.subscriptionUrl, SprTextField(controller: _subUrl, hint: 'https://', onChanged: (_) => setState(() {}))),
+                      Labeled(l.subscriptionName, SprTextField(controller: _subName)),
+                      SprPressable(
                         onTap: () => setState(() => _advanced = !_advanced),
                         builder: (_, _, _, _) => Padding(
                           padding: const EdgeInsets.only(bottom: 12),
@@ -247,10 +242,10 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                         ),
                       ),
                       if (_advanced) ...[
-                        Labeled(l.userAgent, AppField(controller: _ua, hint: 'ExampleClient/1.0')),
-                        Labeled(l.maxServers, AppField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
-                        Labeled(l.includeFilter, AppField(controller: _include, mono: true, hint: '^(DE|NL)')),
-                        Labeled(l.excludeFilter, AppField(controller: _exclude, mono: true, hint: 'test|expired')),
+                        Labeled(l.userAgent, SprTextField(controller: _ua, hint: 'ExampleClient/1.0')),
+                        Labeled(l.maxServers, SprTextField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
+                        Labeled(l.includeFilter, SprTextField(controller: _include, mono: true, hint: '^(DE|NL)')),
+                        Labeled(l.excludeFilter, SprTextField(controller: _exclude, mono: true, hint: 'test|expired')),
                         _forcedRow(l.subUdpRelay, _udp, (v) => setState(() => _udp = v), l),
                         _forcedRow(l.subAllowInsecure, _insecure, (v) => setState(() => _insecure = v), l),
                         _forcedRow(l.subTcpFastOpen, _tfo, (v) => setState(() => _tfo = v), l),
@@ -264,7 +259,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                   _Tab.manual => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Labeled(l.name, AppField(controller: _name)),
+                      Labeled(l.name, SprTextField(controller: _name)),
                       ServerFormView(controller: _manual),
                     ],
                   ),
@@ -353,13 +348,13 @@ class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
-    return AppDialog(
+    return SprDialog(
       title: widget.sub.name,
       subtitle: l.subscriptionInfo,
       actions: [
-        AppButton(
+        SprButton(
           l.delete,
-          kind: ButtonKind.danger,
+          kind: SprButtonKind.danger,
           onPressed: () async {
             final r = await showConfirm(context, title: l.deleteSubscriptionTitle, message: l.deleteSubscriptionMsg, confirmLabel: l.delete, destructive: true);
             if (!r.ok || !context.mounted) return;
@@ -373,21 +368,21 @@ class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
           },
         ),
         const Spacer(),
-        AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(l.save, kind: ButtonKind.solid, onPressed: _save),
+        SprButton(l.cancel, onPressed: () => Navigator.pop(context)),
+        SprButton(l.save, kind: SprButtonKind.solid, onPressed: _save),
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Labeled(l.name, AppField(controller: _name)),
+          Labeled(l.name, SprTextField(controller: _name)),
           Labeled(
             l.subscriptionUrl,
-            AppField(controller: _url),
+            SprTextField(controller: _url),
           ),
-          Labeled(l.userAgent, AppField(controller: _ua, hint: 'ExampleClient/1.0')),
-          Labeled(l.maxServers, AppField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
-          Labeled(l.includeFilter, AppField(controller: _include, mono: true, hint: '^(DE|NL)')),
-          Labeled(l.excludeFilter, AppField(controller: _exclude, mono: true, hint: 'test|expired')),
+          Labeled(l.userAgent, SprTextField(controller: _ua, hint: 'ExampleClient/1.0')),
+          Labeled(l.maxServers, SprTextField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
+          Labeled(l.includeFilter, SprTextField(controller: _include, mono: true, hint: '^(DE|NL)')),
+          Labeled(l.excludeFilter, SprTextField(controller: _exclude, mono: true, hint: 'test|expired')),
           _forcedRow(l.subUdpRelay, _udp, (v) => setState(() => _udp = v), l),
           _forcedRow(l.subAllowInsecure, _insecure, (v) => setState(() => _insecure = v), l),
           _forcedRow(l.subTcpFastOpen, _tfo, (v) => setState(() => _tfo = v), l),
@@ -412,7 +407,7 @@ Widget _forcedRow(String title, String value, ValueChanged<String> onChanged, Ap
   child: Row(
     children: [
       Expanded(child: Text(title)),
-      SelectMenu<String>(
+      SprSelect<String>(
         options: const ['', 'on', 'off'],
         selected: value,
         label: (v) => switch (v) {

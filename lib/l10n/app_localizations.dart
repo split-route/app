@@ -628,7 +628,7 @@ abstract class AppL10n {
   /// No description provided for @addedServers.
   ///
   /// In en, this message translates to:
-  /// **'Added Servers'**
+  /// **'My Servers'**
   String get addedServers;
 
   /// No description provided for @serverCount.
@@ -906,6 +906,24 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'The clipboard is empty.'**
   String get clipboardEmpty;
+
+  /// No description provided for @addQrImage.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code from an image'**
+  String get addQrImage;
+
+  /// No description provided for @qrNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No QR code was found in the image.'**
+  String get qrNotFound;
+
+  /// No description provided for @qrImageUnreadable.
+  ///
+  /// In en, this message translates to:
+  /// **'The image could not be opened.'**
+  String get qrImageUnreadable;
 
   /// No description provided for @nothingToImport.
   ///
@@ -1969,18 +1987,6 @@ abstract class AppL10n {
   /// **'Import an OpenVPN profile'**
   String get ovpnImportTitle;
 
-  /// No description provided for @ovpnImportSubtitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Unless you save the sign-in here, it is asked for each time the server connects.'**
-  String get ovpnImportSubtitle;
-
-  /// No description provided for @ovpnSaveSignIn.
-  ///
-  /// In en, this message translates to:
-  /// **'Save the user name and password'**
-  String get ovpnSaveSignIn;
-
   /// No description provided for @ovpnImportServer.
   ///
   /// In en, this message translates to:
@@ -1993,10 +1999,16 @@ abstract class AppL10n {
   /// **'Choose another…'**
   String get ovpnChooseAnother;
 
+  /// No description provided for @optional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get optional;
+
   /// No description provided for @ovpnImportSignInNote.
   ///
   /// In en, this message translates to:
-  /// **'What you enter here is saved in this device\'s secure store.'**
+  /// **'Fill these in and they are saved in this device\'s secure store. Leave them empty and you are asked each time the server connects.'**
   String get ovpnImportSignInNote;
 
   /// No description provided for @signInTitle.
@@ -3828,6 +3840,42 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Add new server'**
   String get addNewServer;
+
+  /// No description provided for @upgradeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating Split Route…'**
+  String get upgradeTitle;
+
+  /// No description provided for @upgradeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This may take a moment, depending on how much data you have. Please keep the app open until it finishes.'**
+  String get upgradeBody;
+
+  /// No description provided for @upgradeFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The update could not finish'**
+  String get upgradeFailedTitle;
+
+  /// No description provided for @upgradeFailedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was lost. Try again; if it keeps failing, copy the details and send them to us.'**
+  String get upgradeFailedBody;
+
+  /// No description provided for @upgradeRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get upgradeRetry;
+
+  /// No description provided for @upgradeCopyDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy details'**
+  String get upgradeCopyDetails;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

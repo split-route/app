@@ -62,8 +62,9 @@ class UpdateNotifier extends Notifier<UpdateState> {
     if (!p.get(K.autoUpdateCheck) ||
         state.checking ||
         state.downloading ||
-        state.installing)
+        state.installing) {
       return;
+    }
     // A found version stays found: checking again would only drop it, and a finished download with it.
     if (state.info == null) await check(quiet: true);
     if (!ref.mounted) return;
@@ -72,8 +73,9 @@ class UpdateNotifier extends Notifier<UpdateState> {
         p.get(K.autoUpdateDownload) &&
         state.selfInstall &&
         !state.staged &&
-        !state.downloading)
+        !state.downloading) {
       await download();
+    }
   }
 
   /// Asks GitHub for the newest release. [quiet] keeps a failure off the page (a scheduled check with no network says nothing).
@@ -115,8 +117,9 @@ class UpdateNotifier extends Notifier<UpdateState> {
       await installer.download(
         u,
         progress: (v) {
-          if (ref.mounted && state.downloading)
+          if (ref.mounted && state.downloading) {
             state = UpdateState(info: u, downloading: true, progress: v);
+          }
         },
       );
       if (ref.mounted) state = UpdateState(info: u, staged: true);
@@ -134,10 +137,11 @@ class UpdateNotifier extends Notifier<UpdateState> {
     state = UpdateState(info: u, staged: true, installing: true);
     try {
       await ref.read(updateInstallerProvider).install(u.version, kAppVersion);
-      if (isMacOS)
+      if (isMacOS) {
         await ref
             .read(nativeProvider)
             .terminateApp(); // the swap script waits for this process to end
+      }
       if (ref.mounted) state = UpdateState(info: u, staged: true);
     } catch (e) {
       if (!ref.mounted) return;

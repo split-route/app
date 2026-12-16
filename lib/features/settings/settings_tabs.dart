@@ -17,7 +17,7 @@ class SettingsTabs extends ConsumerWidget {
     final page = ref.watch(navProvider).page;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16, top: 4),
-      child: SegmentTabs<Destination>(
+      child: SprSegmentTabs<Destination>(
         options: settingsPages,
         selected: settingsPages.contains(page) ? page : Destination.general,
         label: (d) => d.title(l),
@@ -41,7 +41,7 @@ class SettingsHost extends ConsumerWidget {
     // While another page is the open one (the Settings page shown beside it during a swipe) the first tab is what shows.
     final shown = settingsPages.contains(nav.page) ? nav.page : Destination.general;
     final reduce = MediaQuery.of(context).disableAnimations;
-    return PageScaffold(title: l.settingsGroup, children: [
+    return SprPageScaffold(title: l.settingsGroup, children: [
       const SettingsTabs(),
       // The height follows the new tab at once and is eased by AnimatedSize; the old tab leaves over it without taking part in the
       // layout (a Stack of both is as tall as the taller one, and its height jumped when the old tab was removed).
@@ -59,7 +59,7 @@ class SettingsHost extends ConsumerWidget {
               clipBehavior: Clip.none,
               children: [
                 for (final p in previous) Positioned(top: 0, left: 0, right: 0, child: p),
-                if (current != null) current,
+                ?current,
               ],
             ),
             transitionBuilder: (child, anim) {
@@ -67,7 +67,7 @@ class SettingsHost extends ConsumerWidget {
               final dir = nav.forward ? 1.0 : -1.0;
               return SlideTransition(position: Tween(begin: Offset((incoming ? dir : -dir), 0), end: Offset.zero).animate(anim), child: child);
             },
-            child: KeyedSubtree(key: ValueKey(shown), child: SettingsEmbed(child: page(shown))),
+            child: KeyedSubtree(key: ValueKey(shown), child: SprSettingsEmbed(child: page(shown))),
           ),
         ),
       ),

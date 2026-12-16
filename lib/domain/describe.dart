@@ -51,8 +51,9 @@ String flagOf(String country) {
 /// The country code a flag emoji spells (two regional indicator letters), or null for anything else.
 String? flagEmojiCode(String emoji) {
   final r = emoji.runes.toList();
-  if (r.length != 2 || !r.every((c) => c >= 0x1F1E6 && c <= 0x1F1FF))
+  if (r.length != 2 || !r.every((c) => c >= 0x1F1E6 && c <= 0x1F1FF)) {
     return null;
+  }
   return String.fromCharCodes([for (final c in r) 0x41 + c - 0x1F1E6]);
 }
 

@@ -6,11 +6,11 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:text_roller/text_roller.dart';
 
-import '../../core/widgets/flag_icon.dart';
 import '../../core/format.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
+import '../../core/widgets/flag_icon.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
@@ -134,7 +134,7 @@ class _PowerButtonState extends State<PowerButton> {
                 child: CircularProgressIndicator(strokeWidth: 2.5, color: c.accent, strokeCap: StrokeCap.round),
               ),
             ),
-          Pressable(
+          SprPressable(
             onTap: widget.onPressed,
             semanticLabel: p == Phase.off || p == Phase.failed ? AppL10n.of(context).connect : AppL10n.of(context).disconnect,
             builder: (context, hover, pressed, focused) => AnimatedScale(
@@ -234,7 +234,7 @@ class DetailRow extends StatelessWidget {
                     decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(6)),
                   )
                 : badge != null
-                ? Center(child: FlagIcon(badge!, size: 24, network: network))
+                ? Center(child: SprFlagIcon(badge!, size: 24, network: network))
                 : Container(
                     width: 30,
                     height: 24,
@@ -326,7 +326,7 @@ class SpeedCard extends ConsumerWidget {
         children: [
           Row(
             children: [
-              IconTile(icon: download ? LucideIcons.arrowDown : LucideIcons.arrowUp, tone: live ? tone : c.inkSecondary, size: 28),
+              SprIconTile(icon: download ? LucideIcons.arrowDown : LucideIcons.arrowUp, tone: live ? tone : c.inkSecondary, size: 28),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(download ? l.download : l.upload, style: AppText.bodyStrong.copyWith(color: c.ink)),
@@ -486,7 +486,7 @@ class LatencyBadge extends ConsumerWidget {
       duration: kMed,
       child: ms <= 0
           ? const SizedBox.shrink(key: ValueKey('none'))
-          : Chip2('$ms ms', key: const ValueKey('ms'), tone: latencyTone(context.c, ms)),
+          : SprChip('$ms ms', key: const ValueKey('ms'), tone: latencyTone(context.c, ms)),
     );
   }
 }
@@ -505,7 +505,7 @@ class NavTile extends StatelessWidget {
     final c = context.c;
     return Opacity(
       opacity: onTap == null ? 0.6 : 1,
-      child: Pressable(
+      child: SprPressable(
         onTap: onTap,
         semanticLabel: title,
         builder: (context, hover, pressed, focused) => focusRing(
@@ -521,7 +521,7 @@ class NavTile extends StatelessWidget {
             ),
             child: Row(
               children: [
-                IconTile(icon: icon, tone: onTap == null ? c.inkSecondary : tone, size: 34),
+                SprIconTile(icon: icon, tone: onTap == null ? c.inkSecondary : tone, size: 34),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(

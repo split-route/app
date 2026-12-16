@@ -1,7 +1,7 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Theme, ThemeData;
 import 'package:splitroute/core/theme/colors.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:splitroute/core/widgets/flag_icon.dart';
 import 'package:splitroute/domain/describe.dart';
 import 'package:world_flags/world_flags.dart';
@@ -19,25 +19,25 @@ void main() {
       await tester.pumpWidget(Directionality(textDirection: TextDirection.ltr, child: Theme(data: ThemeData(extensions: const [AppColors.dark]), child: Center(child: w))));
       await tester.pumpAndSettle();
     }
-    await show(FlagIcon(flagOf('DE')));
+    await show(SprFlagIcon(flagOf('DE')));
     expect(find.byType(CountryFlag), findsOneWidget);
-    await show(FlagIcon(flagOf('IR'))); // Iran's official flag, from the package like every other
+    await show(SprFlagIcon(flagOf('IR'))); // Iran's official flag, from the package like every other
     expect(find.byType(CountryFlag), findsOneWidget);
-    await show(FlagIcon(flagOf('XC')));
+    await show(SprFlagIcon(flagOf('XC')));
     expect(find.byType(CountryFlag), findsNothing);
-    expect(find.byType(NetworkMark), findsNothing);
-    await show(const FlagIcon('')); // nothing known yet: a server icon
+    expect(find.byType(SprNetworkMark), findsNothing);
+    await show(const SprFlagIcon('')); // nothing known yet: a server icon
     expect(find.byType(Icon), findsOneWidget);
-    await show(const FlagIcon('', cdn: true)); // behind a CDN, country not known yet: a cloud
+    await show(const SprFlagIcon('', cdn: true)); // behind a CDN, country not known yet: a cloud
     expect(find.byType(CountryFlag), findsNothing);
     expect(find.byType(Icon), findsOneWidget);
-    await show(const FlagIcon('🏴󠁧󠁢󠁥󠁮󠁧󠁿'));
+    await show(const SprFlagIcon('🏴󠁧󠁢󠁥󠁮󠁧󠁿'));
     expect(find.byType(CountryFlag), findsNothing);
-    expect(find.byType(NetworkMark), findsNothing);
-    await show(FlagIcon(flagOf('DE'), network: 'hetzner'));
+    expect(find.byType(SprNetworkMark), findsNothing);
+    await show(SprFlagIcon(flagOf('DE'), network: 'hetzner'));
     expect(find.byType(CountryFlag), findsOneWidget);
-    expect(find.byType(NetworkMark), findsOneWidget);
-    await show(FlagIcon(flagOf('DE'), network: 'nobody'));
+    expect(find.byType(SprNetworkMark), findsOneWidget);
+    await show(SprFlagIcon(flagOf('DE'), network: 'nobody'));
     expect(tester.takeException(), isNull);
   });
 }

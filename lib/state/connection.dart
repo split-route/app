@@ -1,10 +1,9 @@
-import '../core/platform.dart' show isAndroid;
-import '../link/service_installer.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/platform.dart' show isAndroid;
 import '../domain/sync.dart';
 import '../link/daemon_link.dart';
+import '../link/service_installer.dart';
 import '../models/models.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'prefs.dart';

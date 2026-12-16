@@ -5,29 +5,29 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/platform.dart';
 import '../../core/responsive.dart';
-import '../../core/widgets/window_drag_zone.dart';
 import '../../core/theme/colors.dart';
+import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/window_drag_zone.dart';
+import '../../l10n/app_localizations.dart';
 import '../../models/models.dart' show Phase;
 import '../../state/app_state.dart';
+import '../../state/deep_links.dart';
+import '../../state/native_events.dart';
+import '../../state/prefs.dart';
 import '../home/home_page.dart';
 import '../routing/routing_page.dart';
+import '../servers/add_flow.dart' show importFromLink;
 import '../servers/servers_page.dart';
+import '../servers/sign_in.dart' show showSignIn;
 import '../settings/about_page.dart';
 import '../settings/advanced_page.dart';
 import '../settings/general_page.dart';
-import '../statistics/statistics_page.dart';
-import '../tools/tools_page.dart';
-import '../../core/widgets/dialogs.dart';
-import '../../l10n/app_localizations.dart';
-import '../../state/native_events.dart';
-import '../../state/prefs.dart';
-import 'bottom_nav.dart';
-import 'legacy_offer.dart';
 import '../settings/settings_tabs.dart';
 import '../shared/actions.dart' show confirmKillSwitchStop;
-import '../servers/add_flow.dart' show importFromLink;
-import '../servers/sign_in.dart' show showSignIn;
-import '../../state/deep_links.dart';
+import '../statistics/statistics_page.dart';
+import '../tools/tools_page.dart';
+import 'bottom_nav.dart';
+import 'legacy_offer.dart';
 import 'sidebar.dart';
 
 const _digits = [
@@ -218,7 +218,7 @@ class Shell extends ConsumerWidget {
                     ),
                     // The top strip drags the window here too (the strip for the traffic lights and the top of the page).
                     if (isDesktop)
-                      const PositionedDirectional(top: 0, start: 0, end: 0, height: 60, child: WindowDragZone()),
+                      const PositionedDirectional(top: 0, start: 0, end: 0, height: 60, child: SprWindowDragZone()),
                   ],
                 ),
               ),
@@ -244,7 +244,7 @@ class Shell extends ConsumerWidget {
                       start: 0,
                       end: 0,
                       height: 60,
-                      child: WindowDragZone(),
+                      child: SprWindowDragZone(),
                     ),
                 ],
               ),

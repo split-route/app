@@ -64,7 +64,7 @@ class RulesNotifier extends Notifier<RulesState> {
             action: _actionOf(r.action),
             serverId: r.serverId,
             kind: _kindOf(r.source),
-            entries: r.entries,
+            entries: r.entryCount,
             problem: r.lastError.isEmpty ? null : r.lastError,
             progress: _progress[r.id],
           ),
@@ -82,7 +82,7 @@ class RulesNotifier extends Notifier<RulesState> {
     if (r.description.isNotEmpty && r.lastError.isEmpty) return r.description;
     final kind = switch (r.source) { 'release' => 'Ready-made', 'custom' => 'Custom', 'file' => 'File', _ => 'URL' };
     if (r.lastError.isNotEmpty) return '$kind · download failed';
-    final n = r.entries;
+    final n = r.entryCount;
     final count = n == 0 ? '' : ' · ${n.toString().replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ' ')} entries';
     return '$kind$count';
   }
@@ -161,8 +161,8 @@ class RulesNotifier extends Notifier<RulesState> {
         source: 'custom',
         action: action.name,
         serverId: action == RuleAction.tunnel ? serverId : null,
-        builder: jsonEncode(spec),
-        entries: spec.values.whereType<List>().fold(0, (n, l) => n + l.length),
+        spec: jsonEncode(spec),
+        entryCount: spec.values.whereType<List<Object?>>().fold(0, (n, l) => n + l.length),
       );
       return null;
     } on StoreError catch (e) {
@@ -178,7 +178,7 @@ class RulesNotifier extends Notifier<RulesState> {
       await ref.read(apiProvider).checkRules(ruleSpecFromJson(spec));
       final clash = (await _repo.rules(ref.read(prefsProvider).get(D.profile))).where((r) => r.id != id && r.name.toLowerCase() == name.trim().toLowerCase());
       if (clash.isNotEmpty) return 'Another rule already has this name.';
-      await _repo.updateRule(id, RulesCompanion(name: Value(capName(name.trim())), description: Value(description), builder: Value(jsonEncode(spec)), entries: Value(spec.values.whereType<List>().fold(0, (n, l) => n + l.length))));
+      await _repo.updateRule(id, RulesCompanion(name: Value(capName(name.trim())), description: Value(description), spec: Value(jsonEncode(spec)), entryCount: Value(spec.values.whereType<List<Object?>>().fold(0, (n, l) => n + l.length))));
       return null;
     } on GrpcError catch (e) {
       return e.message ?? 'The service refused the rule.';
@@ -196,7 +196,7 @@ class RulesNotifier extends Notifier<RulesState> {
   /// A custom rule's fields as they were saved, for the editor.
   Future<Map<String, dynamic>?> builderOf(String id) async {
     final r = (await _repo.rules(ref.read(prefsProvider).get(D.profile))).where((x) => x.id == id).firstOrNull;
-    return r?.builder == null ? null : jsonDecode(r!.builder!) as Map<String, dynamic>;
+    return r?.spec == null ? null : jsonDecode(r!.spec!) as Map<String, dynamic>;
   }
 
   /// Adds a rule-set (a sing-box .srs or its JSON source) the person picked, kept exactly as the service read it.
@@ -210,7 +210,7 @@ class RulesNotifier extends Notifier<RulesState> {
         source: 'ruleset',
         action: action.name,
         serverId: action == RuleAction.tunnel ? serverId : null,
-        entries: info.rules,
+        entryCount: info.rules,
       );
       await ref.read(listFilesProvider).writeData(r.id, info.data);
       ref.read(syncProvider.notifier).sync.markDirty();
@@ -234,7 +234,7 @@ class RulesNotifier extends Notifier<RulesState> {
         source: 'file',
         action: action.name,
         serverId: action == RuleAction.tunnel ? serverId : null,
-        entries: info.count,
+        entryCount: info.count,
       );
       await ref.read(listFilesProvider).writeText(r.id, text);
       ref.read(syncProvider.notifier).sync.markDirty();
@@ -278,7 +278,7 @@ class RulesNotifier extends Notifier<RulesState> {
       final info = await ref.read(apiProvider).parseEntries(text);
       if (info.count == 0) throw const FetchError('No entries found in what was downloaded.');
       await ref.read(listFilesProvider).writeText(id, text);
-      await _repo.updateRule(id, RulesCompanion(entries: Value(info.count), lastError: const Value(''), fetchedAt: Value(DateTime.now()), checkedAt: Value(DateTime.now()), sha256: Value(sha256Hex(utf8.encode(text)))));
+      await _repo.updateRule(id, RulesCompanion(entryCount: Value(info.count), lastError: const Value(''), fetchedAt: Value(DateTime.now()), checkedAt: Value(DateTime.now())));
       ref.read(syncProvider.notifier).sync.markDirty();
     } on FetchError catch (e) {
       await _repo.updateRule(id, RulesCompanion(lastError: Value(e.message), checkedAt: Value(DateTime.now())));
@@ -301,7 +301,7 @@ class RulesNotifier extends Notifier<RulesState> {
 
   Future<void> addProfile(String name) async {
     final p = await _repo.addProfile(name);
-    _prefs.set(D.profile, p.id);
+    await _prefs.set(D.profile, p.id);
   }
 
   Future<void> renameProfile(String id, String name) => _repo.renameProfile(id, name);
@@ -310,7 +310,7 @@ class RulesNotifier extends Notifier<RulesState> {
     try {
       final rest = (await _repo.profiles()).where((p) => p.id != id).toList();
       await _repo.removeProfile(id);
-      if (ref.read(prefsProvider).get(D.profile) == id) _prefs.set(D.profile, rest.first.id);
+      if (ref.read(prefsProvider).get(D.profile) == id) await _prefs.set(D.profile, rest.first.id);
     } on StoreError catch (e) {
       _fail(e.message);
     }

@@ -37,8 +37,9 @@ Uri? assetUrl(Object? s) {
       u.scheme != 'https' ||
       u.host != 'github.com' ||
       u.userInfo.isNotEmpty ||
-      u.hasPort)
+      u.hasPort) {
     return null;
+  }
   return u.path.startsWith('/split-route/app/releases/download/') ? u : null;
 }
 
@@ -79,8 +80,9 @@ Future<UpdateInfo?> checkForUpdate(
   );
   if (r.status != 200) throw FetchError('GitHub answered HTTP ${r.status}.');
   final j = jsonDecode(r.text);
-  if (j is! Map || j['tag_name'] is! String)
+  if (j is! Map || j['tag_name'] is! String) {
     throw const FetchError('The answer was not a release.');
+  }
   final tag = j['tag_name'] as String;
   if (!isNewer(tag, current)) return null;
   final page = j['html_url'];
@@ -89,8 +91,9 @@ Future<UpdateInfo?> checkForUpdate(
     final assets = j['assets'];
     if (assets is! List) return null;
     for (final a in assets) {
-      if (a is Map && a['name'] == name)
+      if (a is Map && a['name'] == name) {
         return assetUrl(a['browser_download_url']);
+      }
     }
     return null;
   }

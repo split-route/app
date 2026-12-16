@@ -3,11 +3,11 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import '../store/database.dart';
+import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'dns_list.dart';
 import 'fake_ip_range.dart';
-import 'resolver_address.dart';
 import 'names.dart';
-import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
+import 'resolver_address.dart';
 
 /// Credentials the app holds for a server, by server id: this session's or the saved ones. Never stored by the service.
 class Secret {
@@ -148,7 +148,7 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
   final kept = <Server>[];
 
   for (final s in i.servers) {
-    if ((i.serviceRev ?? 0) < chainRev && (s.via != null || _shadowTls(s))) {
+    if ((i.serviceRev ?? 0) < chainRev && (s.viaServerId != null || _shadowTls(s))) {
       problems[s.id] = 'This server needs a newer service. Update it from Settings > Advanced.';
       continue;
     }
@@ -158,14 +158,14 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
       protocol: s.protocol,
       needsAuth: s.needsAuth,
     );
-    if (s.via != null) spec.via = s.via!;
+    if (s.viaServerId != null) spec.via = s.viaServerId!;
     final secret = i.secrets[s.id];
     if (s.protocol == 'openvpn') {
       if (!i.preferServerDns) spec.noServerDns = true;
       try {
-        spec.profile = s.serverOverride.isEmpty
+        spec.profile = s.remoteOverride.isEmpty
             ? s.options
-            : overrideRemote(s.options, s.serverOverride);
+            : overrideRemote(s.options, s.remoteOverride);
       } on FormatException catch (e) {
         problems[s.id] = "The server override isn't valid: ${e.message}";
         continue;
@@ -176,8 +176,9 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
             ..username = secret.username
             ..password = secret.password;
         }
-        if (s.keyEncrypted && secret.keyPassword.isNotEmpty)
+        if (s.keyEncrypted && secret.keyPassword.isNotEmpty) {
           spec.keyPassword = secret.keyPassword;
+        }
       }
     } else {
       try {
@@ -226,11 +227,13 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
 
   final lists = <pb.ListSpec>[];
   for (final r in i.rules) {
-    if (r.action == 'none')
+    if (r.action == 'none') {
       continue; // a rule with no action isn't sent: the service never sees it
+    }
     final l = pb.ListSpec(name: capName(r.name), action: r.action);
-    if (r.action == 'tunnel' && r.serverId != null)
+    if (r.action == 'tunnel' && r.serverId != null) {
       l.tunnel = names[r.serverId] ?? '';
+    }
     switch (r.source) {
       case 'ruleset':
         final data = i.listData(r);
@@ -239,11 +242,12 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
           ..format = 'ruleset'
           ..data = data;
       case 'custom':
-        final spec = r.builder == null
+        final spec = r.spec == null
             ? null
-            : ruleSpecFromJson(jsonDecode(r.builder!) as Map<String, dynamic>);
-        if (spec == null || _emptySpec(spec))
+            : ruleSpecFromJson(jsonDecode(r.spec!) as Map<String, dynamic>);
+        if (spec == null || _emptySpec(spec)) {
           continue; // a rule with no values yet applies nothing
+        }
         l
           ..format = 'rules'
           ..rules = spec;
@@ -306,8 +310,9 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
     snap.proxy = pb.ProxySpec(port: i.proxyPort, lan: i.proxyLan, user: i.proxyUser, pass: i.proxyPass);
   }
   final stack = i.tunStack == 'system' ? '' : i.tunStack;
-  if (stack.isNotEmpty || i.tunMtu != 0)
+  if (stack.isNotEmpty || i.tunMtu != 0) {
     snap.tun = pb.TunSpec(stack: stack, mtu: i.tunMtu);
+  }
   return BuiltSnapshot(snap, problems);
 }
 
@@ -366,24 +371,28 @@ String overrideRemote(String profile, String override) {
   if (v6 != null) {
     host = v6.group(1)!;
     port = v6.group(2) ?? '';
-    if (InternetAddress.tryParse(host)?.type != InternetAddressType.IPv6)
+    if (InternetAddress.tryParse(host)?.type != InternetAddressType.IPv6) {
       throw const FormatException('not an IPv6 address');
+    }
   } else {
     final parts = host.split(':');
-    if (parts.length > 2)
+    if (parts.length > 2) {
       throw const FormatException('an IPv6 address needs brackets');
+    }
     if (parts.length == 2) {
       host = parts[0];
       port = parts[1];
     }
     if (!RegExp(r'^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$')
-        .hasMatch(host))
+        .hasMatch(host)) {
       throw const FormatException('not a host name or address');
+    }
   }
   if (port.isNotEmpty) {
     final n = int.tryParse(port);
-    if (!RegExp(r'^\d{1,5}$').hasMatch(port) || n == null || n < 1 || n > 65535)
+    if (!RegExp(r'^\d{1,5}$').hasMatch(port) || n == null || n < 1 || n > 65535) {
       throw const FormatException('the port must be 1 to 65535');
+    }
   }
   final remote = RegExp(r'^\s*remote\s+(\S+)(?:\s+(\d+))?(?:\s+(\S+))?');
   var done = false;

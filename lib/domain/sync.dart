@@ -125,8 +125,7 @@ class SyncState {
 ///  * One push at a time, so an older snapshot never lands after a newer one: a change made in flight is sent when it ends.
 ///  * A burst of changes is one push (a short settle time).
 class SupervisorSync {
-  SupervisorSync(this._api, this._input, {this.settle = const Duration(milliseconds: 150), void Function(SyncState)? onState})
-      : _onState = onState;
+  SupervisorSync(this._api, this._input, {this.settle = const Duration(milliseconds: 150), this._onState});
 
   final ServiceApi _api;
 

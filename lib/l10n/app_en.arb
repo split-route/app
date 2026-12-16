@@ -102,7 +102,7 @@
   "autoSelectDesc": "Uses the fastest server",
   "scopeAll": "All servers",
   "scopeGroup": "Active group",
-  "addedServers": "Added Servers",
+  "addedServers": "My Servers",
   "serverCount": "{count, plural, =1{1 server} other{{count} servers}}",
   "@serverCount": {
     "placeholders": {
@@ -191,6 +191,9 @@
   "qrHint": "Point the camera at a QR code with a server or subscription link.",
   "qrFailed": "The camera could not start.",
   "clipboardEmpty": "The clipboard is empty.",
+  "addQrImage": "QR code from an image",
+  "qrNotFound": "No QR code was found in the image.",
+  "qrImageUnreadable": "The image could not be opened.",
   "nothingToImport": "Nothing here looks like a server, a configuration or a subscription link.",
   "pasteHint": "Paste share links, or a sing-box or WireGuard configuration",
   "subscriptionName": "Name (optional)",
@@ -462,8 +465,6 @@
   "serverOverride": "Server address",
   "serverOverrideNote": "Replaces the profile's remote lines. Host, host:port or [v6]:port.",
   "ovpnImportTitle": "Import an OpenVPN profile",
-  "ovpnImportSubtitle": "Unless you save the sign-in here, it is asked for each time the server connects.",
-  "ovpnSaveSignIn": "Save the user name and password",
   "ovpnImportServer": "Server: {address}",
   "@ovpnImportServer": {
     "placeholders": {
@@ -473,7 +474,8 @@
     }
   },
   "ovpnChooseAnother": "Choose another…",
-  "ovpnImportSignInNote": "What you enter here is saved in this device's secure store.",
+  "optional": "Optional",
+  "ovpnImportSignInNote": "Fill these in and they are saved in this device's secure store. Leave them empty and you are asked each time the server connects.",
   "signInTitle": "Sign in",
   "signInUser": "User name",
   "signInPassword": "Password",
@@ -995,5 +997,11 @@
   "dnsListFull": "At most {max} resolvers.",
   "@dnsListFull": {"placeholders": {"max": {"type": "int"}}},
   "dnsServers": "DNS servers",
-  "addNewServer": "Add new server"
+  "addNewServer": "Add new server",
+  "upgradeTitle": "Updating Split Route…",
+  "upgradeBody": "This may take a moment, depending on how much data you have. Please keep the app open until it finishes.",
+  "upgradeFailedTitle": "The update could not finish",
+  "upgradeFailedBody": "Nothing was lost. Try again; if it keeps failing, copy the details and send them to us.",
+  "upgradeRetry": "Try again",
+  "upgradeCopyDetails": "Copy details"
 }

@@ -9,8 +9,8 @@ const kFast = Duration(milliseconds: 160);
 const kMed = Duration(milliseconds: 240);
 
 /// A rule between rows.
-class Hairline extends StatelessWidget {
-  const Hairline({super.key, this.indent = 0});
+class SprHairline extends StatelessWidget {
+  const SprHairline({super.key, this.indent = 0});
   final double indent;
 
   @override
@@ -21,9 +21,9 @@ class Hairline extends StatelessWidget {
   );
 }
 
-/// A card: a solid surface with an edge. Rows inside are separated by `Hairline`s.
-class Panel extends StatelessWidget {
-  const Panel({
+/// A card: a solid surface with an edge. Rows inside are separated by `SprHairline`s.
+class SprPanel extends StatelessWidget {
+  const SprPanel({
     super.key,
     required this.child,
     this.radius = Radii.panel,
@@ -56,8 +56,8 @@ class Panel extends StatelessWidget {
 }
 
 /// Hover, press and keyboard focus for anything clickable, with the pointer cursor and Enter/Space.
-class Pressable extends StatefulWidget {
-  const Pressable({
+class SprPressable extends StatefulWidget {
+  const SprPressable({
     super.key,
     required this.builder,
     this.onTap,
@@ -78,10 +78,10 @@ class Pressable extends StatefulWidget {
   final HitTestBehavior behavior;
 
   @override
-  State<Pressable> createState() => _PressableState();
+  State<SprPressable> createState() => _SprPressableState();
 }
 
-class _PressableState extends State<Pressable> {
+class _SprPressableState extends State<SprPressable> {
   bool _hover = false, _pressed = false, _focused = false;
 
   @override
@@ -146,8 +146,8 @@ Widget focusRing(
 );
 
 /// A switch that is sure of its state while a change is applied (`pending`): it shows the new value and ignores taps.
-class AppSwitch extends StatelessWidget {
-  const AppSwitch({
+class SprSwitch extends StatelessWidget {
+  const SprSwitch({
     super.key,
     required this.value,
     required this.onChanged,
@@ -168,7 +168,7 @@ class AppSwitch extends StatelessWidget {
       child: Semantics(
         toggled: value,
         label: label,
-        child: Pressable(
+        child: SprPressable(
           onTap: enabled && !pending ? () => onChanged!(!value) : null,
           builder: (context, hover, pressed, focused) => focusRing(
             context,
@@ -225,14 +225,14 @@ class AppSwitch extends StatelessWidget {
   }
 }
 
-enum ButtonKind { solid, outline, danger, plain }
+enum SprButtonKind { solid, outline, danger, plain }
 
-class AppButton extends StatelessWidget {
-  const AppButton(
+class SprButton extends StatelessWidget {
+  const SprButton(
     this.label, {
     super.key,
     this.onPressed,
-    this.kind = ButtonKind.outline,
+    this.kind = SprButtonKind.outline,
     this.icon,
     this.busy = false,
     this.busyIcon,
@@ -241,7 +241,7 @@ class AppButton extends StatelessWidget {
   });
   final String label;
   final VoidCallback? onPressed;
-  final ButtonKind kind;
+  final SprButtonKind kind;
   final IconData? icon;
   final bool busy;
 
@@ -258,16 +258,16 @@ class AppButton extends StatelessWidget {
     final enabled = onPressed != null && !busy;
     return Opacity(
       opacity: onPressed == null ? 0.45 : 1,
-      child: Pressable(
+      child: SprPressable(
         onTap: enabled ? onPressed : null,
         semanticLabel: label,
         builder: (context, hover, pressed, focused) {
-          final solid = kind == ButtonKind.solid;
+          final solid = kind == SprButtonKind.solid;
           final fg = solid
               ? Colors.white
-              : kind == ButtonKind.danger
+              : kind == SprButtonKind.danger
               ? c.danger
-              : kind == ButtonKind.plain
+              : kind == SprButtonKind.plain
               ? c.accent
               : c.ink;
           final bg = solid
@@ -290,9 +290,9 @@ class AppButton extends StatelessWidget {
               decoration: BoxDecoration(
                 color: bg,
                 borderRadius: BorderRadius.circular(8),
-                border: kind == ButtonKind.outline || kind == ButtonKind.danger
+                border: kind == SprButtonKind.outline || kind == SprButtonKind.danger
                     ? Border.all(
-                        color: kind == ButtonKind.danger
+                        color: kind == SprButtonKind.danger
                             ? c.danger.withValues(alpha: 0.5)
                             : c.hairline,
                       )
@@ -327,8 +327,8 @@ class AppButton extends StatelessWidget {
 }
 
 /// The round button of the top bar and of row ends.
-class RoundButton extends StatelessWidget {
-  const RoundButton({
+class SprRoundButton extends StatelessWidget {
+  const SprRoundButton({
     super.key,
     required this.icon,
     required this.onPressed,
@@ -355,7 +355,7 @@ class RoundButton extends StatelessWidget {
     final c = context.c;
     return Opacity(
       opacity: onPressed == null ? 0.4 : 1,
-      child: Pressable(
+      child: SprPressable(
         onTap: busy ? null : onPressed,
         semanticLabel: tooltip,
         tooltip: tooltip,
@@ -419,8 +419,8 @@ class RoundButton extends StatelessWidget {
 }
 
 /// A rounded square holding an icon, tinted with its color.
-class IconTile extends StatelessWidget {
-  const IconTile({
+class SprIconTile extends StatelessWidget {
+  const SprIconTile({
     super.key,
     required this.icon,
     required this.tone,
@@ -454,8 +454,8 @@ class IconTile extends StatelessWidget {
 }
 
 /// A colored capsule with a dot, like "Protected".
-class StatusPill extends StatefulWidget {
-  const StatusPill({
+class SprStatusPill extends StatefulWidget {
+  const SprStatusPill({
     super.key,
     required this.text,
     required this.tone,
@@ -466,10 +466,10 @@ class StatusPill extends StatefulWidget {
   final bool blink;
 
   @override
-  State<StatusPill> createState() => _StatusPillState();
+  State<SprStatusPill> createState() => _SprStatusPillState();
 }
 
-class _StatusPillState extends State<StatusPill>
+class _SprStatusPillState extends State<SprStatusPill>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctl = AnimationController(
     vsync: this,
@@ -483,7 +483,7 @@ class _StatusPillState extends State<StatusPill>
   }
 
   @override
-  void didUpdateWidget(StatusPill old) {
+  void didUpdateWidget(SprStatusPill old) {
     super.didUpdateWidget(old);
     if (widget.blink && !_ctl.isAnimating) _ctl.repeat(reverse: true);
     if (!widget.blink && _ctl.isAnimating) {
@@ -536,8 +536,8 @@ class _StatusPillState extends State<StatusPill>
 }
 
 /// A small chip: "ON", a count, a latency.
-class Chip2 extends StatelessWidget {
-  const Chip2(this.text, {super.key, required this.tone, this.mono = false});
+class SprChip extends StatelessWidget {
+  const SprChip(this.text, {super.key, required this.tone, this.mono = false});
   final String text;
   final Color tone;
   final bool mono;
@@ -552,8 +552,8 @@ class Chip2 extends StatelessWidget {
 }
 
 /// A note line under a card: a warning or an error.
-class NoteLine extends StatelessWidget {
-  const NoteLine(this.text, {super.key, this.error = false});
+class SprNote extends StatelessWidget {
+  const SprNote(this.text, {super.key, this.error = false});
   final String text;
   final bool error;
 
@@ -573,8 +573,8 @@ class NoteLine extends StatelessWidget {
   }
 }
 
-class EmptyState extends StatelessWidget {
-  const EmptyState({
+class SprEmptyState extends StatelessWidget {
+  const SprEmptyState({
     super.key,
     required this.icon,
     required this.title,
@@ -622,7 +622,7 @@ class EmptyState extends StatelessWidget {
               ),
               if (action != null) ...[
                 const SizedBox(height: 18),
-                AppButton(action!, kind: ButtonKind.solid, onPressed: onAction),
+                SprButton(action!, kind: SprButtonKind.solid, onPressed: onAction),
               ],
             ],
           ),
@@ -633,8 +633,8 @@ class EmptyState extends StatelessWidget {
 }
 
 /// A single-line text field in the look of the app.
-class AppField extends StatelessWidget {
-  const AppField({
+class SprTextField extends StatelessWidget {
+  const SprTextField({
     super.key,
     this.controller,
     this.hint,
@@ -704,8 +704,8 @@ class AppField extends StatelessWidget {
 }
 
 /// Cross-fades when [value] changes (a status line that moves from one state to the next).
-class FadeText extends StatelessWidget {
-  const FadeText(this.value, {super.key, this.style, this.maxLines, this.overflow});
+class SprFadeText extends StatelessWidget {
+  const SprFadeText(this.value, {super.key, this.style, this.maxLines, this.overflow});
   final String value;
   final TextStyle? style;
   final int? maxLines;

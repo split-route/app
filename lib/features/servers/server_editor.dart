@@ -7,13 +7,13 @@ import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/widgets/flag_icon.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/flag_icon.dart';
 import '../../domain/describe.dart';
 import '../../domain/server_form.dart' as form;
 import '../../domain/snapshot_builder.dart' show Secret, overrideRemote;
@@ -65,8 +65,8 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
       setState(() {
         _row = r;
         _kind = r.protocol;
-        _via = r.via;
-        _override.text = r.serverOverride;
+        _via = r.viaServerId;
+        _override.text = r.remoteOverride;
         _user.text = ref.read(secretsProvider).serverSecret(r.id)?.username ?? '';
         // The stored name (a provider's can start with a flag the list hides): saving it unchanged must not rename the server.
         _name.text = r.name;
@@ -128,6 +128,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
   Future<void> _save() async {
     final r = _row;
     if (r == null) return;
+    final l = AppL10n.of(context);
     if (_fc != null && !_fc!.flush()) return;
     if (_fc != null) _kind = _fc!.kind;
     setState(() {
@@ -137,14 +138,15 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
     try {
       final repo = ref.read(repoProvider);
       var changed = false;
-      if (_name.text.trim().isNotEmpty && _name.text.trim() != r.name)
+      if (_name.text.trim().isNotEmpty && _name.text.trim() != r.name) {
         await repo.renameServer(r.id, _name.text);
+      }
       if (_openvpn) {
         // The sign-in: a new user name or password replaces the saved one; an empty password keeps it.
         final saved = ref.read(secretsProvider).serverSecret(r.id);
         if (_user.text != (saved?.username ?? '') || _pass.text.isNotEmpty) {
           if (utf8.encode(_user.text).length > 128 || utf8.encode(_pass.text).length > 128) {
-            throw StoreError(AppL10n.of(context).passwordTooLong);
+            throw StoreError(l.passwordTooLong);
           }
           await ref.read(secretsProvider).saveServer(
             r.id,
@@ -153,12 +155,12 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
           changed = true;
         }
         final o = _override.text.trim();
-        if (o != r.serverOverride) {
+        if (o != r.remoteOverride) {
           if (o.isNotEmpty) overrideRemote(r.options, o);
           await repo.updateServer(
             r.id,
             db.ServersCompanion(
-              serverOverride: Value(o),
+              remoteOverride: Value(o),
             ),
           );
           changed = true;
@@ -169,12 +171,13 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
         final nodes = await ref
             .read(apiProvider)
             .parseLinks(form.wrapped(form.normalized(_opts)));
-        if (nodes.nodes.isEmpty)
+        if (nodes.nodes.isEmpty) {
           throw StoreError(
             nodes.skipped.isEmpty
                 ? 'These options are not valid.'
                 : nodes.skipped.map((x) => x.reason).join('\n'),
           );
+        }
         await repo.updateServer(
           r.id,
           db.ServersCompanion(
@@ -184,8 +187,8 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
         );
         changed = true;
       }
-      if (_via != r.via) {
-        await repo.updateServer(r.id, db.ServersCompanion(via: Value(_via)));
+      if (_via != r.viaServerId) {
+        await repo.updateServer(r.id, db.ServersCompanion(viaServerId: Value(_via)));
         changed = true;
       }
       // A server that failed on its old options is tried again with the new ones.
@@ -200,8 +203,9 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
     } on FormatException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } on GrpcError catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() => _error = e.message ?? 'The service refused it.');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -218,9 +222,9 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
         .servers
         .where((x) => x.id != s.id)
         .toList();
-    final deleteButton = AppButton(
+    final deleteButton = SprButton(
       l.delete,
-      kind: ButtonKind.danger,
+      kind: SprButtonKind.danger,
       onPressed: () async {
         final ok = await showConfirm(context, title: l.deleteServerTitle, message: l.removeServerMsg, confirmLabel: l.delete, destructive: true);
         if (!ok.ok || !context.mounted) return;
@@ -233,21 +237,21 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
         }
       },
     );
-    return AppDialog(
+    return SprDialog(
       title: s.name,
       subtitle: describeProtocol(
         _kind.isEmpty ? '' : _kind,
         r?.options ?? '{}',
       ),
-      leading: FlagIcon(s.flag, size: 28, cdn: s.cdn),
+      leading: SprFlagIcon(s.flag, size: 28, cdn: s.cdn),
       width: 640,
       actions: [
         if (!context.isCompact) deleteButton,
         const Spacer(),
-        AppButton(l.cancel, onPressed: () => Navigator.pop(context)),
-        AppButton(
+        SprButton(l.cancel, onPressed: () => Navigator.pop(context)),
+        SprButton(
           l.save,
-          kind: ButtonKind.solid,
+          kind: SprButtonKind.solid,
           busy: _saving,
           onPressed: r == null ? null : _save,
         ),
@@ -255,20 +259,20 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Labeled(l.name, AppField(controller: _name)),
+          Labeled(l.name, SprTextField(controller: _name)),
           if (_openvpn) ...[
             Labeled(
               l.serverOverride,
-              AppField(
+              SprTextField(
                 controller: _override,
                 mono: true,
                 hint: 'vpn.example.com:443',
               ),
             ),
-            Labeled(l.signInUser, AppField(controller: _user)),
+            Labeled(l.signInUser, SprTextField(controller: _user)),
             Labeled(
               l.signInPassword,
-              AppField(controller: _pass, obscure: true, hint: l.passwordKeepHint),
+              SprTextField(controller: _pass, obscure: true, hint: l.passwordKeepHint),
             ),
           ] else if (_fc != null) ...[
             ServerFormView(controller: _fc!),
@@ -280,7 +284,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
             }.contains(_fc!.kind))
               Labeled(
                 l.connectThrough,
-                SelectMenu<String?>(
+                SprSelect<String?>(
                   options: [null, ...others.map((x) => x.id)],
                   selected: _via,
                   label: (id) => id == null
@@ -294,7 +298,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
           const SizedBox(height: 4),
           Row(
             children: [
-              AppButton(
+              SprButton(
                 l.test,
                 icon: LucideIcons.gauge,
                 busy: _testing,
@@ -302,7 +306,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
                 onPressed: _test,
               ),
               const SizedBox(width: 12),
-              if (_result != null) Chip2(_result!, mono: true, tone: c.success),
+              if (_result != null) SprChip(_result!, mono: true, tone: c.success),
             ],
           ),
           if (_error != null)

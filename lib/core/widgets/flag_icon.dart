@@ -1,8 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:world_flags/world_flags.dart';
-
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:world_flags/world_flags.dart';
 
 import '../../domain/describe.dart';
 import '../theme/colors.dart';
@@ -25,8 +24,8 @@ const _networks = <String, (String, Color)>{
 };
 
 /// A network's round mark, or nothing for a key that has none.
-class NetworkMark extends StatelessWidget {
-  const NetworkMark(this.network, {super.key, this.size = 12});
+class SprNetworkMark extends StatelessWidget {
+  const SprNetworkMark(this.network, {super.key, this.size = 12});
   final String network;
   final double size;
 
@@ -51,8 +50,8 @@ class NetworkMark extends StatelessWidget {
 
 /// A server's or an address's flag, drawn (not the system's emoji, which looks different on every platform and is missing on Windows).
 /// [emoji] is the flag as the app keeps it: a country flag, or something else (England's flag), which is drawn as text. [network] puts that network's mark at the flag's corner.
-class FlagIcon extends StatelessWidget {
-  const FlagIcon(
+class SprFlagIcon extends StatelessWidget {
+  const SprFlagIcon(
     this.emoji, {
     super.key,
     this.size = 22,
@@ -105,8 +104,9 @@ class FlagIcon extends StatelessWidget {
   }
 
   Widget _frame(Widget flag, Key key) {
-    if (network.isEmpty)
+    if (network.isEmpty) {
       return SizedBox(key: key, width: size, height: size, child: flag);
+    }
     return SizedBox(
       key: key,
       width: size,
@@ -118,7 +118,7 @@ class FlagIcon extends StatelessWidget {
           PositionedDirectional(
             bottom: -size * 0.15,
             end: -size * 0.15,
-            child: NetworkMark(network, size: size * 0.5),
+            child: SprNetworkMark(network, size: size * 0.5),
           ),
         ],
       ),

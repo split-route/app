@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:grpc/grpc.dart';
 
-import '../wire/splitroute/v1/supervisor.pbgrpc.dart';
 import '../core/platform.dart';
+import '../wire/splitroute/v1/supervisor.pbgrpc.dart';
 
 /// The control API revision this app needs (`APIRevision` in core's supervisor/api). A service older than it would drop fields
 /// silently (proto3 ignores what it doesn't know), so the app refuses to send it a snapshot.
