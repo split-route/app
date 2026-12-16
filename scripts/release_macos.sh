@@ -30,6 +30,11 @@ rm -rf "$DIST" && mkdir -p "$DIST"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
+# The oldest macOS the app runs on (the Xcode project's MACOSX_DEPLOYMENT_TARGET). cgo builds take it from here; without it they
+# take the build machine's SDK version, and the service would not start on an older macOS.
+MIN_MACOS=14.0
+export MACOSX_DEPLOYMENT_TARGET=$MIN_MACOS
+
 echo "==> the service program, both architectures"
 # GOWORK=off: the core builds from its own go.mod, as it does for its users.
 for arch in arm64 amd64; do
@@ -66,6 +71,22 @@ if [ "$ID" != - ] && [ "$GOT" != "$EXPECTED" ]; then
 fi
 echo "    $GOT"
 echo "    app: $(lipo -archs "$APP/Contents/MacOS/Splitroute"), service: $(lipo -archs "$APP/Contents/Resources/splitrouted")"
+
+echo "==> every binary runs on Intel and Apple silicon, from macOS $MIN_MACOS"
+bad=0
+find "$APP" -type f > "$WORK/binaries" # every file: some frameworks' binaries are not marked executable
+while IFS= read -r f; do
+  archs=$(lipo -archs "$f" 2>/dev/null) || continue # not a Mach-O file
+  for a in x86_64 arm64; do
+    case " $archs " in *" $a "*) ;; *) echo "error: ${f#"$APP"/} has no $a ($archs)" >&2; bad=1; continue ;; esac
+    minos=$(vtool -arch "$a" -show-build "$f" 2>/dev/null | awk '$1 == "minos" { print $2; exit }')
+    if [ -n "$minos" ] && [ "$(printf '%s\n%s\n' "$minos" "$MIN_MACOS" | sort -V | tail -1)" != "$MIN_MACOS" ]; then
+      echo "error: ${f#"$APP"/} ($a) needs macOS $minos" >&2
+      bad=1
+    fi
+  done
+done < "$WORK/binaries"
+[ "$bad" = 0 ] || exit 1
 
 echo "==> packaging"
 NAME="Splitroute_${VERSION}_macos"
