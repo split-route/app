@@ -31,6 +31,7 @@ void main() {
     ProviderScope.containerOf(t.element(find.byType(SplitrouteApp))).read(navProvider.notifier).go(Destination.routing);
     await t.pump(const Duration(seconds: 1));
 
+    expect(find.text('No apps selected'), findsOneWidget);
     await t.tap(find.text('Bypass apps'));
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 100));
@@ -53,6 +54,7 @@ void main() {
     }
     expect(appsOf(saved!.spec), ['/Applications/Game.app']);
     expect(saved!.enabled, isTrue);
+    expect(find.text('1 App'), findsOneWidget, reason: 'the row says how many apps it has');
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 6));
   });

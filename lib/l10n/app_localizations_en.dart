@@ -2217,4 +2217,36 @@ class AppL10nEn extends AppL10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String appsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Apps',
+      one: '1 App',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appsNone => 'No apps selected';
+
+  @override
+  String get ruleNameHint => 'Example: Work sites';
+
+  @override
+  String get serverNameHint => 'Example: Frankfurt';
+
+  @override
+  String get signInUserHint => 'Your username';
+
+  @override
+  String get signInPasswordHint => 'Your password';
+
+  @override
+  String get signInKeyPasswordHint => 'The private key\'s password';
+
+  @override
+  String get duplicate => 'Duplicate';
 }

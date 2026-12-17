@@ -1018,5 +1018,20 @@
         "type": "int"
       }
     }
-  }
+  },
+  "appsCount": "{count, plural, =1{1 App} other{{count} Apps}}",
+  "@appsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "appsNone": "No apps selected",
+  "ruleNameHint": "Example: Work sites",
+  "serverNameHint": "Example: Frankfurt",
+  "signInUserHint": "Your username",
+  "signInPasswordHint": "Your password",
+  "signInKeyPasswordHint": "The private key's password",
+  "duplicate": "Duplicate"
 }

@@ -176,7 +176,7 @@ class _OpenVpnImportState extends ConsumerState<_OpenVpnImport> {
               ],
             ),
           ),
-          Labeled(l.name, SprTextField(controller: _name)),
+          Labeled(l.name, SprTextField(controller: _name, hint: l.serverNameHint)),
           // Optional: filled in, the sign-in is saved; left empty, it is asked for when the server connects.
           if (auth) ...[
             Labeled(l.signInUser, SprTextField(controller: _user, hint: l.optional, onChanged: changed)),

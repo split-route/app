@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -11,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/platform.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
-import '../../core/widgets/app_menu.dart' show SprMenuDivider, SprMenuEntry, SprMenuOption;
+import '../../core/widgets/app_menu.dart' show SprMenuAction, SprMenuDivider, SprMenuEntry, SprMenuOption;
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
@@ -112,13 +113,16 @@ Future<void> switchProfile(BuildContext context, WidgetRef ref, String id) async
   ref.read(rulesProvider.notifier).setProfile(id);
 }
 
-/// What follows the profiles in their menu: a new profile, and rename and delete for the one in use.
-List<SprMenuEntry<String>> profileMenuFooter(BuildContext context, WidgetRef ref, AppL10n l, AppColors c, RulesState st, RoutingProfile profile) => [
+/// What follows the profiles in their menu: a new profile.
+List<SprMenuEntry<String>> profileMenuFooter(BuildContext context, WidgetRef ref, AppL10n l, AppColors c) => [
       const SprMenuDivider<String>(),
       SprMenuOption<String>(null, l.newProfile, icon: LucideIcons.plus, tone: c.accent, onTap: () => showNewProfile(context, ref)),
-      SprMenuOption<String>(null, l.renameProfile, icon: LucideIcons.pencil, onTap: () => showRenameProfile(context, ref, profile.id, profile.name)),
-      // The last profile can't go.
-      if (st.profiles.length > 1) SprMenuOption<String>(null, l.deleteProfile, icon: LucideIcons.trash2, tone: c.danger, tintLabel: true, onTap: () => showDeleteProfile(context, ref, profile.id)),
+    ];
+
+/// Rename and delete, on each profile's row of the menu. The last profile can't go.
+List<SprMenuAction> profileActions(BuildContext context, WidgetRef ref, AppL10n l, AppColors c, RulesState st, String id) => [
+      SprMenuAction(LucideIcons.pencil, l.rename, () => showRenameProfile(context, ref, id, st.profiles.firstWhere((p) => p.id == id).name)),
+      if (st.profiles.length > 1) SprMenuAction(LucideIcons.trash2, l.delete, () => showDeleteProfile(context, ref, id), tone: c.danger),
     ];
 
 Future<void> showRenameProfile(BuildContext context, WidgetRef ref, String id, String current) async {
@@ -468,7 +472,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     final c = context.c;
     final traffic = _network.length + _protocol.length + _client.length + (_ipVersion == 0 ? 0 : 1);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Labeled(l.name, SprTextField(controller: _name, onChanged: (_) => setState(() {}))),
+      Labeled(l.name, SprTextField(controller: _name, hint: l.ruleNameHint, onChanged: (_) => setState(() {}))),
       _row(l.ruleLogic, _mode == 'or' ? l.ruleLogicOr : l.ruleLogicAnd, SprSelect<String>(options: const ['or', 'and'], selected: _mode, label: (v) => v.toUpperCase(), onChanged: (v) => setState(() => _mode = v), width: 90)),
       _row(l.ruleInvert, l.ruleInvertDesc, SprSwitch(value: _invert, onChanged: (v) => setState(() => _invert = v), label: l.ruleInvert)),
       _actionRow(l),
@@ -508,30 +512,19 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   /// A built-in rule: what it matches, its country for the country one, and where it sends that.
   Widget _builtinEditor(AppL10n l, BuiltinRule b) {
     final c = context.c;
+    // What it matches, as the service gets it: the address ranges, or the addresses of its rule-sets.
+    final matches = switch (b) {
+      BuiltinRule.lan => lanCidrs,
+      BuiltinRule.country => _countrySets ?? countryRuleSets(_country ?? defaultCountry),
+      _ => b.ruleSets ?? const <String>[],
+    };
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.only(bottom: 16),
         child: Text(builtinDescription(l, b), style: AppText.secondary.copyWith(color: c.inkSecondary)),
       ),
       if (b == BuiltinRule.apps) _AppPicker(selected: _apps, onChanged: () => setState(() {})),
-      // What it matches, as the service gets it: the address ranges, or the addresses of its rule-sets.
-      if (b != BuiltinRule.ipv6 && b != BuiltinRule.apps)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 20),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(b == BuiltinRule.lan ? l.builtinRanges : l.ruleSetUrls, style: AppText.body.copyWith(color: c.ink)),
-            const SizedBox(height: 8),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(color: c.inset, borderRadius: BorderRadius.circular(Radii.row)),
-              child: SelectableText(
-                (b == BuiltinRule.lan ? lanCidrs : b == BuiltinRule.country ? (_countrySets ?? countryRuleSets(_country ?? defaultCountry)) : b.ruleSets ?? const []).join('\n'),
-                style: AppText.mono(12, 500).copyWith(color: c.inkSecondary, height: 1.6),
-              ),
-            ),
-          ]),
-        ),
+      // What the person chooses first; the fixed match, which is only to read, under it.
       if (b == BuiltinRule.country)
         _row(
           l.country,
@@ -546,6 +539,33 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           ),
         ),
       if (b != BuiltinRule.apps) _actionRow(l), // the apps rule always goes direct
+      if (matches.isNotEmpty) ...[
+        Text(b == BuiltinRule.lan ? l.builtinRanges : l.ruleSetUrls, style: AppText.body.copyWith(color: c.ink)),
+        const SizedBox(height: 8),
+        Container(
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(Radii.row), border: Border.all(color: c.hairline)),
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(children: [
+            for (final m in matches)
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 6, 0),
+                child: Row(children: [
+                  Expanded(child: MiddleEllipsis(m, style: AppText.mono(12, 500).copyWith(color: c.inkSecondary))),
+                  const SizedBox(width: 8),
+                  SprRoundButton(
+                    icon: LucideIcons.copy,
+                    size: 28,
+                    tooltip: l.copy,
+                    onPressed: () async {
+                      await Clipboard.setData(ClipboardData(text: m));
+                      if (mounted) showToast(context, l.copied);
+                    },
+                  ),
+                ]),
+              ),
+          ]),
+        ),
+      ],
     ]);
   }
 
@@ -609,6 +629,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           ? ruleTitle(l, widget.editing!)
           : switch (_kind) { _Kind.ready => l.ruleAddReady, _Kind.url => l.ruleAddUrl, _Kind.file => l.ruleAddFile, _Kind.custom => l.ruleAddCustom },
       width: 620,
+      footer: builtin == BuiltinRule.apps ? Text(l.appsChosen(_apps.length), style: AppText.secondary.copyWith(color: c.inkSecondary)) : null,
       actions: [
         // What the row's menu had: update a rule that downloads, delete one of the person's own.
         if (_editing && widget.editing!.builtin == null)
@@ -629,7 +650,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
             FormRowBox(title: _fileName ?? l.noFileChosen, trailing: SprButton(l.chooseFile, compact: true, onPressed: _pickFile)),
             const SizedBox(height: 14),
           ],
-          Labeled(l.name, SprTextField(controller: _name, onChanged: (_) => setState(() {}))),
+          Labeled(l.name, SprTextField(controller: _name, hint: l.ruleNameHint, onChanged: (_) => setState(() {}))),
           if (_kind == _Kind.url && !_editing) Labeled(l.ruleUrlField, SprTextField(controller: _url, hint: 'https://', mono: true, onChanged: (_) => setState(() {}))),
           if (_kind == _Kind.file && !_editing) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(l.ruleFileNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
           _actionRow(l),
@@ -681,7 +702,7 @@ class _FoldState extends State<_Fold> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Container(
-        decoration: BoxDecoration(color: c.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.hairline)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: c.hairline)),
         clipBehavior: Clip.antiAlias,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SprPressable(
@@ -724,7 +745,7 @@ class FormRowBox extends StatelessWidget {
     final c = context.c;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-      decoration: BoxDecoration(color: c.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.hairline)),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: c.hairline)),
       child: Row(children: [Expanded(child: Text(title, style: AppText.body.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)), trailing]),
     );
   }
@@ -830,33 +851,17 @@ class _AppPickerState extends ConsumerState<_AppPicker> {
       ].where((a) => q.isEmpty || a.name.toLowerCase().contains(q) || a.id.toLowerCase().contains(q)).toList();
       body = items.isEmpty
           ? Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.noAppsMatch, style: AppText.body.copyWith(color: c.inkSecondary))))
-          : ListView.builder(
-              itemCount: items.length,
-              itemExtent: 44,
-              itemBuilder: (context, i) => _row(items[i]),
-            );
+          : Column(children: [for (final a in items) _row(a)]);
     } else if (apps.hasError) {
       body = Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.appsUnreadable, style: AppText.body.copyWith(color: c.warning))));
     } else {
-      body = const Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2)));
+      body = const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))));
     }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Text(l.appsChosen(widget.selected.length), style: AppText.body.copyWith(color: c.ink))),
-        ]),
-        const SizedBox(height: 8),
-        SprSearchField(value: _query, hint: l.searchApps, onChanged: (v) => setState(() => _query = v)),
-        const SizedBox(height: 8),
-        Container(
-          height: 300,
-          decoration: BoxDecoration(color: c.inset, borderRadius: BorderRadius.circular(12), border: Border.all(color: c.hairline)),
-          clipBehavior: Clip.antiAlias,
-          child: body,
-        ),
-      ]),
-    );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      SprSearchField(value: _query, hint: l.searchApps, onChanged: (v) => setState(() => _query = v)),
+      const SizedBox(height: 8),
+      body,
+    ]);
   }
 
   Widget _row(InstalledApp a) {
@@ -869,8 +874,9 @@ class _AppPickerState extends ConsumerState<_AppPicker> {
       },
       builder: (context, hover, _, _) => AnimatedContainer(
         duration: kFast,
-        color: hover ? c.hover : Colors.transparent,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        height: 48,
+        decoration: BoxDecoration(color: hover ? c.hover : Colors.transparent, borderRadius: BorderRadius.circular(Radii.row)),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(children: [
           SizedBox.square(
             dimension: 26,
@@ -885,5 +891,37 @@ class _AppPickerState extends ConsumerState<_AppPicker> {
       ),
     );
   }
+}
+
+/// One line of text that, when it doesn't fit, keeps its start and its end and drops the middle (`https://raw…/geoip-ir.srs`). Left to
+/// right always: it is for addresses and paths.
+class MiddleEllipsis extends StatelessWidget {
+  const MiddleEllipsis(this.text, {super.key, required this.style});
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+    final scaler = MediaQuery.textScalerOf(context);
+    bool fits(String s) {
+      final p = TextPainter(text: TextSpan(text: s, style: style), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)..layout();
+      final ok = p.width <= box.maxWidth;
+      p.dispose();
+      return ok;
+    }
+
+    String cut(int keep) => '${text.substring(0, (keep + 1) ~/ 2)}…${text.substring(text.length - keep ~/ 2)}';
+    var shown = text;
+    if (!fits(text)) {
+      // The most characters kept that still fit: a binary search over how many.
+      var lo = 0, hi = text.length - 1;
+      while (lo < hi) {
+        final mid = (lo + hi + 1) ~/ 2;
+        fits(cut(mid)) ? lo = mid : hi = mid - 1;
+      }
+      shown = cut(lo);
+    }
+    return Text(shown, style: style, maxLines: 1, softWrap: false, textDirection: TextDirection.ltr, overflow: TextOverflow.clip);
+  });
 }
 

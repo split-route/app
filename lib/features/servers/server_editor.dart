@@ -259,7 +259,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Labeled(l.name, SprTextField(controller: _name)),
+          Labeled(l.name, SprTextField(controller: _name, hint: l.serverNameHint)),
           if (_openvpn) ...[
             Labeled(
               l.serverOverride,
@@ -269,7 +269,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
                 hint: 'vpn.example.com:443',
               ),
             ),
-            Labeled(l.signInUser, SprTextField(controller: _user)),
+            Labeled(l.signInUser, SprTextField(controller: _user, hint: l.optional)),
             Labeled(
               l.signInPassword,
               SprTextField(controller: _pass, obscure: true, hint: l.passwordKeepHint),

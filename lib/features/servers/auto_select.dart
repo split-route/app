@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
-import '../../core/widgets/app_menu.dart' show SprMenuDivider, SprMenuOption;
+import '../../core/widgets/app_menu.dart' show SprMenuAction;
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
@@ -219,14 +219,16 @@ class _ModeMenu extends ConsumerWidget {
           repo.chooseAutoMode(v);
         }
       },
-      footer: [
-        const SprMenuDivider<String>(),
-        if (!chosen.mode.builtin)
-          SprMenuOption<String>(null, l.autoModeEdit, icon: LucideIcons.pencil, onTap: () => showAutoModeDialog(context, groupId: groupId, editing: chosen)),
-        SprMenuOption<String>(null, l.autoModeDuplicate, icon: LucideIcons.copy, onTap: () => showAutoModeDialog(context, groupId: groupId, copyOf: chosen)),
-        if (!chosen.mode.builtin)
-          SprMenuOption<String>(null, l.autoModeDelete, icon: LucideIcons.trash2, tone: c.danger, tintLabel: true, onTap: () => repo.removeAutoMode(chosen.mode.id)),
-      ],
+      // Each mode's own: edit and delete for the person's, duplicate for any.
+      actionsOf: (v) {
+        if (v == create) return const [];
+        final m = byId[v]!;
+        return [
+          if (!m.mode.builtin) SprMenuAction(LucideIcons.pencil, l.edit, () => showAutoModeDialog(context, groupId: groupId, editing: m)),
+          SprMenuAction(LucideIcons.copy, l.duplicate, () => showAutoModeDialog(context, groupId: groupId, copyOf: m)),
+          if (!m.mode.builtin) SprMenuAction(LucideIcons.trash2, l.delete, () => repo.removeAutoMode(m.mode.id), tone: c.danger),
+        ];
+      },
     );
   }
 }

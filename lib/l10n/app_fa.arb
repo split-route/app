@@ -729,5 +729,13 @@
   "searchApps": "جستجوی برنامه‌ها",
   "noAppsMatch": "برنامه‌ای پیدا نشد",
   "appsUnreadable": "فهرست برنامه‌های نصب‌شده خوانده نشد.",
-  "appsChosen": "{count, plural, =0{برنامه‌ای انتخاب نشده} other{{count} برنامه انتخاب شده}}"
+  "appsChosen": "{count, plural, =0{برنامه‌ای انتخاب نشده} other{{count} برنامه انتخاب شده}}",
+  "appsCount": "{count, plural, other{{count} برنامه}}",
+  "appsNone": "برنامه‌ای انتخاب نشده",
+  "ruleNameHint": "مثال: سایت‌های کاری",
+  "serverNameHint": "مثال: فرانکفورت",
+  "signInUserHint": "نام کاربری شما",
+  "signInPasswordHint": "رمز عبور شما",
+  "signInKeyPasswordHint": "رمز کلید خصوصی",
+  "duplicate": "تکثیر"
 }

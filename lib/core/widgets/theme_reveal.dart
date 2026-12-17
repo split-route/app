@@ -52,6 +52,8 @@ class _SprThemeRevealState extends State<SprThemeReveal> with SingleTickerProvid
       return change();
     }
     final origin = (context.findRenderObject()! as RenderBox).globalToLocal(center);
+    // The last reveal left the hole fully open: closed again before the picture is laid, or the new theme shows for a frame first.
+    _grow.value = 0;
     setState(() {
       _old = picture;
       _center = origin;
@@ -59,7 +61,7 @@ class _SprThemeRevealState extends State<SprThemeReveal> with SingleTickerProvid
     await change();
     await WidgetsBinding.instance.endOfFrame; // the app has its new theme under the picture
     if (!mounted) return;
-    await _grow.forward(from: 0);
+    await _grow.forward();
     if (!mounted) return;
     setState(() => _old = null);
     picture.dispose();

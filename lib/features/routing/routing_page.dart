@@ -182,7 +182,8 @@ class _RoutingCard extends ConsumerWidget {
               label: (id) => st.profiles.firstWhere((p) => p.id == id).name,
               leading: Icon(LucideIcons.layers, size: 14, color: c.inkSecondary),
               onChanged: (id) => switchProfile(context, ref, id),
-              footer: profileMenuFooter(context, ref, l, c, st, profile),
+              actionsOf: (id) => profileActions(context, ref, l, c, st, id),
+              footer: profileMenuFooter(context, ref, l, c),
             ),
         ]),
       ),
@@ -242,6 +243,9 @@ class _ActionLine extends ConsumerWidget {
         Text('  ·  ', style: soft),
         SizedBox.square(dimension: 10, child: CircularProgressIndicator(value: p == 0 ? null : p, strokeWidth: 1.5, color: c.accent, backgroundColor: c.hairline)),
         if (p > 0) ...[const SizedBox(width: 5), Text(NumberFormat.percentPattern(l.localeName).format(p), style: soft)],
+      ] else if (rule.builtin == BuiltinRule.apps.name) ...[
+        Text('  ·  ', style: soft),
+        Flexible(child: Text(rule.apps.isEmpty ? l.appsNone : l.appsCount(rule.apps.length), style: soft, maxLines: 1, overflow: TextOverflow.ellipsis)),
       ] else if (rule.note.isNotEmpty) ...[
         Text('  ·  ', style: soft),
         Flexible(child: Text(rule.note, style: soft, maxLines: 1, overflow: TextOverflow.ellipsis)),

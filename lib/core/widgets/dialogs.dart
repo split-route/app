@@ -10,13 +10,17 @@ import 'basics.dart';
 
 /// A sheet in the look of the app: a title, a body and buttons at the end.
 class SprDialog extends StatelessWidget {
-  const SprDialog({super.key, required this.title, this.subtitle, required this.child, this.actions = const [], this.width = 520, this.leading, this.scrollable = true, this.bodyPadding = const EdgeInsets.fromLTRB(24, 4, 24, 20)});
+  const SprDialog({super.key, required this.title, this.subtitle, required this.child, this.actions = const [], this.width = 520, this.leading, this.footer, this.scrollable = true, this.bodyPadding = _defaultBody});
+  static const _defaultBody = EdgeInsets.fromLTRB(24, 4, 24, 20);
   final String title;
   final String? subtitle;
   final Widget child;
   final List<Widget> actions;
   final double width;
   final Widget? leading;
+
+  /// At the start of the buttons' row (a count of what is chosen, say).
+  final Widget? footer;
   final bool scrollable;
 
   /// Around the content; a list of rows that have their own inner padding takes less at the sides.
@@ -25,9 +29,11 @@ class SprDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final body = Padding(padding: bodyPadding, child: child);
-    // A phone: a sheet from the bottom, full width, instead of a floating box.
+    // A phone: a sheet from the bottom, full width, instead of a floating box. Its sides match the page's (16), and the title, the
+    // content and the buttons share one edge.
     final sheet = context.isCompact;
+    final side = sheet ? 16.0 : 24.0;
+    final body = Padding(padding: bodyPadding == _defaultBody ? EdgeInsets.fromLTRB(side, 4, side, 20) : bodyPadding, child: child);
     final maxHeight = sheet ? MediaQuery.sizeOf(context).height * 0.92 : 640.0;
     return Dialog(
       alignment: sheet ? Alignment.bottomCenter : Alignment.center,
@@ -39,7 +45,7 @@ class SprDialog extends StatelessWidget {
         constraints: BoxConstraints(maxWidth: sheet ? double.infinity : width, maxHeight: maxHeight),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 22, 24, 14),
+            padding: EdgeInsets.fromLTRB(side, 22, side, 14),
             child: Row(children: [
               if (leading != null) ...[leading!, const SizedBox(width: 12)],
               Expanded(
@@ -54,8 +60,9 @@ class SprDialog extends StatelessWidget {
           if (actions.isNotEmpty) ...[
             const SprHairline(),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+              padding: EdgeInsets.symmetric(horizontal: side, vertical: 14),
               child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                if (footer != null) ...[Expanded(child: footer!), const SizedBox(width: 12)],
                 for (var i = 0; i < actions.length; i++) ...[if (i > 0) const SizedBox(width: 8), actions[i]],
               ]),
             ),

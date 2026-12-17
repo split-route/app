@@ -27,7 +27,7 @@ sealed class SprMenuEntry<T> {
 
 /// A choice. With [onTap] it is an action (it does not report [value]); [selected] shows the check.
 class SprMenuOption<T> extends SprMenuEntry<T> {
-  const SprMenuOption(this.value, this.label, {this.subtitle, this.icon, this.tone, this.leading, this.selected = false, this.tintLabel = false, this.onTap});
+  const SprMenuOption(this.value, this.label, {this.subtitle, this.icon, this.tone, this.leading, this.selected = false, this.tintLabel = false, this.onTap, this.actions = const []});
   final T? value;
   final String label;
 
@@ -41,6 +41,18 @@ class SprMenuOption<T> extends SprMenuEntry<T> {
   /// The name takes the [tone] too (a destructive choice), not only the icon.
   final bool tintLabel;
   final VoidCallback? onTap;
+
+  /// What can be done to this choice (rename, delete), at the row's end: an icon on a phone, an icon and its name on a wider screen.
+  final List<SprMenuAction> actions;
+}
+
+/// An action at the end of a menu row. Choosing it closes the menu, like an action row.
+class SprMenuAction {
+  const SprMenuAction(this.icon, this.label, this.onTap, {this.tone});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final Color? tone;
 }
 
 /// A title over a group of choices (a subscription's name over its servers).
@@ -161,7 +173,10 @@ class _SprMenuButtonState<T> extends State<SprMenuButton<T>> {
     final maxHeight = (up ? above : below).clamp(120.0, 420.0);
     final top = up ? (alignEnd ? Alignment.topRight : Alignment.topLeft) : (alignEnd ? Alignment.bottomRight : Alignment.bottomLeft);
     final bottom = up ? (alignEnd ? Alignment.bottomRight : Alignment.bottomLeft) : (alignEnd ? Alignment.topRight : Alignment.topLeft);
-    final width = size.width > widget.minWidth ? size.width : widget.minWidth;
+    // Rows with actions (an icon and a name each) need room beside the name.
+    final actions = widget.entries.whereType<SprMenuOption<T>>().fold(0, (n, o) => o.actions.length > n ? o.actions.length : n);
+    final least = widget.minWidth + actions * 96;
+    final width = size.width > least ? size.width : least;
     _entry = OverlayEntry(
       builder: (_) => Stack(children: [
         Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _close, child: const SizedBox.expand())),
@@ -325,7 +340,13 @@ class _PanelState<T> extends State<_Panel<T>> {
                                 child: Text(e.text, style: AppText.caption.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                               ),
                             SprMenuDivider<T>() => Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Container(height: 1, color: c.hairline)),
-                            SprMenuOption<T>() => _Row<T>(option: e, tall: widget.sheet, tick: widget.entries.any((x) => x is SprMenuOption<T> && x.selected), onTap: () => widget.onPick(e)),
+                            SprMenuOption<T>() => _Row<T>(
+                                option: e,
+                                tall: widget.sheet,
+                                tick: widget.entries.any((x) => x is SprMenuOption<T> && x.selected),
+                                onTap: () => widget.onPick(e),
+                                onAction: (a) => widget.onPick(SprMenuOption<T>(null, a.label, onTap: a.onTap)),
+                              ),
                           },
                       ]),
               ),
@@ -354,13 +375,14 @@ class _PanelState<T> extends State<_Panel<T>> {
 }
 
 class _Row<T> extends StatelessWidget {
-  const _Row({required this.option, required this.onTap, this.tall = false, this.tick = true});
+  const _Row({required this.option, required this.onTap, required this.onAction, this.tall = false, this.tick = true});
   final SprMenuOption<T> option;
   final bool tall;
 
   /// Room at the start for the check mark: only a menu that has a chosen option (not one of plain actions) keeps it.
   final bool tick;
   final VoidCallback onTap;
+  final ValueChanged<SprMenuAction> onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -385,8 +407,42 @@ class _Row<T> extends StatelessWidget {
                     Text(o.subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ]),
           ),
+          for (final a in o.actions) ...[const SizedBox(width: 4), _ActionChip(a, iconOnly: tall, onTap: () => onAction(a))],
         ]),
       ),
     );
   }
 }
+
+/// A row's action: a round icon button on a phone, an icon and its name in a small pill on a wider screen.
+class _ActionChip extends StatelessWidget {
+  const _ActionChip(this.action, {required this.iconOnly, required this.onTap});
+  final SprMenuAction action;
+  final bool iconOnly;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final tone = action.tone ?? c.inkSecondary;
+    return Tooltip(
+      message: iconOnly ? action.label : '',
+      child: SprPressable(
+        onTap: onTap,
+        semanticLabel: action.label,
+        builder: (context, hover, pressed, _) => AnimatedContainer(
+          duration: kFast,
+          height: iconOnly ? 36 : 26,
+          constraints: BoxConstraints(minWidth: iconOnly ? 36 : 0),
+          padding: EdgeInsets.symmetric(horizontal: iconOnly ? 0 : 8),
+          decoration: BoxDecoration(color: pressed ? c.control : (hover ? c.hover : Colors.transparent), borderRadius: BorderRadius.circular(iconOnly ? 18 : 7), border: iconOnly ? null : Border.all(color: c.hairline)),
+          child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(action.icon, size: iconOnly ? 18 : 13, color: tone),
+            if (!iconOnly) ...[const SizedBox(width: 5), Text(action.label, style: AppText.secondary.copyWith(color: action.tone ?? c.ink))],
+          ]),
+        ),
+      ),
+    );
+  }
+}
+

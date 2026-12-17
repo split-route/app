@@ -223,7 +223,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Labeled(l.subscriptionUrl, SprTextField(controller: _subUrl, hint: 'https://', onChanged: (_) => setState(() {}))),
-                      Labeled(l.subscriptionName, SprTextField(controller: _subName)),
+                      Labeled(l.subscriptionName, SprTextField(controller: _subName, hint: l.optional)),
                       SprPressable(
                         onTap: () => setState(() => _advanced = !_advanced),
                         builder: (_, _, _, _) => Padding(
@@ -259,7 +259,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                   _Tab.manual => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Labeled(l.name, SprTextField(controller: _name)),
+                      Labeled(l.name, SprTextField(controller: _name, hint: l.serverNameHint)),
                       ServerFormView(controller: _manual),
                     ],
                   ),
@@ -374,10 +374,10 @@ class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Labeled(l.name, SprTextField(controller: _name)),
+          Labeled(l.name, SprTextField(controller: _name, hint: l.optional)),
           Labeled(
             l.subscriptionUrl,
-            SprTextField(controller: _url),
+            SprTextField(controller: _url, hint: 'https://'),
           ),
           Labeled(l.userAgent, SprTextField(controller: _ua, hint: 'ExampleClient/1.0')),
           Labeled(l.maxServers, SprTextField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),

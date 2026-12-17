@@ -3996,6 +3996,54 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'{count, plural, =0{No apps chosen} =1{1 app chosen} other{{count} apps chosen}}'**
   String appsChosen(int count);
+
+  /// No description provided for @appsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 App} other{{count} Apps}}'**
+  String appsCount(int count);
+
+  /// No description provided for @appsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No apps selected'**
+  String get appsNone;
+
+  /// No description provided for @ruleNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: Work sites'**
+  String get ruleNameHint;
+
+  /// No description provided for @serverNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Example: Frankfurt'**
+  String get serverNameHint;
+
+  /// No description provided for @signInUserHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your username'**
+  String get signInUserHint;
+
+  /// No description provided for @signInPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your password'**
+  String get signInPasswordHint;
+
+  /// No description provided for @signInKeyPasswordHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The private key\'s password'**
+  String get signInKeyPasswordHint;
+
+  /// No description provided for @duplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get duplicate;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

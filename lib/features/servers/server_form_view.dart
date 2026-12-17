@@ -318,7 +318,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
       const SizedBox(height: 16),
       if (_tab == form.Tab.json)
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SprTextField(controller: _json, mono: true, minLines: 12, maxLines: 20),
+          SprTextField(controller: _json, hint: '{ "server": "vpn.example.com", "server_port": 443, … }', mono: true, minLines: 12, maxLines: 20),
           Padding(padding: const EdgeInsets.only(top: 6), child: Text(_jsonError ?? l.serverOptionsNote, style: AppText.secondary.copyWith(color: _jsonError == null ? c.inkSecondary : c.danger))),
         ])
       else

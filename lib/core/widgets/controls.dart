@@ -25,6 +25,7 @@ class SprSelect<T> extends StatelessWidget {
     this.decorate,
     this.leadingOf,
     this.subtitleOf,
+    this.actionsOf,
     this.selectedLabel,
     this.compactIcon,
     this.title,
@@ -50,6 +51,9 @@ class SprSelect<T> extends StatelessWidget {
   /// A line under a choice's name in the open menu.
   final String? Function(T)? subtitleOf;
 
+  /// What can be done to each option (rename, delete), at its row's end.
+  final List<SprMenuAction> Function(T)? actionsOf;
+
   /// The name on the closed button, when it needs more than the name in the menu (the group's name too).
   final String Function(T)? selectedLabel;
 
@@ -73,7 +77,7 @@ class SprSelect<T> extends StatelessWidget {
       if (g != null && g != group) entries.add(SprMenuHeader<T>(g));
       group = g ?? group;
       final d = decorate?.call(o);
-      entries.add(SprMenuOption<T>(o, label(o), subtitle: subtitleOf?.call(o), icon: d?.icon, tone: d?.tone, leading: leadingOf?.call(o), selected: o == selected));
+      entries.add(SprMenuOption<T>(o, label(o), subtitle: subtitleOf?.call(o), icon: d?.icon, tone: d?.tone, leading: leadingOf?.call(o), selected: o == selected, actions: actionsOf?.call(o) ?? const []));
     }
     if (footer != null) entries.addAll(footer!);
     // The closed control shows the chosen option's icon too.

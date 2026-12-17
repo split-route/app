@@ -2196,4 +2196,35 @@ class AppL10nFa extends AppL10n {
     );
     return '$_temp0';
   }
+
+  @override
+  String appsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count برنامه',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get appsNone => 'برنامه‌ای انتخاب نشده';
+
+  @override
+  String get ruleNameHint => 'مثال: سایت‌های کاری';
+
+  @override
+  String get serverNameHint => 'مثال: فرانکفورت';
+
+  @override
+  String get signInUserHint => 'نام کاربری شما';
+
+  @override
+  String get signInPasswordHint => 'رمز عبور شما';
+
+  @override
+  String get signInKeyPasswordHint => 'رمز کلید خصوصی';
+
+  @override
+  String get duplicate => 'تکثیر';
 }
