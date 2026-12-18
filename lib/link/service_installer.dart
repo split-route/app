@@ -41,6 +41,20 @@ class ServiceInstaller {
     return await _core.invokeMethod<bool>('start', {'ask': ask, 'api_only': apiOnly, 'vpn': vpn, 'socket': defaultSocketPath(), 'version': kAppVersion}) ?? false;
   }
 
+  /// Android: starts the core again after the system ended it, and waits for its socket. Whether it is there.
+  ///
+  /// Before the VPN permission the core is a plain background service (no notification: there is no connection to show), and Android
+  /// ends those once the app has been in the background a while, behind a file picker, say. The next call would find no socket.
+  static Future<bool> reviveCore({required bool vpnOn, required bool vpn}) async {
+    if (!await startCore(ask: false, apiOnly: !vpnOn, vpn: vpn)) return false;
+    final socket = defaultSocketPath();
+    for (var i = 0; i < 30; i++) {
+      if (FileSystemEntity.typeSync(socket) != FileSystemEntityType.notFound) return true;
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    return false;
+  }
+
   /// Android: whether a connection is up or coming up in the running core (false when the core is not running, or only serves its API).
   static Future<bool> vpnActive() async => await _core.invokeMethod<bool>('vpnActive') ?? false;
 

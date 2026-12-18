@@ -64,11 +64,19 @@ final updateInstallerProvider = Provider<UpdateInstaller>(
   ),
 );
 
-/// The privileged service over its local socket.
+/// The privileged service over its local socket. On Android the core is the app's own: a call that finds it gone starts it again.
 final apiProvider = Provider<ServiceApi>((ref) {
   final link = DaemonLink();
   ref.onDispose(link.close);
-  return LinkedService(link);
+  return LinkedService(
+    link,
+    revive: isAndroid
+        ? () {
+            final prefs = ref.read(prefsProvider);
+            return ServiceInstaller.reviveCore(vpnOn: prefs.get(D.vpnOn), vpn: !prefs.get(D.proxyMode));
+          }
+        : null,
+  );
 });
 
 /// Every auto select mode with its subset, for the Auto rows and the snapshot.

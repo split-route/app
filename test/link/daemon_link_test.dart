@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:grpc/grpc.dart';
+import 'package:splitroute/domain/sync.dart';
 import 'package:splitroute/link/daemon_link.dart';
 import 'package:splitroute/link/watch_client.dart';
 import 'package:splitroute/wire/splitroute/v1/supervisor.pbgrpc.dart';
@@ -150,6 +151,34 @@ void main() {
     expect(await link.status(), isNull);
     expect(DaemonLink.stateOf(null), LinkState.down);
     await link.close();
+  });
+
+  test('a call that finds the service gone starts it again and is made once more', () async {
+    // Android ends a core that only serves its API once the app has been in the background a while (behind a file picker).
+    final later = '${dir.path}/later.sock';
+    final revived = Server.create(services: [FakeSupervisor()]);
+    var revives = 0;
+    final api = LinkedService(
+      DaemonLink(socketPath: later),
+      revive: () async {
+        revives++;
+        await revived.serve(address: InternetAddress(later, type: InternetAddressType.unix));
+        return true;
+      },
+    );
+    expect(await api.logs(), isA<LogsResponse>());
+    expect(revives, 1);
+    // Up now: the next call goes straight through.
+    await api.logs();
+    expect(revives, 1);
+    await api.link.close();
+    await revived.shutdown();
+  });
+
+  test('a service that does not come back is the same error as before', () async {
+    final api = LinkedService(DaemonLink(socketPath: '${dir.path}/missing.sock'), revive: () async => false);
+    await expectLater(api.logs(), throwsA(isA<GrpcError>().having((e) => e.code, 'code', StatusCode.unavailable)));
+    await api.link.close();
   });
 
   test('Watch over the socket: the status first, then events; a test streams each result', () async {

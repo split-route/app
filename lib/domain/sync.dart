@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:fixnum/fixnum.dart';
-import 'package:grpc/grpc.dart' show CallOptions, GrpcError;
+import 'package:grpc/grpc.dart' show CallOptions, GrpcError, StatusCode;
 
 import '../link/daemon_link.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
@@ -39,16 +39,31 @@ abstract interface class ServiceApi {
 }
 
 class LinkedService implements ServiceApi {
-  LinkedService(this.link);
+  LinkedService(this.link, {this.revive});
   final DaemonLink link;
+
+  /// Brings the service back when a call finds it gone (Android, where the system can end the core); whether it is back. The call is
+  /// then made once more. Null where the service is not the app's to start.
+  final Future<bool> Function()? revive;
+
+  /// [call], and once more after [revive] when the service could not be reached.
+  Future<T> _call<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on GrpcError catch (e) {
+      final r = revive;
+      if (e.code != StatusCode.unavailable || r == null || !await r()) rethrow;
+      return call();
+    }
+  }
 
   @override
   Future<pb.StatusResponse?> status() => link.status();
   @override
-  Future<void> apply(pb.Snapshot snapshot) => link.supervisor.apply(pb.ApplyRequest(snapshot: snapshot)).then((_) {});
+  Future<void> apply(pb.Snapshot snapshot) => _call(() => link.supervisor.apply(pb.ApplyRequest(snapshot: snapshot)).then((_) {}));
   @override
   Future<pb.TestResponse> test(List<String> ids, {String method = '', String url = '', int timeoutMs = 0}) =>
-      link.supervisor.test(pb.TestRequest(ids: ids, method: method, url: url, timeoutMs: timeoutMs));
+      _call(() => link.supervisor.test(pb.TestRequest(ids: ids, method: method, url: url, timeoutMs: timeoutMs)));
   @override
   Stream<pb.WatchEvent> watch() => link.supervisor.watch(pb.WatchRequest());
   @override
@@ -61,36 +76,36 @@ class LinkedService implements ServiceApi {
       );
   @override
   Future<pb.TrafficResponse> traffic({int sinceBucket = 0, int sinceSpeedMs = 0}) =>
-      link.supervisor.traffic(pb.TrafficRequest(sinceBucket: Int64(sinceBucket), sinceSpeedMs: Int64(sinceSpeedMs)));
+      _call(() => link.supervisor.traffic(pb.TrafficRequest(sinceBucket: Int64(sinceBucket), sinceSpeedMs: Int64(sinceSpeedMs))));
   @override
-  Future<pb.ExitIpResponse> exitIp() => link.supervisor.exitIp(pb.ExitIpRequest());
+  Future<pb.ExitIpResponse> exitIp() => _call(() => link.supervisor.exitIp(pb.ExitIpRequest()));
   @override
-  Future<void> runLatency() => link.supervisor.runLatency(pb.RunLatencyRequest()).then((_) {});
+  Future<void> runLatency() => _call(() => link.supervisor.runLatency(pb.RunLatencyRequest()).then((_) {}));
   @override
-  Future<pb.ServerCountriesResponse> serverCountries(List<String> ids) => link.supervisor.serverCountries(pb.ServerCountriesRequest(ids: ids));
+  Future<pb.ServerCountriesResponse> serverCountries(List<String> ids) => _call(() => link.supervisor.serverCountries(pb.ServerCountriesRequest(ids: ids)));
   @override
-  Future<pb.RouteResult> routeTest(String query) => link.supervisor.routeTest(pb.RouteTestRequest(query: query));
+  Future<pb.RouteResult> routeTest(String query) => _call(() => link.supervisor.routeTest(pb.RouteTestRequest(query: query)));
   @override
-  Future<pb.LogsResponse> logs() => link.supervisor.logs(pb.LogsRequest());
+  Future<pb.LogsResponse> logs() => _call(() => link.supervisor.logs(pb.LogsRequest()));
   @override
   Future<void> answer(String id, String username, String password) =>
-      link.supervisor.answer(pb.AnswerRequest(id: id, username: username, password: password)).then((_) {});
+      _call(() => link.supervisor.answer(pb.AnswerRequest(id: id, username: username, password: password)).then((_) {}));
   @override
-  Future<void> restart() => link.supervisor.restart(pb.RestartRequest()).then((_) {});
+  Future<void> restart() => _call(() => link.supervisor.restart(pb.RestartRequest()).then((_) {}));
   @override
   @override
-  Future<pb.Nodes> parseLinks(String text) => link.tools.parseLinks(pb.ParseLinksRequest(text: text));
+  Future<pb.Nodes> parseLinks(String text) => _call(() => link.tools.parseLinks(pb.ParseLinksRequest(text: text)));
   @override
-  Future<pb.TunnelCheck> checkProfile(String text) => link.tools.checkProfile(pb.CheckProfileRequest(text: text));
+  Future<pb.TunnelCheck> checkProfile(String text) => _call(() => link.tools.checkProfile(pb.CheckProfileRequest(text: text)));
   @override
   Future<pb.Entries> parseEntries(String text, {String format = 'import', bool wantLines = false}) =>
-      link.tools.parseEntries(pb.ParseEntriesRequest(text: text, format: format, wantLines: wantLines));
+      _call(() => link.tools.parseEntries(pb.ParseEntriesRequest(text: text, format: format, wantLines: wantLines)));
   @override
-  Future<void> checkRules(pb.RuleSpec rules) => link.tools.checkRules(pb.CheckRulesRequest(rules: rules)).then((_) {});
+  Future<void> checkRules(pb.RuleSpec rules) => _call(() => link.tools.checkRules(pb.CheckRulesRequest(rules: rules)).then((_) {}));
   @override
-  Future<pb.RuleSetInfo> checkRuleSet(List<int> data) => link.tools.checkRuleSet(pb.CheckRuleSetRequest(data: data));
+  Future<pb.RuleSetInfo> checkRuleSet(List<int> data) => _call(() => link.tools.checkRuleSet(pb.CheckRuleSetRequest(data: data)));
   @override
-  Future<pb.CanonEntriesResponse> canonEntries(List<String> lines) => link.tools.canonEntries(pb.CanonEntriesRequest(lines: lines));
+  Future<pb.CanonEntriesResponse> canonEntries(List<String> lines) => _call(() => link.tools.canonEntries(pb.CanonEntriesRequest(lines: lines)));
 }
 
 /// What the UI shows of the service.
