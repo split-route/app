@@ -194,11 +194,7 @@ class _SwitchIcon extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(size * 0.3),
-        gradient: on
-            ? LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color.lerp(tone, Colors.white, 0.18)!, tone])
-            : null,
-        color: on ? null : c.control,
-        boxShadow: on ? [BoxShadow(color: tone.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 2))] : null,
+        color: on ? tone : c.control,
       ),
       child: AnimatedSwitcher(
         duration: kMed,

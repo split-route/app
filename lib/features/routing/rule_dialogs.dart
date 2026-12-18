@@ -139,7 +139,7 @@ Future<void> showDeleteProfile(BuildContext context, WidgetRef ref, String id) a
 
 enum _Kind { ready, url, file, custom }
 
-/// The fields of a custom rule, grouped as the macOS app groups them: sing-box's own names and meanings.
+/// The fields of a custom rule, grouped by what they match (an address and its port are one group): sing-box's own names and meanings.
 typedef _Field = ({String key, String title, String hint, String example});
 
 List<(String, List<_Field>)> _fieldGroups(AppL10n l) => [
@@ -149,8 +149,8 @@ List<(String, List<_Field>)> _fieldGroups(AppL10n l) => [
         (key: 'domain_keyword', title: l.fDomainKeyword, hint: l.fDomainKeywordHint, example: 'google'),
         (key: 'domain_regex', title: l.fDomainRegex, hint: l.fDomainRegexHint, example: r'^ads[0-9]+\.example\.com$'),
       ]),
-      (l.ruleGroupAddress, [(key: 'ip_cidr', title: l.fIpCidr, hint: l.fIpCidrHint, example: '203.0.113.7\n203.0.113.0/24\n2400:cb00::/32')]),
-      (l.ruleGroupPort, [
+      (l.ruleGroupAddress, [
+        (key: 'ip_cidr', title: l.fIpCidr, hint: l.fIpCidrHint, example: '203.0.113.7\n203.0.113.0/24\n2400:cb00::/32'),
         (key: 'port', title: l.fPort, hint: l.fPortHint, example: '443'),
         (key: 'port_range', title: l.fPortRange, hint: l.fPortRangeHint, example: '8000:9000\n:1023'),
       ]),
@@ -435,7 +435,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
               final c = context.c;
               return AnimatedContainer(
                 duration: kFast,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(color: on ? c.accent.withValues(alpha: 0.16) : (hover ? c.hover : c.control), borderRadius: BorderRadius.circular(14)),
                 child: Text(v, style: AppText.mono(12, 600).copyWith(color: on ? c.accent : c.inkSecondary)),
               );
@@ -518,12 +518,12 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       BuiltinRule.country => _countrySets ?? countryRuleSets(_country ?? defaultCountry),
       _ => b.ruleSets ?? const <String>[],
     };
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.only(bottom: 16),
         child: Text(builtinDescription(l, b), style: AppText.secondary.copyWith(color: c.inkSecondary)),
       ),
-      if (b == BuiltinRule.apps) _AppPicker(selected: _apps, onChanged: () => setState(() {})),
+      if (b == BuiltinRule.apps) Flexible(child: _AppPicker(selected: _apps, onChanged: () => setState(() {}))),
       // What the person chooses first; the fixed match, which is only to read, under it.
       if (b == BuiltinRule.country)
         _row(
@@ -541,30 +541,27 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       if (b != BuiltinRule.apps) _actionRow(l), // the apps rule always goes direct
       if (matches.isNotEmpty) ...[
         Text(b == BuiltinRule.lan ? l.builtinRanges : l.ruleSetUrls, style: AppText.body.copyWith(color: c.ink)),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(Radii.row), border: Border.all(color: c.hairline)),
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Column(children: [
-            for (final m in matches)
-              Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 6, 0),
-                child: Row(children: [
-                  Expanded(child: MiddleEllipsis(m, style: AppText.mono(12, 500).copyWith(color: c.inkSecondary))),
-                  const SizedBox(width: 8),
-                  SprRoundButton(
-                    icon: LucideIcons.copy,
-                    size: 28,
-                    tooltip: l.copy,
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: m));
-                      if (mounted) showToast(context, l.copied);
-                    },
-                  ),
-                ]),
-              ),
-          ]),
-        ),
+        const SizedBox(height: 4),
+        // Plain rows on the sheet, a hairline between them: a list to read and copy from, not a field.
+        Column(children: [
+          for (final (i, m) in matches.indexed) ...[
+            if (i > 0) const SprHairline(),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(children: [
+                Expanded(child: MiddleEllipsis(m, style: AppText.mono(12, 500).copyWith(color: c.inkSecondary))),
+                const SizedBox(width: 8),
+                _CopyButton(
+                  tooltip: l.copy,
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: m));
+                    if (mounted) showToast(context, l.copied);
+                  },
+                ),
+              ]),
+            ),
+          ],
+        ]),
       ],
     ]);
   }
@@ -629,6 +626,8 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           ? ruleTitle(l, widget.editing!)
           : switch (_kind) { _Kind.ready => l.ruleAddReady, _Kind.url => l.ruleAddUrl, _Kind.file => l.ruleAddFile, _Kind.custom => l.ruleAddCustom },
       width: 620,
+      // The apps rule keeps its sentence and search in place: only the list of apps scrolls.
+      scrollable: builtin != BuiltinRule.apps,
       footer: builtin == BuiltinRule.apps ? Text(l.appsChosen(_apps.length), style: AppText.secondary.copyWith(color: c.inkSecondary)) : null,
       actions: [
         // What the row's menu had: update a rule that downloads, delete one of the person's own.
@@ -638,8 +637,10 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
         SprButton(picking ? l.done : l.cancel, onPressed: () => Navigator.pop(context)),
         if (!picking) SprButton(_editing ? l.save : (_kind == _Kind.file ? l.importBtn : l.add), kind: SprButtonKind.solid, onPressed: _valid && !_busy ? _save : null),
       ],
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (builtin != null)
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (builtin == BuiltinRule.apps)
+          Flexible(child: _builtinEditor(l, builtin!))
+        else if (builtin != null)
           _builtinEditor(l, builtin)
         else if (custom)
           _customBuilder(l)
@@ -710,13 +711,13 @@ class _FoldState extends State<_Fold> {
             builder: (context, hover, _, _) => AnimatedContainer(
               duration: kFast,
               color: hover ? c.hover : Colors.transparent,
-              padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
+              padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
               child: Row(children: [
                 Expanded(child: Text(widget.title, style: AppText.bodyStrong.copyWith(color: c.ink))),
                 if (widget.count > 0)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                    decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(9)),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
                     child: Text('${widget.count}', style: fontStyle(11.5, 600, c.accent)),
                   ),
                 const SizedBox(width: 8),
@@ -851,16 +852,17 @@ class _AppPickerState extends ConsumerState<_AppPicker> {
       ].where((a) => q.isEmpty || a.name.toLowerCase().contains(q) || a.id.toLowerCase().contains(q)).toList();
       body = items.isEmpty
           ? Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.noAppsMatch, style: AppText.body.copyWith(color: c.inkSecondary))))
-          : Column(children: [for (final a in items) _row(a)]);
+          : ListView.builder(shrinkWrap: true, itemCount: items.length, itemBuilder: (_, i) => _row(items[i]));
     } else if (apps.hasError) {
       body = Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.appsUnreadable, style: AppText.body.copyWith(color: c.warning))));
     } else {
       body = const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))));
     }
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+    // The search stays where it is; the list under it takes the room that is left and scrolls.
+    return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SprSearchField(value: _query, hint: l.searchApps, onChanged: (v) => setState(() => _query = v)),
       const SizedBox(height: 8),
-      body,
+      Flexible(child: body),
     ]);
   }
 
@@ -925,3 +927,31 @@ class MiddleEllipsis extends StatelessWidget {
   });
 }
 
+/// Copy as a bare icon: no fill until the pointer is on it.
+class _CopyButton extends StatelessWidget {
+  const _CopyButton({required this.tooltip, required this.onPressed});
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return SprPressable(
+      onTap: onPressed,
+      semanticLabel: tooltip,
+      tooltip: tooltip,
+      builder: (context, hover, pressed, focused) => focusRing(
+        context,
+        focused,
+        AnimatedContainer(
+          duration: kFast,
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(color: hover || pressed ? c.hover : c.hover.withValues(alpha: 0), borderRadius: BorderRadius.circular(Radii.row)),
+          child: Icon(LucideIcons.copy, size: 16, color: hover ? c.ink : c.inkSecondary),
+        ),
+        radius: Radii.row,
+      ),
+    );
+  }
+}

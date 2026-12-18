@@ -44,19 +44,8 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [c.accentLight, c.accentDeep],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: c.accent.withValues(alpha: 0.35),
-                        blurRadius: 14,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(Radii.card),
+                    color: c.accent,
                   ),
                   child: const Icon(
                     LucideIcons.shieldCheck,

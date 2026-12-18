@@ -318,8 +318,10 @@ class _PanelState<T> extends State<_Panel<T>> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               if (_searchable)
                 Padding(
-                  padding: widget.sheet ? const EdgeInsets.fromLTRB(14, 8, 14, 4) : const EdgeInsets.fromLTRB(8, 8, 8, 4),
+                  // On a computer the search is a row's size, its icon over the rows' icons; a phone's sheet keeps a finger's size.
+                  padding: widget.sheet ? const EdgeInsets.fromLTRB(14, 8, 14, 4) : const EdgeInsets.fromLTRB(6, 6, 6, 0),
                   child: SprSearchField(
+                    compact: !widget.sheet,
                     value: '',
                     hint: l.search,
                     autofocus: !widget.sheet,
@@ -438,7 +440,7 @@ class _ActionChip extends StatelessWidget {
           decoration: BoxDecoration(color: pressed ? c.control : (hover ? c.hover : Colors.transparent), borderRadius: BorderRadius.circular(iconOnly ? 18 : 7), border: iconOnly ? null : Border.all(color: c.hairline)),
           child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(action.icon, size: iconOnly ? 18 : 13, color: tone),
-            if (!iconOnly) ...[const SizedBox(width: 5), Text(action.label, style: AppText.secondary.copyWith(color: action.tone ?? c.ink))],
+            if (!iconOnly) ...[const SizedBox(width: 4), Text(action.label, style: AppText.secondary.copyWith(color: action.tone ?? c.ink))],
           ]),
         ),
       ),

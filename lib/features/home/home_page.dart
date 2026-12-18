@@ -234,10 +234,10 @@ class _HomePageState extends ConsumerState<HomePage> {
               final statsTile = NavTile(
                 title: l.statistics,
                 icon: LucideIcons.chartNoAxesColumn,
-                tone: AppColors.tileStats,
+                tone: c.inkSecondary,
                 onTap: () => nav.go(Destination.statistics),
               );
-              final toolsTile = NavTile(title: l.tools, icon: LucideIcons.wrench, tone: c.accent, onTap: () => nav.go(Destination.tools));
+              final toolsTile = NavTile(title: l.tools, icon: LucideIcons.wrench, tone: c.inkSecondary, onTap: () => nav.go(Destination.tools));
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -313,7 +313,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             children: [
               ClipRRect(borderRadius: BorderRadius.circular(7), child: Image.asset('assets/app_icon.png', width: 26, height: 26)),
               const SizedBox(width: 8),
-              Flexible(child: Text(l.appName, style: AppText.title.copyWith(color: c.ink, fontWeight: FontWeight.w800), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Flexible(child: Text(l.appName, style: fontStyle(22, 500, c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
             ],
           ),
         ),
@@ -498,7 +498,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 label: l.routing,
                 value: profileName,
                 icon: LucideIcons.gitBranch,
-                tone: c.violet,
+                tone: c.inkSecondary,
                 trailing: chevron,
               ),
             ),

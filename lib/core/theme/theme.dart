@@ -38,7 +38,7 @@ ThemeData buildTheme(Brightness brightness) {
       waitDuration: const Duration(milliseconds: 600),
       textStyle: AppText.secondary.copyWith(color: c.ground),
       decoration: BoxDecoration(color: c.ink.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(6)),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: c.surface,

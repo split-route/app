@@ -1,7 +1,6 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/theme/colors.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 
@@ -26,16 +25,5 @@ extension DestinationMeta on Destination {
         Destination.general => LucideIcons.settings,
         Destination.advanced => LucideIcons.slidersHorizontal,
         Destination.about => LucideIcons.info,
-      };
-
-  Color get tile => switch (this) {
-        Destination.home => AppColors.tileHome,
-        Destination.servers => AppColors.tileServers,
-        Destination.routing => AppColors.tileRouting,
-        Destination.statistics => AppColors.tileStats,
-        Destination.tools => AppColors.tileTools,
-        Destination.general => AppColors.tileGeneral,
-        Destination.advanced => AppColors.tileAdvanced,
-        Destination.about => AppColors.tileAbout,
       };
 }

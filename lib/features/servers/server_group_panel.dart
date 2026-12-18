@@ -47,7 +47,7 @@ class ServerGroupPanel extends ConsumerWidget {
             color: c.header,
             // The rows' columns: the chevron centered over their selection marks (16 wide, 12 in), the 30 menu button over their 28 one
             // (12 in), both centered 20 and 26 from the edges.
-            padding: const EdgeInsetsDirectional.fromSTEB(13, 12, 11, 12),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 12),
             child: Row(
               children: [
                 Expanded(
@@ -316,7 +316,7 @@ Widget? _usageLine(BuildContext context, Subscription sub, int count) {
       mainAxisSize: MainAxisSize.min,
       children: [
         lead,
-        const SizedBox(width: 5),
+        const SizedBox(width: 4),
         Flexible(
           child: Text(text, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: style.copyWith(color: color)),
         ),

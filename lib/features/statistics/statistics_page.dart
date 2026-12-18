@@ -136,7 +136,7 @@ class _TotalCard extends StatelessWidget {
         Row(children: [SprIconTile(icon: icon, tone: tone), const SizedBox(width: 10), Text(title, style: AppText.bodyStrong.copyWith(color: c.inkSecondary))]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          TextRoller(p[0], style: fontStyle(28, 700, c.ink, -0.8)),
+          TextRoller(p[0], style: fontStyle(28, 600, c.ink, -0.8)),
           const SizedBox(width: 6),
           TextRoller(p[1], style: AppText.body.copyWith(color: c.inkSecondary)),
         ]),
@@ -167,7 +167,7 @@ class _PeakCard extends StatelessWidget {
         Row(children: [SprIconTile(icon: LucideIcons.gauge, tone: c.accent), const SizedBox(width: 10), Text(l.peakSpeed, style: AppText.bodyStrong.copyWith(color: c.inkSecondary))]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
-          TextRoller(d.value, style: fontStyle(28, 700, c.ink, -0.8)),
+          TextRoller(d.value, style: fontStyle(28, 600, c.ink, -0.8)),
           const SizedBox(width: 6),
           TextRoller(d.unit, style: AppText.body.copyWith(color: c.inkSecondary)),
         ]),
@@ -356,7 +356,7 @@ class _ChartCard extends StatelessWidget {
             for (final e in legend)
               Row(mainAxisSize: MainAxisSize.min, children: [
                 Container(width: 8, height: 8, decoration: BoxDecoration(color: e.$2, shape: BoxShape.circle)),
-                const SizedBox(width: 5),
+                const SizedBox(width: 4),
                 Text(e.$1, style: AppText.secondary.copyWith(color: c.inkSecondary)),
               ]),
           ]),
@@ -421,7 +421,7 @@ class _TrafficChart extends StatelessWidget {
     final l = AppL10n.of(context);
     final maxY = data.fold<double>(1, (a, b) => math.max(a, (b.down + b.up).toDouble())) * 1.1;
     final s = fontStyle(12, 400, c.ground, null, 1.5);
-    final bold = fontStyle(12, 700, c.ground, null, 1.5);
+    final bold = fontStyle(12, 600, c.ground, null, 1.5);
     return _FadingTip(
       tip: (i) {
         final b = data[i];
@@ -534,7 +534,7 @@ class _SpeedChart extends StatelessWidget {
       avg([for (final b in data) sq(b.avgUp)], c.violet),
     ];
     final s = fontStyle(12, 400, c.ground, null, 1.5);
-    final bold = fontStyle(12, 700, c.ground, null, 1.5);
+    final bold = fontStyle(12, 600, c.ground, null, 1.5);
     return _FadingTip(
       tip: (i) {
         final b = data[i];

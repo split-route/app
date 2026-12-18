@@ -273,8 +273,8 @@ class SprSegmentTabs<T> extends StatelessWidget {
     final i = options.indexOf(selected);
     if (collapse && expand && iconOf != null) {
       return Container(
-        padding: const EdgeInsets.all(3),
-        decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(11)),
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(12)),
         child: _collapsed(context),
       );
     }
@@ -343,8 +343,8 @@ class SprSegmentTabs<T> extends StatelessWidget {
       ],
     );
     return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(11)),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(12)),
       child: expand ? body : IntrinsicWidth(child: body),
     );
   }
@@ -400,7 +400,7 @@ class _SprSearchToolbarState extends State<SprSearchToolbar> {
       child: _open
           ? Row(
               children: [
-                const SizedBox(width: 11),
+                const SizedBox(width: 12),
                 Icon(LucideIcons.search, size: 15, color: c.inkSecondary),
                 const SizedBox(width: 6),
                 Expanded(
@@ -427,7 +427,7 @@ class _SprSearchToolbarState extends State<SprSearchToolbar> {
                   },
                   semanticLabel: 'Clear',
                   builder: (_, hover, _, _) => Padding(
-                    padding: const EdgeInsets.all(9),
+                    padding: const EdgeInsets.all(8),
                     child: Icon(LucideIcons.x, size: 14, color: hover ? c.ink : c.inkSecondary),
                   ),
                 ),
@@ -440,12 +440,15 @@ class _SprSearchToolbarState extends State<SprSearchToolbar> {
 
 /// A search input that is always open and as wide as its parent (a phone's page, above the list it filters).
 class SprSearchField extends StatefulWidget {
-  const SprSearchField({super.key, required this.value, required this.onChanged, required this.hint, this.autofocus = false, this.onSubmitted});
+  const SprSearchField({super.key, required this.value, required this.onChanged, required this.hint, this.autofocus = false, this.onSubmitted, this.compact = false});
   final String value;
   final ValueChanged<String> onChanged;
   final String hint;
   final bool autofocus;
   final ValueChanged<String>? onSubmitted;
+
+  /// The size of a menu's rows (32 tall, their radius and padding), for a search inside a dropdown.
+  final bool compact;
 
   @override
   State<SprSearchField> createState() => _SprSearchFieldState();
@@ -463,13 +466,15 @@ class _SprSearchFieldState extends State<SprSearchField> {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final compact = widget.compact;
+    final side = compact ? 10.0 : 14.0;
     return Container(
-      height: 40,
-      decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(20)),
+      height: compact ? 32 : 40,
+      decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(compact ? Radii.row : 20)),
       child: Row(
         children: [
-          const SizedBox(width: 14),
-          Icon(LucideIcons.search, size: 16, color: c.inkSecondary),
+          SizedBox(width: side),
+          Icon(LucideIcons.search, size: compact ? 14 : 16, color: c.inkSecondary),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -499,12 +504,12 @@ class _SprSearchFieldState extends State<SprSearchField> {
               },
               semanticLabel: 'Clear',
               builder: (_, hover, _, _) => Padding(
-                padding: const EdgeInsets.all(12),
-                child: Icon(LucideIcons.x, size: 15, color: hover ? c.ink : c.inkSecondary),
+                padding: EdgeInsets.all(compact ? 8 : 12),
+                child: Icon(LucideIcons.x, size: compact ? 14 : 15, color: hover ? c.ink : c.inkSecondary),
               ),
             )
           else
-            const SizedBox(width: 14),
+            SizedBox(width: side),
         ],
       ),
     );

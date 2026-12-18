@@ -45,11 +45,19 @@ String ruleTitle(AppL10n l, RoutingRule r) => switch (BuiltinRule.of(r.builtin))
   null => r.name,
 };
 
-class RoutingPage extends ConsumerWidget {
+class RoutingPage extends ConsumerStatefulWidget {
   const RoutingPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RoutingPage> createState() => _RoutingPageState();
+}
+
+class _RoutingPageState extends ConsumerState<RoutingPage> {
+  /// A phone hides the drag handles, so the rows have room for their text; the button beside the search shows them.
+  bool _reordering = false;
+
+  @override
+  Widget build(BuildContext context) {
     final c = context.c;
     final l = AppL10n.of(context);
     final st = ref.watch(rulesProvider);
@@ -71,14 +79,25 @@ class RoutingPage extends ConsumerWidget {
         const _RoutingCard(),
         const SizedBox(height: 16),
         if (phone) ...[
-          SprSearchField(value: st.query, onChanged: ref.read(rulesProvider.notifier).setQuery, hint: l.searchRules),
+          Row(children: [
+            Expanded(child: SprSearchField(value: st.query, onChanged: ref.read(rulesProvider.notifier).setQuery, hint: l.searchRules)),
+            const SizedBox(width: 8),
+            // A search shows some of the rules, and an order among some says nothing of the rest: nothing to reorder then.
+            SprRoundButton(
+              icon: _reordering ? LucideIcons.check : LucideIcons.arrowDownUp,
+              tooltip: _reordering ? l.done : l.reorderRules,
+              size: 40,
+              solid: _reordering,
+              onPressed: q.isEmpty ? () => setState(() => _reordering = !_reordering) : null,
+            ),
+          ]),
           const SizedBox(height: 16),
         ],
         if (rules.isEmpty && q.isNotEmpty)
           Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.noRulesMatch, style: AppText.body.copyWith(color: c.inkSecondary))))
         else
           // Searching shows what matches, in order, with nothing to drag: an order among some rules says nothing of the rest.
-          SprPanel(child: _RuleList(rules: rules, canReorder: q.isEmpty, query: q)),
+          SprPanel(child: _RuleList(rules: rules, canReorder: q.isEmpty, handles: !phone || (_reordering && q.isEmpty), query: q)),
       ],
     );
   }
@@ -87,10 +106,13 @@ class RoutingPage extends ConsumerWidget {
 /// The rules in the order they apply: Block IPv6 first (it applies before any rule), the rest dragged into any order, then the final
 /// route, which takes whatever no rule matched.
 class _RuleList extends ConsumerStatefulWidget {
-  const _RuleList({required this.rules, required this.canReorder, this.query = ''});
+  const _RuleList({required this.rules, required this.canReorder, required this.handles, this.query = ''});
   final List<RoutingRule> rules;
   final String query;
   final bool canReorder;
+
+  /// Whether the rows show their drag handles (a phone hides them until asked).
+  final bool handles;
 
   @override
   ConsumerState<_RuleList> createState() => _RuleListState();
@@ -119,9 +141,10 @@ class _RuleListState extends ConsumerState<_RuleList> {
     final q = widget.query.trim().toLowerCase();
     // The final route is a row like the rules: a search that doesn't match it leaves it out.
     final showFinal = q.isEmpty || l.finalRoute.toLowerCase().contains(q) || l.finalRouteSub.toLowerCase().contains(q);
+    final h = widget.handles;
     return Column(children: [
-      for (final (i, r) in pinned.indexed) ...[if (i > 0) const SprHairline(indent: 72), _RuleRow(rule: r)],
-      if (pinned.isNotEmpty && movable.isNotEmpty) const SprHairline(indent: 72),
+      for (final (i, r) in pinned.indexed) ...[if (i > 0) _RowHairline(handles: h), _RuleRow(rule: r, handles: h)],
+      if (pinned.isNotEmpty && movable.isNotEmpty) _RowHairline(handles: h),
       ReorderableList(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -137,14 +160,14 @@ class _RuleListState extends ConsumerState<_RuleList> {
           key: ValueKey(movable[i].id),
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (i > 0) const SprHairline(indent: 72),
-            _RuleRow(rule: movable[i], index: widget.canReorder ? i : null),
+            if (i > 0) _RowHairline(handles: h),
+            _RuleRow(rule: movable[i], index: widget.canReorder ? i : null, handles: h),
           ],
         ),
       ),
       if (showFinal) ...[
-        if (pinned.isNotEmpty || movable.isNotEmpty) const SprHairline(indent: 72),
-        const _FinalRow(),
+        if (pinned.isNotEmpty || movable.isNotEmpty) _RowHairline(handles: h),
+        _FinalRow(handles: h),
       ],
     ]);
   }
@@ -166,7 +189,7 @@ class _RoutingCard extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(children: [
-          SprIconTile(icon: LucideIcons.gitBranch, tone: c.violet, size: 40),
+          SprIconTile(icon: LucideIcons.gitBranch, tone: c.inkSecondary, size: 40),
           const SizedBox(width: 16),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -213,6 +236,48 @@ class _Handle extends StatelessWidget {
   }
 }
 
+/// Where a row's handle sits: 28 wide with it (the handle and its gap), 6 without, so a row keeps 12 at its edge either way. The
+/// handle is anchored at the slot's end, so it slides in from the edge as the slot opens.
+class _HandleSlot extends StatelessWidget {
+  const _HandleSlot({required this.open, this.index});
+  final bool open;
+  final int? index;
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: AnimatedContainer(
+      duration: kMed,
+      curve: Curves.easeOutCubic,
+      width: open ? 28 : 6,
+      height: 36,
+      child: OverflowBox(
+        alignment: AlignmentDirectional.centerEnd,
+        minWidth: 28,
+        maxWidth: 28,
+        child: AnimatedOpacity(
+          duration: kFast,
+          opacity: open ? 1 : 0,
+          child: Row(mainAxisSize: MainAxisSize.min, children: [_Handle(index: open ? index : null), const SizedBox(width: 6)]),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The hairline between rows, starting under the text: it moves with the handles.
+class _RowHairline extends StatelessWidget {
+  const _RowHairline({required this.handles});
+  final bool handles;
+
+  @override
+  Widget build(BuildContext context) => AnimatedPadding(
+    duration: kMed,
+    curve: Curves.easeOutCubic,
+    padding: EdgeInsetsDirectional.only(start: handles ? 72 : 50),
+    child: const SprHairline(),
+  );
+}
+
 /// The action under a rule's name, in its color (a server's name for one), and what else says what the rule is.
 class _ActionLine extends ConsumerWidget {
   const _ActionLine({required this.rule});
@@ -228,35 +293,37 @@ class _ActionLine extends ConsumerWidget {
     final text = rule.action == RuleAction.tunnel ? (serverName ?? l.activeServer) : actionLabel(l, rule.action);
     final soft = AppText.secondary.copyWith(color: bad ? c.danger : c.inkSecondary);
     final country = rule.country;
-    return Row(children: [
-      Icon(actionIcon(rule.action), size: 12, color: tone),
-      const SizedBox(width: 5),
-      Flexible(child: Text(text, style: AppText.secondary.copyWith(color: tone, fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis)),
-      if (country != null) ...[
-        Text('  ·  ', style: soft),
-        SprFlagIcon(flagOf(country), size: 14),
-        const SizedBox(width: 5),
-        Flexible(child: Text(countryName(l, country), style: soft, maxLines: 1, overflow: TextOverflow.ellipsis)),
-      ],
-      if (rule.progress case final p?) ...[
-        // A download in flight says how far it got, in place of the note.
-        Text('  ·  ', style: soft),
-        SizedBox.square(dimension: 10, child: CircularProgressIndicator(value: p == 0 ? null : p, strokeWidth: 1.5, color: c.accent, backgroundColor: c.hairline)),
-        if (p > 0) ...[const SizedBox(width: 5), Text(NumberFormat.percentPattern(l.localeName).format(p), style: soft)],
-      ] else if (rule.builtin == BuiltinRule.apps.name) ...[
-        Text('  ·  ', style: soft),
-        Flexible(child: Text(rule.apps.isEmpty ? l.appsNone : l.appsCount(rule.apps.length), style: soft, maxLines: 1, overflow: TextOverflow.ellipsis)),
-      ] else if (rule.note.isNotEmpty) ...[
-        Text('  ·  ', style: soft),
-        Flexible(child: Text(rule.note, style: soft, maxLines: 1, overflow: TextOverflow.ellipsis)),
-      ],
-    ]);
+    // One run of text, so the line has the row's whole width: two Flexibles in a Row each get half of it, and a short action left
+    // the note cut off beside empty space.
+    const dot = TextSpan(text: '  ·  ');
+    WidgetSpan inline(Widget w, {double end = 4}) =>
+        WidgetSpan(alignment: PlaceholderAlignment.middle, child: Padding(padding: EdgeInsetsDirectional.only(end: end), child: w));
+    final note = rule.builtin == BuiltinRule.apps.name ? (rule.apps.isEmpty ? l.appsNone : l.appsCount(rule.apps.length)) : rule.note;
+    return Text.rich(
+      TextSpan(style: soft, children: [
+        inline(Icon(actionIcon(rule.action), size: 12, color: tone)),
+        TextSpan(text: text, style: fontStyle(12, 600, tone)),
+        if (country != null) ...[dot, inline(SprFlagIcon(flagOf(country), size: 14)), TextSpan(text: countryName(l, country))],
+        if (rule.progress case final p?) ...[
+          // A download in flight says how far it got, in place of the note.
+          dot,
+          inline(
+            SizedBox.square(dimension: 10, child: CircularProgressIndicator(value: p == 0 ? null : p, strokeWidth: 1.5, color: c.accent, backgroundColor: c.hairline)),
+            end: p > 0 ? 4 : 0,
+          ),
+          if (p > 0) TextSpan(text: NumberFormat.percentPattern(l.localeName).format(p)),
+        ] else if (note.isNotEmpty) ...[dot, TextSpan(text: note)],
+      ]),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
   }
 }
 
 class _RuleRow extends ConsumerWidget {
-  const _RuleRow({required this.rule, this.index});
+  const _RuleRow({required this.rule, required this.handles, this.index});
   final RoutingRule rule;
+  final bool handles;
 
   /// Its place among the rules that can be dragged; null: it can't be (Block IPv6, or while searching).
   final int? index;
@@ -294,8 +361,7 @@ class _RuleRow extends ConsumerWidget {
         padding: const EdgeInsetsDirectional.fromSTEB(6, 10, 12, 10),
         child: Column(children: [
           Row(children: [
-            _Handle(index: index),
-            const SizedBox(width: 6),
+            _HandleSlot(open: handles, index: index),
             SprIconTile(icon: bad ? LucideIcons.triangleAlert : _icon, tone: bad ? c.danger : c.inkSecondary, size: 30),
             const SizedBox(width: 14),
             Expanded(
@@ -321,7 +387,7 @@ class _RuleRow extends ConsumerWidget {
           ]),
           if (bad)
             Padding(
-              padding: const EdgeInsetsDirectional.only(top: 8, start: 72),
+              padding: EdgeInsetsDirectional.only(top: 8, start: handles ? 72 : 50),
               child: Row(children: [
                 Expanded(child: Text(rule.problem!, style: AppText.secondary.copyWith(color: c.danger))),
                 SprButton(l.retry, compact: true, onPressed: () => n.retryDownload(rule.id)),
@@ -335,7 +401,8 @@ class _RuleRow extends ConsumerWidget {
 
 /// Where traffic no rule matches goes: always last, never off, never moved.
 class _FinalRow extends ConsumerWidget {
-  const _FinalRow();
+  const _FinalRow({required this.handles});
+  final bool handles;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -345,9 +412,8 @@ class _FinalRow extends ConsumerWidget {
     return Padding(
       padding: const EdgeInsetsDirectional.fromSTEB(6, 12, 12, 12),
       child: Row(children: [
-        const _Handle(),
-        const SizedBox(width: 6),
-        SprIconTile(icon: LucideIcons.flag, tone: c.violet, size: 30),
+        _HandleSlot(open: handles),
+        SprIconTile(icon: LucideIcons.flag, tone: c.inkSecondary, size: 30),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

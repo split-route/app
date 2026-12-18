@@ -394,7 +394,7 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
-  String get updatedBang => 'Updated!';
+  String get updatedBang => 'Updated';
 
   @override
   String get groupEmpty => 'This group has no servers.';
@@ -1108,13 +1108,13 @@ class AppL10nEn extends AppL10n {
   String get connectDirect => 'Directly';
 
   @override
-  String get updateTitleAvailable => 'New Version Available!';
+  String get updateTitleAvailable => 'New version available';
 
   @override
   String get updateTitleDownloading => 'Downloading...';
 
   @override
-  String get updateTitleReady => 'New Version Downloaded!';
+  String get updateTitleReady => 'New version downloaded';
 
   @override
   String updateAvailable(String version) {
@@ -1488,10 +1488,7 @@ class AppL10nEn extends AppL10n {
   String get ruleGroupDomain => 'Domain';
 
   @override
-  String get ruleGroupAddress => 'Address';
-
-  @override
-  String get ruleGroupPort => 'Port';
+  String get ruleGroupAddress => 'Address and port';
 
   @override
   String get ruleGroupProgram => 'Program';
@@ -2132,6 +2129,9 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get country => 'Country';
+
+  @override
+  String get reorderRules => 'Reorder rules';
 
   @override
   String get dragToReorder =>

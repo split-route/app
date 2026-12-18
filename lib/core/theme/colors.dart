@@ -42,7 +42,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color success;
   final Color warning;
 
-  /// Home's Routing card.
+  /// The upload series in charts, beside the accent's download.
   final Color violet;
 
   /// Home's Auto Select card.
@@ -112,16 +112,6 @@ class AppColors extends ThemeExtension<AppColors> {
     hover: Color(0x0DFFFFFF),
     sidebar: Color(0xFF17212B),
   );
-
-  /// The tile behind a page's icon in the sidebar.
-  static const tileHome = Color(0xFF2F7BF0);
-  static const tileServers = Color(0xFF2FB85A);
-  static const tileRouting = Color(0xFF9B4FD8);
-  static const tileStats = Color(0xFF1FB5A8);
-  static const tileGeneral = Color(0xFF7C7C84);
-  static const tileAdvanced = Color(0xFF5B5FC7);
-  static const tileAbout = Color(0xFF1F9FD8);
-  static const tileTools = Color(0xFFE8892B);
 
   @override
   AppColors copyWith({

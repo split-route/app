@@ -772,7 +772,7 @@ abstract class AppL10n {
   /// No description provided for @updatedBang.
   ///
   /// In en, this message translates to:
-  /// **'Updated!'**
+  /// **'Updated'**
   String get updatedBang;
 
   /// No description provided for @groupEmpty.
@@ -2080,7 +2080,7 @@ abstract class AppL10n {
   /// No description provided for @updateTitleAvailable.
   ///
   /// In en, this message translates to:
-  /// **'New Version Available!'**
+  /// **'New version available'**
   String get updateTitleAvailable;
 
   /// No description provided for @updateTitleDownloading.
@@ -2092,7 +2092,7 @@ abstract class AppL10n {
   /// No description provided for @updateTitleReady.
   ///
   /// In en, this message translates to:
-  /// **'New Version Downloaded!'**
+  /// **'New version downloaded'**
   String get updateTitleReady;
 
   /// No description provided for @updateAvailable.
@@ -2728,14 +2728,8 @@ abstract class AppL10n {
   /// No description provided for @ruleGroupAddress.
   ///
   /// In en, this message translates to:
-  /// **'Address'**
+  /// **'Address and port'**
   String get ruleGroupAddress;
-
-  /// No description provided for @ruleGroupPort.
-  ///
-  /// In en, this message translates to:
-  /// **'Port'**
-  String get ruleGroupPort;
 
   /// No description provided for @ruleGroupProgram.
   ///
@@ -3858,6 +3852,12 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Country'**
   String get country;
+
+  /// No description provided for @reorderRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Reorder rules'**
+  String get reorderRules;
 
   /// No description provided for @dragToReorder.
   ///

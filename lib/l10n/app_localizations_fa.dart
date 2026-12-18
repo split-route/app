@@ -390,7 +390,7 @@ class AppL10nFa extends AppL10n {
   }
 
   @override
-  String get updatedBang => 'به‌روز شد!';
+  String get updatedBang => 'به‌روز شد';
 
   @override
   String get groupEmpty => 'این گروه سروری ندارد.';
@@ -1097,13 +1097,13 @@ class AppL10nFa extends AppL10n {
   String get connectDirect => 'مستقیم';
 
   @override
-  String get updateTitleAvailable => 'نسخه جدید در دسترس است!';
+  String get updateTitleAvailable => 'نسخه جدید در دسترس است';
 
   @override
   String get updateTitleDownloading => 'در حال دانلود...';
 
   @override
-  String get updateTitleReady => 'نسخه جدید دانلود شد!';
+  String get updateTitleReady => 'نسخه جدید دانلود شد';
 
   @override
   String updateAvailable(String version) {
@@ -1477,10 +1477,7 @@ class AppL10nFa extends AppL10n {
   String get ruleGroupDomain => 'دامنه';
 
   @override
-  String get ruleGroupAddress => 'نشانی';
-
-  @override
-  String get ruleGroupPort => 'درگاه';
+  String get ruleGroupAddress => 'نشانی و درگاه';
 
   @override
   String get ruleGroupProgram => 'برنامه';
@@ -2112,6 +2109,9 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get country => 'کشور';
+
+  @override
+  String get reorderRules => 'مرتب کردن قانون‌ها';
 
   @override
   String get dragToReorder =>

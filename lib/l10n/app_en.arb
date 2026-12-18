@@ -168,7 +168,7 @@
       }
     }
   },
-  "updatedBang": "Updated!",
+  "updatedBang": "Updated",
   "groupEmpty": "This group has no servers.",
   "behindCloudflare": "Behind Cloudflare",
   "removeServerMsg": "It is deleted with its saved settings.",
@@ -487,9 +487,9 @@
   "signInRejectedTap": "Tap to sign in again.",
   "connectThrough": "Connect through",
   "connectDirect": "Directly",
-  "updateTitleAvailable": "New Version Available!",
+  "updateTitleAvailable": "New version available",
   "updateTitleDownloading": "Downloading...",
-  "updateTitleReady": "New Version Downloaded!",
+  "updateTitleReady": "New version downloaded",
   "updateAvailable": "Version {version}",
   "@updateAvailable": {
     "placeholders": {
@@ -682,8 +682,7 @@
   "ruleInvert": "Invert",
   "ruleInvertDesc": "Match everything except what this rule describes.",
   "ruleGroupDomain": "Domain",
-  "ruleGroupAddress": "Address",
-  "ruleGroupPort": "Port",
+  "ruleGroupAddress": "Address and port",
   "ruleGroupProgram": "Program",
   "ruleGroupTraffic": "Traffic",
   "ruleProgramNote": "The engine looks up which program each connection comes from, which costs a little per connection. It only does so while a rule names programs.",
@@ -989,6 +988,7 @@
   "builtinAdsDesc": "Ad networks, trackers, malware and phishing sites, from ready-made lists that update by themselves.",
   "builtinCountryDesc": "The country's websites and its address ranges, from ready-made lists that update by themselves.",
   "country": "Country",
+  "reorderRules": "Reorder rules",
   "dragToReorder": "Drag to reorder: rules apply from the top, the first that matches decides",
   "finalRoute": "Final route",
   "finalRouteSub": "Everything no rule matches",

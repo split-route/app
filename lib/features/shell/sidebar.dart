@@ -92,7 +92,7 @@ class Sidebar extends ConsumerWidget {
                                       : AppText.sidebar)
                                   .copyWith(
                                     color: selected
-                                        ? Colors.white
+                                        ? c.ink
                                         : c.inkSecondary,
                                   ),
                           child: Text(
@@ -118,16 +118,16 @@ class Sidebar extends ConsumerWidget {
       curve: Curves.easeOutCubic,
       width: rail ? kRailWidth : kSidebarWidth,
       clipBehavior: Clip.hardEdge,
-      margin: const EdgeInsetsDirectional.fromSTEB(10, 10, 0, 10),
+      margin: const EdgeInsetsDirectional.fromSTEB(12, 12, 0, 12),
       decoration: BoxDecoration(
         color: c.sidebar,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: c.hairline),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
-            blurRadius: 18,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -215,7 +215,7 @@ class Sidebar extends ConsumerWidget {
                                                   2
                                             : 2),
                                     height: rail ? _railSquare : _h - 4,
-                                    child: _SelectionIndicator(),
+                                    child: _SelectionIndicator(radius: rail ? 16 : 12),
                                   ),
                                   Column(
                                     mainAxisSize: MainAxisSize.min,
@@ -238,7 +238,7 @@ class Sidebar extends ConsumerWidget {
                                                   padding:
                                                       const EdgeInsetsDirectional.only(
                                                         start: 12,
-                                                        bottom: 6,
+                                                        bottom: 8,
                                                       ),
                                                   child: Text(
                                                     l.settingsGroup,
@@ -271,6 +271,7 @@ class Sidebar extends ConsumerWidget {
   }
 }
 
+/// A page's icon: secondary ink, the accent when its page is open. No tile behind it, so the selection alone marks the page.
 class _Tile extends StatelessWidget {
   const _Tile(this.d, {required this.selected, this.big = false});
 
@@ -281,43 +282,14 @@ class _Tile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-
-    final clear = Colors.white.withValues(alpha: 0);
-
-    final from = selected
-        ? (big ? clear : Colors.white)
-        : d.tile.withValues(alpha: 0.85);
-
-    final to = selected
-        ? (big ? clear : Colors.white.withValues(alpha: 0.9))
-        : d.tile;
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      curve: Curves.easeOutCubic,
+    return SizedBox(
       width: 32,
       height: 32,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(8),
-        gradient: big
-            ? null
-            : LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [from, to],
-              ),
-      ),
       child: TweenAnimationBuilder<Color?>(
-        tween: ColorTween(
-          begin: Colors.black,
-          end: selected && !big
-              ? c.accent
-              : (!selected && big ? to : Colors.white),
-        ),
+        tween: ColorTween(end: selected ? c.accent : c.inkSecondary),
         duration: const Duration(milliseconds: 160),
         curve: Curves.easeOutCubic,
-        builder: (_, color, _) =>
-            Icon(d.icon, size: big ? 20 : 15, color: color),
+        builder: (_, color, _) => Icon(d.icon, size: big ? 20 : 18, color: color),
       ),
     );
   }
@@ -344,8 +316,11 @@ class _Logo extends StatelessWidget {
   );
 }
 
+/// The open page: one surface step above the sidebar with a hairline, no color of its own.
 class _SelectionIndicator extends StatelessWidget {
-  const _SelectionIndicator();
+  const _SelectionIndicator({required this.radius});
+
+  final double radius;
 
   @override
   Widget build(BuildContext context) {
@@ -353,19 +328,9 @@ class _SelectionIndicator extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [c.accentLight, c.accent],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: c.accent.withValues(alpha: 0.3),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
-          ),
-        ],
+        color: c.control,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: c.hairline),
       ),
     );
   }

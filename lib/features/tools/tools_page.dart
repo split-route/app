@@ -24,28 +24,24 @@ class ToolsPage extends StatelessWidget {
         l.toolSpeedTestDesc,
         'https://www.speedtest.net',
         LucideIcons.gauge,
-        const Color(0xFF2F7BF0),
       ),
       _Tool(
         l.toolDnsLeak,
         l.toolDnsLeakDesc,
         'https://browserleaks.com/dns',
         LucideIcons.globe,
-        const Color(0xFF2FB85A),
       ),
       _Tool(
         l.toolWebrtcLeak,
         l.toolWebrtcLeakDesc,
         'https://browserleaks.com/webrtc',
         LucideIcons.radioTower,
-        const Color(0xFF9B4FD8),
       ),
       _Tool(
         l.toolIpCheck,
         l.toolIpCheckDesc,
         'https://browserleaks.com/ip',
         LucideIcons.mapPin,
-        const Color(0xFFE8892B),
       ),
     ];
     final columns = context.isCompact ? 1 : (context.isMedium ? 2 : 3);
@@ -82,10 +78,9 @@ class ToolsPage extends StatelessWidget {
 }
 
 class _Tool {
-  const _Tool(this.title, this.desc, this.url, this.icon, this.color);
+  const _Tool(this.title, this.desc, this.url, this.icon);
   final String title, desc, url;
   final IconData icon;
-  final Color color;
 }
 
 class _ToolCard extends StatelessWidget {
@@ -121,13 +116,13 @@ class _ToolCard extends StatelessWidget {
                       width: 40,
                       height: 40,
                       decoration: BoxDecoration(
-                        color: tool.color,
-                        borderRadius: BorderRadius.circular(11),
+                        color: c.control,
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Icon(
                         tool.icon,
                         size: 20,
-                        color: const Color(0xFFFFFFFF),
+                        color: c.inkSecondary,
                       ),
                     ),
                     const Spacer(),

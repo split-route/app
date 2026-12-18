@@ -51,7 +51,7 @@ class SprDialog extends StatelessWidget {
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(title, style: AppText.heading.copyWith(fontSize: 17, color: c.ink)),
-                  if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+                  if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary))),
                 ]),
               ),
             ]),

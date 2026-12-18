@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
+import 'package:splitroute/features/routing/routing_page.dart';
 import 'package:splitroute/features/routing/rule_dialogs.dart';
 import 'package:splitroute/features/servers/server_dialogs.dart';
 import 'package:splitroute/features/servers/server_editor.dart';
@@ -79,7 +80,9 @@ void main() {
       // A dropdown, open: the default route's server menu (headers, flags, a search field).
       c.read(navProvider.notifier).go(Destination.routing);
       await settle();
-      await t.tap(find.text('Active server').first);
+      await t.ensureVisible(find.byType(RuleActionMenu).last);
+      await settle(1);
+      await t.tap(find.byType(RuleActionMenu).last);
       await settle(2);
       await shot('menu');
       await t.sendKeyEvent(LogicalKeyboardKey.escape);

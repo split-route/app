@@ -545,9 +545,9 @@ class SprChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AnimatedContainer(
     duration: kMed,
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
-    child: Text(text, style: (mono ? AppText.mono(11.5, 600) : fontStyle(11, 700, null, 0.4)).copyWith(color: tone)),
+    child: Text(text, style: (mono ? AppText.mono(11.5, 500) : fontStyle(11, 500)).copyWith(color: tone)),
   );
 }
 

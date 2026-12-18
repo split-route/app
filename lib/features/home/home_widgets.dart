@@ -138,7 +138,7 @@ class _PowerButtonState extends State<PowerButton> {
             onTap: widget.onPressed,
             semanticLabel: p == Phase.off || p == Phase.failed ? AppL10n.of(context).connect : AppL10n.of(context).disconnect,
             builder: (context, hover, pressed, focused) => AnimatedScale(
-              scale: pressed ? 0.94 : (hover ? 1.03 : 1),
+              scale: pressed ? 0.96 : 1,
               duration: kFast,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
@@ -147,15 +147,8 @@ class _PowerButtonState extends State<PowerButton> {
                 height: s,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: fill,
+                  color: hover ? Color.alphaBlend(c.hover, fill) : fill,
                   border: Border.all(color: focused ? c.accent : border, width: focused ? 2 : 1),
-                  boxShadow: [
-                    BoxShadow(
-                      color: c.success.withValues(alpha: p == Phase.on ? 0.28 : 0),
-                      blurRadius: 15,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
                 ),
                 child: Icon(LucideIcons.power, size: s * 0.34, color: icon),
               ),
@@ -345,7 +338,7 @@ class SpeedCard extends ConsumerWidget {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: AlignmentDirectional.centerStart,
-                          child: TextRoller(parts.value, style: fontStyle(34, 700, c.ink, -1), options: _speedRoll),
+                          child: TextRoller(parts.value, style: fontStyle(34, 600, c.ink, -1), options: _speedRoll),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -530,7 +523,7 @@ class NavTile extends StatelessWidget {
                     children: [
                       Text(title, style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
                       if (note != null) ...[
-                        const SizedBox(height: 3),
+                        const SizedBox(height: 4),
                         Text(note!, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                       ],
                     ],

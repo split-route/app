@@ -54,7 +54,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
                 color: c.ink,
                 borderRadius: BorderRadius.circular(22),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   child: Text(widget.message, style: AppText.body.copyWith(color: c.surface), textAlign: TextAlign.center),
                 ),
               ),

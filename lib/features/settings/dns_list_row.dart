@@ -94,7 +94,7 @@ Future<List<DnsEntry>?> showDnsListDialog(BuildContext context, {required String
           onTap: () => toggle(e),
           builder: (_, hover, _, _) => Container(
             color: hover ? c.hover : Colors.transparent,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 9),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
             child: Row(children: [
               SprCheckbox(value: at >= 0),
               const SizedBox(width: 12),
@@ -140,7 +140,7 @@ Future<List<DnsEntry>?> showDnsListDialog(BuildContext context, {required String
             onTap: add,
             builder: (_, hover, _, _) => Container(
               color: hover ? c.hover : Colors.transparent,
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 11),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               child: Row(children: [
                 Icon(LucideIcons.plus, size: 18, color: c.accent),
                 const SizedBox(width: 12),

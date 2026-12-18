@@ -156,7 +156,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
                     final on = form.listOf(_c.opts, f.path).contains(v);
                     return AnimatedContainer(
                       duration: kFast,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(color: on ? c.accent.withValues(alpha: 0.16) : (hover ? c.hover : c.control), borderRadius: BorderRadius.circular(14)),
                       child: Text(v, style: AppText.mono(12, 600).copyWith(color: on ? c.accent : c.inkSecondary)),
                     );

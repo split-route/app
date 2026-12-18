@@ -129,7 +129,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> with SingleTick
           SprSection(
             children: [
               SprFormRow(
-                icon: const SprIconTile(icon: LucideIcons.languages, tone: AppColors.tileGeneral),
+                icon: SprIconTile(icon: LucideIcons.languages, tone: c.inkSecondary),
                 title: l.language,
                 beside: true,
                 trailing: SprSelect<String>(
@@ -146,7 +146,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> with SingleTick
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SprFormRow(
-                    icon: const SprIconTile(icon: LucideIcons.mapPin, tone: AppColors.tileRouting),
+                    icon: SprIconTile(icon: LucideIcons.mapPin, tone: c.inkSecondary),
                     title: l.region,
                     subtitle: l.regionNote,
                     beside: true,
@@ -220,21 +220,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> with SingleTick
       backgroundColor: c.ground,
       body: Stack(
         children: [
-          // A soft glow of the accent behind the mark: tone, no blur.
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0, -1.1),
-                  radius: 1.1,
-                  colors: [
-                    c.accent.withValues(alpha: Theme.of(context).brightness == Brightness.dark ? 0.16 : 0.10),
-                    c.ground.withValues(alpha: 0),
-                  ],
-                ),
-              ),
-            ),
-          ),
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -250,18 +235,13 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> with SingleTick
   }
 }
 
-/// The app's icon, raised off the page by a shadow in the accent's tone.
+/// The app's icon, flat on the page.
 class _Mark extends StatelessWidget {
   const _Mark();
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(Radii.hero),
-      boxShadow: [BoxShadow(color: context.c.accent.withValues(alpha: 0.28), blurRadius: 28, offset: const Offset(0, 10))],
-    ),
-    child: ClipRRect(borderRadius: BorderRadius.circular(Radii.hero), child: Image.asset('assets/app_icon.png', width: 60, height: 60)),
-  );
+  Widget build(BuildContext context) =>
+      ClipRRect(borderRadius: BorderRadius.circular(Radii.hero), child: Image.asset('assets/app_icon.png', width: 60, height: 60));
 }
 
 /// One look to pick: a small picture of the app in it (System: light and dark, split on the diagonal) and its name under it.
@@ -402,7 +382,7 @@ class _Preview extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   bar(28, p.ink.withValues(alpha: 0.75), h: 5),
-                  const SizedBox(height: 7),
+                  const SizedBox(height: 8),
                   Expanded(
                     child: Container(
                       decoration: BoxDecoration(
@@ -503,7 +483,7 @@ class _ServiceRowState extends ConsumerState<_ServiceRow> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SprFormRow(
-          icon: const SprIconTile(icon: LucideIcons.shieldCheck, tone: AppColors.tileServers),
+          icon: SprIconTile(icon: LucideIcons.shieldCheck, tone: c.inkSecondary),
           title: l.serviceRow,
           subtitle: l.serviceRowNote,
           beside: true,
