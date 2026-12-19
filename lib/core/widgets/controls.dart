@@ -67,9 +67,8 @@ class SprSelect<T> extends StatelessWidget {
   /// A phone sheet's button in its top right corner.
   final Widget Function(BuildContext sheet)? sheetAction;
 
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
+  /// The open menu's entries; a row's right click or long press opens the same ones (see `SprContextMenu`).
+  List<SprMenuEntry<T>> get menuEntries {
     final entries = <SprMenuEntry<T>>[];
     String? group;
     for (final o in options) {
@@ -80,6 +79,13 @@ class SprSelect<T> extends StatelessWidget {
       entries.add(SprMenuOption<T>(o, label(o), subtitle: subtitleOf?.call(o), icon: d?.icon, tone: d?.tone, leading: leadingOf?.call(o), selected: o == selected, actions: actionsOf?.call(o) ?? const []));
     }
     if (footer != null) entries.addAll(footer!);
+    return entries;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final entries = menuEntries;
     // The closed control shows the chosen option's icon too.
     final chosen = decorate?.call(selected);
     if (compactIcon != null && context.isCompact) {
@@ -183,7 +189,7 @@ class SprDialogMenuButton extends StatelessWidget {
 
 /// Text tabs with a pill that slides to the chosen one (range control, dialog tabs).
 class SprSegmentTabs<T> extends StatelessWidget {
-  const SprSegmentTabs({super.key, required this.options, required this.selected, required this.label, required this.onChanged, this.expand = false, this.iconOf, this.toneOf, this.collapse = false});
+  const SprSegmentTabs({super.key, required this.options, required this.selected, required this.label, required this.onChanged, this.expand = false, this.iconOf, this.toneOf, this.collapse = false, this.iconsOnly = false, this.position});
   final List<T> options;
   final T selected;
   final String Function(T) label;
@@ -196,6 +202,12 @@ class SprSegmentTabs<T> extends StatelessWidget {
 
   /// Only the chosen tab shows its name, in all the room the others leave; the rest shrink to their icon (needs [iconOf] and [expand]).
   final bool collapse;
+
+  /// Every tab shows only its icon; its name is the tooltip and what a screen reader says (needs [iconOf]).
+  final bool iconsOnly;
+
+  /// Where the pill is, in tabs, while a swipe between the pages moves it (a fraction between two); null: on [selected].
+  final double? position;
 
   static const _iconCell = 44.0;
 
@@ -288,9 +300,10 @@ class SprSegmentTabs<T> extends StatelessWidget {
               return Stack(
                 children: [
                   AnimatedPositionedDirectional(
-                    duration: kMed,
+                    // Under a finger it follows at once.
+                    duration: position == null ? kMed : Duration.zero,
                     curve: Curves.easeOutCubic,
-                    start: w * i,
+                    start: w * (position ?? i).clamp(0, options.length - 1),
                     width: w,
                     top: 0,
                     bottom: 0,
@@ -314,25 +327,27 @@ class SprSegmentTabs<T> extends StatelessWidget {
                 child: SprPressable(
                   onTap: () => onChanged(o),
                   semanticLabel: label(o),
+                  tooltip: iconsOnly ? label(o) : null,
                   builder: (context, hover, pressed, focused) => Container(
                     height: 28,
                     alignment: Alignment.center,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    padding: EdgeInsets.symmetric(horizontal: iconsOnly ? 12 : 14),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (iconOf?.call(o) case final icon?) ...[
-                          Icon(icon, size: 14, color: (toneOf?.call(o) ?? c.inkSecondary).withValues(alpha: o == selected ? 1 : 0.7)),
-                          const SizedBox(width: 6),
+                          Icon(icon, size: iconsOnly ? 15 : 14, color: (toneOf?.call(o) ?? c.inkSecondary).withValues(alpha: o == selected ? 1 : 0.7)),
+                          if (!iconsOnly) const SizedBox(width: 6),
                         ],
-                        Flexible(
-                          child: AnimatedDefaultTextStyle(
-                            duration: kFast,
-                            style: (o == selected ? AppText.bodyStrong : AppText.body).copyWith(color: o == selected ? c.ink : c.inkSecondary),
-                            child: Text(label(o), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        if (!iconsOnly)
+                          Flexible(
+                            child: AnimatedDefaultTextStyle(
+                              duration: kFast,
+                              style: (o == selected ? AppText.bodyStrong : AppText.body).copyWith(color: o == selected ? c.ink : c.inkSecondary),
+                              child: Text(label(o), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            ),
                           ),
-                        ),
                       ],
                     ),
                   ),
@@ -350,95 +365,7 @@ class SprSegmentTabs<T> extends StatelessWidget {
   }
 }
 
-/// The search button of the top bar: a round button that opens into a field.
-class SprSearchToolbar extends StatefulWidget {
-  const SprSearchToolbar({super.key, required this.value, required this.onChanged, required this.hint});
-  final String value;
-  final ValueChanged<String> onChanged;
-  final String hint;
-
-  @override
-  State<SprSearchToolbar> createState() => _SprSearchToolbarState();
-}
-
-class _SprSearchToolbarState extends State<SprSearchToolbar> {
-  final _focus = FocusNode();
-  late final TextEditingController _ctl = TextEditingController(text: widget.value);
-  bool _open = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _open = widget.value.isNotEmpty;
-    _focus.addListener(() {
-      if (!_focus.hasFocus && _ctl.text.isEmpty) setState(() => _open = false);
-    });
-  }
-
-  @override
-  void dispose() {
-    _focus.dispose();
-    _ctl.dispose();
-    super.dispose();
-  }
-
-  void _expand() {
-    setState(() => _open = true);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _focus.requestFocus());
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return AnimatedContainer(
-      duration: kMed,
-      curve: Curves.easeOutCubic,
-      width: _open ? (context.isCompact ? 190 : 220) : 34,
-      height: 34,
-      decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(17)),
-      clipBehavior: Clip.antiAlias,
-      child: _open
-          ? Row(
-              children: [
-                const SizedBox(width: 12),
-                Icon(LucideIcons.search, size: 15, color: c.inkSecondary),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: TextField(
-                    controller: _ctl,
-                    focusNode: _focus,
-                    onChanged: widget.onChanged,
-                    style: AppText.body.copyWith(color: c.ink),
-                    cursorColor: c.accent,
-                    decoration: InputDecoration(
-                      isDense: true,
-                      border: InputBorder.none,
-                      hintText: widget.hint,
-                      hintStyle: AppText.body.copyWith(color: c.inkSecondary),
-                    ),
-                  ),
-                ),
-                SprPressable(
-                  onTap: () {
-                    _ctl.clear();
-                    widget.onChanged('');
-                    _focus.unfocus();
-                    setState(() => _open = false);
-                  },
-                  semanticLabel: 'Clear',
-                  builder: (_, hover, _, _) => Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Icon(LucideIcons.x, size: 14, color: hover ? c.ink : c.inkSecondary),
-                  ),
-                ),
-              ],
-            )
-          : SprRoundButton(icon: LucideIcons.search, onPressed: _expand, tooltip: widget.hint.replaceAll('…', '')),
-    );
-  }
-}
-
-/// A search input that is always open and as wide as its parent (a phone's page, above the list it filters).
+/// A search input that is always open and as wide as its parent (a page, above the list it filters).
 class SprSearchField extends StatefulWidget {
   const SprSearchField({super.key, required this.value, required this.onChanged, required this.hint, this.autofocus = false, this.onSubmitted, this.compact = false});
   final String value;

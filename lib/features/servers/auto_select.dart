@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
-import '../../core/widgets/app_menu.dart' show SprMenuAction;
+import '../../core/widgets/app_menu.dart' show SprContextMenu, SprMenuAction;
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
@@ -129,36 +129,45 @@ class AutoRow extends ConsumerWidget {
                     : pooled && spread > 1
                         ? l.autoSpreading(spread)
                         : '${l.autoUsing(name)}${ms == null ? '' : ' · $ms ms'}';
-    return SprPressable(
-      onTap: () => ref.read(serversProvider.notifier).selectAuto(groupId),
-      semanticLabel: l.autoName,
-      builder: (context, hover, pressed, focused) => AnimatedContainer(
-        duration: kFast,
-        color: selected ? c.accent.withValues(alpha: hover ? 0.16 : 0.12) : (hover ? c.hover : Colors.transparent), // as a selected server's row
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          children: [
-            _Mark(active: selected, onTap: () => ref.read(serversProvider.notifier).selectAuto(groupId)),
-            const SizedBox(width: 8),
-            SizedBox(width: 27, child: Icon(autoIcon, size: 18, color: gold)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(l.autoName, style: AppText.bodyStrong.copyWith(color: gold), maxLines: 1, overflow: TextOverflow.ellipsis),
-                  const SizedBox(height: 1),
-                  Text(sub, style: AppText.secondary.copyWith(color: goldDim), maxLines: 1, overflow: TextOverflow.ellipsis),
-                ],
+    final menu = chosen == null ? null : _modeMenu(context, ref, groupId: groupId, modes: modes, chosen: chosen);
+    // A right click (a long press on a phone) opens the modes, as the menu on the row does.
+    return SprContextMenu<String>(
+      entries: menu?.menuEntries ?? const [],
+      title: l.autoName,
+      onSelected: menu?.onChanged,
+      sheetAction: menu?.sheetAction,
+      menuWidth: 320,
+      child: SprPressable(
+        onTap: () => ref.read(serversProvider.notifier).selectAuto(groupId),
+        semanticLabel: l.autoName,
+        builder: (context, hover, pressed, focused) => AnimatedContainer(
+          duration: kFast,
+          color: selected ? c.accent.withValues(alpha: hover ? 0.16 : 0.12) : (hover ? c.hover : Colors.transparent), // as a selected server's row
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              _Mark(active: selected, onTap: () => ref.read(serversProvider.notifier).selectAuto(groupId)),
+              const SizedBox(width: 8),
+              SizedBox(width: 27, child: Icon(autoIcon, size: 18, color: gold)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.autoName, style: AppText.bodyStrong.copyWith(color: gold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: 1),
+                    Text(sub, style: AppText.secondary.copyWith(color: goldDim), maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ],
+                ),
               ),
-            ),
-            if (chosen != null) _ModeMenu(groupId: groupId, modes: modes, chosen: chosen, phone: phone),
-            // A phone has the info button in its mode sheet's corner instead.
-            if (!phone || chosen == null) ...[
-              const SizedBox(width: 4),
-              SprRoundButton(icon: LucideIcons.info, size: 28, tooltip: l.autoInfoTip, onPressed: () => showAppDialog<void>(context, (_) => const _AutoInfoDialog())),
+              ?menu,
+              // A phone has the info button in its mode sheet's corner instead.
+              if (!phone || chosen == null) ...[
+                const SizedBox(width: 4),
+                SprRoundButton(icon: LucideIcons.info, size: 28, tooltip: l.autoInfoTip, onPressed: () => showAppDialog<void>(context, (_) => const _AutoInfoDialog())),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -188,49 +197,41 @@ class _Mark extends StatelessWidget {
   }
 }
 
-class _ModeMenu extends ConsumerWidget {
-  const _ModeMenu({required this.groupId, required this.modes, required this.chosen, required this.phone});
-  final String? groupId;
-  final List<AutoModeWithServers> modes;
-  final AutoModeWithServers chosen;
-  final bool phone;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l = AppL10n.of(context);
-    final c = context.c;
-    const create = '\u0000new';
-    final repo = ref.read(repoProvider);
-    final byId = {for (final m in modes) m.mode.id: m};
-    return SprSelect<String>(
-      compactIcon: LucideIcons.slidersHorizontal,
-      title: l.autoName,
-      sheetAction: (sheet) => SprRoundButton(icon: LucideIcons.info, size: 28, tooltip: l.autoInfoTip, onPressed: () => showAppDialog<void>(sheet, (_) => const _AutoInfoDialog())),
-      menuWidth: 320,
-      options: [for (final m in modes) m.mode.id, create],
-      selected: chosen.mode.id,
-      label: (v) => v == create ? l.autoModeNew : _modeName(l, byId[v]!.mode),
-      subtitleOf: (v) => v == create ? null : _strategyShort(l, byId[v]!.mode.strategy),
-      decorate: (v) => v == create ? (icon: LucideIcons.plus, tone: c.accent) : (icon: byId[v]!.mode.builtin ? _strategyIcon(byId[v]!.mode.strategy) : LucideIcons.slidersHorizontal, tone: c.inkSecondary),
-      onChanged: (v) {
-        if (v == create) {
-          showAutoModeDialog(context, groupId: groupId);
-        } else {
-          repo.chooseAutoMode(v);
-        }
-      },
-      // Each mode's own: edit and delete for the person's, duplicate for any.
-      actionsOf: (v) {
-        if (v == create) return const [];
-        final m = byId[v]!;
-        return [
-          if (!m.mode.builtin) SprMenuAction(LucideIcons.pencil, l.edit, () => showAutoModeDialog(context, groupId: groupId, editing: m)),
-          SprMenuAction(LucideIcons.copy, l.duplicate, () => showAutoModeDialog(context, groupId: groupId, copyOf: m)),
-          if (!m.mode.builtin) SprMenuAction(LucideIcons.trash2, l.delete, () => repo.removeAutoMode(m.mode.id), tone: c.danger),
-        ];
-      },
-    );
-  }
+/// The modes, as a menu on the row (an icon on a phone); a right click or long press on the row opens the same one.
+SprSelect<String> _modeMenu(BuildContext context, WidgetRef ref, {required String? groupId, required List<AutoModeWithServers> modes, required AutoModeWithServers chosen}) {
+  final l = AppL10n.of(context);
+  final c = context.c;
+  const create = '\u0000new';
+  final repo = ref.read(repoProvider);
+  final byId = {for (final m in modes) m.mode.id: m};
+  return SprSelect<String>(
+    compactIcon: LucideIcons.slidersHorizontal,
+    title: l.autoName,
+    sheetAction: (sheet) => SprRoundButton(icon: LucideIcons.info, size: 28, tooltip: l.autoInfoTip, onPressed: () => showAppDialog<void>(sheet, (_) => const _AutoInfoDialog())),
+    menuWidth: 320,
+    options: [for (final m in modes) m.mode.id, create],
+    selected: chosen.mode.id,
+    label: (v) => v == create ? l.autoModeNew : _modeName(l, byId[v]!.mode),
+    subtitleOf: (v) => v == create ? null : _strategyShort(l, byId[v]!.mode.strategy),
+    decorate: (v) => v == create ? (icon: LucideIcons.plus, tone: c.accent) : (icon: byId[v]!.mode.builtin ? _strategyIcon(byId[v]!.mode.strategy) : LucideIcons.slidersHorizontal, tone: c.inkSecondary),
+    onChanged: (v) {
+      if (v == create) {
+        showAutoModeDialog(context, groupId: groupId);
+      } else {
+        repo.chooseAutoMode(v);
+      }
+    },
+    // Each mode's own: edit and delete for the person's, duplicate for any.
+    actionsOf: (v) {
+      if (v == create) return const [];
+      final m = byId[v]!;
+      return [
+        if (!m.mode.builtin) SprMenuAction(LucideIcons.pencil, l.edit, () => showAutoModeDialog(context, groupId: groupId, editing: m)),
+        SprMenuAction(LucideIcons.copy, l.duplicate, () => showAutoModeDialog(context, groupId: groupId, copyOf: m)),
+        if (!m.mode.builtin) SprMenuAction(LucideIcons.trash2, l.delete, () => repo.removeAutoMode(m.mode.id), tone: c.danger),
+      ];
+    },
+  );
 }
 
 class _AutoInfoDialog extends StatelessWidget {

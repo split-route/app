@@ -24,6 +24,7 @@ import '../../store/repository.dart' show AutoModeWithServers;
 import '../servers/add_flow.dart' show canReadQrImage, canScanQr, qrImageAndImport, scanQrAndImport, showAddServers;
 import '../servers/auto_select.dart' show autoModeLabel;
 import '../servers/sign_in.dart';
+import '../settings/settings_tabs.dart' show openSettings;
 import '../shared/actions.dart';
 import '../shared/update_widgets.dart';
 import 'home_widgets.dart';
@@ -237,7 +238,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 tone: c.inkSecondary,
                 onTap: () => nav.go(Destination.statistics),
               );
-              final toolsTile = NavTile(title: l.tools, icon: LucideIcons.wrench, tone: c.inkSecondary, onTap: () => nav.go(Destination.tools));
+              final moreTile = NavTile(title: l.more, icon: LucideIcons.shieldEllipsis, tone: c.inkSecondary, onTap: () => nav.go(Destination.more));
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -260,7 +261,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                               children: [
                                 Expanded(child: statsTile),
                                 const SizedBox(height: 12),
-                                Expanded(child: toolsTile),
+                                Expanded(child: moreTile),
                               ],
                             ),
                           ),
@@ -276,7 +277,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                         children: [
                           Expanded(child: statsTile),
                           const SizedBox(width: 12),
-                          Expanded(child: toolsTile),
+                          Expanded(child: moreTile),
                         ],
                       ),
                     ),
@@ -304,16 +305,16 @@ class _HomePageState extends ConsumerState<HomePage> {
               ? SprRoundButton(icon: LucideIcons.scanLine, tooltip: l.addScanQr, onPressed: () => scanQrAndImport(context, ref))
               : canReadQrImage
               ? SprRoundButton(icon: LucideIcons.qrCode, tooltip: l.addQrImage, onPressed: () => qrImageAndImport(context, ref))
-              : SprRoundButton(icon: LucideIcons.settings, tooltip: l.settingsGroup, onPressed: () => ref.read(navProvider.notifier).go(Destination.general)),
+              : SprRoundButton(icon: LucideIcons.settings, tooltip: l.settingsGroup, onPressed: () => openSettings(context, ref)),
           AlignmentDirectional.centerStart,
         ),
         Expanded(
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              ClipRRect(borderRadius: BorderRadius.circular(7), child: Image.asset('assets/app_icon.png', width: 26, height: 26)),
+              ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.asset('assets/app_icon.png', width: 34, height: 34)),
               const SizedBox(width: 8),
-              Flexible(child: Text(l.appName, style: fontStyle(22, 500, c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Flexible(child: Text(l.appName, style: fontStyle(22, 800, c.ink, -0.3), maxLines: 1, overflow: TextOverflow.ellipsis)),
             ],
           ),
         ),

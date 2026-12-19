@@ -85,11 +85,19 @@ class ServersPage extends ConsumerWidget {
             .toList();
     final empty = st.servers.isEmpty && st.subscriptions.isEmpty;
     final visibleCount = groups.fold<int>(0, (n, g) => n + g.servers.length);
-    // A phone: the search is an input above the servers, with the filter beside it, not an icon in the top bar.
+    // The search is an input above the servers on every layout, with the filter and the test beside it; the top bar has QR and Add.
     final phone = context.isCompact;
+    // QR: the camera where the device has one, an image on a Mac, as on Home.
+    final qr = canScanQr
+        ? SprRoundButton(icon: LucideIcons.scanLine, tooltip: l.addScanQr, onPressed: () => scanQrAndImport(context, ref))
+        : canReadQrImage
+        ? SprRoundButton(icon: LucideIcons.qrCode, tooltip: l.addQrImage, onPressed: () => qrImageAndImport(context, ref))
+        : null;
 
+    // The buttons beside the search are as tall as it.
     final testAll = SprRoundButton(
       icon: LucideIcons.gauge,
+      size: 40,
       tooltip: l.testServers,
       busy: st.testing.contains('*'),
       onPressed: st.testing.isNotEmpty && !st.testing.contains('*') ? null : () => ref.read(serversProvider.notifier).test(all: true),
@@ -98,27 +106,13 @@ class ServersPage extends ConsumerWidget {
       title: l.servers,
       // With nothing added the first-server card sits in the middle of the page.
       centerVertically: empty,
-      // A phone's title is centered: QR on its left (the camera where the device has one, an image on a Mac, as on Home), Add on its
-      // right. Test is beside the search.
-      leading: !phone || empty
-          ? null
-          : canScanQr
-          ? SprRoundButton(icon: LucideIcons.scanLine, tooltip: l.addScanQr, onPressed: () => scanQrAndImport(context, ref))
-          : canReadQrImage
-          ? SprRoundButton(icon: LucideIcons.qrCode, tooltip: l.addQrImage, onPressed: () => qrImageAndImport(context, ref))
-          : null,
+      // A phone's title is centered: QR on its left, Add on its right.
+      leading: phone && !empty ? qr : null,
       actions: empty
           ? null
           : SprToolbarGroup(
               children: [
-                if (!phone)
-                  SprSearchToolbar(
-                    value: st.query,
-                    onChanged: ref.read(serversProvider.notifier).setQuery,
-                    hint: l.searchServers,
-                  ),
-                if (!phone) _LatencyFilter(value: st.pingFilter),
-                if (!phone) testAll,
+                if (!phone && qr != null) qr,
                 SprRoundButton(
                   icon: LucideIcons.plus,
                   tooltip: l.addServers,
@@ -140,26 +134,24 @@ class ServersPage extends ConsumerWidget {
           )
         else ...[
           const ConnectionCard(),
-          // As much room above the search as below it.
-          SizedBox(height: phone ? 12 : 16),
-          if (phone) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: SprSearchField(
-                    value: st.query,
-                    onChanged: ref.read(serversProvider.notifier).setQuery,
-                    hint: l.searchServers,
-                  ),
+          // More room above the search than below it: it belongs to the list it filters.
+          SizedBox(height: phone ? 16 : 20),
+          Row(
+            children: [
+              Expanded(
+                child: SprSearchField(
+                  value: st.query,
+                  onChanged: ref.read(serversProvider.notifier).setQuery,
+                  hint: l.searchServers,
                 ),
-                const SizedBox(width: 8),
-                _LatencyFilter(value: st.pingFilter),
-                const SizedBox(width: 8),
-                testAll,
-              ],
-            ),
-            const SizedBox(height: 12),
-          ],
+              ),
+              const SizedBox(width: 8),
+              _LatencyFilter(value: st.pingFilter),
+              const SizedBox(width: 8),
+              testAll,
+            ],
+          ),
+          const SizedBox(height: 12),
           if (searching && visibleCount == 0)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
@@ -206,6 +198,7 @@ class _LatencyFilter extends StatelessWidget {
         builder: (context, open, hover) => IgnorePointer(
           child: SprRoundButton(
             icon: LucideIcons.listFilter,
+            size: 40,
             tooltip: l.filterAnswered,
             active: value != null || open || hover,
             onPressed: () {},

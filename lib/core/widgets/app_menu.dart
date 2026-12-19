@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -65,6 +68,179 @@ class SprMenuDivider<T> extends SprMenuEntry<T> {
   const SprMenuDivider();
 }
 
+/// A menu's choices as a sheet from the bottom, as a phone shows them; also what a long press on a row opens.
+Future<void> showSprMenuSheet<T>(
+  BuildContext context,
+  List<SprMenuEntry<T>> entries, {
+  String? title,
+  ValueChanged<T>? onSelected,
+  Widget Function(BuildContext sheet)? sheetAction,
+}) async {
+  final screen = MediaQuery.sizeOf(context);
+  final c = context.c;
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: c.surface,
+    barrierColor: Colors.black.withValues(alpha: 0.45),
+    shape: RoundedRectangleBorder(borderRadius: const BorderRadius.vertical(top: Radius.circular(22)), side: BorderSide(color: c.hairline)),
+    builder: (sheet) => SafeArea(
+      child: Padding(
+        // The keyboard of the search field pushes the sheet up.
+        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 36, height: 4, margin: const EdgeInsets.only(top: 8, bottom: 4), decoration: BoxDecoration(color: c.hairline, borderRadius: BorderRadius.circular(2))),
+          if (title != null || sheetAction != null)
+            Padding(
+              padding: EdgeInsets.fromLTRB(24, 8, sheetAction != null ? 14 : 24, 10),
+              child: Row(children: [
+                Expanded(child: Text(title ?? '', style: AppText.heading.copyWith(fontSize: 17, color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                if (sheetAction != null) sheetAction(sheet),
+              ]),
+            ),
+          Flexible(
+            child: _Panel<T>(
+              entries: entries,
+              width: double.infinity,
+              maxHeight: screen.height * 0.7,
+              up: false,
+              alignEnd: false,
+              sheet: true,
+              onClose: () => Navigator.pop(sheet),
+              onPick: (o) {
+                Navigator.pop(sheet);
+                if (o.onTap != null) {
+                  o.onTap!();
+                } else {
+                  onSelected?.call(o.value as T);
+                }
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    ),
+  );
+}
+
+/// A menu's choices at a point (a right click), kept inside the window: it opens toward the end and down, and turns back where there
+/// is no room.
+Future<void> showSprMenuAt<T>(BuildContext context, Offset at, List<SprMenuEntry<T>> entries, {ValueChanged<T>? onSelected, double width = 220}) {
+  final done = Completer<void>();
+  // The keyboard's place goes back to where it was (the row the menu key was pressed on).
+  final back = FocusManager.instance.primaryFocus;
+  late final OverlayEntry entry;
+  void close() {
+    if (done.isCompleted) return;
+    entry.remove();
+    done.complete();
+    if (back != null && back.context != null) back.requestFocus();
+  }
+
+  final screen = MediaQuery.sizeOf(context);
+  // Rows with actions (an icon and a name each) need room beside the name, as in a menu under its button.
+  final actions = entries.whereType<SprMenuOption<T>>().fold(0, (n, o) => o.actions.length > n ? o.actions.length : n);
+  if (190.0 + actions * 96 > width) width = 190.0 + actions * 96;
+  entry = OverlayEntry(
+    builder: (_) => Stack(children: [
+      Positioned.fill(
+        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: close, onSecondaryTap: close, child: const SizedBox.expand()),
+      ),
+      CustomSingleChildLayout(
+        delegate: _AtPoint(at),
+        child: _Panel<T>(
+          entries: entries,
+          width: width,
+          maxHeight: (screen.height - 16).clamp(120.0, 420.0),
+          up: false,
+          alignEnd: false,
+          onClose: close,
+          onPick: (o) {
+            close();
+            if (o.onTap != null) {
+              o.onTap!();
+            } else {
+              onSelected?.call(o.value as T);
+            }
+          },
+        ),
+      ),
+    ]),
+  );
+  Overlay.of(context).insert(entry);
+  return done.future;
+}
+
+class _AtPoint extends SingleChildLayoutDelegate {
+  const _AtPoint(this.at);
+  final Offset at;
+  static const _margin = 8.0;
+
+  @override
+  BoxConstraints getConstraintsForChild(BoxConstraints constraints) => constraints.loosen().deflate(const EdgeInsets.all(_margin));
+
+  @override
+  Offset getPositionForChild(Size size, Size child) {
+    final x = at.dx + child.width > size.width - _margin ? at.dx - child.width : at.dx;
+    final y = at.dy + child.height > size.height - _margin ? at.dy - child.height : at.dy;
+    double fit(double v, double room) => v.clamp(_margin, room < _margin ? _margin : room);
+    return Offset(fit(x, size.width - child.width - _margin), fit(y, size.height - child.height - _margin));
+  }
+
+  @override
+  bool shouldRelayout(_AtPoint old) => old.at != at;
+}
+
+/// A row's menu, opened from the row itself: a right click at the pointer on a wider screen, a long press as a sheet on a phone, and
+/// the menu key or Shift+F10 while the row has the keyboard focus (under the row then). Screen readers get it as an action of the row.
+class SprContextMenu<T> extends StatelessWidget {
+  const SprContextMenu({super.key, required this.entries, required this.child, this.title, this.onSelected, this.sheetAction, this.menuWidth = 220});
+  final List<SprMenuEntry<T>> entries;
+  final String? title;
+  final ValueChanged<T>? onSelected;
+
+  /// A phone sheet's button in its top right corner, as `SprMenuButton.sheetAction`.
+  final Widget Function(BuildContext sheet)? sheetAction;
+  final double menuWidth;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    // Without choices nothing opens, but the tree stays the same: a row whose menu empties (a phone's edit mode) keeps its state,
+    // and its animations run.
+    final has = entries.any((e) => e is SprMenuOption<T>);
+    final phone = context.isCompact;
+    void sheet() => showSprMenuSheet<T>(context, entries, title: title, onSelected: onSelected, sheetAction: sheetAction);
+    void atRow() {
+      if (phone) return sheet();
+      final box = context.findRenderObject()! as RenderBox;
+      showSprMenuAt<T>(context, box.localToGlobal(Offset(context.isRtl ? box.size.width : 0, box.size.height)), entries, onSelected: onSelected, width: menuWidth);
+    }
+
+    return Semantics(
+      customSemanticsActions: has ? {CustomSemanticsAction(label: AppL10n.of(context).more): atRow} : null,
+      child: CallbackShortcuts(
+        bindings: {
+          if (has) const SingleActivator(LogicalKeyboardKey.contextMenu): atRow,
+          if (has) const SingleActivator(LogicalKeyboardKey.f10, shift: true): atRow,
+        },
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onSecondaryTapUp: phone || !has ? null : (d) => showSprMenuAt<T>(context, d.globalPosition, entries, onSelected: onSelected, width: menuWidth),
+          onLongPress: phone && has
+              ? () {
+                  HapticFeedback.mediumImpact();
+                  sheet();
+                }
+              : null,
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
 /// A menu that opens under (or over, when there is no room below) its button: hover and hand cursor on every choice, headers, a
 /// search field when the list is long, and a short fade. Replaces Material's popup menu, which has none of these.
 class SprMenuButton<T> extends StatefulWidget {
@@ -109,55 +285,8 @@ class _SprMenuButtonState<T> extends State<SprMenuButton<T>> {
   }
 
   /// A phone: the choices are a sheet from the bottom, not a menu hanging off a small button.
-  Future<void> _showSheet() async {
-    final screen = MediaQuery.sizeOf(context);
-    final c = context.c;
-    final title = widget.title ?? SprMenuTitle.of(context);
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: c.surface,
-      barrierColor: Colors.black.withValues(alpha: 0.45),
-      shape: RoundedRectangleBorder(borderRadius: const BorderRadius.vertical(top: Radius.circular(22)), side: BorderSide(color: c.hairline)),
-      builder: (sheet) => SafeArea(
-        child: Padding(
-          // The keyboard of the search field pushes the sheet up.
-          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(width: 36, height: 4, margin: const EdgeInsets.only(top: 8, bottom: 4), decoration: BoxDecoration(color: c.hairline, borderRadius: BorderRadius.circular(2))),
-            if (title != null || widget.sheetAction != null)
-              Padding(
-                padding: EdgeInsets.fromLTRB(24, 8, widget.sheetAction != null ? 14 : 24, 10),
-                child: Row(children: [
-                  Expanded(child: Text(title ?? '', style: AppText.heading.copyWith(fontSize: 17, color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                  if (widget.sheetAction != null) widget.sheetAction!(sheet),
-                ]),
-              ),
-            Flexible(
-              child: _Panel<T>(
-                entries: widget.entries,
-                width: double.infinity,
-                maxHeight: screen.height * 0.7,
-                up: false,
-                alignEnd: false,
-                sheet: true,
-                onClose: () => Navigator.pop(sheet),
-                onPick: (o) {
-                  Navigator.pop(sheet);
-                  if (o.onTap != null) {
-                    o.onTap!();
-                  } else {
-                    widget.onSelected(o.value as T);
-                  }
-                },
-              ),
-            ),
-            const SizedBox(height: 8),
-          ]),
-        ),
-      ),
-    );
-  }
+  Future<void> _showSheet() =>
+      showSprMenuSheet<T>(context, widget.entries, title: widget.title ?? SprMenuTitle.of(context), onSelected: widget.onSelected, sheetAction: widget.sheetAction);
 
   void _show() {
     if (!widget.enabled || _open) return;

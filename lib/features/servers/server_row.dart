@@ -10,6 +10,7 @@ import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/flag_icon.dart';
+import '../../core/widgets/swipe_actions.dart';
 import '../../core/widgets/toast.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
@@ -32,7 +33,15 @@ class ServerRow extends ConsumerWidget {
         (s) => s.status?.hasAuto() == true && s.status!.auto.pooled,
       ),
     );
-    final (selected, hasPing, ms, pingError, inAuto, testingThis, anyTesting) = ref.watch(
+    final (
+      selected,
+      hasPing,
+      ms,
+      pingError,
+      inAuto,
+      testingThis,
+      anyTesting,
+    ) = ref.watch(
       serversProvider.select(
         (s) => (
           s.selectedId == server.id && s.autoGroup.isEmpty,
@@ -49,179 +58,198 @@ class ServerRow extends ConsumerWidget {
     );
     // In use: carrying connections now. A pooled set shares them all; otherwise only the route's current server does.
     final inUse = inAuto == 2 || (inAuto == 1 && pooled);
-    return SprPressable(
-      onTap: () => ref.read(serversProvider.notifier).select(server.id), // a sign-in is asked for when it connects
-      semanticLabel: server.name,
-      builder: (context, hover, pressed, focused) => AnimatedContainer(
-        duration: kFast,
-        // The selected row: a clear tint (a bar would mix with Auto's gold one), a little more under the pointer.
-        color: selected
-            ? c.accent.withValues(alpha: hover ? 0.16 : 0.12)
-            : (hover ? c.hover : Colors.transparent),
-        // A server in Auto's active set has a gold rounded bar on its leading edge; it is drawn over the row,
-        // so nothing moves.
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Row(
-              children: [
-                _ActiveMark(
-                  active: selected,
-                  label: l.activeServer,
-                  onTap: () => ref.read(serversProvider.notifier).select(server.id),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 27,
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: SprFlagIcon(server.flag, size: 22, cdn: server.cdn),
+    final n = ref.read(serversProvider.notifier);
+    void test() => n.test(serverId: server.id);
+    void edit() => showEditServer(context, server);
+    Future<void> delete() async {
+      final ok = await showConfirm(
+        context,
+        title: l.deleteServerTitle,
+        message: l.removeServerMsg,
+        confirmLabel: l.delete,
+        destructive: true,
+      );
+      if (!ok.ok || !context.mounted) return;
+      final why = await n.remove(server.id);
+      if (why != null && context.mounted) showToast(context, why);
+    }
+
+    final entries = [
+      if (!anyTesting)
+        SprMenuOption<void>(
+          null,
+          l.testThisServer,
+          icon: LucideIcons.gauge,
+          onTap: test,
+        ),
+      SprMenuOption<void>(
+        null,
+        l.editServer,
+        icon: LucideIcons.pencil,
+        onTap: edit,
+      ),
+      const SprMenuDivider<void>(),
+      SprMenuOption<void>(
+        null,
+        l.delete,
+        icon: LucideIcons.trash2,
+        tone: c.danger,
+        tintLabel: true,
+        onTap: delete,
+      ),
+    ];
+    // The "more" menu, also on a right click (a long press on a phone); a phone's swipe shows the same actions.
+    return SprContextMenu<void>(
+      entries: entries,
+      title: server.name,
+      child: SprSwipeActions(
+      actions: [
+        if (!anyTesting)
+          SprSwipeAction(LucideIcons.gauge, l.test, c.accent, test),
+        SprSwipeAction(LucideIcons.pencil, l.edit, c.inkSecondary, edit),
+        SprSwipeAction(LucideIcons.trash2, l.delete, c.danger, delete),
+      ],
+      child: SprPressable(
+        onTap: () => ref
+            .read(serversProvider.notifier)
+            .select(server.id), // a sign-in is asked for when it connects
+        semanticLabel: server.name,
+        builder: (context, hover, pressed, focused) => AnimatedContainer(
+          duration: kFast,
+          // The selected row: a clear tint (a bar would mix with Auto's gold one), a little more under the pointer.
+          color: selected
+              ? c.accent.withValues(alpha: hover ? 0.16 : 0.12)
+              : (hover ? c.hover : Colors.transparent),
+          // A server in Auto's active set has a gold rounded bar on its leading edge; it is drawn over the row,
+          // so nothing moves.
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Row(
+                children: [
+                  _ActiveMark(
+                    active: selected,
+                    label: l.activeServer,
+                    onTap: () =>
+                        ref.read(serversProvider.notifier).select(server.id),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        server.name,
-                        style: AppText.bodyStrong.copyWith(color: c.ink),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 27,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: SprFlagIcon(
+                        server.flag,
+                        size: 22,
+                        cdn: server.cdn,
                       ),
-                      const SizedBox(height: 1),
-                      Text.rich(
-                        TextSpan(
-                          children: [
-                            if (inUse)
-                              TextSpan(
-                                text: '${l.serverInUse} · ',
-                                style: TextStyle(
-                                  color: c.success,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            TextSpan(text: server.protocol),
-                          ],
-                        ),
-                        style: AppText.secondary.copyWith(
-                          color: c.inkSecondary,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-                if (hasPing)
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 8, end: 6),
-                    // A failed test says so in a word; the reason, which can be a long line, is in a dialog behind the badge.
-                    child: ms == null && pingError != null && kDevelopBuild
-                        ? MouseRegion(
-                            cursor: SystemMouseCursors.click,
-                            child: GestureDetector(
-                              onTap: () => showAppDialog<void>(
-                                context,
-                                (_) => _FailureDialog(
-                                  name: server.name,
-                                  reason: pingError,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          server.name,
+                          style: AppText.bodyStrong.copyWith(color: c.ink),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 1),
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              if (inUse)
+                                TextSpan(
+                                  text: '${l.serverInUse} · ',
+                                  style: TextStyle(
+                                    color: c.success,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                              ),
-                              child: SprChip(l.testFailed, tone: c.danger),
-                            ),
-                          )
-                        : SprChip(
-                            ms == null ? (pingError != null ? l.testFailed : l.timeout) : '$ms ms',
-                            tone: ms == null
-                                ? c.danger
-                                : (ms < 300
-                                      ? c.success
-                                      : (ms <= 1000 ? c.warning : c.danger)),
+                              TextSpan(text: server.protocol),
+                            ],
                           ),
-                  ),
-                AnimatedOpacity(
-                  duration: kFast,
-                  opacity: hover || focused ? 1 : 0.55,
-                  child: SprMenuButton<void>(
-                    minWidth: 170,
-                    title: server.name,
-                    onSelected: (_) {},
-                    entries: [
-                      if (!anyTesting)
-                        SprMenuOption<void>(
-                          null,
-                          l.testThisServer,
-                          icon: LucideIcons.gauge,
-                          onTap: () => ref
-                              .read(serversProvider.notifier)
-                              .test(serverId: server.id),
+                          style: AppText.secondary.copyWith(
+                            color: c.inkSecondary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                      SprMenuOption<void>(
-                        null,
-                        l.editServer,
-                        icon: LucideIcons.pencil,
-                        onTap: () => showEditServer(context, server),
-                      ),
-                      const SprMenuDivider<void>(),
-                      SprMenuOption<void>(
-                        null,
-                        l.delete,
-                        icon: LucideIcons.trash2,
-                        tone: c.danger,
-                        tintLabel: true,
-                        onTap: () async {
-                          final ok = await showConfirm(
-                            context,
-                            title: l.deleteServerTitle,
-                            message: l.removeServerMsg,
-                            confirmLabel: l.delete,
-                            destructive: true,
-                          );
-                          if (!ok.ok || !context.mounted) return;
-                          final why = await ref
-                              .read(serversProvider.notifier)
-                              .remove(server.id);
-                          if (why != null && context.mounted) {
-                            showToast(context, why);
-                          }
-                        },
-                      ),
-                    ],
-                    builder: (context, open, hover) => IgnorePointer(
-                      child: SprRoundButton(
-                        icon: LucideIcons.ellipsis,
-                        size: 28,
-                        tooltip: l.editServer,
-                        active: open,
-                        busy: testingThis,
-                        onPressed: () {},
-                      ),
+                      ],
                     ),
                   ),
-                ),
-              ],
-            ),
-            if (inAuto > 0)
-              Positioned.directional(
-                textDirection: Directionality.of(context),
-                start: -12,
-                top: 0,
-                bottom: 0,
-                width: 4,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: _autoGold,
-                    borderRadius: const BorderRadiusDirectional.horizontal(
-                      end: Radius.circular(2),
+                  if (hasPing)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 8,
+                        end: 6,
+                      ),
+                      // A failed test says so in a word; the reason, which can be a long line, is in a dialog behind the badge.
+                      child: ms == null && pingError != null && kDevelopBuild
+                          ? MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              child: GestureDetector(
+                                onTap: () => showAppDialog<void>(
+                                  context,
+                                  (_) => _FailureDialog(
+                                    name: server.name,
+                                    reason: pingError,
+                                  ),
+                                ),
+                                child: SprChip(l.testFailed, tone: c.danger),
+                              ),
+                            )
+                          : SprChip(
+                              ms == null
+                                  ? (pingError != null
+                                        ? l.testFailed
+                                        : l.timeout)
+                                  : '$ms ms',
+                              tone: ms == null
+                                  ? c.danger
+                                  : (ms < 300
+                                        ? c.success
+                                        : (ms <= 1000 ? c.warning : c.danger)),
+                            ),
                     ),
-                  ),
-                ),
+                  // The menu is a right click (a long press or swipe on a phone): the row shows only its test running.
+                  if (testingThis)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 6),
+                      child: SizedBox.square(
+                        dimension: 14,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 1.8,
+                          color: c.accent,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-          ],
+              if (inAuto > 0)
+                Positioned.directional(
+                  textDirection: Directionality.of(context),
+                  start: -12,
+                  top: 0,
+                  bottom: 0,
+                  width: 4,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: _autoGold,
+                      borderRadius: const BorderRadiusDirectional.horizontal(
+                        end: Radius.circular(2),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
+    ),
     );
   }
 }

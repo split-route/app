@@ -41,6 +41,7 @@ abstract final class K {
   static const tlsFingerprint = PrefKey<String>('tlsFingerprint', '');
   static const dnsType = PrefKey<String>('dnsType', 'tcp');
   static const dnsServer = PrefKey<String>('dnsServer', '8.8.8.8');
+
   /// The resolvers the tunnels use, in the order they are asked, one `type|text` per line (see `DnsEntry`); empty is the single one of
   /// dnsType and dnsServer, which a list replaces once the person has chosen one.
   static const dnsList = PrefKey<String>('dnsList', '');
@@ -57,6 +58,7 @@ abstract final class K {
   static const autoUpdateDownload = PrefKey<bool>('autoUpdateDownload', true);
   static const statsRange = PrefKey<String>('statsRange', 'today');
   static const collapsed = PrefKey<String>('collapsed', ''); // comma separated group ids
+  static const hideDisabledRules = PrefKey<bool>('hideDisabledRules', false); // Routing leaves out rules that were off when it opened
 }
 
 final sharedPrefsProvider = Provider<SharedPreferences>((ref) => throw UnimplementedError('override in main'));

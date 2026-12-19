@@ -1033,6 +1033,12 @@ abstract class AppL10n {
   /// **'Action'**
   String get action;
 
+  /// No description provided for @actionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Where matching traffic goes: through a server, straight out, or nowhere.'**
+  String get actionHint;
+
   /// No description provided for @searchRules.
   ///
   /// In en, this message translates to:
@@ -3631,12 +3637,6 @@ abstract class AppL10n {
   /// **'This mode spreads connections over several servers at once. A site may see a different address than before, and a login can be asked to confirm again when its server changes.'**
   String get autoModePerConnectionNote;
 
-  /// No description provided for @tools.
-  ///
-  /// In en, this message translates to:
-  /// **'Tools'**
-  String get tools;
-
   /// No description provided for @toolSpeedTest.
   ///
   /// In en, this message translates to:
@@ -3853,11 +3853,23 @@ abstract class AppL10n {
   /// **'Country'**
   String get country;
 
-  /// No description provided for @reorderRules.
+  /// No description provided for @editRules.
   ///
   /// In en, this message translates to:
-  /// **'Reorder rules'**
-  String get reorderRules;
+  /// **'Edit rules'**
+  String get editRules;
+
+  /// No description provided for @hideDisabledRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide disabled rules'**
+  String get hideDisabledRules;
+
+  /// No description provided for @showDisabledRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Show disabled rules'**
+  String get showDisabledRules;
 
   /// No description provided for @dragToReorder.
   ///

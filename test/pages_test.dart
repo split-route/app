@@ -10,6 +10,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
 import 'package:splitroute/core/widgets/controls.dart' show SprSearchField;
 import 'package:splitroute/features/servers/add_flow.dart' show canReadQrImage;
+import 'package:splitroute/features/settings/advanced_page.dart';
+import 'package:splitroute/features/settings/general_page.dart';
+import 'package:splitroute/features/settings/settings_tabs.dart';
 import 'package:splitroute/features/shell/shell.dart';
 import 'package:splitroute/models/models.dart' show StatBucket;
 import 'package:splitroute/state/app_state.dart';
@@ -72,8 +75,53 @@ void main() {
     }
   }
 
-  testWidgets("a phone-wide Home has Add on the right and on the left, where the device cannot scan (these tests' desktop), QR from an image on a Mac, else Settings", (t) async {
+  testWidgets('a phone opens Settings from More as a page of its own; a swipe changes its tab, and back closes it', (t) async {
     final c = await _pump(t, size: const Size(393, 852));
+    addTearDown(() => t.view.resetPhysicalSize());
+    Future<void> settle() async {
+      for (var i = 0; i < 8; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    c.read(navProvider.notifier).go(Destination.more);
+    await settle();
+    await t.tap(find.byTooltip('Settings'));
+    await settle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(c.read(navProvider).page, Destination.more, reason: 'the page under it stays');
+
+    // A swipe toward the start, away from the screen's edge, shows the next tab.
+    expect(find.byType(AdvancedPage), findsNothing);
+    await t.dragFrom(const Offset(300, 500), const Offset(-250, 0));
+    await settle();
+    expect(find.byType(AdvancedPage), findsOneWidget);
+    expect(find.byType(GeneralPage), findsNothing);
+
+    await t.tap(find.byTooltip('Back'));
+    await settle();
+    expect(find.byType(SettingsScreen), findsNothing);
+
+    // The system's back (Android) closes it too.
+    await t.tap(find.byTooltip('Settings'));
+    await settle();
+    await t.binding.handlePopRoute();
+    await settle();
+    expect(find.byType(SettingsScreen), findsNothing);
+
+    // A drag from the screen's edge is the system's (iOS's swipe back): the tabs do not take it.
+    await t.tap(find.byTooltip('Settings'));
+    await settle();
+    await t.dragFrom(const Offset(390, 500), const Offset(-250, 0));
+    await settle();
+    expect(find.byType(GeneralPage), findsOneWidget);
+    expect(find.byType(AdvancedPage), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(milliseconds: 10));
+  });
+
+  testWidgets("a phone-wide Home has Add on the right and on the left, where the device cannot scan (these tests' desktop), QR from an image on a Mac, else Settings", (t) async {
+    await _pump(t, size: const Size(393, 852));
     addTearDown(() => t.view.resetPhysicalSize());
     final left = find.byTooltip(canReadQrImage ? 'QR code from an image' : 'Settings'), add = find.byTooltip('Add servers');
     expect(left, findsOneWidget);
@@ -82,7 +130,7 @@ void main() {
     if (!canReadQrImage) {
       await t.tap(left);
       await t.pump(const Duration(milliseconds: 400));
-      expect(c.read(navProvider).page, Destination.general);
+      expect(find.byType(SettingsScreen), findsOneWidget);
     }
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(milliseconds: 10)); // drift closes its streams on a zero-length timer

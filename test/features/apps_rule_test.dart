@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart' show kSecondaryButton;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,7 +33,10 @@ void main() {
     await t.pump(const Duration(seconds: 1));
 
     expect(find.textContaining('No apps selected', findRichText: true), findsOneWidget);
-    await t.tap(find.text('Bypass apps'));
+    // A tap turns a rule on or off: its editor is in its menu.
+    await t.tap(find.text('Bypass apps'), buttons: kSecondaryButton);
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(find.text('Edit').last);
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }

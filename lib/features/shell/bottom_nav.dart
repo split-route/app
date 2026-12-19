@@ -8,9 +8,9 @@ import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import 'destination_meta.dart';
 
-/// Navigation on a phone: Routing, Servers, Home (in the middle), Statistics and Settings (which opens General; Advanced and About are
-/// tabs at the top of the settings pages).
-const bottomNavPages = [Destination.routing, Destination.servers, Destination.home, Destination.statistics, Destination.general];
+/// Navigation on a phone: Routing, Servers, Home (in the middle), Statistics and More. Settings is a page of its own over the bar,
+/// opened from the top bar of More (or Home), with a back button.
+const bottomNavPages = [Destination.routing, Destination.servers, Destination.home, Destination.statistics, Destination.more];
 
 class BottomNav extends ConsumerWidget {
   const BottomNav({super.key});
@@ -19,7 +19,7 @@ class BottomNav extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final page = ref.watch(navProvider).page;
-    final current = settingsPages.contains(page) ? Destination.general : page;
+    final current = page;
     // A floating capsule: the chosen page is a pill with its icon and name, the others are icons. The pill grows and shrinks with
     // the content (AnimatedSize), so the change glides instead of jumping. Dark theme: a navy capsule with a white pill. Light theme:
     // a white capsule (Telegram's) with a gray pill, the name and icon in the text color.
@@ -53,10 +53,10 @@ class BottomNav extends ConsumerWidget {
                     ref.read(navProvider.notifier).go(d);
                   }
                 },
-                semanticLabel: d == Destination.general ? l.settingsGroup : d.title(l),
+                semanticLabel: d.title(l),
                 builder: (context, hover, pressed, focused) {
                   final selected = d == current;
-                  final label = d == Destination.general ? l.settingsGroup : d.title(l);
+                  final label = d.title(l);
                   return focusRing(
                     context,
                     focused,

@@ -57,6 +57,9 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
     super.dispose();
   }
 
+  /// The top bar's buttons are icons, with a circle only under the pointer.
+  static Widget? _quiet(Widget? w) => w == null ? null : SprQuietButtons(child: w);
+
   /// The title in the middle, a button at each end; both ends are as wide as one button so the title stays centered.
   Widget _centeredHeader(AppColors c) {
     const slot = BoxConstraints(minWidth: 44);
@@ -64,7 +67,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
       children: [
         ConstrainedBox(
           constraints: slot,
-          child: Align(alignment: AlignmentDirectional.centerStart, child: widget.leading),
+          child: Align(alignment: AlignmentDirectional.centerStart, child: _quiet(widget.leading)),
         ),
         Expanded(
           child: Center(
@@ -80,7 +83,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
         ),
         ConstrainedBox(
           constraints: slot,
-          child: Align(alignment: AlignmentDirectional.centerEnd, child: widget.actions),
+          child: Align(alignment: AlignmentDirectional.centerEnd, child: _quiet(widget.actions)),
         ),
       ],
     );
@@ -107,7 +110,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
             ),
             // Only the title's side drags the window: the buttons on the other side must stay buttons.
             child:
-                widget.header ??
+                _quiet(widget.header) ??
                 (compact
                     ? _centeredHeader(c)
                     : Row(
@@ -125,7 +128,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
                                     ),
                             ),
                           ),
-                          if (widget.actions != null) widget.actions!,
+                          if (widget.actions != null) _quiet(widget.actions)!,
                         ],
                       )),
           ),

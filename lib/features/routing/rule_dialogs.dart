@@ -30,9 +30,21 @@ import '../../store/repository.dart' show StoreError;
 import '../servers/add_flow.dart' show HowRow;
 import '../servers/server_dialogs.dart' show Labeled;
 import 'country_select.dart';
-import 'routing_page.dart' show RuleActionMenu, actionLabel, ruleTitle;
+import 'routing_page.dart' show RuleActionMenu, actionIcon, actionLabel, actionTone, ruleTitle;
 
 Future<void> showEditRule(BuildContext context, RoutingRule rule) => showAppDialog<void>(context, (_) => _RuleDialog(editing: rule));
+
+/// Whether a rule downloads its lists, so an update fetches them again (a custom rule's URLs are known only in its editor).
+bool ruleDownloads(RoutingRule r) => r.kind == RuleKind.url || r.kind == RuleKind.ready || BuiltinRule.of(r.builtin)?.ruleSets != null;
+
+/// Asks, then deletes one of the person's own rules; true when it was deleted.
+Future<bool> confirmDeleteRule(BuildContext context, WidgetRef ref, String id) async {
+  final l = AppL10n.of(context);
+  final r = await showConfirm(context, title: l.deleteRuleTitle, message: l.deleteRuleMsg, confirmLabel: l.delete, destructive: true);
+  if (!r.ok) return false;
+  await ref.read(rulesProvider.notifier).remove(id);
+  return true;
+}
 
 /// The Add button: asks where the rule comes from, then opens the dialog for that. A file is picked first, so its dialog opens with
 /// the file read and only the name and action left to fill in.
@@ -331,8 +343,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     }
   }
 
-  bool _downloads(RoutingRule r) =>
-      r.kind == RuleKind.url || r.kind == RuleKind.ready || (r.kind == RuleKind.custom && _urls.isNotEmpty) || (BuiltinRule.of(r.builtin)?.ruleSets != null);
+  bool _downloads(RoutingRule r) => ruleDownloads(r) || (r.kind == RuleKind.custom && _urls.isNotEmpty);
 
   void _update() {
     unawaited(ref.read(rulesProvider.notifier).retryDownload(widget.editing!.id));
@@ -340,11 +351,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   }
 
   Future<void> _delete() async {
-    final l = AppL10n.of(context);
-    final r = await showConfirm(context, title: l.deleteRuleTitle, message: l.deleteRuleMsg, confirmLabel: l.delete, destructive: true);
-    if (!r.ok || !mounted) return;
-    await ref.read(rulesProvider.notifier).remove(widget.editing!.id);
-    if (mounted) Navigator.pop(context);
+    if (await confirmDeleteRule(context, ref, widget.editing!.id) && mounted) Navigator.pop(context);
   }
 
   Future<void> _save() async {
@@ -445,7 +452,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
 
   Widget _actionRow(AppL10n l) => _row(
         l.action,
-        null,
+        l.actionHint,
         RuleActionMenu(
           action: _action,
           serverId: _serverId,
@@ -762,6 +769,13 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
   final _ctl = TextEditingController();
   String? _result;
 
+  /// What the answer does with the address: its icon and color; null for an error.
+  RuleAction? _action;
+  bool _running = false;
+
+  /// Set once a test runs past a moment: a quick answer shows no spinner, a slow one (big lists to search) does.
+  bool _slow = false;
+
   @override
   void dispose() {
     _ctl.dispose();
@@ -771,20 +785,33 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
   Future<void> _run() async {
     final l = AppL10n.of(context);
     final q = _ctl.text.trim();
-    if (q.isEmpty) return;
+    if (q.isEmpty || _running) return;
+    _running = true;
+    final slow = Timer(const Duration(milliseconds: 300), () => mounted ? setState(() => _slow = true) : null);
     try {
       final r = await ref.read(apiProvider).routeTest(q);
-      final action = RuleAction.values.firstWhere((a) => a.name == r.action, orElse: () => RuleAction.tunnel);
+      // A bypass sends the address straight out, whatever the server's own action.
+      final action = r.kind == 'bypass' ? RuleAction.direct : RuleAction.values.firstWhere((a) => a.name == r.action, orElse: () => RuleAction.tunnel);
       if (!mounted) return;
-      setState(
-        () => _result = switch (r.kind) {
+      setState(() {
+        _action = action;
+        _result = switch (r.kind) {
           'list' => l.routeTestDecided(r.list, actionLabel(l, action)),
           'bypass' => l.routeTestBypass(r.tunnel), // the service sends the server's name
           _ => l.routeTestNoMatch(actionLabel(l, action)),
-        },
-      );
+        };
+      });
     } on GrpcError catch (e) {
-      if (mounted) setState(() => _result = e.message ?? 'The service could not answer.');
+      if (mounted) {
+        setState(() {
+          _action = null;
+          _result = e.message ?? 'The service could not answer.';
+        });
+      }
+    } finally {
+      slow.cancel();
+      _running = false;
+      if (mounted && _slow) setState(() => _slow = false);
     }
   }
 
@@ -792,11 +819,16 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
+    final action = _action;
+    final tone = action == null ? c.danger : actionTone(c, action);
     return SprDialog(
       title: l.testRoute,
       width: 480,
       scrollable: false,
-      actions: [SprButton(l.close, onPressed: () => Navigator.pop(context)), SprButton(l.testRoute, kind: SprButtonKind.solid, onPressed: _run)],
+      actions: [
+        SprButton(l.close, onPressed: () => Navigator.pop(context)),
+        SprButton(l.testRoute, kind: SprButtonKind.solid, busy: _slow, onPressed: _run),
+      ],
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
         SprTextField(controller: _ctl, hint: l.routeTestHint, mono: true, autofocus: true, onSubmitted: (_) => _run()),
         AnimatedSize(
@@ -809,8 +841,14 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
                   child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
-                    child: Text(_result!, style: AppText.body.copyWith(color: c.ink)),
+                    decoration: BoxDecoration(color: tone.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(top: 2, end: 10),
+                        child: Icon(action == null ? LucideIcons.circleAlert : actionIcon(action), size: 16, color: tone),
+                      ),
+                      Expanded(child: Text(_result!, style: AppText.body.copyWith(color: c.ink))),
+                    ]),
                   ),
                 ),
         ),

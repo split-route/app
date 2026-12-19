@@ -40,209 +40,215 @@ class ServerGroupPanel extends ConsumerWidget {
     // This group's test, or every server's: a single server's test shows on its own row only.
     final testing = st.testing.contains(gid) || st.testing.contains('*');
     final updating = sub != null && st.updating.contains(sub!.id);
+    void test() {
+      // One test at a time: another group's (or every server's) is already running.
+      if (st.testing.isNotEmpty && !testing) return;
+      unawaited(ref.read(serversProvider.notifier).test(groupId: sub?.id));
+    }
+
+    final phone = context.isCompact;
+    final menu = <SprMenuEntry<String>>[
+      if (servers.isNotEmpty && phone) SprMenuOption<String>(null, l.testGroup, icon: LucideIcons.gauge, onTap: test),
+      if (sub == null && servers.isNotEmpty)
+        SprMenuOption<String>(
+          null,
+          l.deleteAll,
+          icon: LucideIcons.trash2,
+          tone: c.danger,
+          tintLabel: true,
+          onTap: () async {
+            final ok = await showConfirm(
+              context,
+              title: l.deleteAllTitle,
+              message: l.deleteAllMsg,
+              confirmLabel: l.deleteAll,
+              destructive: true,
+            );
+            if (!ok.ok) return;
+            final why = await ref
+                .read(serversProvider.notifier)
+                .removeAll([
+                  for (final x
+                      in ref.read(serversProvider).servers)
+                    if (x.groupId == null) x.id,
+                ]);
+            if (why != null && context.mounted) {
+              await showConfirm(
+                context,
+                title: l.deleteAll,
+                message: why,
+                confirmLabel: l.close,
+                hideCancel: true,
+              );
+            }
+          },
+        ),
+      if (sub != null) ...[
+        if (sub!.webPageUrl.isNotEmpty)
+          SprMenuOption<String>(
+            null,
+            l.webPage,
+            icon: LucideIcons.globe,
+            onTap: () => launchUrl(
+              Uri.parse(sub!.webPageUrl),
+              mode: LaunchMode.externalApplication,
+            ),
+          ),
+        if (sub!.supportUrl.isNotEmpty && context.isCompact)
+          SprMenuOption<String>(
+            null,
+            l.supportLink,
+            icon: LucideIcons.headphones,
+            onTap: () => launchUrl(
+              Uri.parse(sub!.supportUrl),
+              mode: LaunchMode.externalApplication,
+            ),
+          ),
+        SprMenuOption<String>(
+          null,
+          l.editSubscription,
+          icon: LucideIcons.pencil,
+          onTap: () => showSubscriptionDialog(context, sub!),
+        ),
+        SprMenuOption<String>(
+          null,
+          l.deleteSubscription,
+          icon: LucideIcons.trash2,
+          tone: c.danger,
+          tintLabel: true,
+          onTap: () async {
+            final ok = await showConfirm(
+              context,
+              title: l.deleteSubscriptionTitle,
+              message: l.deleteSubscriptionMsg,
+              confirmLabel: l.delete,
+              destructive: true,
+            );
+            if (!ok.ok) return;
+            final why = await ref
+                .read(serversProvider.notifier)
+                .removeSubscription(sub!.id);
+            if (why != null && context.mounted) {
+              await showConfirm(
+                context,
+                title: l.deleteSubscription,
+                message: why,
+                confirmLabel: l.close,
+                hideCancel: true,
+              );
+            }
+          },
+        ),
+      ],
+    ];
     return SprPanel(
       child: Column(
         children: [
-          Container(
-            color: c.header,
-            // The rows' columns: the chevron centered over their selection marks (16 wide, 12 in), the 30 menu button over their 28 one
-            // (12 in), both centered 20 and 26 from the edges.
-            padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: SprPressable(
-                    onTap: () =>
-                        ref.read(collapsedProvider.notifier).toggle(gid),
-                    semanticLabel: title,
-                    builder: (_, _, _, _) => Row(
-                      children: [
-                        AnimatedRotation(
-                          turns: collapsed ? 0 : 0.25,
-                          duration: kFast,
-                          child: Icon(
-                            Directionality.of(context) == TextDirection.rtl
-                                ? LucideIcons.chevronLeft
-                                : LucideIcons.chevronRight,
-                            size: 14,
-                            color: c.inkSecondary,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                title,
-                                style: AppText.heading.copyWith(color: c.ink),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              // A subscription's data, time and server count, open or closed; elsewhere (or without data) the count.
-                              Padding(
-                                padding: const EdgeInsets.only(top: 3),
-                                child: (sub == null ? null : _usageLine(context, sub!, servers.length)) ??
-                                    Text(l.serverCount(servers.length), style: AppText.secondary.copyWith(color: c.inkSecondary)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Update is a button on every layout; support is one too, except on compact (it is in the menu there). Test is
-                    // in the menu, as on the server rows; while it runs, the menu's button shows its progress.
-                    if (sub != null) ...[
-                      SprRoundButton(
-                        icon: LucideIcons.refreshCw,
-                        size: 30,
-                        busy: updating,
-                        tooltip: l.updateSubscription,
-                        onPressed: () => ref
-                            .read(serversProvider.notifier)
-                            .updateSubscription(sub!.id),
-                      ),
-                      const SizedBox(width: 4),
-                    ],
-                    if (sub != null && sub!.supportUrl.isNotEmpty && !context.isCompact) ...[
-                      SprRoundButton(
-                        icon: LucideIcons.headphones,
-                        size: 30,
-                        tooltip: l.supportLink,
-                        onPressed: () => launchUrl(
-                          Uri.parse(sub!.supportUrl),
-                          mode: LaunchMode.externalApplication,
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                    ],
-                    SprMenuButton<String>(
-                      title: title,
-                      entries: [
-                        if (servers.isNotEmpty)
-                          SprMenuOption<String>(
-                            null,
-                            l.testGroup,
-                            icon: LucideIcons.gauge,
-                            onTap: () {
-                              // One test at a time: another group's (or every server's) is already running.
-                              if (st.testing.isNotEmpty && !testing) return;
-                              unawaited(ref.read(serversProvider.notifier).test(groupId: sub?.id));
-                            },
-                          ),
-                        if (sub == null && servers.isNotEmpty)
-                          SprMenuOption<String>(
-                            null,
-                            l.deleteAll,
-                            icon: LucideIcons.trash2,
-                            tone: c.danger,
-                            tintLabel: true,
-                            onTap: () async {
-                              final ok = await showConfirm(
-                                context,
-                                title: l.deleteAllTitle,
-                                message: l.deleteAllMsg,
-                                confirmLabel: l.deleteAll,
-                                destructive: true,
-                              );
-                              if (!ok.ok) return;
-                              final why = await ref
-                                  .read(serversProvider.notifier)
-                                  .removeAll([
-                                    for (final x
-                                        in ref.read(serversProvider).servers)
-                                      if (x.groupId == null) x.id,
-                                  ]);
-                              if (why != null && context.mounted) {
-                                await showConfirm(
-                                  context,
-                                  title: l.deleteAll,
-                                  message: why,
-                                  confirmLabel: l.close,
-                                  hideCancel: true,
-                                );
-                              }
-                            },
-                          ),
-                        if (sub != null) ...[
-                          if (sub!.webPageUrl.isNotEmpty)
-                            SprMenuOption<String>(
-                              null,
-                              l.webPage,
-                              icon: LucideIcons.globe,
-                              onTap: () => launchUrl(
-                                Uri.parse(sub!.webPageUrl),
-                                mode: LaunchMode.externalApplication,
-                              ),
+          // The "more" menu, also on a right click on the header (a long press on a phone).
+          SprContextMenu<String>(
+            entries: menu,
+            title: title,
+            child: Container(
+              color: c.header,
+              // The rows' column: the chevron centered over their selection marks (16 wide, 12 in), both centered 20 from the edge.
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SprPressable(
+                      onTap: () =>
+                          ref.read(collapsedProvider.notifier).toggle(gid),
+                      semanticLabel: title,
+                      builder: (_, _, _, _) => Row(
+                        children: [
+                          AnimatedRotation(
+                            turns: collapsed ? 0 : 0.25,
+                            duration: kFast,
+                            child: Icon(
+                              Directionality.of(context) == TextDirection.rtl
+                                  ? LucideIcons.chevronLeft
+                                  : LucideIcons.chevronRight,
+                              size: 14,
+                              color: c.inkSecondary,
                             ),
-                          if (sub!.supportUrl.isNotEmpty && context.isCompact)
-                            SprMenuOption<String>(
-                              null,
-                              l.supportLink,
-                              icon: LucideIcons.headphones,
-                              onTap: () => launchUrl(
-                                Uri.parse(sub!.supportUrl),
-                                mode: LaunchMode.externalApplication,
-                              ),
-                            ),
-                          SprMenuOption<String>(
-                            null,
-                            l.editSubscription,
-                            icon: LucideIcons.pencil,
-                            onTap: () => showSubscriptionDialog(context, sub!),
                           ),
-                          SprMenuOption<String>(
-                            null,
-                            l.deleteSubscription,
-                            icon: LucideIcons.trash2,
-                            tone: c.danger,
-                            tintLabel: true,
-                            onTap: () async {
-                              final ok = await showConfirm(
-                                context,
-                                title: l.deleteSubscriptionTitle,
-                                message: l.deleteSubscriptionMsg,
-                                confirmLabel: l.delete,
-                                destructive: true,
-                              );
-                              if (!ok.ok) return;
-                              final why = await ref
-                                  .read(serversProvider.notifier)
-                                  .removeSubscription(sub!.id);
-                              if (why != null && context.mounted) {
-                                await showConfirm(
-                                  context,
-                                  title: l.deleteSubscription,
-                                  message: why,
-                                  confirmLabel: l.close,
-                                  hideCancel: true,
-                                );
-                              }
-                            },
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  title,
+                                  style: AppText.heading.copyWith(color: c.ink),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                // A subscription's data, time and server count, open or closed; elsewhere (or without data) the count.
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 3),
+                                  child: (sub == null ? null : _usageLine(context, sub!, servers.length)) ??
+                                      Text(l.serverCount(servers.length), style: AppText.secondary.copyWith(color: c.inkSecondary)),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
-                      ],
-                      onSelected: (_) {},
-                      builder: (context, open, hover) => IgnorePointer(
-                        child: SprRoundButton(
-                          icon: LucideIcons.ellipsis,
-                          size: 30,
-                          busy: testing,
-                          active: open || hover,
-                          tooltip: l.more,
-                          onPressed: () {},
-                        ),
                       ),
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                  const SizedBox(width: 6),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // Update is a button on every layout; support and test are too, except on compact (they are in the menu there).
+                      if (sub != null) ...[
+                        SprRoundButton(
+                          icon: LucideIcons.refreshCw,
+                          size: phone ? 34 : 30,
+                          busy: updating,
+                          tooltip: l.updateSubscription,
+                          onPressed: () => ref
+                              .read(serversProvider.notifier)
+                              .updateSubscription(sub!.id),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      if (sub != null && sub!.supportUrl.isNotEmpty && !context.isCompact) ...[
+                        SprRoundButton(
+                          icon: LucideIcons.headphones,
+                          size: phone ? 34 : 30,
+                          tooltip: l.supportLink,
+                          onPressed: () => launchUrl(
+                            Uri.parse(sub!.supportUrl),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                      ],
+                      if (!phone && servers.isNotEmpty) ...[
+                        SprRoundButton(icon: LucideIcons.gauge, size: phone ? 34 : 30, busy: testing, tooltip: l.testGroup, onPressed: test),
+                        const SizedBox(width: 4),
+                      ],
+                      // Unlike the rows, a group keeps its "more" button too; on a phone it shows the group's test running.
+                      SprMenuButton<String>(
+                        title: title,
+                        entries: menu,
+                        onSelected: (_) {},
+                        builder: (context, open, hover) => IgnorePointer(
+                          child: SprRoundButton(
+                            icon: LucideIcons.ellipsis,
+                            size: phone ? 34 : 30,
+                            busy: phone && testing,
+                            active: open || hover,
+                            tooltip: l.more,
+                            onPressed: () {},
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           AnimatedSize(

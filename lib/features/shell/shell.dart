@@ -7,6 +7,7 @@ import '../../core/platform.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/swipe_pager.dart';
 import '../../core/widgets/window_drag_zone.dart';
 import '../../domain/deep_link.dart' show LinkImport;
 import '../../l10n/app_localizations.dart';
@@ -16,6 +17,7 @@ import '../../state/deep_links.dart';
 import '../../state/native_events.dart';
 import '../../state/prefs.dart';
 import '../home/home_page.dart';
+import '../more/more_page.dart';
 import '../routing/routing_page.dart';
 import '../servers/add_flow.dart' show importFromLink;
 import '../servers/servers_page.dart';
@@ -23,10 +25,8 @@ import '../servers/sign_in.dart' show showSignIn;
 import '../settings/about_page.dart';
 import '../settings/advanced_page.dart';
 import '../settings/general_page.dart';
-import '../settings/settings_tabs.dart';
 import '../shared/actions.dart' show confirmKillSwitchStop;
 import '../statistics/statistics_page.dart';
-import '../tools/tools_page.dart';
 import 'bottom_nav.dart';
 import 'sidebar.dart';
 
@@ -70,15 +70,17 @@ class Shell extends ConsumerWidget {
     if (phase == Phase.on || phase == Phase.connecting) ref.read(connectionProvider.notifier).toggle();
   }
 
+  /// A phone opens Settings as a page of its own over the app (`openSettings`); a settings page chosen here anyway (a tablet turned
+  /// to a phone's width) shows More, where Settings opens from.
   Widget _page(Destination d, {bool phone = false}) =>
       phone && settingsPages.contains(d)
-      ? SettingsHost(page: _page)
+      ? const MorePage()
       : switch (d) {
           Destination.home => const HomePage(),
           Destination.servers => const ServersPage(),
           Destination.routing => const RoutingPage(),
           Destination.statistics => const StatisticsPage(),
-          Destination.tools => const ToolsPage(),
+          Destination.more => const MorePage(),
           Destination.general => const GeneralPage(),
           Destination.advanced => const AdvancedPage(),
           Destination.about => const AboutPage(),
@@ -93,9 +95,9 @@ class Shell extends ConsumerWidget {
     required bool bottomBar,
     required bool isRtl,
   }) {
-    // On a phone the three settings pages are one page (tabs inside it slide their own content), so the key is the same for them.
+    // On a phone a settings page shows More (see `_page`).
     final key = bottomBar && settingsPages.contains(nav.page)
-        ? Destination.general
+        ? Destination.more
         : nav.page;
     // A swipe has already slid the page in under the finger: this change is instant (the flag is spent on the build it was for).
     final instant = _swiped.value;
@@ -114,7 +116,7 @@ class Shell extends ConsumerWidget {
       transitionBuilder: (child, anim) {
         final incoming = child.key == ValueKey(key);
         // The bottom bar slides by the bar's tab order, which differs from the sidebar's.
-        int tab(Destination d) => bottomNavPages.indexOf(settingsPages.contains(d) ? Destination.general : d);
+        int tab(Destination d) => bottomNavPages.indexOf(settingsPages.contains(d) ? Destination.more : d);
         final forward = bottomBar ? tab(nav.page) >= tab(nav.previous) : nav.forward;
         final dir = (forward ? 1.0 : -1.0) * (isRtl ? -1.0 : 1.0);
         // The incoming page starts a step to the side it comes from; the outgoing one (its animation runs backwards) ends a step on
@@ -204,9 +206,10 @@ class Shell extends ConsumerWidget {
                       if (isMacOS)
                         SizedBox(height: 36, width: double.infinity),
                       Expanded(
-                        child: _SwipeNav(
-                          page: nav.page,
-                          isRtl: isRtl,
+                        child: SprSwipePager<Destination>(
+                          pages: bottomNavPages,
+                          current: nav.page,
+                          handedOver: _swiped,
                           onGo: (d) => ref.read(navProvider.notifier).go(d),
                           pageOf: (d) => _page(d, phone: true),
                           child: _pages(
@@ -270,118 +273,3 @@ bool defaultTargetPlatformIsApple(BuildContext context) =>
 /// Set just before a swipe hands over to the navigation: the page has already slid into place under the finger, so the switcher must
 /// not slide it in a second time.
 final _swiped = ValueNotifier(false);
-
-/// A phone: the page follows a horizontal drag, with the next or previous page of the bottom bar sliding in beside it (built only
-/// while dragging). Let go past a third of the width, or fast, and it moves on; otherwise it springs back. Right-to-left layouts
-/// mirror the order. A child that takes a horizontal drag itself (a slider, a swipeable row) wins the gesture, and a drag that starts at
-/// the screen's edge is left to the system's back gesture. The settings pages count as the bar's last tab.
-class _SwipeNav extends StatefulWidget {
-  const _SwipeNav({required this.page, required this.isRtl, required this.onGo, required this.pageOf, required this.child});
-  final Destination page;
-  final bool isRtl;
-  final ValueChanged<Destination> onGo;
-
-  /// The page for a destination, built for the neighbor shown during a drag.
-  final Widget Function(Destination) pageOf;
-  final Widget child;
-
-  @override
-  State<_SwipeNav> createState() => _SwipeNavState();
-}
-
-class _SwipeNavState extends State<_SwipeNav> with SingleTickerProviderStateMixin {
-  static const _edge = 24.0;
-  static const _minVelocity = 350.0;
-  late final AnimationController _anim = AnimationController(vsync: this);
-  double _dx = 0;
-  bool _fromEdge = false;
-  bool _active = false;
-
-  @override
-  void dispose() {
-    _anim.dispose();
-    super.dispose();
-  }
-
-  int get _index => bottomNavPages.indexOf(settingsPages.contains(widget.page) ? Destination.general : widget.page);
-
-  /// The index the drag toward [sign] (+1: the page moves right) would reveal, or null at an end.
-  int? _neighbor(double sign) {
-    // Dragging right shows the previous page in a left-to-right layout, the next in a right-to-left one.
-    final j = _index + ((sign > 0) != widget.isRtl ? -1 : 1);
-    return j < 0 || j >= bottomNavPages.length ? null : j;
-  }
-
-  void _animateTo(double target, double width, {VoidCallback? done}) {
-    final from = _dx;
-    _anim
-      ..stop()
-      ..duration = Duration(milliseconds: (220 * ((target - from).abs() / width).clamp(0.25, 1.0)).round())
-      ..reset();
-    final tween = Tween(begin: from, end: target).chain(CurveTween(curve: Curves.easeOutCubic));
-    void tick() => setState(() => _dx = tween.evaluate(_anim));
-    _anim.addListener(tick);
-    _anim.forward().whenComplete(() {
-      _anim.removeListener(tick);
-      done?.call();
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, box) {
-        final width = box.maxWidth;
-        final sign = _dx == 0 ? 0.0 : _dx.sign;
-        final j = sign == 0 ? null : _neighbor(sign);
-        return GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onHorizontalDragStart: (d) {
-            _anim.stop();
-            _fromEdge = d.globalPosition.dx < _edge || d.globalPosition.dx > MediaQuery.sizeOf(context).width - _edge;
-            _active = !_fromEdge;
-          },
-          onHorizontalDragUpdate: (d) {
-            if (!_active) return;
-            var next = _dx + d.delta.dx;
-            // Past either end of the bar there is nothing to show: the page only gives a little.
-            if (next != 0 && _neighbor(next.sign) == null) next = _dx + d.delta.dx * 0.25;
-            setState(() => _dx = next.clamp(-width, width));
-          },
-          onHorizontalDragEnd: (d) {
-            if (!_active) return;
-            _active = false;
-            final v = d.primaryVelocity ?? 0;
-            final target = _dx == 0 ? null : _neighbor(_dx.sign);
-            final go = target != null && (_dx.abs() > width / 3 || (v.abs() > _minVelocity && v.sign == _dx.sign));
-            if (!go) return _animateTo(0, width);
-            _animateTo(_dx.sign * width, width, done: () {
-              if (!mounted) return;
-              _swiped.value = true;
-              setState(() => _dx = 0);
-              widget.onGo(bottomNavPages[target]);
-            });
-          },
-          onHorizontalDragCancel: () {
-            if (_active) {
-              _active = false;
-              _animateTo(0, width);
-            }
-          },
-          child: ClipRect(
-            child: Stack(
-              children: [
-                Transform.translate(offset: Offset(_dx, 0), child: widget.child),
-                if (j != null)
-                  Transform.translate(
-                    offset: Offset(_dx - sign * width, 0),
-                    child: KeyedSubtree(key: ValueKey('swipe-${bottomNavPages[j]}'), child: widget.pageOf(bottomNavPages[j])),
-                  ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}

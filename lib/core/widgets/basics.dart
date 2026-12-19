@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../responsive.dart';
 import '../theme/colors.dart';
 import '../theme/text_styles.dart';
 
@@ -327,6 +328,17 @@ class SprButton extends StatelessWidget {
 }
 
 /// The round button of the top bar and of row ends.
+/// Round buttons below show only their icon, with the circle under the pointer or a press (a page's top bar). Every one looks the
+/// same: a solid or active one too.
+class SprQuietButtons extends InheritedWidget {
+  const SprQuietButtons({super.key, required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SprQuietButtons>() != null;
+
+  @override
+  bool updateShouldNotify(SprQuietButtons old) => false;
+}
+
 class SprRoundButton extends StatelessWidget {
   const SprRoundButton({
     super.key,
@@ -353,6 +365,12 @@ class SprRoundButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    final quiet = SprQuietButtons.of(context);
+    final solid = this.solid && !quiet;
+    // A phone's top bar: the platform's size, a 24 icon in a 40 circle (Material's app bar; iOS is about the same).
+    final bar = quiet && context.isCompact;
+    final size = bar ? 40.0 : this.size;
+    final iconSize = bar ? 24.0 : size * 0.44;
     return Opacity(
       opacity: onPressed == null ? 0.4 : 1,
       child: SprPressable(
@@ -368,7 +386,9 @@ class SprRoundButton extends StatelessWidget {
             height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: solid
+              color: quiet
+                  ? (pressed ? c.control : (hover || active ? Color.alphaBlend(c.hover, c.control) : Colors.transparent))
+                  : solid
                   ? Color.lerp(
                       c.accent,
                       c.accentDeep,
@@ -404,10 +424,10 @@ class SprRoundButton extends StatelessWidget {
                   : Icon(
                       icon,
                       key: ValueKey(icon.codePoint),
-                      size: size * 0.44,
+                      size: iconSize,
                       color: solid
                           ? Colors.white
-                          : (color ?? (active ? c.accent : c.ink)),
+                          : (color ?? (active && !quiet ? c.accent : c.ink)),
                     ),
             ),
           ),

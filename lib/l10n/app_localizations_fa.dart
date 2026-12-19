@@ -525,6 +525,10 @@ class AppL10nFa extends AppL10n {
   String get action => 'عملکرد';
 
   @override
+  String get actionHint =>
+      'ترافیک منطبق کجا برود: از طریق سرور، مستقیم، یا هیچ‌جا.';
+
+  @override
   String get searchRules => 'جستجوی قوانین…';
 
   @override
@@ -1983,9 +1987,6 @@ class AppL10nFa extends AppL10n {
       'این حالت اتصال‌ها را هم‌زمان بین چند سرور پخش می‌کند. ممکن است سایت‌ها آدرسی متفاوت از قبل ببینند و با عوض‌شدن سرور، ورود به حساب دوباره تأیید بخواهد.';
 
   @override
-  String get tools => 'ابزارها';
-
-  @override
   String get toolSpeedTest => 'تست سرعت';
 
   @override
@@ -2111,7 +2112,13 @@ class AppL10nFa extends AppL10n {
   String get country => 'کشور';
 
   @override
-  String get reorderRules => 'مرتب کردن قانون‌ها';
+  String get editRules => 'ویرایش قانون‌ها';
+
+  @override
+  String get hideDisabledRules => 'پنهان کردن قانون‌های غیرفعال';
+
+  @override
+  String get showDisabledRules => 'نمایش قانون‌های غیرفعال';
 
   @override
   String get dragToReorder =>

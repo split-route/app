@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart' show setTheme;
 import '../../core/platform.dart';
+import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart' show SprButton, SprRoundButton;
@@ -79,11 +80,14 @@ class GeneralPage extends ConsumerWidget {
         SprSection(title: l.appearance, children: [
           SprFormRow(
             title: l.theme,
-            trailing: Builder(builder: (select) => SprSelect<String>(
+            // Beside the title on every layout: three icons on a phone, icons and names on a wider screen. The reveal starts at the control.
+            beside: true,
+            trailing: Builder(builder: (select) => SprSegmentTabs<String>(
               options: const ['system', 'light', 'dark'],
               selected: p.get(K.theme),
               label: (v) => switch (v) { 'light' => l.themeLight, 'dark' => l.themeDark, _ => l.themeSystem },
-              decorate: (v) => (icon: switch (v) { 'light' => LucideIcons.sun, 'dark' => LucideIcons.moon, _ => LucideIcons.monitor }, tone: c.inkSecondary),
+              iconOf: (v) => switch (v) { 'light' => LucideIcons.sun, 'dark' => LucideIcons.moon, _ => LucideIcons.sunMoon },
+              iconsOnly: context.isCompact,
               onChanged: (v) => setTheme(select, ref, v),
             )),
           ),

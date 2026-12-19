@@ -7,7 +7,12 @@ import 'package:nativeapi/nativeapi.dart' show DisplayManager;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'responsive.dart' show kCompactMax;
+
 /// The app's desktop window, through window_manager's native API (nativeapi). Only `main` and the title bar's drag zone touch it.
+/// The smallest window: as narrow as the icon sidebar goes (the phone layout is for phones), and short enough for a laptop screen.
+const kMinWindowSize = Size(kCompactMax, 520);
+
 abstract final class AppWindow {
   static Window? _window;
   static ListenerId? _listener;
@@ -43,9 +48,7 @@ abstract final class AppWindow {
     w.titleBarStyle = hideTitleBar ? TitleBarStyle.hidden : TitleBarStyle.normal;
     w.isWindowControlButtonsVisible = true;
     w.title = 'Split Route';
-    // Down to an iPhone 16's width (393 pt) so the phone layout can be tried on the desktop; not its height (852), which would not
-    // fit a laptop screen.
-    w.minimumSize = const Size(393, 520).toNative();
+    w.minimumSize = kMinWindowSize.toNative();
     // Sized for a 13-inch screen (1440 x 900), like the macOS app: do not make the default bigger. The last run's bounds win over it.
     w.setSize((saved?.size ?? const Size(950, 640)).toNative(), false);
     if (saved?.position case final at?) {
@@ -94,7 +97,7 @@ class SavedWindow {
     final v = prefs.getString(_key)?.split(',').map(double.tryParse).toList();
     if (v == null || v.length != 4 || v.any((e) => e == null || !e.isFinite)) return null;
     final bounds = Rect.fromLTWH(v[0]!, v[1]!, v[2]!, v[3]!);
-    if (bounds.width < 393 || bounds.height < 520) return null;
+    if (bounds.width < kMinWindowSize.width || bounds.height < kMinWindowSize.height) return null;
     if (screens.isEmpty) return (size: bounds.size, position: bounds.topLeft);
     // On a screen: enough of the top strip, where the window is dragged from, is on it to grab.
     final strip = Rect.fromLTWH(bounds.left, bounds.top, bounds.width, 40);

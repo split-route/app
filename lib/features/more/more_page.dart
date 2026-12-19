@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -8,14 +9,15 @@ import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
+import '../settings/settings_tabs.dart' show openSettings;
 
 /// Each tool is a website that opens in the system browser: the leak tests measure what the browser does, which only the browser can
 /// show, and the speed test is a service's own. A card each: three in a row on a wide window, two beside the icon sidebar, one on a phone.
-class ToolsPage extends StatelessWidget {
-  const ToolsPage({super.key});
+class MorePage extends ConsumerWidget {
+  const MorePage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final c = context.c;
     final tools = <_Tool>[
@@ -47,7 +49,11 @@ class ToolsPage extends StatelessWidget {
     final columns = context.isCompact ? 1 : (context.isMedium ? 2 : 3);
     const gap = 12.0;
     return SprPageScaffold(
-      title: l.tools,
+      title: l.more,
+      // A phone's bar has More where Settings was: Settings opens from here (the sidebar lists it on a wider screen).
+      actions: context.isCompact
+          ? SprRoundButton(icon: LucideIcons.settings, tooltip: l.settingsGroup, onPressed: () => openSettings(context, ref))
+          : null,
       children: [
         for (var i = 0; i < tools.length; i += columns) ...[
           if (i > 0) const SizedBox(height: gap),

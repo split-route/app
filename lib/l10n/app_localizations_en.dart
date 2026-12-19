@@ -530,6 +530,10 @@ class AppL10nEn extends AppL10n {
   String get action => 'Action';
 
   @override
+  String get actionHint =>
+      'Where matching traffic goes: through a server, straight out, or nowhere.';
+
+  @override
   String get searchRules => 'Search rules…';
 
   @override
@@ -2002,9 +2006,6 @@ class AppL10nEn extends AppL10n {
       'This mode spreads connections over several servers at once. A site may see a different address than before, and a login can be asked to confirm again when its server changes.';
 
   @override
-  String get tools => 'Tools';
-
-  @override
   String get toolSpeedTest => 'Speed test';
 
   @override
@@ -2131,7 +2132,13 @@ class AppL10nEn extends AppL10n {
   String get country => 'Country';
 
   @override
-  String get reorderRules => 'Reorder rules';
+  String get editRules => 'Edit rules';
+
+  @override
+  String get hideDisabledRules => 'Hide disabled rules';
+
+  @override
+  String get showDisabledRules => 'Show disabled rules';
 
   @override
   String get dragToReorder =>
