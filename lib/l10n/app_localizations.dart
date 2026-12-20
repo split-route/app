@@ -1156,7 +1156,7 @@ abstract class AppL10n {
   /// No description provided for @updateNow.
   ///
   /// In en, this message translates to:
-  /// **'Update now'**
+  /// **'Update'**
   String get updateNow;
 
   /// No description provided for @editRule.

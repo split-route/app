@@ -60,6 +60,13 @@ class ListFiles {
     await tmp.rename(f.path);
   }
 
+  /// Copies [from]'s files to [to] (a duplicated rule).
+  Future<void> copy(String from, String to) async {
+    for (final (a, b) in [(_text(from), _text(to)), (_data(from), _data(to)), (_sets(from), _sets(to))]) {
+      if (a.existsSync()) await a.copy(b.path);
+    }
+  }
+
   Future<void> remove(String id) async {
     for (final f in [_text(id), _data(id), _sets(id)]) {
       if (f.existsSync()) await f.delete();

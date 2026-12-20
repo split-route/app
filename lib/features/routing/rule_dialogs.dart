@@ -179,8 +179,11 @@ const _protocols = ['bittorrent', 'dtls', 'http', 'ntp', 'quic', 'rdp', 'ssh', '
 const _clients = ['chromium', 'firefox', 'quic-go', 'safari', 'unknown'];
 
 class _RuleDialog extends ConsumerStatefulWidget {
-  const _RuleDialog({this.editing, this.kind = _Kind.ready, this.file});
+  const _RuleDialog({this.editing, this.copyOf, this.kind = _Kind.ready, this.file});
   final RoutingRule? editing;
+
+  /// A rule this one is a copy of: its dialog filled in, added on save (a built-in rule's as a custom rule, see [canDuplicate]).
+  final RoutingRule? copyOf;
 
   /// What is being added (ignored when editing).
   final _Kind kind;
@@ -192,19 +195,20 @@ class _RuleDialog extends ConsumerStatefulWidget {
 }
 
 class _RuleDialogState extends ConsumerState<_RuleDialog> {
-  late final _Kind _kind = switch (widget.editing?.kind) {
+  late final _Kind _kind = switch (_src?.kind) {
+    RuleKind.builtin when _copying => _Kind.custom,
     RuleKind.url => _Kind.url,
     RuleKind.file => _Kind.file,
     RuleKind.custom => _Kind.custom,
     null => widget.kind,
     _ => _Kind.ready,
   };
-  late final _name = TextEditingController(text: widget.editing?.name ?? '');
+  late final _name = TextEditingController(text: _copying ? _copyName() : widget.editing?.name ?? '');
   final _url = TextEditingController();
   final _query = TextEditingController();
   final _fieldCtl = <String, TextEditingController>{};
-  late RuleAction _action = widget.editing?.action ?? RuleAction.tunnel;
-  late String? _serverId = widget.editing?.serverId;
+  late RuleAction _action = _src?.action ?? RuleAction.tunnel;
+  late String? _serverId = _src?.serverId;
   late String? _country = widget.editing?.country;
   List<String>? _countrySets; // the country rule's new rule-sets, once another country is picked
   late final _apps = {...?widget.editing?.apps}; // the apps rule's apps
@@ -221,6 +225,21 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   final _readyActions = <String, RuleAction>{};
 
   bool get _editing => widget.editing != null;
+  bool get _copying => widget.copyOf != null;
+  bool get _adding => !_editing && !_copying;
+  RoutingRule? get _src => widget.editing ?? widget.copyOf;
+
+  /// The copy's name: the rule's, then ` 2`, ` 3`, ... until no rule has it.
+  String _copyName() {
+    final taken = {for (final r in ref.read(rulesProvider).rules) r.name.toLowerCase()};
+    final base = capName(ruleTitle(AppL10n.of(context), widget.copyOf!));
+    var n = 1, name = base;
+    while (taken.contains(name.toLowerCase())) {
+      final suffix = ' ${++n}';
+      name = '${capName(base, maxNameBytes - suffix.length)}$suffix';
+    }
+    return name;
+  }
   BuiltinRule? get _builtin => BuiltinRule.of(widget.editing?.builtin);
 
   TextEditingController _ctl(String key) => _fieldCtl.putIfAbsent(key, TextEditingController.new);
@@ -228,9 +247,9 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   @override
   void initState() {
     super.initState();
-    if (_editing && _kind == _Kind.custom) {
+    if (!_adding && _kind == _Kind.custom) {
       unawaited(_loadEditing());
-    } else if (!_editing && _kind == _Kind.ready) {
+    } else if (_adding && _kind == _Kind.ready) {
       unawaited(_loadReleases());
     }
     final file = widget.file;
@@ -253,8 +272,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   }
 
   Future<void> _loadEditing() async {
-    final r = widget.editing!;
-    final saved = await ref.read(rulesProvider.notifier).builderOf(r.id);
+    final saved = await ref.read(rulesProvider.notifier).builderOf(_src!.id);
     if (saved == null || !mounted) return;
     final (j, urls) = saved;
     _ctl(_urlsKey).text = urls.join('\n');
@@ -318,7 +336,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   bool get _valid {
     final l = AppL10n.of(context);
     if (_builtin != null) return true;
-    if (_editing && _kind != _Kind.custom) return _nameProblem(l) == null;
+    if (!_adding && _kind != _Kind.custom) return _nameProblem(l) == null;
     return switch (_kind) {
       _Kind.ready => false,
       _Kind.url => _nameProblem(l) == null && _url.text.trim().startsWith(RegExp('https?://', caseSensitive: false)),
@@ -343,15 +361,15 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     }
   }
 
-  bool _downloads(RoutingRule r) => ruleDownloads(r) || (r.kind == RuleKind.custom && _urls.isNotEmpty);
-
-  void _update() {
-    unawaited(ref.read(rulesProvider.notifier).retryDownload(widget.editing!.id));
-    Navigator.pop(context);
-  }
-
   Future<void> _delete() async {
     if (await confirmDeleteRule(context, ref, widget.editing!.id) && mounted) Navigator.pop(context);
+  }
+
+  /// Closes this dialog (its unsaved changes too) for one adding a copy of the rule as saved.
+  void _duplicate() {
+    final nav = Navigator.of(context);
+    nav.pop();
+    unawaited(showAppDialog<void>(nav.context, (_) => _RuleDialog(copyOf: widget.editing)));
   }
 
   Future<void> _save() async {
@@ -373,6 +391,8 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
         await n.setAction(r.id, _action, serverId: serverId);
       }
       if (why == null && _countrySets != null && _country != r.country) await n.setCountry(r.id, _countrySets!);
+    } else if (_copying && _kind != _Kind.custom) {
+      why = await n.duplicate(widget.copyOf!.id, name, action: _action, serverId: serverId);
     } else {
       switch (_kind) {
         case _Kind.ready:
@@ -388,7 +408,9 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
               : await n.addRuleSet(name, bytes, action: _action, serverId: serverId);
           if (why != null && !isText) why = l.ruleFileNotText;
         case _Kind.custom:
-          why = await n.addCustom(name, _spec(), _urls, action: _action, serverId: serverId);
+          // A built-in rule's copy goes after the person's own rules, where an added one goes.
+          final after = widget.copyOf?.builtin == null ? widget.copyOf?.id : null;
+          why = await n.addCustom(name, _spec(), _urls, action: _action, serverId: serverId, after: after);
       }
     }
     if (!mounted) return;
@@ -429,7 +451,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       padding: const EdgeInsets.only(bottom: 20),
       child: below
           ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [text, const SizedBox(height: 8), control])
-          : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [Expanded(child: text), const SizedBox(width: 12), control]),
+          : Row(children: [Expanded(child: text), const SizedBox(width: 12), control]), // centered on the title and its hint
     );
   }
 
@@ -547,10 +569,13 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
         ),
       if (b != BuiltinRule.apps) _actionRow(l), // the apps rule always goes direct
       if (matches.isNotEmpty) ...[
-        Text(b == BuiltinRule.lan ? l.builtinRanges : l.ruleSetUrls, style: AppText.body.copyWith(color: c.ink)),
-        const SizedBox(height: 4),
-        // Plain rows on the sheet, a hairline between them: a list to read and copy from, not a field.
-        Column(children: [
+        const SizedBox(height: 6),
+        // Plain rows, a hairline between them: a list to read and copy from, not a field. Folded: few people need it.
+        _Fold(
+          title: b == BuiltinRule.lan ? l.builtinRanges : l.ruleSetUrls,
+          count: matches.length,
+          startOpen: false,
+          child: Column(children: [
           for (final (i, m) in matches.indexed) ...[
             if (i > 0) const SprHairline(),
             Padding(
@@ -568,7 +593,8 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
               ]),
             ),
           ],
-        ]),
+          ]),
+        ),
       ],
     ]);
   }
@@ -627,22 +653,26 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     final rules = ref.watch(rulesProvider);
     final builtin = _builtin;
     final custom = _kind == _Kind.custom;
-    final picking = _kind == _Kind.ready && !_editing;
+    final picking = _kind == _Kind.ready && _adding;
     return SprDialog(
       title: _editing
           ? ruleTitle(l, widget.editing!)
+          : _copying
+          ? l.duplicate
           : switch (_kind) { _Kind.ready => l.ruleAddReady, _Kind.url => l.ruleAddUrl, _Kind.file => l.ruleAddFile, _Kind.custom => l.ruleAddCustom },
       width: 620,
       // The apps rule keeps its sentence and search in place: only the list of apps scrolls.
       scrollable: builtin != BuiltinRule.apps,
       footer: builtin == BuiltinRule.apps ? Text(l.appsChosen(_apps.length), style: AppText.secondary.copyWith(color: c.inkSecondary)) : null,
+      trailing: _editing && canDuplicate(widget.editing!)
+          ? SprRoundButton(icon: LucideIcons.copy, size: 30, tooltip: l.duplicate, onPressed: _busy ? null : _duplicate)
+          : null,
       actions: [
-        // What the row's menu had: update a rule that downloads, delete one of the person's own.
+        // Delete one of the person's own (Update now stays on the row's menu).
         if (_editing && widget.editing!.builtin == null)
           SprButton(l.delete, kind: SprButtonKind.danger, onPressed: _busy ? null : _delete),
-        if (_editing && _downloads(widget.editing!)) SprButton(l.updateNow, onPressed: _busy ? null : _update),
         SprButton(picking ? l.done : l.cancel, onPressed: () => Navigator.pop(context)),
-        if (!picking) SprButton(_editing ? l.save : (_kind == _Kind.file ? l.importBtn : l.add), kind: SprButtonKind.solid, onPressed: _valid && !_busy ? _save : null),
+        if (!picking) SprButton(_editing || _copying ? l.save : (_kind == _Kind.file ? l.importBtn : l.add), kind: SprButtonKind.solid, onPressed: _valid && !_busy ? _save : null),
       ],
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (builtin == BuiltinRule.apps)
@@ -654,13 +684,13 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
         else if (picking)
           _readyList(l, rules.rules)
         else ...[
-          if (_kind == _Kind.file && !_editing) ...[
+          if (_kind == _Kind.file && _adding) ...[
             FormRowBox(title: _fileName ?? l.noFileChosen, trailing: SprButton(l.chooseFile, compact: true, onPressed: _pickFile)),
             const SizedBox(height: 14),
           ],
           Labeled(l.name, SprTextField(controller: _name, hint: l.ruleNameHint, onChanged: (_) => setState(() {}))),
-          if (_kind == _Kind.url && !_editing) Labeled(l.ruleUrlField, SprTextField(controller: _url, hint: 'https://', mono: true, onChanged: (_) => setState(() {}))),
-          if (_kind == _Kind.file && !_editing) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(l.ruleFileNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+          if (_kind == _Kind.url && _adding) Labeled(l.ruleUrlField, SprTextField(controller: _url, hint: 'https://', mono: true, onChanged: (_) => setState(() {}))),
+          if (_kind == _Kind.file && _adding) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(l.ruleFileNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
           _actionRow(l),
         ],
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: AppText.secondary.copyWith(color: c.danger))),
@@ -685,9 +715,12 @@ String builtinDescription(AppL10n l, BuiltinRule b) => switch (b) {
 /// A section of a custom rule that opens and closes, in a box: its title, how many values it holds, and the fields. One with values
 /// starts open.
 class _Fold extends StatefulWidget {
-  const _Fold({required this.title, required this.count, required this.child});
+  const _Fold({required this.title, required this.count, required this.child, this.startOpen});
   final String title;
   final int count;
+
+  /// Open at first; null opens one with values (and one whose values arrive later).
+  final bool? startOpen;
   final Widget child;
 
   @override
@@ -695,13 +728,13 @@ class _Fold extends StatefulWidget {
 }
 
 class _FoldState extends State<_Fold> {
-  late bool _open = widget.count > 0;
+  late bool _open = widget.startOpen ?? widget.count > 0;
 
   @override
   void didUpdateWidget(_Fold old) {
     super.didUpdateWidget(old);
     // Values that arrive after it was built (an edited rule loads them) open it.
-    if (old.count == 0 && widget.count > 0 && !_open) _open = true;
+    if (widget.startOpen == null && old.count == 0 && widget.count > 0 && !_open) _open = true;
   }
 
   @override

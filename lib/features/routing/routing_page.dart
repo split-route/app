@@ -294,8 +294,9 @@ class _Slide extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => ClipRect(
-    child: AnimatedContainer(
+  // Not clipped here: what the slot has not opened to yet lies over the row's padding and past it, where the panel's rounded edge
+  // clips it, so it slides in from the box's very edge (a clip here would cut it at the padding).
+  Widget build(BuildContext context) => AnimatedContainer(
       duration: kMed,
       curve: Curves.easeOutCubic,
       width: open ? width : closedWidth,
@@ -314,7 +315,6 @@ class _Slide extends StatelessWidget {
           ),
         ),
       ),
-    ),
   );
 }
 

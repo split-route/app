@@ -595,7 +595,7 @@ class AppL10nEn extends AppL10n {
   String get actionTunnel => 'Proxy';
 
   @override
-  String get updateNow => 'Update now';
+  String get updateNow => 'Update';
 
   @override
   String get editRule => 'Edit rule…';

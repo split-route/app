@@ -65,6 +65,12 @@ RuleKind _kindOf(String source) => switch (source) {
 /// A custom rule's rule-set addresses, as stored (one per line).
 List<String> ruleSetUrls(String? stored) => [for (final u in (stored ?? '').split('\n')) if (u.trim().isNotEmpty) u.trim()];
 
+/// Whether [r] can be duplicated: an own rule, or a built-in one whose match a custom rule can hold (not Block IPv6 or the apps).
+bool canDuplicate(RoutingRule r) {
+  final b = BuiltinRule.of(r.builtin);
+  return b == null || b.spec != null || b.ruleSets != null;
+}
+
 int _specValues(Map<String, dynamic> spec) => spec.values.whereType<List<Object?>>().fold(0, (n, l) => n + l.length);
 
 class RulesNotifier extends Notifier<RulesState> {
@@ -220,7 +226,8 @@ class RulesNotifier extends Notifier<RulesState> {
   }
 
   /// Adds a rule built from fields and rule-set addresses, after the service has checked every value; the addresses download after.
-  Future<String?> addCustom(String name, Map<String, dynamic> spec, List<String> urls, {required RuleAction action, String? serverId}) async {
+  /// [after]: the rule it was copied from, which it follows.
+  Future<String?> addCustom(String name, Map<String, dynamic> spec, List<String> urls, {required RuleAction action, String? serverId, String? after}) async {
     try {
       await _check(spec);
       final r = await _repo.addRule(
@@ -233,6 +240,7 @@ class RulesNotifier extends Notifier<RulesState> {
         url: urls.isEmpty ? null : urls.join('\n'),
         entryCount: _specValues(spec),
       );
+      if (after != null) await _placeAfter(after, r.id);
       if (urls.isNotEmpty) unawaited(_fetch(r.id));
       return null;
     } on StoreError catch (e) {
@@ -261,6 +269,35 @@ class RulesNotifier extends Notifier<RulesState> {
     }
   }
 
+  /// Adds a copy of rule [id] (a ready-made, address or file rule, with its lists) right after it, as [name] going to [action].
+  Future<String?> duplicate(String id, String name, {required RuleAction action, String? serverId}) async {
+    final r = (await _repo.rules(_profile)).firstWhere((x) => x.id == id);
+    try {
+      final c = await _repo.addRule(
+        profileId: _profile,
+        name: name,
+        source: r.source,
+        action: action.name,
+        serverId: action == RuleAction.tunnel ? serverId : null,
+        spec: r.spec,
+        url: r.url,
+        enabled: r.enabled,
+        entryCount: r.entryCount,
+      );
+      await _placeAfter(id, c.id);
+      await ref.read(listFilesProvider).copy(id, c.id);
+      ref.read(syncProvider.notifier).sync.markDirty();
+      return null;
+    } on StoreError catch (e) {
+      return e.message;
+    }
+  }
+
+  Future<void> _placeAfter(String id, String copy) async {
+    final rows = await _repo.rules(_profile);
+    await _repo.reorderRules(_profile, [for (final x in rows) if (x.id != copy) ...[x.id, if (x.id == id) copy]]);
+  }
+
   /// Renames a rule of the person's own.
   Future<String?> rename(String id, String name) async {
     final clash = (await _repo.rules(_profile)).where((r) => r.id != id && r.name.toLowerCase() == name.trim().toLowerCase());
@@ -269,9 +306,11 @@ class RulesNotifier extends Notifier<RulesState> {
     return null;
   }
 
-  /// A custom rule's fields and rule-set addresses as they were saved, for the editor.
+  /// A custom rule's fields and rule-set addresses as they were saved, for the editor; a built-in one's as a custom rule's (a copy).
   Future<(Map<String, dynamic>, List<String>)?> builderOf(String id) async {
     final r = (await _repo.rules(_profile)).where((x) => x.id == id).firstOrNull;
+    final b = BuiltinRule.of(r?.builtin);
+    if (b != null) return (b.spec ?? <String, dynamic>{}, b == BuiltinRule.country ? ruleSetUrls(r!.url) : b.ruleSets ?? const <String>[]);
     if (r?.spec == null) return null;
     return (jsonDecode(r!.spec!) as Map<String, dynamic>, ruleSetUrls(r.url));
   }

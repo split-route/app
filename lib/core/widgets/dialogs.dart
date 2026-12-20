@@ -10,7 +10,7 @@ import 'basics.dart';
 
 /// A sheet in the look of the app: a title, a body and buttons at the end.
 class SprDialog extends StatelessWidget {
-  const SprDialog({super.key, required this.title, this.subtitle, required this.child, this.actions = const [], this.width = 520, this.leading, this.footer, this.scrollable = true, this.bodyPadding = _defaultBody});
+  const SprDialog({super.key, required this.title, this.subtitle, required this.child, this.actions = const [], this.width = 520, this.leading, this.trailing, this.footer, this.scrollable = true, this.bodyPadding = _defaultBody});
   static const _defaultBody = EdgeInsets.fromLTRB(24, 4, 24, 20);
   final String title;
   final String? subtitle;
@@ -18,6 +18,9 @@ class SprDialog extends StatelessWidget {
   final List<Widget> actions;
   final double width;
   final Widget? leading;
+
+  /// At the end of the title's row (a round icon button).
+  final Widget? trailing;
 
   /// At the start of the buttons' row (a count of what is chosen, say).
   final Widget? footer;
@@ -54,6 +57,7 @@ class SprDialog extends StatelessWidget {
                   if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary))),
                 ]),
               ),
+              if (trailing != null) ...[const SizedBox(width: 12), trailing!],
             ]),
           ),
           Flexible(child: scrollable ? SingleChildScrollView(child: body) : body),

@@ -232,7 +232,7 @@
   "actionDirect": "Direct",
   "actionBlock": "Block",
   "actionTunnel": "Proxy",
-  "updateNow": "Update now",
+  "updateNow": "Update",
   "editRule": "Edit rule…",
   "deleteRule": "Delete rule",
   "deleteRuleTitle": "Delete this rule?",
