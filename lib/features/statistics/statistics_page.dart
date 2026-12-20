@@ -422,6 +422,7 @@ class _TrafficChart extends StatelessWidget {
     final s = fontStyle(12, 400, c.ground, null, 1.5);
     final bold = fontStyle(12, 600, c.ground, null, 1.5);
     return _FadingTip(
+      slots: data.length,
       tip: (i) {
         final b = data[i];
         return TextSpan(
@@ -535,6 +536,7 @@ class _SpeedChart extends StatelessWidget {
     final s = fontStyle(12, 400, c.ground, null, 1.5);
     final bold = fontStyle(12, 600, c.ground, null, 1.5);
     return _FadingTip(
+      slots: data.length,
       tip: (i) {
         final b = data[i];
         return TextSpan(
@@ -582,7 +584,10 @@ class _SpeedChart extends StatelessWidget {
 /// callback its touch data reports to: the event, and the slot under the pointer (null: none). The tooltip sits above the pointer,
 /// kept inside the chart, and keeps its last text while it fades out.
 class _FadingTip extends StatefulWidget {
-  const _FadingTip({required this.chart, required this.tip});
+  const _FadingTip({required this.slots, required this.chart, required this.tip});
+
+  /// How many slots the chart has now: the last one touched is kept for the fade, and another range can have fewer.
+  final int slots;
   final Widget Function(void Function(FlTouchEvent event, int? slot) touched) chart;
   final TextSpan Function(int slot) tip;
 
@@ -613,7 +618,7 @@ class _FadingTipState extends State<_FadingTip> {
       clipBehavior: Clip.none,
       children: [
         widget.chart(_touched),
-        if (slot != null)
+        if (slot != null && slot < widget.slots)
           Positioned.fill(
             child: IgnorePointer(
               child: AnimatedOpacity(

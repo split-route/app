@@ -14,8 +14,9 @@ import 'package:splitroute/features/settings/advanced_page.dart';
 import 'package:splitroute/features/settings/general_page.dart';
 import 'package:splitroute/features/settings/settings_tabs.dart';
 import 'package:splitroute/features/shell/shell.dart';
-import 'package:splitroute/models/models.dart' show StatBucket;
+import 'package:splitroute/models/models.dart' show StatBucket, StatsRange;
 import 'package:splitroute/state/app_state.dart';
+import 'package:splitroute/state/prefs.dart' show K, prefsProvider;
 import 'support/harness.dart';
 
 /// Every page renders in both themes and both languages without a layout error, at the window's default and smallest sizes.
@@ -171,7 +172,8 @@ void main() {
       overrides: [
         ...h.overrides,
         statsRowsProvider.overrideWith((_, _) async => const []),
-        statsProvider.overrideWith((_, _) => buckets),
+        // A week has fewer slots than a day: the slot last touched may be past its end.
+        statsProvider.overrideWith((_, range) => range == StatsRange.today ? buckets : buckets.sublist(0, 7)),
       ],
       child: const SplitrouteApp(),
     ));
@@ -195,6 +197,20 @@ void main() {
     await mouse.moveTo(Offset(box.left - 200, box.top - 200));
     await t.pump();
     expect(opacity(), 0, reason: 'fading out once the pointer leaves');
+    // A late hour touched, then a range with fewer slots: the fading tooltip's slot is past the new data's end.
+    for (var x = box.right - 60; x > box.left + box.width / 2 && opacity() == 0; x -= 4) {
+      await mouse.moveTo(Offset(x, box.bottom - 40));
+      await t.pump();
+    }
+    expect(opacity(), 1, reason: 'shown over a late column');
+    await mouse.moveTo(Offset(box.left - 200, box.top - 200));
+    await t.pump();
+    await t.runAsync(() => c.read(prefsProvider.notifier).set(K.statsRange, StatsRange.week.name));
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(t.takeException(), isNull, reason: 'a range with fewer slots after a late one was touched');
+    expect(t.widget<BarChart>(find.byType(BarChart)).data.barGroups, hasLength(7), reason: 'the week shown');
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(milliseconds: 10)); // drift closes its streams on a zero-length timer
   });
