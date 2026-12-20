@@ -23,14 +23,23 @@ permissions:
 env:
   FLUTTER_VERSION: "3.50.1"
   CORE_REF: main
+  # The Xcode the macOS app is built with (the runner image has several).
+  XCODE_VERSION: "27.3"
 
 jobs:
   release:
-    # Apple silicon; the build is universal (release_macos.sh checks every binary has both architectures). macos-26 runners were
-    # never acquired for the 0.5.1 and 0.6.0 releases.
-    runs-on: macos-15
+    # Apple silicon, macOS 27 with Xcode 27; the build is universal (release_macos.sh checks every binary has both architectures).
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
+      # The SDK decides the look: built against an SDK older than macOS 26, the app keeps the old window chrome (traffic lights,
+      # corners) even on macOS 26. Pinned so a change of the image's default Xcode does not change the app silently.
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          sdk=$(xcrun --sdk macosx --show-sdk-version)
+          echo "Xcode $(xcodebuild -version | head -1), macOS SDK $sdk"
+          [ "${sdk%%.*}" -ge 26 ] || { echo "error: macOS SDK $sdk is older than 26" >&2; exit 1; }
       - uses: actions/checkout@v4
         with:
           repository: split-route/core
@@ -121,10 +130,13 @@ jobs:
   android:
     # The phone app. Signed with the release key from the secrets ANDROID_KEYSTORE_BASE64 (`base64 -i release.jks`),
     # ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD. Without them it is built with the debug key and kept as a
-    # workflow artifact only: a release never carries an APK that a later key would not be able to update.
-    needs: release
-    if: always()
+    # workflow artifact only: a release never carries an APK that a later key would not be able to update. Built beside the macOS
+    # app; android-publish adds it to the release once that exists.
     runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.v.outputs.publish }}
+      signed: ${{ steps.key.outputs.signed }}
+      version: ${{ steps.v.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -140,9 +152,11 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          # Gradle's downloads kept between runs: without them every build fetches all of them from Maven Central, which answers a
-          # busy runner with 429 Too Many Requests.
-          cache: gradle
+      # Gradle's downloads (without them every build fetches all of them from Maven Central, which answers a busy runner with 429 Too
+      # Many Requests), its wrapper and its build cache, kept between runs. Written only from main and tags.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref_type != 'tag' }}
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -178,7 +192,27 @@ jobs:
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # The core as an .aar takes minutes with gomobile; it changes only with the core's commit or the build script.
+      - name: Core commit
+        id: core
+        run: echo "sha=$(git -C core rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Cache the core .aar
+        id: aar
+        uses: actions/cache@v4
+        with:
+          path: android/app/libs/splitroute-core.aar
+          key: core-aar-${{ steps.core.outputs.sha }}-${{ hashFiles('android/build-core.sh') }}-arm64
+      # The NDK and CMake the Flutter Gradle plugin installs on every run: the image has neither of these versions. The NDK is Flutter's
+      # (flutter.ndkVersion, FlutterExtension.kt): when a Flutter upgrade changes it, change it here too, or the cache stops helping.
+      - name: Cache the NDK and CMake
+        uses: actions/cache@v4
+        with:
+          path: |
+            /usr/local/lib/android/sdk/ndk/28.2.13676358
+            /usr/local/lib/android/sdk/cmake/3.22.1
+          key: android-ndk-28.2.13676358-cmake-3.22.1
       - name: Build the core
+        if: steps.aar.outputs.cache-hit != 'true'
         env:
           TARGET: android/arm64
           CORE_DIR: ${{ github.workspace }}/core
@@ -209,9 +243,19 @@ jobs:
           path: dist/*
           retention-days: 14
 
+  android-publish:
+    # The APK goes into the release the macOS job made; without that release (the macOS job failed) there is nothing to add it to.
+    needs: [release, android]
+    if: needs.android.outputs.publish == 'true' && needs.android.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Splitroute_${{ needs.android.outputs.version }}_android
+          path: dist
       - name: Add the APK to the release
-        if: steps.v.outputs.publish == 'true' && steps.key.outputs.signed == 'true' && needs.release.result == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.v.outputs.version }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.android.outputs.version }}
         run: gh release upload "v$VERSION" "dist/Splitroute_${VERSION}_android.apk" "dist/Splitroute_${VERSION}_android.apk.sha256" --clobber
