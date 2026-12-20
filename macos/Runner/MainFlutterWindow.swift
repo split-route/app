@@ -68,8 +68,8 @@ class MainFlutterWindow: NSWindow {
     /// Their dimensions, appearance, animations, accessibility
     /// and behavior remain entirely controlled by AppKit.
 
-    private let trafficLightLeadingInset: CGFloat = 24
-    private let trafficLightTopInset: CGFloat = 24
+    private let trafficLightLeadingInset: CGFloat = 22
+    private let trafficLightTopInset: CGFloat = 22
     private let trafficLightSpacing: CGFloat = 10
 
     func placeTrafficLights() {

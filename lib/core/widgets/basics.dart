@@ -367,10 +367,12 @@ class SprRoundButton extends StatelessWidget {
     final c = context.c;
     final quiet = SprQuietButtons.of(context);
     final solid = this.solid && !quiet;
-    // A phone's top bar: the platform's size, a 24 icon in a 40 circle (Material's app bar; iOS is about the same).
-    final bar = quiet && context.isCompact;
-    final size = bar ? 40.0 : this.size;
-    final iconSize = bar ? 24.0 : size * 0.44;
+    // A page's top bar: a 24 icon in a 40 circle on phones (Material's app bar; iOS is about the same),
+    // a 20 in a 36 on desktop, where toolbar icons run smaller next to the page title.
+    final bar = quiet;
+    final compact = context.isCompact;
+    final size = bar ? (compact ? 40.0 : 36.0) : this.size;
+    final iconSize = bar ? (compact ? 24.0 : 20.0) : size * 0.44;
     return Opacity(
       opacity: onPressed == null ? 0.4 : 1,
       child: SprPressable(

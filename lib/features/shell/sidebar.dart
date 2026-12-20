@@ -118,10 +118,10 @@ class Sidebar extends ConsumerWidget {
       curve: Curves.easeOutCubic,
       width: rail ? kRailWidth : kSidebarWidth,
       clipBehavior: Clip.hardEdge,
-      margin: const EdgeInsetsDirectional.fromSTEB(12, 12, 0, 12),
+      margin: const EdgeInsetsDirectional.fromSTEB(10, 10, 0, 10),
       decoration: BoxDecoration(
         color: c.sidebar,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(22), // concentric with the window: its 32 radius minus this 10 margin (MainFlutterWindow.cornerRadius)
         border: Border.all(color: c.hairline),
         boxShadow: [
           BoxShadow(

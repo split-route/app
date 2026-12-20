@@ -221,13 +221,13 @@ SprSelect<String> _modeMenu(BuildContext context, WidgetRef ref, {required Strin
         repo.chooseAutoMode(v);
       }
     },
-    // Each mode's own: edit and delete for the person's, duplicate for any.
+    // Each mode's own: duplicate for any, then edit and delete for the person's. Duplicate first, so it lines up down the list.
     actionsOf: (v) {
       if (v == create) return const [];
       final m = byId[v]!;
       return [
-        if (!m.mode.builtin) SprMenuAction(LucideIcons.pencil, l.edit, () => showAutoModeDialog(context, groupId: groupId, editing: m)),
         SprMenuAction(LucideIcons.copy, l.duplicate, () => showAutoModeDialog(context, groupId: groupId, copyOf: m)),
+        if (!m.mode.builtin) SprMenuAction(LucideIcons.pencil, l.edit, () => showAutoModeDialog(context, groupId: groupId, editing: m)),
         if (!m.mode.builtin) SprMenuAction(LucideIcons.trash2, l.delete, () => repo.removeAutoMode(m.mode.id), tone: c.danger),
       ];
     },

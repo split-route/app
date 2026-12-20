@@ -98,13 +98,12 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
             ]),
           );
         }),
-        const SizedBox(height: 4),
+        const SizedBox(height: 16),
         if (loading && !hasData)
           const SizedBox(height: 280)
         else if (!hasData)
           SprPanel(child: Padding(padding: const EdgeInsets.symmetric(vertical: 56), child: Center(child: Text(l.nothingRecorded, style: AppText.body.copyWith(color: c.inkSecondary)))))
         else ...[
-          const SizedBox(height: 12),
           _ChartCard(title: l.trafficChart, legend: [(l.viaServer, c.success), (l.viaDirect, c.accent)], child: _Rise(builder: (grow) => _TrafficChart(data: data, range: range, grow: grow))),
           const SizedBox(height: 16),
           _ChartCard(title: l.speedChart, hint: l.speedChartHint, legend: [(l.download, c.accent), (l.upload, c.violet)], child: _Rise(builder: (grow) => _SpeedChart(data: data, range: range, unit: unit, grow: grow))),

@@ -139,9 +139,9 @@ Future<void> showSprMenuAt<T>(BuildContext context, Offset at, List<SprMenuEntry
   }
 
   final screen = MediaQuery.sizeOf(context);
-  // Rows with actions (an icon and a name each) need room beside the name, as in a menu under its button.
+  // Rows with actions (a round icon each) need room beside the name, as in a menu under its button.
   final actions = entries.whereType<SprMenuOption<T>>().fold(0, (n, o) => o.actions.length > n ? o.actions.length : n);
-  if (190.0 + actions * 96 > width) width = 190.0 + actions * 96;
+  if (190.0 + actions * 40 > width) width = 190.0 + actions * 40;
   entry = OverlayEntry(
     builder: (_) => Stack(children: [
       Positioned.fill(
@@ -302,9 +302,9 @@ class _SprMenuButtonState<T> extends State<SprMenuButton<T>> {
     final maxHeight = (up ? above : below).clamp(120.0, 420.0);
     final top = up ? (alignEnd ? Alignment.topRight : Alignment.topLeft) : (alignEnd ? Alignment.bottomRight : Alignment.bottomLeft);
     final bottom = up ? (alignEnd ? Alignment.bottomRight : Alignment.bottomLeft) : (alignEnd ? Alignment.topRight : Alignment.topLeft);
-    // Rows with actions (an icon and a name each) need room beside the name.
+    // Rows with actions (a round icon each) need room beside the name.
     final actions = widget.entries.whereType<SprMenuOption<T>>().fold(0, (n, o) => o.actions.length > n ? o.actions.length : n);
-    final least = widget.minWidth + actions * 96;
+    final least = widget.minWidth + actions * 40;
     final width = size.width > least ? size.width : least;
     _entry = OverlayEntry(
       builder: (_) => Stack(children: [
@@ -538,39 +538,36 @@ class _Row<T> extends StatelessWidget {
                     Text(o.subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ]),
           ),
-          for (final a in o.actions) ...[const SizedBox(width: 4), _ActionChip(a, iconOnly: tall, onTap: () => onAction(a))],
+          for (final a in o.actions) ...[const SizedBox(width: 4), _ActionChip(a, large: tall, onTap: () => onAction(a))],
         ]),
       ),
     );
   }
 }
 
-/// A row's action: a round icon button on a phone, an icon and its name in a small pill on a wider screen.
+/// A row's action: a round icon button, its name in a tooltip (names beside a row's own did not fit). Larger on a phone.
 class _ActionChip extends StatelessWidget {
-  const _ActionChip(this.action, {required this.iconOnly, required this.onTap});
+  const _ActionChip(this.action, {required this.large, required this.onTap});
   final SprMenuAction action;
-  final bool iconOnly;
+  final bool large;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final tone = action.tone ?? c.inkSecondary;
+    final side = large ? 36.0 : 30.0;
     return Tooltip(
-      message: iconOnly ? action.label : '',
+      message: action.label,
       child: SprPressable(
         onTap: onTap,
         semanticLabel: action.label,
         builder: (context, hover, pressed, _) => AnimatedContainer(
           duration: kFast,
-          height: iconOnly ? 36 : 26,
-          constraints: BoxConstraints(minWidth: iconOnly ? 36 : 0),
-          padding: EdgeInsets.symmetric(horizontal: iconOnly ? 0 : 8),
-          decoration: BoxDecoration(color: pressed ? c.control : (hover ? c.hover : Colors.transparent), borderRadius: BorderRadius.circular(iconOnly ? 18 : 7), border: iconOnly ? null : Border.all(color: c.hairline)),
-          child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(action.icon, size: iconOnly ? 18 : 13, color: tone),
-            if (!iconOnly) ...[const SizedBox(width: 4), Text(action.label, style: AppText.secondary.copyWith(color: action.tone ?? c.ink))],
-          ]),
+          width: side,
+          height: side,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: pressed ? c.control : (hover ? c.hover : Colors.transparent), shape: BoxShape.circle),
+          child: Icon(action.icon, size: large ? 18 : 16, color: action.tone ?? c.inkSecondary),
         ),
       ),
     );
