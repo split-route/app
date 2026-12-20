@@ -434,8 +434,9 @@ class _RuleRow extends ConsumerWidget {
         ],
         child: SprPressable(
           behavior: HitTestBehavior.translucent,
-          // A tap turns the rule on or off; its details are in its menu (a right click, a long press or a swipe).
-          onTap: () => n.setEnabled(rule.id, !rule.enabled),
+          // A wide layout has the switch a pointer away, so a click opens the editor; a phone's tap turns the rule on or off (its
+          // editor is in its menu: a long press or a swipe). Block IPv6 has no editor: a click toggles it.
+          onTap: editable && !context.isCompact ? edit : () => n.setEnabled(rule.id, !rule.enabled),
           builder: (context, hover, _, _) => AnimatedContainer(
             duration: kFast,
             color: hover ? c.hover : Colors.transparent,
