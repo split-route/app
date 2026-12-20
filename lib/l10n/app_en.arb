@@ -211,6 +211,7 @@
   "serverSecret": "UUID or password",
   "scanQr": "Scan QR image",
   "test": "Latency test",
+  "testShort": "Test",
   "action": "Action",
   "actionHint": "Where matching traffic goes: through a server, straight out, or nowhere.",
   "searchRules": "Search rules…",

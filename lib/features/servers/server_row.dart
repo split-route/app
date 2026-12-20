@@ -112,7 +112,7 @@ class ServerRow extends ConsumerWidget {
       child: SprSwipeActions(
       actions: [
         if (!anyTesting)
-          SprSwipeAction(LucideIcons.gauge, l.test, c.accent, test),
+          SprSwipeAction(LucideIcons.gauge, l.testShort, c.accent, test),
         SprSwipeAction(LucideIcons.pencil, l.edit, c.inkSecondary, edit),
         SprSwipeAction(LucideIcons.trash2, l.delete, c.danger, delete),
       ],
@@ -223,14 +223,23 @@ class ServerRow extends ConsumerWidget {
                             ),
                     ),
                   // The menu is a right click (a long press or swipe on a phone): the row shows only its test running.
+                  // Centered where a result's badge sits ("192 ms" is about 54 wide), so it lines up with the rows around it.
                   if (testingThis)
                     Padding(
-                      padding: const EdgeInsetsDirectional.only(start: 6),
-                      child: SizedBox.square(
-                        dimension: 14,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 1.8,
-                          color: c.accent,
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 8,
+                        end: 6,
+                      ),
+                      child: SizedBox(
+                        width: 54,
+                        child: Center(
+                          child: SizedBox.square(
+                            dimension: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 1.8,
+                              color: c.accent,
+                            ),
+                          ),
                         ),
                       ),
                     ),

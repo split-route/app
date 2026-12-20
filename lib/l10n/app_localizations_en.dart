@@ -527,6 +527,9 @@ class AppL10nEn extends AppL10n {
   String get test => 'Latency test';
 
   @override
+  String get testShort => 'Test';
+
+  @override
   String get action => 'Action';
 
   @override

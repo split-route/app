@@ -19,7 +19,8 @@ import 'server_group_panel.dart';
 class ServersPage extends ConsumerWidget {
   const ServersPage({super.key});
 
-  /// Servers of one group, filtered and, after a test, sorted by ping (failures last, untested after).
+  /// Servers of one group, filtered and, after a test, sorted by ping (failures last, untested after): by [ServersState.sortPings], so a
+  /// test of one server does not move it.
   List<Server> _visible(List<Server> all, ServersState st) {
     final q = st.query.trim().toLowerCase();
     var out = all
@@ -38,9 +39,10 @@ class ServersPage extends ConsumerWidget {
         return ms != null && (f == 0 || ms < f);
       }).toList();
     }
-    if (out.any((s) => st.pings.containsKey(s.id))) {
+    final sort = st.sortPings;
+    if (out.any((s) => sort.containsKey(s.id))) {
       int rank(Server s) =>
-          !st.pings.containsKey(s.id) ? 2000000 : (st.pings[s.id] ?? 1000000);
+          !sort.containsKey(s.id) ? 2000000 : (sort[s.id] ?? 1000000);
       final idx = {for (var i = 0; i < out.length; i++) out[i].id: i};
       out.sort((a, b) {
         final r = rank(a).compareTo(rank(b));
@@ -181,7 +183,7 @@ class _LatencyFilter extends StatelessWidget {
     final l = AppL10n.of(context);
     return Consumer(
       builder: (context, ref, _) => SprMenuButton<int>(
-        minWidth: 190,
+        minWidth: 250, // "Answered the latency test" in full
         title: l.filterAnswered,
         onSelected: (v) =>
             ref.read(serversProvider.notifier).setPingFilter(v < 0 ? null : v),

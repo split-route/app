@@ -18,6 +18,7 @@ import '../store/database.dart' show ServersCompanion, SubscriptionsCompanion;
 import '../store/repository.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'connection.dart';
+import 'navigation.dart';
 import 'prefs.dart';
 import 'services.dart';
 
@@ -33,6 +34,7 @@ class ServersState {
     this.autoChecking = false,
     this.testing = const {},
     this.pings = const {},
+    this.sortPings = const {},
     this.pingErrors = const {},
     this.query = '',
     this.pingFilter,
@@ -56,6 +58,10 @@ class ServersState {
 
   /// Server id → milliseconds (null is a timeout).
   final Map<String, int?> pings;
+
+  /// The results the list is sorted by: [pings] as of the last group or full test, Auto pass, or opening of the Servers page. A test of
+  /// one server shows its result without moving its row.
+  final Map<String, int?> sortPings;
 
   /// Server id → why its test failed, when it was not a plain timeout ("Not loaded", a TLS error...).
   final Map<String, String> pingErrors;
@@ -81,6 +87,7 @@ class ServersState {
     String? selectedId,
     Set<String>? testing,
     Map<String, int?>? pings,
+    Map<String, int?>? sortPings,
     Map<String, String>? pingErrors,
     String? query,
     int? pingFilter,
@@ -98,6 +105,7 @@ class ServersState {
         autoChecking: autoChecking,
         testing: testing ?? this.testing,
         pings: pings ?? this.pings,
+        sortPings: sortPings ?? this.sortPings,
         pingErrors: pingErrors ?? this.pingErrors,
         query: query ?? this.query,
         pingFilter: clearFilter ? null : (pingFilter ?? this.pingFilter),
@@ -109,6 +117,7 @@ class ServersState {
 class ServersNotifier extends Notifier<ServersState> {
   // What lives only in the UI; the notifier outlives the rebuilds that follow a change in the database.
   var _pings = <String, int?>{};
+  var _sortPings = <String, int?>{};
   var _pingErrors = <String, String>{};
   var _autoPassAt = 0; // the last full pass of Auto whose numbers were taken
   var _imported = false; // the service's last results are read once, at the start
@@ -121,6 +130,10 @@ class ServersNotifier extends Notifier<ServersState> {
   @override
   ServersState build() {
     ref.listen(syncProvider.select((s) => s.pushes), (_, _) => unawaited(_locate()));
+    // Opening the Servers page sorts it by the latest results.
+    ref.listen(navProvider.select((n) => n.page), (_, page) {
+      if (page == Destination.servers) _set(sortPings: {..._pings});
+    });
     final rows = ref.watch(serverRowsProvider).value ?? const <db.Server>[];
     final subs = ref.watch(subscriptionRowsProvider).value ?? const <db.Subscription>[];
     final selected = ref.watch(prefsProvider.select((p) => p.get(D.selectedServer)));
@@ -159,6 +172,7 @@ class ServersNotifier extends Notifier<ServersState> {
         final a = ref.read(syncProvider).status?.auto;
         if (a != null) {
           _pings = {..._pings, for (final e in a.results.entries) e.key: e.value > 0 ? e.value : null};
+          _sortPings = {..._pings};
           for (final e in a.results.entries) {
             if (e.value > 0) _pingErrors = {..._pingErrors}..remove(e.key);
           }
@@ -180,6 +194,7 @@ class ServersNotifier extends Notifier<ServersState> {
           _pingErrors = {..._pingErrors, e.key: e.value.detail.isNotEmpty ? e.value.detail : e.value.error};
         }
       }
+      _sortPings = {..._pings};
     }
     return ServersState(
       autoGroup: autoGroup,
@@ -219,6 +234,7 @@ class ServersNotifier extends Notifier<ServersState> {
       selectedId: autoCurrent.isNotEmpty ? autoCurrent : (selected.isEmpty && rows.isNotEmpty ? rows.first.id : selected),
       testing: _testing,
       pings: _pings,
+      sortPings: _sortPings,
       pingErrors: _pingErrors,
       query: _query,
       pingFilter: _pingFilter,
@@ -241,14 +257,15 @@ class ServersNotifier extends Notifier<ServersState> {
     _set(pings: {..._pings, e.id: ms}, pingErrors: errors);
   }
 
-  void _set({Set<String>? testing, Map<String, int?>? pings, Map<String, String>? pingErrors, Set<String>? updating, String? message, bool clearMessage = false}) {
+  void _set({Set<String>? testing, Map<String, int?>? pings, Map<String, int?>? sortPings, Map<String, String>? pingErrors, Set<String>? updating, String? message, bool clearMessage = false}) {
     if (testing != null) _testing = testing;
     if (pings != null) _pings = pings;
     if (pingErrors != null) _pingErrors = pingErrors;
     if (updating != null) _updating = updating;
     if (clearMessage) _message = null;
     if (message != null) _message = message;
-    state = state.copyWith(testing: _testing, pings: _pings, pingErrors: _pingErrors, updating: _updating, message: _message, clearMessage: clearMessage);
+    if (sortPings != null) _sortPings = sortPings;
+    state = state.copyWith(testing: _testing, pings: _pings, sortPings: _sortPings, pingErrors: _pingErrors, updating: _updating, message: _message, clearMessage: clearMessage);
   }
 
   Repository get _repo => ref.read(repoProvider);
@@ -356,6 +373,7 @@ class ServersNotifier extends Notifier<ServersState> {
             : ids.length == 1
                 ? {ids.first}
                 : {for (final s in state.servers) if (ids.contains(s.id)) s.groupId ?? ''};
+    final single = serverId != null || ids?.length == 1;
     final targets = ids ?? [for (final s in state.servers) if (serverId != null ? s.id == serverId : (all || s.groupId == groupId)) s.id];
     if (targets.isEmpty) return;
     final stop = _stop;
@@ -368,12 +386,16 @@ class ServersNotifier extends Notifier<ServersState> {
       if (!stopped()) _set(testing: {..._testing}..removeAll(keys), message: 'Could not connect, so the servers were not tested.');
       return;
     }
+    // The run replaces their last results: those go now, and each new one shows as it comes (a run cut short leaves them empty).
+    _set(pings: {..._pings}..removeWhere((id, _) => targets.contains(id)), pingErrors: {..._pingErrors}..removeWhere((id, _) => targets.contains(id)));
     void record(String id, int? ms, String? why) {
       if (stopped()) return; // a test cut short says nothing about the server
       if (why != null) debugPrint('test $id: $why');
       final errors = {..._pingErrors};
       why == null ? errors.remove(id) : errors[id] = why;
-      _set(pings: {..._pings, id: ms}, pingErrors: errors);
+      final pings = {..._pings, id: ms};
+      // A group or every server is sorted again as each answers; one server keeps its place.
+      _set(pings: pings, sortPings: single ? null : {..._sortPings, id: ms}, pingErrors: errors);
     }
 
     // A service with the stream (rev 34) runs the whole test in one call and sends each result as it is ready. If the stream breaks,

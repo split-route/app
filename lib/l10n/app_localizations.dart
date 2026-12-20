@@ -1027,6 +1027,12 @@ abstract class AppL10n {
   /// **'Latency test'**
   String get test;
 
+  /// No description provided for @testShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get testShort;
+
   /// No description provided for @action.
   ///
   /// In en, this message translates to:

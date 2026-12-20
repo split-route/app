@@ -522,6 +522,9 @@ class AppL10nFa extends AppL10n {
   String get test => 'آزمون تأخیر';
 
   @override
+  String get testShort => 'آزمون';
+
+  @override
   String get action => 'عملکرد';
 
   @override
