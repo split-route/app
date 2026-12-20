@@ -139,8 +139,9 @@ Widget focusRing(
   decoration: BoxDecoration(
     borderRadius: BorderRadius.circular(radius),
     border: Border.all(
-      color: focused ? context.c.accent : Colors.transparent,
-      width: 2,
+      // Thin and soft, as macOS draws it: it marks the keyboard's place without reading as an error or a selection.
+      color: focused ? context.c.accent.withValues(alpha: 0.6) : Colors.transparent,
+      width: 1.5,
     ),
   ),
   child: child,
