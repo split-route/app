@@ -19,6 +19,7 @@ import '../../state/services.dart' show serverRowsProvider;
 import 'auto_select.dart';
 import 'server_dialogs.dart' show showSubscriptionDialog;
 import 'server_row.dart';
+import 'share_dialog.dart' show showShareSubscription;
 
 /// One group of the servers page: a subscription with its header, usage and servers, or (null [sub]) the person's own servers.
 class ServerGroupPanel extends ConsumerWidget {
@@ -84,6 +85,13 @@ class ServerGroupPanel extends ConsumerWidget {
           },
         ),
       if (sub != null) ...[
+        // Right after the latency test, before the rest (as in a server's menu).
+        SprMenuOption<String>(
+          null,
+          l.share,
+          icon: LucideIcons.share2,
+          onTap: () => showShareSubscription(context, ref, sub!),
+        ),
         if (sub!.webPageUrl.isNotEmpty)
           SprMenuOption<String>(
             null,

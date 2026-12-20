@@ -24,10 +24,10 @@ import 'server_dialogs.dart' show showAddManually, showAddSubscription;
 
 enum _How { clipboard, qr, qrImage, file, subscription, manual }
 
-/// Scanning is for phones; a desktop has no use for it.
-final bool canScanQr = Platform.isAndroid || Platform.isIOS;
+/// Scanning with the camera: phones and Macs (mobile_scanner has no Windows or Linux camera).
+final bool canScanQr = Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
 
-/// A Mac reads QR codes in an image instead (a file, or a ⌘⌃⇧4 screenshot on the clipboard), with Vision: no camera, no permission.
+/// A Mac also reads QR codes in an image (a file, or a ⌘⌃⇧4 screenshot on the clipboard), with Vision: no camera, no permission.
 final bool canReadQrImage = Platform.isMacOS;
 
 /// Where an import that could not finish lands: the dialog for that kind of thing, with what was read already in it.

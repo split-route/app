@@ -85,7 +85,8 @@ class ServersPage extends ConsumerWidget {
             .toList();
     final empty = st.servers.isEmpty && st.subscriptions.isEmpty;
     final visibleCount = groups.fold<int>(0, (n, g) => n + g.servers.length);
-    // The search is an input above the servers on every layout, with the filter and the test beside it; the top bar has QR and Add.
+    // The search is an input above the servers on every layout, with the filter and the test beside it. A phone's top bar has QR and
+    // Add; a computer's has Add only, whose dialog has the QR ways too.
     final phone = context.isCompact;
     // QR: the camera where the device has one, an image on a Mac, as on Home.
     final qr = canScanQr
@@ -112,7 +113,6 @@ class ServersPage extends ConsumerWidget {
           ? null
           : SprToolbarGroup(
               children: [
-                if (!phone && qr != null) qr,
                 SprRoundButton(
                   icon: LucideIcons.plus,
                   tooltip: l.addServers,

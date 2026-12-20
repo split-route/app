@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
 import 'package:splitroute/core/widgets/controls.dart' show SprSearchField;
-import 'package:splitroute/features/servers/add_flow.dart' show canReadQrImage;
+import 'package:splitroute/features/servers/add_flow.dart' show canScanQr;
 import 'package:splitroute/features/settings/advanced_page.dart';
 import 'package:splitroute/features/settings/general_page.dart';
 import 'package:splitroute/features/settings/settings_tabs.dart';
@@ -120,14 +120,14 @@ void main() {
     await t.pump(const Duration(milliseconds: 10));
   });
 
-  testWidgets("a phone-wide Home has Add on the right and on the left, where the device cannot scan (these tests' desktop), QR from an image on a Mac, else Settings", (t) async {
+  testWidgets('a phone-wide Home has Add on the right and on the left the QR scan where the device has a camera (a Mac), else Settings', (t) async {
     await _pump(t, size: const Size(393, 852));
     addTearDown(() => t.view.resetPhysicalSize());
-    final left = find.byTooltip(canReadQrImage ? 'QR code from an image' : 'Settings'), add = find.byTooltip('Add servers');
+    final left = find.byTooltip(canScanQr ? 'Scan QR code' : 'Settings'), add = find.byTooltip('Add servers');
     expect(left, findsOneWidget);
-    expect(find.byTooltip('Scan QR code'), findsNothing);
+    expect(find.byTooltip('QR code from an image'), findsNothing);
     expect(t.getCenter(left).dx, lessThan(t.getCenter(add).dx));
-    if (!canReadQrImage) {
+    if (!canScanQr) {
       await t.tap(left);
       await t.pump(const Duration(milliseconds: 400));
       expect(find.byType(SettingsScreen), findsOneWidget);
@@ -136,14 +136,14 @@ void main() {
     await t.pump(const Duration(milliseconds: 10)); // drift closes its streams on a zero-length timer
   });
 
-  testWidgets('a phone-wide Servers page has QR on the left of its header (an image, on these tests\' Mac), Add on the right, and Test in the search row', (t) async {
+  testWidgets('a phone-wide Servers page has QR scan on the left of its header (on these tests\' Mac), Add on the right, and Latency test in the search row', (t) async {
     final c = await _pump(t, size: const Size(393, 852));
     addTearDown(() => t.view.resetPhysicalSize());
     await _go(t, c, Destination.servers);
-    final test = find.byTooltip('Test every server'), add = find.byTooltip('Add servers'), search = find.byType(SprSearchField);
+    final test = find.byTooltip('Latency test').first, add = find.byTooltip('Add servers'), search = find.byType(SprSearchField);
     expect(t.getCenter(test).dy, closeTo(t.getCenter(search).dy, 1), reason: 'beside the search');
-    if (canReadQrImage) {
-      final qr = find.byTooltip('QR code from an image');
+    if (canScanQr) {
+      final qr = find.byTooltip('Scan QR code');
       expect(t.getCenter(qr).dx, lessThan(t.getCenter(add).dx));
       expect(t.getCenter(qr).dy, closeTo(t.getCenter(add).dy, 1), reason: 'both in the header');
     }

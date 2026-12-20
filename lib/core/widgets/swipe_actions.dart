@@ -168,7 +168,8 @@ class _Button extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 3),
-            Text(action.label, style: AppText.caption.copyWith(fontSize: 10, color: c.inkSecondary), maxLines: 1),
+            // Two lines at most: a two-word label ("Latency test") is wider than its slot.
+            Text(action.label, style: AppText.caption.copyWith(fontSize: 10, height: 1.15, color: c.inkSecondary), maxLines: 2, textAlign: TextAlign.center),
           ]),
         ),
       ),

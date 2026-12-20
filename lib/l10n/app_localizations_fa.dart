@@ -246,10 +246,10 @@ class AppL10nFa extends AppL10n {
   String get addServers => 'افزودن سرور';
 
   @override
-  String get testServers => 'آزمون همه سرورها';
+  String get testServers => 'آزمون تأخیر';
 
   @override
-  String get testThisServer => 'آزمون این سرور';
+  String get testThisServer => 'آزمون تأخیر';
 
   @override
   String get addFirstServer => 'اولین سرور را اضافه کنید';
@@ -293,7 +293,7 @@ class AppL10nFa extends AppL10n {
   }
 
   @override
-  String get testGroup => 'آزمون سرورهای این گروه';
+  String get testGroup => 'آزمون تأخیر';
 
   @override
   String get updateSubscription => 'به‌روزرسانی اشتراک';
@@ -519,7 +519,7 @@ class AppL10nFa extends AppL10n {
   String get scanQr => 'اسکن تصویر QR';
 
   @override
-  String get test => 'آزمون';
+  String get test => 'آزمون تأخیر';
 
   @override
   String get action => 'عملکرد';
@@ -941,7 +941,7 @@ class AppL10nFa extends AppL10n {
   String get valueMtuNote => 'عددی از ۱۲۸۰ تا ۹۰۰۰.';
 
   @override
-  String get testSection => 'آزمون';
+  String get testSection => 'آزمون تأخیر';
 
   @override
   String get testMethod => 'روش';
@@ -1294,10 +1294,10 @@ class AppL10nFa extends AppL10n {
   String get toleranceDesc => 'جلوی نوبتی عوض شدن سرورهای مشابه را می‌گیرد.';
 
   @override
-  String get afterTestTitle => 'تغییر سرور پس از آزمون دستی';
+  String get afterTestTitle => 'تغییر سرور پس از آزمون تأخیر دستی';
 
   @override
-  String get afterTestDesc => 'پس از آزمون، به سریع‌ترین سرور می‌رود.';
+  String get afterTestDesc => 'پس از آزمون تأخیر، به سریع‌ترین سرور می‌رود.';
 
   @override
   String get lastAttempt => 'آخرین تلاش برای به‌روزرسانی';
@@ -2234,4 +2234,42 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get duplicate => 'تکثیر';
+
+  @override
+  String get share => 'اشتراک‌گذاری';
+
+  @override
+  String get noConfigLink => 'بعضی از تنظیمات این سرور در لینک جا نمی‌شود.';
+
+  @override
+  String get exportSingBoxJson => 'خروجی JSON برای sing-box';
+
+  @override
+  String get exportOpenVpnProfile => 'خروجی پروفایل OpenVPN';
+
+  @override
+  String get exportWireGuardConf => 'خروجی پیکربندی WireGuard';
+
+  @override
+  String get shareServerNote =>
+      'هر کسی این‌ها را داشته باشد می‌تواند با حساب شما به این سرور وصل شود.';
+
+  @override
+  String get shareSubscriptionNote =>
+      'هر کسی این آدرس را داشته باشد می‌تواند از اشتراک شما استفاده کند.';
+
+  @override
+  String get savedFile => 'ذخیره شد';
+
+  @override
+  String get qrScanHint => 'با برنامه در دستگاه دیگری اسکنش کنید.';
+
+  @override
+  String get export => 'خروجی';
+
+  @override
+  String get shareAndExport => 'اشتراک‌گذاری و خروجی';
+
+  @override
+  String get saveImage => 'ذخیره تصویر';
 }

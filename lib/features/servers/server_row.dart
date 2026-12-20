@@ -17,6 +17,7 @@ import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/services.dart' show syncProvider;
 import 'server_editor.dart';
+import 'share_dialog.dart';
 
 /// One server in a group: its state, latency and actions.
 class ServerRow extends ConsumerWidget {
@@ -82,6 +83,12 @@ class ServerRow extends ConsumerWidget {
           icon: LucideIcons.gauge,
           onTap: test,
         ),
+      SprMenuOption<void>(
+        null,
+        shareMenuOf(l, server.kind).label,
+        icon: shareMenuOf(l, server.kind).icon,
+        onTap: () => showShareServer(context, ref, server),
+      ),
       SprMenuOption<void>(
         null,
         l.editServer,

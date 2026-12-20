@@ -562,13 +562,13 @@ abstract class AppL10n {
   /// No description provided for @testServers.
   ///
   /// In en, this message translates to:
-  /// **'Test every server'**
+  /// **'Latency test'**
   String get testServers;
 
   /// No description provided for @testThisServer.
   ///
   /// In en, this message translates to:
-  /// **'Test this server'**
+  /// **'Latency test'**
   String get testThisServer;
 
   /// No description provided for @addFirstServer.
@@ -640,7 +640,7 @@ abstract class AppL10n {
   /// No description provided for @testGroup.
   ///
   /// In en, this message translates to:
-  /// **'Test the servers of this group'**
+  /// **'Latency test'**
   String get testGroup;
 
   /// No description provided for @updateSubscription.
@@ -694,7 +694,7 @@ abstract class AppL10n {
   /// No description provided for @filterAnswered.
   ///
   /// In en, this message translates to:
-  /// **'Answered the test'**
+  /// **'Answered the latency test'**
   String get filterAnswered;
 
   /// No description provided for @filterUnder.
@@ -1024,7 +1024,7 @@ abstract class AppL10n {
   /// No description provided for @test.
   ///
   /// In en, this message translates to:
-  /// **'Test'**
+  /// **'Latency test'**
   String get test;
 
   /// No description provided for @action.
@@ -1798,7 +1798,7 @@ abstract class AppL10n {
   /// No description provided for @testSection.
   ///
   /// In en, this message translates to:
-  /// **'Test'**
+  /// **'Latency test'**
   String get testSection;
 
   /// No description provided for @testMethod.
@@ -2410,13 +2410,13 @@ abstract class AppL10n {
   /// No description provided for @afterTestTitle.
   ///
   /// In en, this message translates to:
-  /// **'Switch after a manual test'**
+  /// **'Switch after a manual latency test'**
   String get afterTestTitle;
 
   /// No description provided for @afterTestDesc.
   ///
   /// In en, this message translates to:
-  /// **'After Test, move to the fastest server.'**
+  /// **'After a latency test, move to the fastest server.'**
   String get afterTestDesc;
 
   /// No description provided for @lastAttempt.
@@ -4056,6 +4056,78 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Duplicate'**
   String get duplicate;
+
+  /// No description provided for @share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get share;
+
+  /// No description provided for @noConfigLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Some of its settings don\'t fit in a link.'**
+  String get noConfigLink;
+
+  /// No description provided for @exportSingBoxJson.
+  ///
+  /// In en, this message translates to:
+  /// **'Export sing-box JSON'**
+  String get exportSingBoxJson;
+
+  /// No description provided for @exportOpenVpnProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Export OpenVPN profile'**
+  String get exportOpenVpnProfile;
+
+  /// No description provided for @exportWireGuardConf.
+  ///
+  /// In en, this message translates to:
+  /// **'Export WireGuard configuration'**
+  String get exportWireGuardConf;
+
+  /// No description provided for @shareServerNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone who gets these can connect with your account on this server.'**
+  String get shareServerNote;
+
+  /// No description provided for @shareSubscriptionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with this address can use your subscription.'**
+  String get shareSubscriptionNote;
+
+  /// No description provided for @savedFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get savedFile;
+
+  /// No description provided for @qrScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan it with the app on another device.'**
+  String get qrScanHint;
+
+  /// No description provided for @export.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get export;
+
+  /// No description provided for @shareAndExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Share & export'**
+  String get shareAndExport;
+
+  /// No description provided for @saveImage.
+  ///
+  /// In en, this message translates to:
+  /// **'Save image'**
+  String get saveImage;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

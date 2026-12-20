@@ -246,10 +246,10 @@ class AppL10nEn extends AppL10n {
   String get addServers => 'Add servers';
 
   @override
-  String get testServers => 'Test every server';
+  String get testServers => 'Latency test';
 
   @override
-  String get testThisServer => 'Test this server';
+  String get testThisServer => 'Latency test';
 
   @override
   String get addFirstServer => 'Add your first server';
@@ -294,7 +294,7 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
-  String get testGroup => 'Test the servers of this group';
+  String get testGroup => 'Latency test';
 
   @override
   String get updateSubscription => 'Update subscription';
@@ -321,7 +321,7 @@ class AppL10nEn extends AppL10n {
   String get filterAll => 'All servers';
 
   @override
-  String get filterAnswered => 'Answered the test';
+  String get filterAnswered => 'Answered the latency test';
 
   @override
   String filterUnder(int ms) {
@@ -524,7 +524,7 @@ class AppL10nEn extends AppL10n {
   String get scanQr => 'Scan QR image';
 
   @override
-  String get test => 'Test';
+  String get test => 'Latency test';
 
   @override
   String get action => 'Action';
@@ -952,7 +952,7 @@ class AppL10nEn extends AppL10n {
   String get valueMtuNote => 'A number from 1280 to 9000.';
 
   @override
-  String get testSection => 'Test';
+  String get testSection => 'Latency test';
 
   @override
   String get testMethod => 'Method';
@@ -1304,10 +1304,11 @@ class AppL10nEn extends AppL10n {
   String get toleranceDesc => 'Keeps similar servers from taking turns.';
 
   @override
-  String get afterTestTitle => 'Switch after a manual test';
+  String get afterTestTitle => 'Switch after a manual latency test';
 
   @override
-  String get afterTestDesc => 'After Test, move to the fastest server.';
+  String get afterTestDesc =>
+      'After a latency test, move to the fastest server.';
 
   @override
   String get lastAttempt => 'Last update attempt';
@@ -2256,4 +2257,42 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get duplicate => 'Duplicate';
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String get noConfigLink => 'Some of its settings don\'t fit in a link.';
+
+  @override
+  String get exportSingBoxJson => 'Export sing-box JSON';
+
+  @override
+  String get exportOpenVpnProfile => 'Export OpenVPN profile';
+
+  @override
+  String get exportWireGuardConf => 'Export WireGuard configuration';
+
+  @override
+  String get shareServerNote =>
+      'Anyone who gets these can connect with your account on this server.';
+
+  @override
+  String get shareSubscriptionNote =>
+      'Anyone with this address can use your subscription.';
+
+  @override
+  String get savedFile => 'Saved';
+
+  @override
+  String get qrScanHint => 'Scan it with the app on another device.';
+
+  @override
+  String get export => 'Export';
+
+  @override
+  String get shareAndExport => 'Share & export';
+
+  @override
+  String get saveImage => 'Save image';
 }

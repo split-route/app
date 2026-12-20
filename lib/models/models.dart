@@ -6,11 +6,15 @@ import 'package:flutter/foundation.dart';
 enum Phase { off, connecting, on, failed }
 
 class Server {
-  const Server({required this.id, required this.name, required this.protocol, required this.flag, this.groupId, this.cdn = false, this.needsAuth = false});
+  const Server({required this.id, required this.name, required this.protocol, this.kind = '', required this.flag, this.groupId, this.cdn = false, this.needsAuth = false});
 
   final String id;
   final String name;
+  /// What the list shows (`VLESS · Reality`).
   final String protocol;
+
+  /// The stored protocol name (`vless`, `openvpn`).
+  final String kind;
 
   /// A flag emoji: the country the server's traffic leaves from when the service has looked it up, else the one its name starts with, else
   /// where its address is. Empty when none is known.

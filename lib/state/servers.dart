@@ -192,6 +192,7 @@ class ServersNotifier extends Notifier<ServersState> {
             // A provider's name that starts with a flag says the country itself: it is shown without the flag, and the flag is used as is.
             name: leadingFlag(r.name)?.name ?? r.name,
             protocol: describeProtocol(r.protocol, r.options),
+            kind: r.protocol,
             // The country kept for the server (the flag in its name, the address's, then where its traffic left from after a test), until
             // that is stored: the flag in the name (England's has no code, so it stays this way).
             flag: flagOf(r.country).ifEmpty(leadingFlag(r.name)?.flag ?? ''),

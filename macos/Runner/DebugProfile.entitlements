@@ -5,7 +5,10 @@
 	<key>com.apple.security.app-sandbox</key>
 	<false/>
 	<!-- Not sandboxed (the app must reach the service's socket), but file_picker checks that this key is present. -->
-	<key>com.apple.security.files.user-selected.read-only</key>
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<!-- Scanning a QR code with the camera (required under the hardened runtime). -->
+	<key>com.apple.security.device.camera</key>
 	<true/>
 	<key>com.apple.security.cs.allow-jit</key>
 	<true/>
