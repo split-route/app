@@ -89,6 +89,22 @@ class SupervisorClient extends $grpc.Client {
     return $createUnaryCall(_$routeTest, request, options: options);
   }
 
+  /// Connections (API rev 40) is the connections the engine carries now and the ones that closed lately, for a page that asks again
+  /// while it is open. What a rule blocked is apart (blocked).
+  $grpc.ResponseFuture<$0.ConnectionsResponse> connections(
+    $0.ConnectionsRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$connections, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.CloseConnectionsResponse> closeConnections(
+    $0.CloseConnectionsRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$closeConnections, request, options: options);
+  }
+
   $grpc.ResponseFuture<$0.ExitIpResponse> exitIp(
     $0.ExitIpRequest request, {
     $grpc.CallOptions? options,
@@ -172,6 +188,16 @@ class SupervisorClient extends $grpc.Client {
           '/splitroute.v1.Supervisor/RouteTest',
           ($0.RouteTestRequest value) => value.writeToBuffer(),
           $0.RouteResult.fromBuffer);
+  static final _$connections =
+      $grpc.ClientMethod<$0.ConnectionsRequest, $0.ConnectionsResponse>(
+          '/splitroute.v1.Supervisor/Connections',
+          ($0.ConnectionsRequest value) => value.writeToBuffer(),
+          $0.ConnectionsResponse.fromBuffer);
+  static final _$closeConnections = $grpc.ClientMethod<
+          $0.CloseConnectionsRequest, $0.CloseConnectionsResponse>(
+      '/splitroute.v1.Supervisor/CloseConnections',
+      ($0.CloseConnectionsRequest value) => value.writeToBuffer(),
+      $0.CloseConnectionsResponse.fromBuffer);
   static final _$exitIp =
       $grpc.ClientMethod<$0.ExitIpRequest, $0.ExitIpResponse>(
           '/splitroute.v1.Supervisor/ExitIp',
@@ -261,6 +287,24 @@ abstract class SupervisorServiceBase extends $grpc.Service {
         false,
         ($core.List<$core.int> value) => $0.RouteTestRequest.fromBuffer(value),
         ($0.RouteResult value) => value.writeToBuffer()));
+    $addMethod(
+        $grpc.ServiceMethod<$0.ConnectionsRequest, $0.ConnectionsResponse>(
+            'Connections',
+            connections_Pre,
+            false,
+            false,
+            ($core.List<$core.int> value) =>
+                $0.ConnectionsRequest.fromBuffer(value),
+            ($0.ConnectionsResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.CloseConnectionsRequest,
+            $0.CloseConnectionsResponse>(
+        'CloseConnections',
+        closeConnections_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) =>
+            $0.CloseConnectionsRequest.fromBuffer(value),
+        ($0.CloseConnectionsResponse value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.ExitIpRequest, $0.ExitIpResponse>(
         'ExitIp',
         exitIp_Pre,
@@ -362,6 +406,23 @@ abstract class SupervisorServiceBase extends $grpc.Service {
 
   $async.Future<$0.RouteResult> routeTest(
       $grpc.ServiceCall call, $0.RouteTestRequest request);
+
+  $async.Future<$0.ConnectionsResponse> connections_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.ConnectionsRequest> $request) async {
+    return connections($call, await $request);
+  }
+
+  $async.Future<$0.ConnectionsResponse> connections(
+      $grpc.ServiceCall call, $0.ConnectionsRequest request);
+
+  $async.Future<$0.CloseConnectionsResponse> closeConnections_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.CloseConnectionsRequest> $request) async {
+    return closeConnections($call, await $request);
+  }
+
+  $async.Future<$0.CloseConnectionsResponse> closeConnections(
+      $grpc.ServiceCall call, $0.CloseConnectionsRequest request);
 
   $async.Future<$0.ExitIpResponse> exitIp_Pre(
       $grpc.ServiceCall $call, $async.Future<$0.ExitIpRequest> $request) async {

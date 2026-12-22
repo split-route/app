@@ -51,6 +51,7 @@ abstract final class K {
   static const fakeIp = PrefKey<bool>('fakeIp', false); // answer names that go through a tunnel with fake addresses
   static const fakeIpRange = PrefKey<String>('fakeIpRange', ''); // '' is the default range
   static const preferServerDns = PrefKey<bool>('preferServerDns', true); // OpenVPN: ask the resolvers the server pushes
+  static const tunStack = PrefKey<String>('tunStack', ''); // '' is the service's default, or 'gvisor'
   static const tunMtu = PrefKey<int>('tunMtu', 0);
   static const testUrl = PrefKey<String>('testUrl', 'http://captive.apple.com/hotspot-detect.html');
   static const testCustomUrl = PrefKey<String>('testCustomUrl', ''); // the address behind the "Custom" choice

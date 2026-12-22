@@ -51,3 +51,11 @@ String uptime(Duration d) {
   String two(int n) => n.toString().padLeft(2, '0');
   return '${two(s ~/ 3600)}:${two(s % 3600 ~/ 60)}:${two(s % 60)}';
 }
+
+/// A duration by its largest unit, whole: `45s`, `2m`, `3h`, `2d`.
+String shortDuration(Duration d) {
+  if (d.inDays > 0) return '${d.inDays}d';
+  if (d.inHours > 0) return '${d.inHours}h';
+  if (d.inMinutes > 0) return '${d.inMinutes}m';
+  return '${d.isNegative ? 0 : d.inSeconds}s';
+}

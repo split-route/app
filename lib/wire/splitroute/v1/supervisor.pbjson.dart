@@ -1069,6 +1069,8 @@ const RouteResult$json = {
     {'1': 'action', '3': 3, '4': 1, '5': 9, '10': 'action'},
     {'1': 'tunnel', '3': 4, '4': 1, '5': 9, '10': 'tunnel'},
     {'1': 'notes', '3': 5, '4': 3, '5': 9, '10': 'notes'},
+    {'1': 'address', '3': 6, '4': 1, '5': 9, '10': 'address'},
+    {'1': 'unresolved', '3': 7, '4': 1, '5': 9, '10': 'unresolved'},
   ],
 };
 
@@ -1076,7 +1078,136 @@ const RouteResult$json = {
 final $typed_data.Uint8List routeResultDescriptor = $convert.base64Decode(
     'CgtSb3V0ZVJlc3VsdBISCgRraW5kGAEgASgJUgRraW5kEhIKBGxpc3QYAiABKAlSBGxpc3QSFg'
     'oGYWN0aW9uGAMgASgJUgZhY3Rpb24SFgoGdHVubmVsGAQgASgJUgZ0dW5uZWwSFAoFbm90ZXMY'
-    'BSADKAlSBW5vdGVz');
+    'BSADKAlSBW5vdGVzEhgKB2FkZHJlc3MYBiABKAlSB2FkZHJlc3MSHgoKdW5yZXNvbHZlZBgHIA'
+    'EoCVIKdW5yZXNvbHZlZA==');
+
+@$core.Deprecated('Use connectionsRequestDescriptor instead')
+const ConnectionsRequest$json = {
+  '1': 'ConnectionsRequest',
+  '2': [
+    {'1': 'closed_since_ms', '3': 1, '4': 1, '5': 3, '10': 'closedSinceMs'},
+  ],
+};
+
+/// Descriptor for `ConnectionsRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List connectionsRequestDescriptor = $convert.base64Decode(
+    'ChJDb25uZWN0aW9uc1JlcXVlc3QSJgoPY2xvc2VkX3NpbmNlX21zGAEgASgDUg1jbG9zZWRTaW'
+    '5jZU1z');
+
+@$core.Deprecated('Use connectionsResponseDescriptor instead')
+const ConnectionsResponse$json = {
+  '1': 'ConnectionsResponse',
+  '2': [
+    {'1': 'running', '3': 1, '4': 1, '5': 8, '10': 'running'},
+    {'1': 'now_ms', '3': 2, '4': 1, '5': 3, '10': 'nowMs'},
+    {
+      '1': 'connections',
+      '3': 3,
+      '4': 3,
+      '5': 11,
+      '6': '.splitroute.v1.Connection',
+      '10': 'connections'
+    },
+    {
+      '1': 'blocked',
+      '3': 4,
+      '4': 3,
+      '5': 11,
+      '6': '.splitroute.v1.BlockedRequest',
+      '10': 'blocked'
+    },
+  ],
+};
+
+/// Descriptor for `ConnectionsResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List connectionsResponseDescriptor = $convert.base64Decode(
+    'ChNDb25uZWN0aW9uc1Jlc3BvbnNlEhgKB3J1bm5pbmcYASABKAhSB3J1bm5pbmcSFQoGbm93X2'
+    '1zGAIgASgDUgVub3dNcxI7Cgtjb25uZWN0aW9ucxgDIAMoCzIZLnNwbGl0cm91dGUudjEuQ29u'
+    'bmVjdGlvblILY29ubmVjdGlvbnMSNwoHYmxvY2tlZBgEIAMoCzIdLnNwbGl0cm91dGUudjEuQm'
+    'xvY2tlZFJlcXVlc3RSB2Jsb2NrZWQ=');
+
+@$core.Deprecated('Use blockedRequestDescriptor instead')
+const BlockedRequest$json = {
+  '1': 'BlockedRequest',
+  '2': [
+    {'1': 'id', '3': 1, '4': 1, '5': 9, '10': 'id'},
+    {'1': 'network', '3': 2, '4': 1, '5': 9, '10': 'network'},
+    {'1': 'host', '3': 3, '4': 1, '5': 9, '10': 'host'},
+    {'1': 'address', '3': 4, '4': 1, '5': 9, '10': 'address'},
+    {'1': 'port', '3': 5, '4': 1, '5': 13, '10': 'port'},
+    {'1': 'app', '3': 6, '4': 1, '5': 9, '10': 'app'},
+    {'1': 'rule', '3': 7, '4': 1, '5': 9, '10': 'rule'},
+    {'1': 'list', '3': 8, '4': 1, '5': 9, '10': 'list'},
+    {'1': 'count', '3': 9, '4': 1, '5': 3, '10': 'count'},
+    {'1': 'first_ms', '3': 10, '4': 1, '5': 3, '10': 'firstMs'},
+    {'1': 'last_ms', '3': 11, '4': 1, '5': 3, '10': 'lastMs'},
+  ],
+};
+
+/// Descriptor for `BlockedRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List blockedRequestDescriptor = $convert.base64Decode(
+    'Cg5CbG9ja2VkUmVxdWVzdBIOCgJpZBgBIAEoCVICaWQSGAoHbmV0d29yaxgCIAEoCVIHbmV0d2'
+    '9yaxISCgRob3N0GAMgASgJUgRob3N0EhgKB2FkZHJlc3MYBCABKAlSB2FkZHJlc3MSEgoEcG9y'
+    'dBgFIAEoDVIEcG9ydBIQCgNhcHAYBiABKAlSA2FwcBISCgRydWxlGAcgASgJUgRydWxlEhIKBG'
+    'xpc3QYCCABKAlSBGxpc3QSFAoFY291bnQYCSABKANSBWNvdW50EhkKCGZpcnN0X21zGAogASgD'
+    'UgdmaXJzdE1zEhcKB2xhc3RfbXMYCyABKANSBmxhc3RNcw==');
+
+@$core.Deprecated('Use connectionDescriptor instead')
+const Connection$json = {
+  '1': 'Connection',
+  '2': [
+    {'1': 'id', '3': 1, '4': 1, '5': 9, '10': 'id'},
+    {'1': 'network', '3': 2, '4': 1, '5': 9, '10': 'network'},
+    {'1': 'host', '3': 3, '4': 1, '5': 9, '10': 'host'},
+    {'1': 'address', '3': 4, '4': 1, '5': 9, '10': 'address'},
+    {'1': 'port', '3': 5, '4': 1, '5': 13, '10': 'port'},
+    {'1': 'source', '3': 6, '4': 1, '5': 9, '10': 'source'},
+    {'1': 'app', '3': 7, '4': 1, '5': 9, '10': 'app'},
+    {'1': 'protocol', '3': 8, '4': 1, '5': 9, '10': 'protocol'},
+    {'1': 'rule', '3': 9, '4': 1, '5': 9, '10': 'rule'},
+    {'1': 'list', '3': 10, '4': 1, '5': 9, '10': 'list'},
+    {'1': 'direct', '3': 11, '4': 1, '5': 8, '10': 'direct'},
+    {'1': 'tunnel', '3': 12, '4': 1, '5': 9, '10': 'tunnel'},
+    {'1': 'pooled', '3': 13, '4': 1, '5': 8, '10': 'pooled'},
+    {'1': 'up', '3': 14, '4': 1, '5': 3, '10': 'up'},
+    {'1': 'down', '3': 15, '4': 1, '5': 3, '10': 'down'},
+    {'1': 'started_ms', '3': 16, '4': 1, '5': 3, '10': 'startedMs'},
+    {'1': 'closed_ms', '3': 17, '4': 1, '5': 3, '10': 'closedMs'},
+  ],
+};
+
+/// Descriptor for `Connection`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List connectionDescriptor = $convert.base64Decode(
+    'CgpDb25uZWN0aW9uEg4KAmlkGAEgASgJUgJpZBIYCgduZXR3b3JrGAIgASgJUgduZXR3b3JrEh'
+    'IKBGhvc3QYAyABKAlSBGhvc3QSGAoHYWRkcmVzcxgEIAEoCVIHYWRkcmVzcxISCgRwb3J0GAUg'
+    'ASgNUgRwb3J0EhYKBnNvdXJjZRgGIAEoCVIGc291cmNlEhAKA2FwcBgHIAEoCVIDYXBwEhoKCH'
+    'Byb3RvY29sGAggASgJUghwcm90b2NvbBISCgRydWxlGAkgASgJUgRydWxlEhIKBGxpc3QYCiAB'
+    'KAlSBGxpc3QSFgoGZGlyZWN0GAsgASgIUgZkaXJlY3QSFgoGdHVubmVsGAwgASgJUgZ0dW5uZW'
+    'wSFgoGcG9vbGVkGA0gASgIUgZwb29sZWQSDgoCdXAYDiABKANSAnVwEhIKBGRvd24YDyABKANS'
+    'BGRvd24SHQoKc3RhcnRlZF9tcxgQIAEoA1IJc3RhcnRlZE1zEhsKCWNsb3NlZF9tcxgRIAEoA1'
+    'IIY2xvc2VkTXM=');
+
+@$core.Deprecated('Use closeConnectionsRequestDescriptor instead')
+const CloseConnectionsRequest$json = {
+  '1': 'CloseConnectionsRequest',
+  '2': [
+    {'1': 'ids', '3': 1, '4': 3, '5': 9, '10': 'ids'},
+  ],
+};
+
+/// Descriptor for `CloseConnectionsRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List closeConnectionsRequestDescriptor =
+    $convert.base64Decode(
+        'ChdDbG9zZUNvbm5lY3Rpb25zUmVxdWVzdBIQCgNpZHMYASADKAlSA2lkcw==');
+
+@$core.Deprecated('Use closeConnectionsResponseDescriptor instead')
+const CloseConnectionsResponse$json = {
+  '1': 'CloseConnectionsResponse',
+};
+
+/// Descriptor for `CloseConnectionsResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List closeConnectionsResponseDescriptor =
+    $convert.base64Decode('ChhDbG9zZUNvbm5lY3Rpb25zUmVzcG9uc2U=');
 
 @$core.Deprecated('Use exitIpRequestDescriptor instead')
 const ExitIpRequest$json = {

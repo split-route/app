@@ -19,7 +19,7 @@ class BottomNav extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final page = ref.watch(navProvider).page;
-    final current = page;
+    final current = navOf(page);
     // A floating capsule: the chosen page is a pill with its icon and name, the others are icons. The pill grows and shrinks with
     // the content (AnimatedSize), so the change glides instead of jumping. Dark theme: a navy capsule with a white pill. Light theme:
     // a white capsule (Telegram's) with a gray pill, the name and icon in the text color.
@@ -49,7 +49,7 @@ class BottomNav extends ConsumerWidget {
                 onTap: () {
                   if (d == current && d == page) {
                     ref.read(scrollTopProvider.notifier).request();
-                  } else if (d != current) {
+                  } else {
                     ref.read(navProvider.notifier).go(d);
                   }
                 },

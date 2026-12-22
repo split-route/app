@@ -19,6 +19,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/prefs.dart';
+import '../connections/connections_page.dart' show openConnections;
 
 class StatisticsPage extends ConsumerStatefulWidget {
   const StatisticsPage({super.key});
@@ -51,18 +52,27 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     final peakUp = data.fold<int>(0, (a, b) => math.max(a, b.peakUp));
 
     String rangeLabel(StatsRange r) => switch (r) { StatsRange.today => l.rangeToday, StatsRange.week => l.rangeWeek, StatsRange.month => l.rangeMonth, StatsRange.threeMonths => l.range3Months };
+    final live = SprRoundButton(icon: LucideIcons.activity, tooltip: l.connections, onPressed: () => openConnections(context, ref));
     return SprPageScaffold(
       title: l.statistics,
-      actions: SprRoundButton(
-        icon: LucideIcons.broom,
-        tooltip: l.deleteStats,
-        onPressed: () async {
-          final r = await showConfirm(context, title: l.deleteStats, message: l.deleteStatsMsg, confirmLabel: l.delete, destructive: true);
-          if (r.ok) {
-            await ref.read(trafficLogProvider.notifier).reset();
-            if (mounted) setState(() => _cleared = false);
-          }
-        },
+      // A phone's top bar has a button at each end; on a wide window all of them are on the right.
+      leading: context.isCompact ? live : null,
+      actions: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!context.isCompact) live,
+          SprRoundButton(
+            icon: LucideIcons.trash2,
+            tooltip: l.deleteStats,
+            onPressed: () async {
+              final r = await showConfirm(context, title: l.deleteStats, message: l.deleteStatsMsg, confirmLabel: l.delete, destructive: true);
+              if (r.ok) {
+                await ref.read(trafficLogProvider.notifier).reset();
+                if (mounted) setState(() => _cleared = false);
+              }
+            },
+          ),
+        ],
       ),
       children: [
         Padding(
@@ -377,6 +387,12 @@ String _tipRange(StatBucket b, StatsRange r, String locale) => r == StatsRange.t
     ? '${DateFormat.MMMd(locale).format(b.start)}, ${DateFormat.Hm(locale).format(b.start)} - ${DateFormat.Hm(locale).format(b.end)}'
     : DateFormat.yMMMd(locale).format(b.start);
 
+/// The room for the y axis labels, right of the plot.
+const _yAxisWidth = 56.0;
+
+/// The room for the time labels, under the plot.
+const _xAxisHeight = 24.0;
+
 FlTitlesData _titles(BuildContext context, List<StatBucket> data, StatsRange range, {String Function(double)? yAxis}) {
   String yLabel(double v) => yAxis == null ? bytesText(v) : yAxis(v);
   final c = context.c;
@@ -388,14 +404,14 @@ FlTitlesData _titles(BuildContext context, List<StatBucket> data, StatsRange ran
     rightTitles: AxisTitles(
       sideTitles: SideTitles(
         showTitles: true,
-        reservedSize: 56,
+        reservedSize: _yAxisWidth,
         getTitlesWidget: (v, meta) => v == meta.max ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(left: 6), child: Text(yLabel(v), style: AppText.caption.copyWith(color: c.inkSecondary))),
       ),
     ),
     bottomTitles: AxisTitles(
       sideTitles: SideTitles(
         showTitles: true,
-        reservedSize: 24,
+        reservedSize: _xAxisHeight,
         interval: 1,
         getTitlesWidget: (v, meta) {
           final i = v.toInt();
@@ -438,8 +454,11 @@ class _TrafficChart extends StatelessWidget {
           ],
         );
       },
-      chart: (touched) => BarChart(
-        duration: const Duration(milliseconds: 450),
+      // The bars are spread evenly, each in the middle of its share of the width.
+      slotX: (i, width) => width * (i + 0.5) / data.length,
+      slotAt: (x, width) => (x / width * data.length).floor(),
+      chart: (touched, focus) => BarChart(
+        duration: focus.motion(context),
         curve: Curves.easeOutCubic,
         BarChartData(
           maxY: maxY,
@@ -452,9 +471,9 @@ class _TrafficChart extends StatelessWidget {
           borderData: FlBorderData(show: false),
           titlesData: _titles(context, data, range),
           barTouchData: BarTouchData(
-            // The tooltip is _FadingTip's: the chart draws none, and says what the pointer is over.
+            // The tooltip is _FadingTip's: the chart draws none.
             touchTooltipData: BarTouchTooltipData(getTooltipItem: (_, _, _, _) => null),
-            touchCallback: (e, r) => touched(e, r?.spot?.touchedBarGroupIndex),
+            touchCallback: (e, _) => touched(e),
           ),
           barGroups: [
             for (var i = 0; i < data.length; i++)
@@ -462,13 +481,16 @@ class _TrafficChart extends StatelessWidget {
                 // One column per slot: what went through a server and what went straight out, the bigger from the bottom.
                 final proxy = (data[i].proxyDown + data[i].proxyUp).toDouble(), direct = (data[i].directDown + data[i].directUp).toDouble();
                 final proxyFirst = proxy >= direct;
-                final first = proxyFirst ? proxy : direct, firstColor = proxyFirst ? c.success : c.accent;
-                final secondColor = proxyFirst ? c.accent : c.success;
+                final first = proxyFirst ? proxy : direct;
+                final alpha = focus.alpha(i);
+                final firstColor = (proxyFirst ? c.success : c.accent).withValues(alpha: alpha);
+                final secondColor = (proxyFirst ? c.accent : c.success).withValues(alpha: alpha);
                 return BarChartGroupData(
                   x: i,
                   barRods: [
                     BarChartRodData(
                       toY: (proxy + direct) * grow,
+                      color: Colors.transparent, // the stack's colors are the bar's: fl_chart's default would show through a dimmed one
                       width: data.length > 20 ? 7 : 12,
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
                       rodStackItems: [
@@ -486,7 +508,7 @@ class _TrafficChart extends StatelessWidget {
   }
 }
 
-/// Average (dots) on peak (line), per direction, on a square-root scale because peaks are far above averages.
+/// Average (line) under peak (dots), per direction, on a square-root scale because peaks are far above averages.
 class _SpeedChart extends StatelessWidget {
   const _SpeedChart({required this.data, required this.range, required this.unit, required this.grow});
   final List<StatBucket> data;
@@ -502,41 +524,54 @@ class _SpeedChart extends StatelessWidget {
     double sq(num v) => math.sqrt(v.toDouble());
     final maxY = data.fold<double>(1, (a, b) => math.max(a, math.max(sq(b.peakDown), sq(b.peakUp)))) * 1.1;
 
-    LineChartBarData peak(List<double> ys, Color color) => LineChartBarData(
-      spots: [for (var i = 0; i < ys.length; i++) FlSpot(i.toDouble(), ys[i] * grow)],
-      isCurved: true,
-      curveSmoothness: 0.22,
-      color: color,
-      barWidth: 2,
-      dotData: const FlDotData(show: false),
-      belowBarData: BarAreaData(
-        show: true,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [color.withValues(alpha: 0.22), color.withValues(alpha: 0)],
+    // Under the pointer the average gets a dot, and the line fades away from it on both sides.
+    LineChartBarData line(List<double> ys, Color color, _Focus focus) {
+      final dim = color.withValues(alpha: focus.alpha(-1));
+      final last = math.max(1, data.length - 1), at = focus.slot / last, reach = math.max(1 / last, 0.06);
+      return LineChartBarData(
+        spots: [for (var i = 0; i < ys.length; i++) FlSpot(i.toDouble(), ys[i] * grow)],
+        isCurved: true,
+        curveSmoothness: 0.22,
+        // Keeps the curve from dipping below zero between idle slots.
+        preventCurveOverShooting: true,
+        gradient: LinearGradient(colors: [dim, color, dim], stops: [for (final x in [at - reach, at, at + reach]) x.clamp(0.0, 1.0)]),
+        barWidth: 2,
+        dotData: FlDotData(
+          checkToShowDot: (spot, _) => focus.on(spot.x.round()) > 0,
+          getDotPainter: (spot, _, _, _) {
+            final on = focus.on(spot.x.round());
+            return FlDotCirclePainter(radius: 4.5 * on, color: color, strokeWidth: 1.5 * on, strokeColor: c.surface);
+          },
         ),
-      ),
-    );
-    LineChartBarData avg(List<double> ys, Color color) => LineChartBarData(
+        belowBarData: BarAreaData(
+          show: true,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [color.withValues(alpha: 0.22 * focus.alpha(-1)), color.withValues(alpha: 0)],
+          ),
+        ),
+      );
+    }
+
+    LineChartBarData dots(List<double> ys, Color color, _Focus focus) => LineChartBarData(
       spots: [for (var i = 0; i < ys.length; i++) FlSpot(i.toDouble(), ys[i] * grow)],
       color: Colors.transparent,
       barWidth: 0,
       dotData: FlDotData(
-        getDotPainter: (_, _, _, _) => FlDotCirclePainter(radius: 3, color: color, strokeWidth: 1.5, strokeColor: c.surface),
+        getDotPainter: (spot, _, _, _) {
+          final i = spot.x.round();
+          return FlDotCirclePainter(radius: 3 + 1.5 * focus.on(i), color: color.withValues(alpha: focus.alpha(i)), strokeWidth: 1.5, strokeColor: c.surface);
+        },
       ),
     );
 
-    final bars = [
-      peak([for (final b in data) sq(b.peakDown)], c.accent),
-      peak([for (final b in data) sq(b.peakUp)], c.violet),
-      avg([for (final b in data) sq(b.avgDown)], c.accent),
-      avg([for (final b in data) sq(b.avgUp)], c.violet),
-    ];
     final s = fontStyle(12, 400, c.ground, null, 1.5);
     final bold = fontStyle(12, 600, c.ground, null, 1.5);
     return _FadingTip(
       slots: data.length,
+      slotX: (i, width) => data.length < 2 ? 0 : width * i / (data.length - 1),
+      slotAt: (x, width) => (x / width * (data.length - 1)).round(),
       tip: (i) {
         final b = data[i];
         return TextSpan(
@@ -552,8 +587,8 @@ class _SpeedChart extends StatelessWidget {
           ],
         );
       },
-      chart: (touched) => LineChart(
-        duration: const Duration(milliseconds: 450),
+      chart: (touched, focus) => LineChart(
+        duration: focus.motion(context),
         curve: Curves.easeOutCubic,
         LineChartData(
           minY: 0,
@@ -567,29 +602,58 @@ class _SpeedChart extends StatelessWidget {
           ),
           borderData: FlBorderData(show: false),
           titlesData: _titles(context, data, range, yAxis: (v) => speedText(v * v, unit)),
-          lineBarsData: bars,
-          lineTouchData: LineTouchData(
-            touchSpotThreshold: 40,
-            // The tooltip is _FadingTip's: the chart draws none (one empty item per touched line), and says what the pointer is over.
-            touchTooltipData: LineTouchTooltipData(getTooltipItems: (spots) => [for (final _ in spots) null]),
-            touchCallback: (e, r) => touched(e, r?.lineBarSpots?.firstOrNull?.x.toInt().clamp(0, data.length - 1)),
-          ),
+          lineBarsData: [
+            line([for (final b in data) sq(b.avgDown)], c.accent, focus),
+            line([for (final b in data) sq(b.avgUp)], c.violet, focus),
+            dots([for (final b in data) sq(b.peakDown)], c.accent, focus),
+            dots([for (final b in data) sq(b.peakUp)], c.violet, focus),
+          ],
+          // The marks and the tooltip are _FadingTip's and [_Focus]'s: the chart only says where the pointer is.
+          lineTouchData: LineTouchData(handleBuiltInTouches: false, touchCallback: (e, _) => touched(e)),
         ),
       ),
     );
   }
 }
 
-/// A chart's tooltip, drawn over it and faded in and out (fl_chart paints its own at once, with no way to animate it). [chart] gets the
-/// callback its touch data reports to: the event, and the slot under the pointer (null: none). The tooltip sits above the pointer,
-/// kept inside the chart, and keeps its last text while it fades out.
+/// How long a chart takes to move to new values: at once when the system asks for less motion.
+Duration _chartMotion(BuildContext context) => MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 450);
+
+/// What a chart draws stronger: the slot under the pointer. Both parts move smoothly, so from one slot to the next the emphasis passes
+/// over what is between them.
+class _Focus {
+  const _Focus(this.slot, this.strength);
+
+  /// Where it is now: a whole number at rest, between two slots on its way.
+  final double slot;
+
+  /// 0 with no pointer over the chart, 1 with one.
+  final double strength;
+
+  /// How much slot [i] stands out, 0 to 1.
+  double on(int i) => strength * math.max(0, 1 - (slot - i).abs());
+
+  /// The opacity of slot [i]: what is not looked at steps back (-1: of what belongs to no slot).
+  double alpha(int i) => 1 - 0.55 * (strength - on(i));
+
+  /// The chart's own animation is for new values; while the emphasis moves it would only trail behind.
+  Duration motion(BuildContext context) => strength > 0 ? Duration.zero : _chartMotion(context);
+}
+
+/// What a chart shows of the slot under the pointer, wherever in the slot's share of the plot it is: a dashed line behind the chart and
+/// a tooltip over it, which fade in and out and glide from slot to slot (fl_chart paints its own at once, with no way to animate it).
+/// [chart] gets the callback for its touch events, and what to draw stronger. The tooltip keeps its last text as it fades out.
 class _FadingTip extends StatefulWidget {
-  const _FadingTip({required this.slots, required this.chart, required this.tip});
+  const _FadingTip({required this.slots, required this.chart, required this.tip, required this.slotX, required this.slotAt});
 
   /// How many slots the chart has now: the last one touched is kept for the fade, and another range can have fewer.
   final int slots;
-  final Widget Function(void Function(FlTouchEvent event, int? slot) touched) chart;
+  final Widget Function(void Function(FlTouchEvent event) touched, _Focus focus) chart;
   final TextSpan Function(int slot) tip;
+
+  /// Where a slot's line is across a plot of this width, and the slot a place in it belongs to (clamped to the slots there are).
+  final double Function(double slot, double width) slotX;
+  final int Function(double x, double width) slotAt;
 
   @override
   State<_FadingTip> createState() => _FadingTipState();
@@ -597,54 +661,100 @@ class _FadingTip extends StatefulWidget {
 
 class _FadingTipState extends State<_FadingTip> {
   int? _slot;
-  Offset _at = Offset.zero;
+  double _y = 0;
   bool _shown = false;
 
-  void _touched(FlTouchEvent e, int? slot) {
-    final show = e.isInterestedForInteractions && slot != null;
-    if (show == _shown && slot == (_slot ?? slot) && e.localPosition == _at) return;
+  /// Whether the line and the tooltip move to their place: not when they appear, only from one slot to another.
+  bool _glide = false;
+
+  void _touched(FlTouchEvent e, double plot) {
+    final at = e.localPosition;
+    final show = e.isInterestedForInteractions && at != null && widget.slots > 0;
+    if (!show && !_shown) return;
     setState(() {
+      _glide = _shown;
       _shown = show;
-      if (show) _slot = slot;
-      if (e.localPosition case final at?) _at = at;
+      if (!show) return;
+      _slot = widget.slotAt(at.dx, plot).clamp(0, widget.slots - 1);
+      _y = at.dy;
     });
   }
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final slot = _slot;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        widget.chart(_touched),
-        if (slot != null && slot < widget.slots)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: AnimatedOpacity(
-                opacity: _shown ? 1 : 0,
-                duration: const Duration(milliseconds: 120),
-                curve: Curves.easeOut,
-                child: CustomSingleChildLayout(
-                  delegate: _TipLayout(_at),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 260),
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(color: c.ink.withValues(alpha: 0.94), borderRadius: BorderRadius.circular(10)),
-                      child: Text.rich(widget.tip(slot), textAlign: TextAlign.start),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final c = context.c;
+      final plot = box.maxWidth - _yAxisWidth;
+      final slot = (_slot ?? widget.slots) < widget.slots ? _slot : null;
+      Widget fade(Widget child) => Positioned.fill(
+        child: IgnorePointer(
+          child: AnimatedOpacity(opacity: _shown ? 1 : 0, duration: const Duration(milliseconds: 120), curve: Curves.easeOut, child: child),
+        ),
+      );
+      final still = MediaQuery.disableAnimationsOf(context);
+      // The slot and the pointer's height, then how strongly the slot stands out.
+      return TweenAnimationBuilder<Offset>(
+        tween: Tween(end: Offset((slot ?? 0).toDouble(), _y)),
+        duration: _glide && !still ? const Duration(milliseconds: 140) : Duration.zero,
+        curve: Curves.easeOutCubic,
+        builder: (context, now, _) => TweenAnimationBuilder<double>(
+          tween: Tween(end: _shown && slot != null ? 1 : 0),
+          duration: still ? Duration.zero : kFast,
+          curve: Curves.easeOut,
+          builder: (context, strength, _) {
+            final at = Offset(widget.slotX(now.dx, plot), now.dy);
+            return Stack(
+              clipBehavior: Clip.none,
+              children: [
+                // Always there, so the chart keeps its place in the stack, and with it its state.
+                fade(slot == null ? const SizedBox.shrink() : CustomPaint(painter: _SlotLine(at.dx, c.inkSecondary.withValues(alpha: 0.6)))),
+                widget.chart((e) => _touched(e, plot), _Focus(now.dx, strength)),
+                if (slot != null)
+                  fade(
+                    CustomSingleChildLayout(
+                      delegate: _TipLayout(at),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 260),
+                        child: Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(color: c.ink.withValues(alpha: 0.85), borderRadius: BorderRadius.circular(10)),
+                          child: Text.rich(widget.tip(slot), textAlign: TextAlign.start),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
+              ],
+            );
+          },
+        ),
+      );
+    },
+  );
 }
 
-/// Puts the tooltip above [at], centered on it, inside the chart; under it when there is no room above.
+/// The dashed line at [x], the plot's height.
+class _SlotLine extends CustomPainter {
+  const _SlotLine(this.x, this.color);
+  final double x;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    final bottom = size.height - _xAxisHeight;
+    for (var y = 0.0; y < bottom; y += 8) {
+      canvas.drawLine(Offset(x, y), Offset(x, math.min(y + 4, bottom)), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SlotLine old) => old.x != x || old.color != color;
+}
+
+/// Puts the tooltip beside the slot's line (the x of [at]), level with the pointer (its y) and inside the chart: on the right, or on the
+/// left when it doesn't fit there. In a chart too narrow for either it takes the roomier side and may reach over the line.
 class _TipLayout extends SingleChildLayoutDelegate {
   const _TipLayout(this.at);
   final Offset at;
@@ -655,10 +765,12 @@ class _TipLayout extends SingleChildLayoutDelegate {
 
   @override
   Offset getPositionForChild(Size size, Size child) {
-    final x = (at.dx - child.width / 2).clamp(0.0, math.max(0.0, size.width - child.width)).toDouble();
-    final above = at.dy - _margin - child.height;
-    final y = above >= 0 ? above : math.min(at.dy + _margin, math.max(0.0, size.height - child.height));
-    return Offset(x, y);
+    final right = at.dx + _margin, left = at.dx - _margin - child.width;
+    final x = right + child.width <= size.width || (left < 0 && at.dx < size.width / 2) ? right : left;
+    return Offset(
+      x.clamp(0.0, math.max(0.0, size.width - child.width)).toDouble(),
+      (at.dy - child.height / 2).clamp(0.0, math.max(0.0, size.height - child.height)).toDouble(),
+    );
   }
 
   @override

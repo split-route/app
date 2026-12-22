@@ -18,7 +18,7 @@ const double kBottomBarRoom = 100;
 /// A page: a title with its buttons on top (a rule shows under it once the content scrolls) and the content below,
 /// centered and at most 860 wide. Choosing the open page in the sidebar again scrolls it to the top.
 class SprPageScaffold extends ConsumerStatefulWidget {
-  const SprPageScaffold({super.key, this.title, this.actions, this.header, this.leading, required this.children, this.maxWidth = 860, this.centerVertically = false});
+  const SprPageScaffold({super.key, this.title, this.actions, this.header, this.leading, required this.children, this.maxWidth = 860, this.centerVertically = false, this.empty, this.body});
 
   final String? title;
   final Widget? actions;
@@ -26,13 +26,19 @@ class SprPageScaffold extends ConsumerStatefulWidget {
   /// Replaces the title and the actions with one widget filling the header (a phone's Home).
   final Widget? header;
 
-  /// A phone's header puts the title in the middle: this is the button on its left (the actions are on the right).
+  /// The button before the title (back). A phone's header puts the title in the middle, this on its left and the actions on its right.
   final Widget? leading;
   final List<Widget> children;
   final double maxWidth;
 
   /// Home: the content sits in the middle of the window's height when it is shorter than the window.
   final bool centerVertically;
+
+  /// Sits in the middle of the room left under [children]: what a page says when its list is empty.
+  final Widget? empty;
+
+  /// Takes all the room under the title and scrolls by itself, in place of [children] and [empty].
+  final Widget? body;
 
   @override
   ConsumerState<SprPageScaffold> createState() => _SprPageScaffoldState();
@@ -115,6 +121,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
                     ? _centeredHeader(c)
                     : Row(
                         children: [
+                          if (widget.leading != null) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: _quiet(widget.leading)),
                           Expanded(
                             child: Align(
                               alignment: AlignmentDirectional.centerStart,
@@ -138,6 +145,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
               final side = ((box.maxWidth - widget.maxWidth) / 2).clamp(gutter, double.infinity);
               // The bar sits above the system navigation bar (or gesture area), so the room is that much taller.
               final bottomRoom = kBottomBarRoom + MediaQuery.viewPaddingOf(context).bottom;
+              if (widget.body case final body?) return body;
               return CustomScrollView(
                 controller: _scroll,
                 slivers: [
@@ -158,8 +166,16 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
                     )
                   else
                     SliverPadding(
-                      padding: EdgeInsets.fromLTRB(side, 8, side, compact ? bottomRoom : 32),
+                      padding: EdgeInsets.fromLTRB(side, 8, side, widget.empty != null ? 0 : (compact ? bottomRoom : 32)),
                       sliver: SliverList.list(children: widget.children),
+                    ),
+                  if (widget.empty case final empty? when !widget.centerVertically)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: Padding(
+                        padding: EdgeInsets.fromLTRB(side, 0, side, MediaQuery.viewPaddingOf(context).bottom),
+                        child: Center(child: empty),
+                      ),
                     ),
                 ],
               );

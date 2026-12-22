@@ -9,9 +9,11 @@ import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
+import '../connections/connections_page.dart' show openConnections;
+import '../routing/rule_dialogs.dart' show showRouteTest;
 import '../settings/settings_tabs.dart' show openSettings;
 
-/// Each tool is a website that opens in the system browser: the leak tests measure what the browser does, which only the browser can
+/// The live connections and the route test are the app's own. Every other tool is a website that opens in the system browser: the leak tests measure what the browser does, which only the browser can
 /// show, and the speed test is a service's own. A card each: three in a row on a wide window, two beside the icon sidebar, one on a phone.
 class MorePage extends ConsumerWidget {
   const MorePage({super.key});
@@ -21,6 +23,8 @@ class MorePage extends ConsumerWidget {
     final l = AppL10n.of(context);
     final c = context.c;
     final tools = <_Tool>[
+      _Tool(l.connections, l.toolConnectionsDesc, null, LucideIcons.activity, open: () => openConnections(context, ref)),
+      _Tool(l.testRoute, l.toolRouteTestDesc, null, LucideIcons.route, open: () => showRouteTest(context)),
       _Tool(
         l.toolSpeedTest,
         l.toolSpeedTestDesc,
@@ -44,6 +48,12 @@ class MorePage extends ConsumerWidget {
         l.toolIpCheckDesc,
         'https://browserleaks.com/ip',
         LucideIcons.mapPin,
+      ),
+      _Tool(
+        l.toolIpv6Leak,
+        l.toolIpv6LeakDesc,
+        'https://test-ipv6.com',
+        LucideIcons.network,
       ),
     ];
     final columns = context.isCompact ? 1 : (context.isMedium ? 2 : 3);
@@ -84,8 +94,12 @@ class MorePage extends ConsumerWidget {
 }
 
 class _Tool {
-  const _Tool(this.title, this.desc, this.url, this.icon);
-  final String title, desc, url;
+  const _Tool(this.title, this.desc, this.url, this.icon, {this.open});
+  final String title, desc;
+
+  /// The website it opens; null for what is in the app, which [open] opens.
+  final String? url;
+  final VoidCallback? open;
   final IconData icon;
 }
 
@@ -97,8 +111,10 @@ class _ToolCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return SprPressable(
-      onTap: () =>
-          launchUrl(Uri.parse(tool.url), mode: LaunchMode.externalApplication),
+      onTap: () => switch (tool.url) {
+        final url? => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+        null => tool.open?.call(),
+      },
       builder: (context, hover, pressed, focused) => focusRing(
         context,
         focused,
@@ -132,11 +148,12 @@ class _ToolCard extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    Icon(
-                      LucideIcons.externalLink,
-                      size: 15,
-                      color: c.inkSecondary,
-                    ),
+                    if (tool.url != null)
+                      Icon(
+                        LucideIcons.externalLink,
+                        size: 15,
+                        color: c.inkSecondary,
+                      ),
                   ],
                 ),
                 const SizedBox(height: 14),

@@ -130,6 +130,7 @@ void main() {
     expect(t.getCenter(left).dx, lessThan(t.getCenter(add).dx));
     if (!canScanQr) {
       await t.tap(left);
+      await t.pump(); // the page's first frame is offstage
       await t.pump(const Duration(milliseconds: 400));
       expect(find.byType(SettingsScreen), findsOneWidget);
     }
@@ -194,6 +195,48 @@ void main() {
       await t.pump();
     }
     expect(opacity(), 1, reason: 'shown over a column');
+    // Above a bar's top, and between two bars, the slot still answers: a line, the tooltip, and the other bars dimmed.
+    double alphaOf(int i) => t.widget<BarChart>(chart).data.barGroups[i].barRods.first.rodStackItems.first.color!.a;
+    final share = (box.width - 56) / 24;
+    for (final dx in [5.5, 5.95]) {
+      await mouse.moveTo(Offset(box.left + share * dx, box.top + 4));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 300));
+      expect(opacity(), 1, reason: 'shown at $dx, above the bars');
+      expect([alphaOf(5), alphaOf(6)], [1, closeTo(0.45, 0.01)], reason: 'the slot at $dx');
+    }
+    await t.pump(const Duration(milliseconds: 500));
+    await _shot(t, 'traffic_hover');
+    // The speed chart: the slot's four points stand out in their own colors, growing over time, and the rest steps back.
+    final speedBox = t.getRect(find.byType(LineChart));
+    FlDotCirclePainter dot(int bar, int slot) {
+      final b = t.widget<LineChart>(find.byType(LineChart)).data.lineBarsData[bar];
+      return b.dotData.getDotPainter(b.spots[slot], 0, b, slot) as FlDotCirclePainter;
+    }
+    expect([dot(2, 5).radius, dot(2, 5).color.a], [3, 1], reason: 'at rest');
+    await mouse.moveTo(Offset(speedBox.left + (speedBox.width - 56) * 5 / 23, speedBox.top + 60));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 60));
+    expect(dot(2, 5).radius, allOf(greaterThan(3), lessThan(4.5)), reason: 'on its way');
+    await t.pump(const Duration(milliseconds: 300));
+    expect([for (var b = 0; b < 4; b++) dot(b, 5).radius], everyElement(4.5));
+    expect([dot(2, 5).color, dot(3, 5).color], [dot(0, 5).color, dot(1, 5).color], reason: 'a peak has the color of its average');
+    await _shot(t, 'speed_focus');
+    expect([dot(2, 9).radius, dot(2, 9).color.a], [3, closeTo(0.45, 0.01)], reason: 'another slot');
+    // The tooltip is beside the line, whichever side has room, and never leaves the chart.
+    final line = t.getRect(find.byType(LineChart));
+    for (final (at, right) in [(0.02, true), (0.4, true), (0.88, false)]) {
+      await mouse.moveTo(Offset(line.left + line.width * at, line.bottom - 60));
+      for (var i = 0; i < 4; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      final plot = line.width - 56;
+      final x = line.left + plot * (line.width * at / plot * 23).round() / 23;
+      final tip = t.getRect(find.ancestor(of: find.textContaining('avg', findRichText: true).last, matching: find.byType(Container)).first);
+      expect(right ? tip.left - x : x - tip.right, closeTo(12, 0.5), reason: 'at $at');
+      expect(tip.left >= line.left && tip.right <= line.right && tip.top >= line.top && tip.bottom <= line.bottom, isTrue, reason: 'inside at $at');
+      await _shot(t, 'speed_hover_$at');
+    }
     await mouse.moveTo(Offset(box.left - 200, box.top - 200));
     await t.pump();
     expect(opacity(), 0, reason: 'fading out once the pointer leaves');

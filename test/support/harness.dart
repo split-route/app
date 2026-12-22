@@ -38,6 +38,7 @@ class FakeService implements ServiceApi {
   final _rnd = Random(3);
   double _down = 3e6, _up = 3e5;
   bool down = false;
+  int apiRev = requiredApiRev;
 
   /// A password the server refuses: a tunnel signing in with it reads as failed with the core's wording.
   String? refusedPassword;
@@ -60,7 +61,7 @@ class FakeService implements ServiceApi {
   Future<pb.StatusResponse?> status() async {
     if (down) return null;
     final s = applied;
-    final r = pb.StatusResponse(version: 'fake', apiRev: requiredApiRev, bootId: _bootId, running: s?.vpn ?? false);
+    final r = pb.StatusResponse(version: 'fake', apiRev: apiRev, bootId: _bootId, running: s?.vpn ?? false);
     r.exits.addAll(exits);
     if (s != null && s.vpn) {
       for (final t in s.tunnels) {
@@ -118,7 +119,29 @@ class FakeService implements ServiceApi {
     return pb.ServerCountriesResponse(countries: [for (final id in ids) if (countries[id] != null) MapEntry(id, countries[id]!)]);
   }
   @override
-  Future<pb.RouteResult> routeTest(String query) async => pb.RouteResult(kind: 'default', action: 'tunnel');
+  Future<pb.RouteResult> routeTest(String query) async {
+    routeAsked = query;
+    return route;
+  }
+
+  /// What [routeTest] answers, and what it was last asked.
+  pb.RouteResult route = pb.RouteResult(kind: 'default', action: 'tunnel');
+  String? routeAsked;
+
+  @override
+  Future<pb.ConnectionsResponse> connections({int closedSinceMs = 0}) async {
+    connectionsAsked++;
+    return live;
+  }
+
+  @override
+  Future<void> closeConnections(List<String> ids) async => ended.addAll(ids);
+
+  /// What [connections] answers and how often it was asked, and what [closeConnections] was given.
+  pb.ConnectionsResponse live = pb.ConnectionsResponse();
+  int connectionsAsked = 0;
+  final ended = <String>[];
+
   @override
   Future<pb.LogsResponse> logs() async => pb.LogsResponse();
   @override

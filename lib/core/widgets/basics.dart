@@ -358,6 +358,8 @@ class SprRoundButton extends StatelessWidget {
   final double size;
   final bool busy;
   final Color? color;
+
+  /// Switched on; with a [color], its circle is tinted with it.
   final bool active;
 
   /// A filled accent button (Add).
@@ -389,7 +391,9 @@ class SprRoundButton extends StatelessWidget {
             height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: quiet
+              color: quiet && active && color != null
+                  ? color!.withValues(alpha: pressed || hover ? 0.26 : 0.18)
+                  : quiet
                   ? (pressed ? c.control : (hover || active ? Color.alphaBlend(c.hover, c.control) : Colors.transparent))
                   : solid
                   ? Color.lerp(
@@ -398,7 +402,7 @@ class SprRoundButton extends StatelessWidget {
                       pressed ? 0.7 : (hover ? 0.3 : 0),
                     )
                   : active
-                  ? c.accent.withValues(alpha: 0.16)
+                  ? (color ?? c.accent).withValues(alpha: 0.16)
                   : Color.alphaBlend(
                       pressed
                           ? c.control

@@ -55,6 +55,10 @@ class FakeSupervisor extends SupervisorServiceBase {
   Future<LogsResponse> logs(ServiceCall call, LogsRequest request) async =>
       LogsResponse();
   @override
+  Future<ConnectionsResponse> connections(ServiceCall call, ConnectionsRequest request) async => ConnectionsResponse();
+  @override
+  Future<CloseConnectionsResponse> closeConnections(ServiceCall call, CloseConnectionsRequest request) async => CloseConnectionsResponse();
+  @override
   Future<RouteResult> routeTest(
     ServiceCall call,
     RouteTestRequest request,

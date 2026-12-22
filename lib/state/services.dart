@@ -124,6 +124,7 @@ const _snapshotPrefs = <PrefKey<dynamic>>[
   K.preferServerDns,
   K.fakeIp,
   K.fakeIpRange,
+  K.tunStack,
   K.tunMtu,
   D.proxyMode, D.proxyPort, D.proxyLan, D.proxyAuth, D.proxyUser,
 ];
@@ -334,6 +335,7 @@ class SyncNotifier extends Notifier<SyncState> {
         fakeIp: p.get(K.fakeIp),
         fakeIpRange: canonicalFakeIpRange(p.get(K.fakeIpRange)) ?? '',
         preferServerDns: p.get(K.preferServerDns),
+        tunStack: p.get(K.tunStack),
         tunMtu: p.get(K.tunMtu),
         killSwitch: p.get(K.killSwitch),
         killSwitchLan: p.get(K.killSwitchLan),

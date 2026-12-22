@@ -625,6 +625,23 @@ class AppL10nFa extends AppL10n {
   String get routeTestHint => 'دامنه یا آدرس IP';
 
   @override
+  String routeTestAddress(String ip) {
+    return 'آدرس پیدا شده: $ip';
+  }
+
+  @override
+  String get routeTestOff =>
+      'VPN خاموش است، پس آدرس این نام جست‌وجو نشد و قوانین دارای آدرس IP بررسی نشدند.';
+
+  @override
+  String get routeTestNoAddress =>
+      'این نام در DNS هیچ آدرس IP ندارد، پس چیزی برای اتصال نیست. املای آن را بررسی کنید یا یک زیردامنه را امتحان کنید.';
+
+  @override
+  String get routeTestLookupFailed =>
+      'DNS برای این نام پاسخی نداد، پس قوانین دارای آدرس IP بررسی نشدند.';
+
+  @override
   String routeTestDecided(String rule, String action) {
     return 'تصمیم با «$rule»: $action';
   }
@@ -709,7 +726,7 @@ class AppL10nFa extends AppL10n {
   String get speedChart => 'سرعت';
 
   @override
-  String get speedChartHint => 'نقطه‌ها: میانگین، خطوط: اوج';
+  String get speedChartHint => 'خط: میانگین، نقطه‌ها: اوج';
 
   @override
   String get nothingRecorded => 'هنوز چیزی در این بازه ثبت نشده است.';
@@ -1790,7 +1807,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get fakeIpDesc =>
-      'برای نام‌های تونل نشانی جعلی برمی‌گرداند و نشانی واقعی را تونل پیدا می‌کند. قوانین IP دیگر جور نمی‌شوند.';
+      'برای نام‌های تونل بی‌درنگ نشانی جعلی برمی‌گرداند تا اتصال‌ها زودتر شروع شوند. تا وقتی قانونی آدرس IP دارد، مانند قانون کشور، نام‌هایی که در هیچ قانونی نیستند باز هم اول جست‌وجو می‌شوند.';
 
   @override
   String get latencyJustNow => 'همین الان';
@@ -2017,8 +2034,19 @@ class AppL10nFa extends AppL10n {
       'آدرس و موقعیتی را که وب‌سایت‌ها از شما می‌بینند ببینید.';
 
   @override
+  String get toolRouteTestDesc =>
+      'ببینید یک سایت یا آدرس با کدام قانون مطابقت دارد و از VPN می‌گذرد یا نه.';
+
+  @override
+  String get toolIpv6Leak => 'تست نشت IPv6';
+
+  @override
+  String get toolIpv6LeakDesc =>
+      'ببینید وب‌سایت‌ها از راه IPv6 به شما دسترسی دارند یا نه، و با کدام آدرس.';
+
+  @override
   String get toolsNote =>
-      'هر ابزار یک وب‌سایت را در مرورگر شما باز می‌کند. در حالت پروکسی مرورگر فقط وقتی از VPN می‌گذرد که از پروکسی استفاده کند، پس ممکن است آدرس واقعی شما را نشان دهد.';
+      'ابزارهایی که پیکان دارند یک وب‌سایت را در مرورگر شما باز می‌کنند. قوانین مسیریابی شما برای این سایت‌ها هم اعمال می‌شود، پس سایتی که مستقیم باز شود آدرس واقعی شما را نشان می‌دهد. در حالت پروکسی مرورگر فقط وقتی از VPN می‌گذرد که از پروکسی استفاده کند.';
 
   @override
   String get directDns => 'DNS مستقیم';
@@ -2275,4 +2303,202 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get saveImage => 'ذخیره تصویر';
+
+  @override
+  String get connections => 'اتصال‌های زنده';
+
+  @override
+  String get toolConnectionsDesc =>
+      'ببینید الان کدام سایت‌ها و برنامه‌ها وصل‌اند، با کدام قانون و از کدام سرور.';
+
+  @override
+  String connOpenTab(int count) {
+    return 'فعال ($count)';
+  }
+
+  @override
+  String connClosedTab(int count) {
+    return 'بسته ($count)';
+  }
+
+  @override
+  String get connPause => 'توقف به‌روزرسانی';
+
+  @override
+  String get connResume => 'ادامه به‌روزرسانی';
+
+  @override
+  String get connCloseAll => 'پایان دادن به اتصال‌های فهرست';
+
+  @override
+  String connCloseAllMsg(int count) {
+    return '$count اتصال پایان می‌یابد. برنامه‌ها معمولاً بلافاصله و با قوانین فعلی دوباره وصل می‌شوند.';
+  }
+
+  @override
+  String get connClose => 'پایان دادن';
+
+  @override
+  String get connCloseTitle => 'به اتصال پایان داده شود؟';
+
+  @override
+  String get connCloseFailed => 'به اتصال پایان داده نشد.';
+
+  @override
+  String get connCopy => 'کپی آدرس';
+
+  @override
+  String get connSearch => 'جستجوی سایت، برنامه، قانون، سرور…';
+
+  @override
+  String get connSort => 'مرتب‌سازی';
+
+  @override
+  String get connSortNewest => 'جدیدترین';
+
+  @override
+  String get connSortLongest => 'طولانی‌ترین';
+
+  @override
+  String get connSortSpeed => 'سریع‌ترین';
+
+  @override
+  String get connSortData => 'بیشترین ترافیک';
+
+  @override
+  String get connNoneOpen => 'هیچ اتصالی نیست';
+
+  @override
+  String get connNoneOpenMsg =>
+      'یک سایت یا برنامه را باز کنید تا اتصال‌هایش اینجا دیده شود.';
+
+  @override
+  String get connNoneClosed => 'اتصال بسته‌شده‌ای نیست';
+
+  @override
+  String get connNoneClosedMsg => 'اتصال‌هایی که تمام می‌شوند اینجا می‌آیند.';
+
+  @override
+  String get connNoMatch => 'چیزی پیدا نشد';
+
+  @override
+  String get connNoMatchMsg => 'هیچ اتصالی با جستجوی شما مطابقت ندارد.';
+
+  @override
+  String get connOff => 'VPN خاموش است';
+
+  @override
+  String get connOffMsg => 'وصل شوید تا ببینید چه چیزهایی از آن می‌گذرد.';
+
+  @override
+  String get connOldServiceTitle => 'سرویس باید به‌روز شود';
+
+  @override
+  String get connOldService =>
+      'سرویس Split Route روی این دستگاه از برنامه قدیمی‌تر است و نمی‌تواند اتصال‌ها را نشان دهد. آن را به‌روز کنید و دوباره بیایید.';
+
+  @override
+  String get connRuleDefault => 'مسیر پیش‌فرض';
+
+  @override
+  String get connRuleBypass => 'استثنای خود سرور';
+
+  @override
+  String get connAddress => 'آدرس';
+
+  @override
+  String get connPort => 'پورت';
+
+  @override
+  String get connKind => 'نوع';
+
+  @override
+  String get connApp => 'برنامه';
+
+  @override
+  String get connSource => 'از';
+
+  @override
+  String get connRule => 'قانون';
+
+  @override
+  String get connRoute => 'مسیر';
+
+  @override
+  String get connStarted => 'شروع';
+
+  @override
+  String get connDuration => 'مدت';
+
+  @override
+  String get connIsOpen => 'فعال';
+
+  @override
+  String get connIsClosed => 'بسته‌شده';
+
+  @override
+  String get connCreateRule => 'ساخت قانون';
+
+  @override
+  String get connRuleWhat => 'قانون با چه چیزی مطابقت کند؟';
+
+  @override
+  String get connRuleSite => 'این سایت';
+
+  @override
+  String connRuleSiteHelp(String site) {
+    return '$site و هر چه زیر آن است، از هر برنامه‌ای.';
+  }
+
+  @override
+  String get connRuleAddress => 'این آدرس';
+
+  @override
+  String get connRuleApp => 'این برنامه';
+
+  @override
+  String connRuleAppHelp(String app) {
+    return 'هر چه $app می‌فرستد، به هر سایتی.';
+  }
+
+  @override
+  String ruleGoesBefore(String rule) {
+    return 'درست بالای «$rule» قرار می‌گیرد که الان این را تعیین می‌کند. اولین قانونی که مطابقت کند اعمال می‌شود.';
+  }
+
+  @override
+  String get tunStack => 'پشتهٔ TUN';
+
+  @override
+  String get tunStackDesc =>
+      'ترافیک VPN را پردازش می‌کند. اگر VPN وصل می‌شود ولی چیزی باز نمی‌شود، gVisor را امتحان کنید. پردازندهٔ بیشتری مصرف می‌کند.';
+
+  @override
+  String get tunStackSystem => 'سیستم';
+
+  @override
+  String get connBlocked => 'مسدودشده';
+
+  @override
+  String connBlockedTab(int count) {
+    return 'مسدود ($count)';
+  }
+
+  @override
+  String get connSortAttempts => 'بیشترین تلاش';
+
+  @override
+  String get connNoneBlocked => 'چیزی مسدود نشده';
+
+  @override
+  String get connNoneBlockedMsg => 'درخواست‌های مسدودشده اینجا می‌آیند.';
+
+  @override
+  String get connAttempts => 'تعداد تلاش';
+
+  @override
+  String get connFirstTry => 'اولین مسدودسازی';
+
+  @override
+  String get connLastTry => 'آخرین مسدودسازی';
 }

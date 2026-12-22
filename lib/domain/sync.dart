@@ -25,6 +25,8 @@ abstract interface class ServiceApi {
   Future<void> runLatency();
   Future<pb.ServerCountriesResponse> serverCountries(List<String> ids);
   Future<pb.RouteResult> routeTest(String query);
+  Future<pb.ConnectionsResponse> connections({int closedSinceMs = 0});
+  Future<void> closeConnections(List<String> ids);
   Future<pb.LogsResponse> logs();
   Future<void> answer(String id, String username, String password);
   Future<void> restart();
@@ -85,6 +87,12 @@ class LinkedService implements ServiceApi {
   Future<pb.ServerCountriesResponse> serverCountries(List<String> ids) => _call(() => link.supervisor.serverCountries(pb.ServerCountriesRequest(ids: ids)));
   @override
   Future<pb.RouteResult> routeTest(String query) => _call(() => link.supervisor.routeTest(pb.RouteTestRequest(query: query)));
+  @override
+  Future<pb.ConnectionsResponse> connections({int closedSinceMs = 0}) =>
+      _call(() => link.supervisor.connections(pb.ConnectionsRequest(closedSinceMs: Int64(closedSinceMs))));
+  @override
+  Future<void> closeConnections(List<String> ids) =>
+      _call(() => link.supervisor.closeConnections(pb.CloseConnectionsRequest(ids: ids)).then((_) {}));
   @override
   Future<pb.LogsResponse> logs() => _call(() => link.supervisor.logs(pb.LogsRequest()));
   @override

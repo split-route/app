@@ -143,6 +143,17 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
             ),
             SprToggleRow(title: l.preferServerDns, subtitle: l.preferServerDnsDesc, value: p.get(K.preferServerDns), onChanged: (v) => set(K.preferServerDns, v)),
             SprFormRow(
+              title: l.tunStack,
+              subtitle: l.tunStackDesc,
+              trailing: SprSelect<String>(
+                options: const ['', 'gvisor'],
+                selected: p.get(K.tunStack),
+                // Android's default depends on its version: gVisor from 17 on, where the system's stack can't work.
+                label: (v) => v == 'gvisor' ? 'gVisor' : (isAndroid ? l.fpAutomatic : l.tunStackSystem),
+                onChanged: (v) => set(K.tunStack, v),
+              ),
+            ),
+            SprFormRow(
               title: l.mtu,
               trailing: SprSelect<int>(
                 options: [...mtuPresets, customMtu],

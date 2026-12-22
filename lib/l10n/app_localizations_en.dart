@@ -633,6 +633,23 @@ class AppL10nEn extends AppL10n {
   String get routeTestHint => 'Domain or IP address';
 
   @override
+  String routeTestAddress(String ip) {
+    return 'Looked up as $ip';
+  }
+
+  @override
+  String get routeTestOff =>
+      'The VPN is off, so the name was not looked up and rules with IP addresses were not checked.';
+
+  @override
+  String get routeTestNoAddress =>
+      'This name has no IP address in DNS, so there is nothing to connect to. Check the spelling, or try a subdomain.';
+
+  @override
+  String get routeTestLookupFailed =>
+      'DNS did not answer for this name, so rules with IP addresses were not checked.';
+
+  @override
   String routeTestDecided(String rule, String action) {
     return 'Decided by “$rule”: $action';
   }
@@ -717,7 +734,7 @@ class AppL10nEn extends AppL10n {
   String get speedChart => 'Speed';
 
   @override
-  String get speedChartHint => 'dots: average, lines: peak';
+  String get speedChartHint => 'line: average, dots: peak';
 
   @override
   String get nothingRecorded => 'Nothing recorded in this range yet.';
@@ -1803,7 +1820,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get fakeIpDesc =>
-      'Answers tunnel names with fake addresses and lets the tunnel look up the real ones. IP rules stop matching them.';
+      'Answers tunnel names with fake addresses at once, so connections start faster. While a rule has IP addresses, as the country rule does, names that no rule lists are still looked up first.';
 
   @override
   String get latencyJustNow => 'Just now';
@@ -2038,8 +2055,19 @@ class AppL10nEn extends AppL10n {
       'See the address and location websites see for you.';
 
   @override
+  String get toolRouteTestDesc =>
+      'See which rule a site or address matches, and whether it goes through the VPN.';
+
+  @override
+  String get toolIpv6Leak => 'IPv6 leak test';
+
+  @override
+  String get toolIpv6LeakDesc =>
+      'See whether websites can reach you over IPv6, and with which address.';
+
+  @override
   String get toolsNote =>
-      'Each tool opens a website in your browser. In proxy mode the browser only goes through the VPN if it uses the proxy, so it may show your real address.';
+      'Tools with an arrow open a website in your browser. Your routing rules apply to these sites too, so one that goes direct shows your real address. In proxy mode the browser only goes through the VPN if it uses the proxy.';
 
   @override
   String get directDns => 'Direct DNS';
@@ -2298,4 +2326,208 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get saveImage => 'Save image';
+
+  @override
+  String get connections => 'Live connections';
+
+  @override
+  String get toolConnectionsDesc =>
+      'See which sites and apps are connected now, by which rule, and through which server.';
+
+  @override
+  String connOpenTab(int count) {
+    return 'Active ($count)';
+  }
+
+  @override
+  String connClosedTab(int count) {
+    return 'Closed ($count)';
+  }
+
+  @override
+  String get connPause => 'Pause updates';
+
+  @override
+  String get connResume => 'Resume updates';
+
+  @override
+  String get connCloseAll => 'Terminate listed connections';
+
+  @override
+  String connCloseAllMsg(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count connections',
+      one: '1 connection',
+    );
+    return '$_temp0 will be terminated. Apps usually reconnect at once, by the current rules.';
+  }
+
+  @override
+  String get connClose => 'Terminate';
+
+  @override
+  String get connCloseTitle => 'Terminate connection?';
+
+  @override
+  String get connCloseFailed => 'The connection could not be terminated.';
+
+  @override
+  String get connCopy => 'Copy address';
+
+  @override
+  String get connSearch => 'Search sites, apps, rules, servers…';
+
+  @override
+  String get connSort => 'Sort by';
+
+  @override
+  String get connSortNewest => 'Newest';
+
+  @override
+  String get connSortLongest => 'Longest';
+
+  @override
+  String get connSortSpeed => 'Fastest';
+
+  @override
+  String get connSortData => 'Most traffic';
+
+  @override
+  String get connNoneOpen => 'Nothing is connected';
+
+  @override
+  String get connNoneOpenMsg =>
+      'Open a site or an app and its connections show up here.';
+
+  @override
+  String get connNoneClosed => 'No closed connections';
+
+  @override
+  String get connNoneClosedMsg => 'Connections that end are listed here.';
+
+  @override
+  String get connNoMatch => 'No matches';
+
+  @override
+  String get connNoMatchMsg => 'No connection matches your search.';
+
+  @override
+  String get connOff => 'The VPN is off';
+
+  @override
+  String get connOffMsg => 'Connect to see what goes through it.';
+
+  @override
+  String get connOldServiceTitle => 'The service needs an update';
+
+  @override
+  String get connOldService =>
+      'The Split Route service on this device is older than the app and can\'t list connections. Update it, then come back.';
+
+  @override
+  String get connRuleDefault => 'Default route';
+
+  @override
+  String get connRuleBypass => 'Server\'s own bypass';
+
+  @override
+  String get connAddress => 'Address';
+
+  @override
+  String get connPort => 'Port';
+
+  @override
+  String get connKind => 'Type';
+
+  @override
+  String get connApp => 'App';
+
+  @override
+  String get connSource => 'From';
+
+  @override
+  String get connRule => 'Rule';
+
+  @override
+  String get connRoute => 'Route';
+
+  @override
+  String get connStarted => 'Started';
+
+  @override
+  String get connDuration => 'Duration';
+
+  @override
+  String get connIsOpen => 'Active';
+
+  @override
+  String get connIsClosed => 'Closed';
+
+  @override
+  String get connCreateRule => 'Create rule';
+
+  @override
+  String get connRuleWhat => 'What should the rule match?';
+
+  @override
+  String get connRuleSite => 'This site';
+
+  @override
+  String connRuleSiteHelp(String site) {
+    return '$site and everything under it, from any app.';
+  }
+
+  @override
+  String get connRuleAddress => 'This address';
+
+  @override
+  String get connRuleApp => 'This app';
+
+  @override
+  String connRuleAppHelp(String app) {
+    return 'Everything $app sends, whatever the site.';
+  }
+
+  @override
+  String ruleGoesBefore(String rule) {
+    return 'It goes right above “$rule”, which decides this now. The first rule that matches wins.';
+  }
+
+  @override
+  String get tunStack => 'TUN stack';
+
+  @override
+  String get tunStackDesc =>
+      'What handles the VPN\'s traffic. Try gVisor if the VPN connects but nothing loads. It uses more CPU.';
+
+  @override
+  String get tunStackSystem => 'System';
+
+  @override
+  String get connBlocked => 'Blocked';
+
+  @override
+  String connBlockedTab(int count) {
+    return 'Blocked ($count)';
+  }
+
+  @override
+  String get connSortAttempts => 'Most attempts';
+
+  @override
+  String get connNoneBlocked => 'Nothing was blocked';
+
+  @override
+  String get connNoneBlockedMsg => 'Blocked requests show up here.';
+
+  @override
+  String get connAttempts => 'Attempts';
+
+  @override
+  String get connFirstTry => 'First blocked';
+
+  @override
+  String get connLastTry => 'Last blocked';
 }

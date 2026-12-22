@@ -47,6 +47,15 @@ String ruleTitle(AppL10n l, RoutingRule r) => switch (BuiltinRule.of(r.builtin))
   null => r.name,
 };
 
+/// The rule the service calls [name]: it knows a built-in one by its stored name.
+RoutingRule? storedRule(List<RoutingRule> rules, String name) => rules.where((r) => (BuiltinRule.of(r.builtin)?.storedName ?? r.name) == name).firstOrNull;
+
+/// [ruleTitle] of [storedRule], or [name] when there is no such rule now.
+String storedRuleTitle(AppL10n l, List<RoutingRule> rules, String name) {
+  final rule = storedRule(rules, name);
+  return rule == null ? name : ruleTitle(l, rule);
+}
+
 /// The whole order after [shown] (some of [all], in their new order) were dragged: they take the places they held among [all], and the
 /// rest keep theirs.
 List<String> placeShown(List<String> all, List<String> shown) {
@@ -97,9 +106,9 @@ class _RoutingPageState extends ConsumerState<RoutingPage> {
     return SprPageScaffold(
       title: l.routing,
       // A phone's title is centered: the route test is on its left, Add on its right.
-      leading: phone ? SprRoundButton(icon: LucideIcons.signpost, tooltip: l.testRoute, onPressed: () => showRouteTest(context)) : null,
+      leading: phone ? SprRoundButton(icon: LucideIcons.route, tooltip: l.testRoute, onPressed: () => showRouteTest(context)) : null,
       actions: SprToolbarGroup(children: [
-        if (!phone) SprRoundButton(icon: LucideIcons.signpost, tooltip: l.testRoute, onPressed: () => showRouteTest(context)),
+        if (!phone) SprRoundButton(icon: LucideIcons.route, tooltip: l.testRoute, onPressed: () => showRouteTest(context)),
         SprRoundButton(icon: LucideIcons.plus, tooltip: l.addRule, solid: !phone, onPressed: () => showAddRule(context)),
       ]),
       children: [

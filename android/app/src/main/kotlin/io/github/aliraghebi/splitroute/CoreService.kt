@@ -25,7 +25,7 @@ import app.splitroute.mobile.TunConfig
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.Inet6Address
-import java.net.InetAddress
+import java.net.InetAddress import java.net.InetSocketAddress
 import java.net.NetworkInterface
 
 /**
@@ -51,6 +51,9 @@ class CoreService : VpnService() {
         override fun startNetworkMonitor(l: NetworkListener) = this@CoreService.startMonitor(l)
         override fun stopNetworkMonitor() = this@CoreService.stopMonitor()
         override fun interfaces(): String = this@CoreService.interfaces()
+        override fun connectionOwner(protocol: Int, source: String, sourcePort: Int, destination: String, destinationPort: Int): String =
+            this@CoreService.connectionOwner(protocol, InetSocketAddress(InetAddress.getByName(source), sourcePort), InetSocketAddress(InetAddress.getByName(destination), destinationPort))
+        override fun sdkVersion(): Int = Build.VERSION.SDK_INT
         override fun setKillSwitch(on: Boolean, inet4Routes: String, inet6Routes: String) =
             this@CoreService.setKillSwitch(on, inet4Routes, inet6Routes)
     }
@@ -372,6 +375,17 @@ class CoreService : VpnService() {
         }
         cm.hashCode() // keeps the manager referenced for the callbacks' lifetime on old releases
         return out.toString()
+    }
+
+    /**
+     * The package behind a connection in the tunnel, empty when unknown. Android says it from version 10 on, and only to the app whose
+     * VPN is up (it throws for any other, the local proxy's case, which the core takes as unknown).
+     */
+    private fun connectionOwner(protocol: Int, source: InetSocketAddress, destination: InetSocketAddress): String {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return ""
+        val uid = getSystemService(ConnectivityManager::class.java).getConnectionOwnerUid(protocol, source, destination)
+        if (uid == android.os.Process.INVALID_UID) return ""
+        return packageManager.getPackagesForUid(uid)?.firstOrNull() ?: ""
     }
 
     private fun hostOf(a: InetAddress): String = (a.hostAddress ?: "").substringBefore('%')

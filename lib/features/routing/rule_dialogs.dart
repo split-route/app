@@ -30,7 +30,7 @@ import '../../store/repository.dart' show StoreError;
 import '../servers/add_flow.dart' show HowRow;
 import '../servers/server_dialogs.dart' show Labeled;
 import 'country_select.dart';
-import 'routing_page.dart' show RuleActionMenu, actionIcon, actionLabel, actionTone, ruleTitle;
+import 'routing_page.dart' show RuleActionMenu, actionIcon, actionLabel, actionTone, ruleTitle, storedRuleTitle;
 
 Future<void> showEditRule(BuildContext context, RoutingRule rule) => showAppDialog<void>(context, (_) => _RuleDialog(editing: rule));
 
@@ -63,6 +63,13 @@ Future<void> showAddRule(BuildContext context) async {
   }
   await showAppDialog<void>(context, (_) => _RuleDialog(kind: kind, file: file));
 }
+
+/// A custom rule already filled in: its name, its values by field (sing-box's names), what it does, and the rule it must come before to
+/// have a say (the first match wins); null puts it last.
+typedef RuleDraft = ({String name, Map<String, List<String>> fields, RuleAction action, RoutingRule? before});
+
+/// Opens the custom rule's dialog with [draft] filled in, to check and add.
+Future<void> showDraftRule(BuildContext context, RuleDraft draft) => showAppDialog<void>(context, (_) => _RuleDialog(kind: _Kind.custom, draft: draft));
 
 class _AddRuleHowDialog extends StatelessWidget {
   const _AddRuleHowDialog();
@@ -179,7 +186,7 @@ const _protocols = ['bittorrent', 'dtls', 'http', 'ntp', 'quic', 'rdp', 'ssh', '
 const _clients = ['chromium', 'firefox', 'quic-go', 'safari', 'unknown'];
 
 class _RuleDialog extends ConsumerStatefulWidget {
-  const _RuleDialog({this.editing, this.copyOf, this.kind = _Kind.ready, this.file});
+  const _RuleDialog({this.editing, this.copyOf, this.kind = _Kind.ready, this.file, this.draft});
   final RoutingRule? editing;
 
   /// A rule this one is a copy of: its dialog filled in, added on save (a built-in rule's as a custom rule, see [canDuplicate]).
@@ -190,6 +197,9 @@ class _RuleDialog extends ConsumerStatefulWidget {
 
   /// The file already picked, for [_Kind.file].
   final _File? file;
+
+  /// What an added custom rule starts with.
+  final RuleDraft? draft;
   @override
   ConsumerState<_RuleDialog> createState() => _RuleDialogState();
 }
@@ -203,11 +213,11 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     null => widget.kind,
     _ => _Kind.ready,
   };
-  late final _name = TextEditingController(text: _copying ? _copyName() : widget.editing?.name ?? '');
+  late final _name = TextEditingController(text: _copying ? _freeName(ruleTitle(AppL10n.of(context), widget.copyOf!)) : widget.editing?.name ?? (widget.draft == null ? '' : _freeName(widget.draft!.name)));
   final _url = TextEditingController();
   final _query = TextEditingController();
   final _fieldCtl = <String, TextEditingController>{};
-  late RuleAction _action = _src?.action ?? RuleAction.tunnel;
+  late RuleAction _action = _src?.action ?? widget.draft?.action ?? RuleAction.tunnel;
   late String? _serverId = _src?.serverId;
   late String? _country = widget.editing?.country;
   List<String>? _countrySets; // the country rule's new rule-sets, once another country is picked
@@ -229,10 +239,10 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   bool get _adding => !_editing && !_copying;
   RoutingRule? get _src => widget.editing ?? widget.copyOf;
 
-  /// The copy's name: the rule's, then ` 2`, ` 3`, ... until no rule has it.
-  String _copyName() {
+  /// [wanted], then with ` 2`, ` 3`, ... until no rule has it.
+  String _freeName(String wanted) {
     final taken = {for (final r in ref.read(rulesProvider).rules) r.name.toLowerCase()};
-    final base = capName(ruleTitle(AppL10n.of(context), widget.copyOf!));
+    final base = capName(wanted);
     var n = 1, name = base;
     while (taken.contains(name.toLowerCase())) {
       final suffix = ' ${++n}';
@@ -254,6 +264,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     }
     final file = widget.file;
     if (file != null) _useFile(file);
+    widget.draft?.fields.forEach((key, values) => _ctl(key).text = values.join('\n'));
   }
 
   Future<void> _loadReleases() async {
@@ -410,7 +421,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
         case _Kind.custom:
           // A built-in rule's copy goes after the person's own rules, where an added one goes.
           final after = widget.copyOf?.builtin == null ? widget.copyOf?.id : null;
-          why = await n.addCustom(name, _spec(), _urls, action: _action, serverId: serverId, after: after);
+          why = await n.addCustom(name, _spec(), _urls, action: _action, serverId: serverId, after: after, before: widget.draft?.before?.id);
       }
     }
     if (!mounted) return;
@@ -505,6 +516,8 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       _row(l.ruleLogic, _mode == 'or' ? l.ruleLogicOr : l.ruleLogicAnd, SprSelect<String>(options: const ['or', 'and'], selected: _mode, label: (v) => v.toUpperCase(), onChanged: (v) => setState(() => _mode = v), width: 90)),
       _row(l.ruleInvert, l.ruleInvertDesc, SprSwitch(value: _invert, onChanged: (v) => setState(() => _invert = v), label: l.ruleInvert)),
       _actionRow(l),
+      if (widget.draft?.before case final before?)
+        Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(l.ruleGoesBefore(ruleTitle(l, before)), style: AppText.secondary.copyWith(color: c.inkSecondary))),
       const SizedBox(height: 2),
       _Fold(
         title: l.ruleSetUrls,
@@ -659,7 +672,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           ? ruleTitle(l, widget.editing!)
           : _copying
           ? l.duplicate
-          : switch (_kind) { _Kind.ready => l.ruleAddReady, _Kind.url => l.ruleAddUrl, _Kind.file => l.ruleAddFile, _Kind.custom => l.ruleAddCustom },
+          : switch (_kind) { _Kind.ready => l.ruleAddReady, _Kind.url => l.ruleAddUrl, _Kind.file => l.ruleAddFile, _Kind.custom => widget.draft == null ? l.ruleAddCustom : l.connCreateRule },
       width: 620,
       // The apps rule keeps its sentence and search in place: only the list of apps scrolls.
       scrollable: builtin != BuiltinRule.apps,
@@ -792,6 +805,16 @@ class FormRowBox extends StatelessWidget {
   }
 }
 
+/// What a route test asks about: a pasted link is its host (and port), anything else is as typed.
+String routeQuery(String text) {
+  final q = text.trim();
+  final rest = q.replaceFirst(RegExp(r'^[a-z][a-z0-9+.-]*://', caseSensitive: false), '');
+  final host = rest.split(RegExp(r'[/?#]')).first.split('@').last;
+  // A plain http link goes to port 80; the service assumes 443 when none is given.
+  final http = q.toLowerCase().startsWith('http://') && host.isNotEmpty && !RegExp(r':\d+$').hasMatch(host.replaceFirst(RegExp(r'^\[.*\]'), ''));
+  return http ? '$host:80' : host;
+}
+
 class _RouteTestDialog extends ConsumerStatefulWidget {
   const _RouteTestDialog();
   @override
@@ -801,6 +824,9 @@ class _RouteTestDialog extends ConsumerStatefulWidget {
 class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
   final _ctl = TextEditingController();
   String? _result;
+
+  /// What the name was looked up as, or that it could not be; null when that decides nothing.
+  String? _note;
 
   /// What the answer does with the address: its icon and color; null for an error.
   RuleAction? _action;
@@ -817,7 +843,7 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
 
   Future<void> _run() async {
     final l = AppL10n.of(context);
-    final q = _ctl.text.trim();
+    final q = routeQuery(_ctl.text);
     if (q.isEmpty || _running) return;
     _running = true;
     final slow = Timer(const Duration(milliseconds: 300), () => mounted ? setState(() => _slow = true) : null);
@@ -829,15 +855,27 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
       setState(() {
         _action = action;
         _result = switch (r.kind) {
-          'list' => l.routeTestDecided(r.list, actionLabel(l, action)),
+          'list' => l.routeTestDecided(storedRuleTitle(l, ref.read(rulesProvider).rules, r.list), actionLabel(l, action)),
+          'local' => l.routeTestDecided(l.builtinLan, actionLabel(l, action)),
+          'ipv6' => l.routeTestDecided(l.blockIpv6, actionLabel(l, action)),
           'bypass' => l.routeTestBypass(r.tunnel), // the service sends the server's name
           _ => l.routeTestNoMatch(actionLabel(l, action)),
+        };
+        // A rule that matched the name decided without its address.
+        _note = switch (r.unresolved) {
+          _ when r.address.isNotEmpty => l.routeTestAddress(r.address),
+          _ when r.kind != 'default' => null,
+          'off' => l.routeTestOff,
+          'no_address' => l.routeTestNoAddress,
+          'failed' => l.routeTestLookupFailed,
+          _ => null,
         };
       });
     } on GrpcError catch (e) {
       if (mounted) {
         setState(() {
           _action = null;
+          _note = null;
           _result = e.message ?? 'The service could not answer.';
         });
       }
@@ -880,7 +918,12 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
                         padding: const EdgeInsetsDirectional.only(top: 2, end: 10),
                         child: Icon(action == null ? LucideIcons.circleAlert : actionIcon(action), size: 16, color: tone),
                       ),
-                      Expanded(child: Text(_result!, style: AppText.body.copyWith(color: c.ink))),
+                      Expanded(
+                        child: SelectionArea(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(_result!, style: AppText.body.copyWith(color: c.ink)),
+                          if (_note != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(_note!, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+                        ])),
+                      ),
                     ]),
                   ),
                 ),

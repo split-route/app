@@ -13,6 +13,9 @@ const requiredApiRev = 33;
 /// The revision that has Watch and TestStream. An older service is polled and asked with unary calls, as before.
 const streamApiRev = 34;
 
+/// The revision that can list the connections it carries, and the requests its rules blocked. With an older service the page says that the service needs an update.
+const connectionsApiRev = 41;
+
 /// One message either way: a snapshot carries every list's entries. The same bound as the service (`api.MaxMessage`).
 const maxMessage = 64 << 20;
 

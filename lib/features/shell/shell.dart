@@ -16,6 +16,7 @@ import '../../state/app_state.dart';
 import '../../state/deep_links.dart';
 import '../../state/native_events.dart';
 import '../../state/prefs.dart';
+import '../connections/connections_page.dart';
 import '../home/home_page.dart';
 import '../more/more_page.dart';
 import '../routing/routing_page.dart';
@@ -84,6 +85,7 @@ class Shell extends ConsumerWidget {
           Destination.general => const GeneralPage(),
           Destination.advanced => const AdvancedPage(),
           Destination.about => const AboutPage(),
+          Destination.connections => const ConnectionsPage(),
         };
 
   /// A page change follows the navigation that was used. With the sidebar the pages are in a column, so the new page slides in from
@@ -116,7 +118,7 @@ class Shell extends ConsumerWidget {
       transitionBuilder: (child, anim) {
         final incoming = child.key == ValueKey(key);
         // The bottom bar slides by the bar's tab order, which differs from the sidebar's.
-        int tab(Destination d) => bottomNavPages.indexOf(settingsPages.contains(d) ? Destination.more : d);
+        int tab(Destination d) => bottomNavPages.indexOf(settingsPages.contains(d) ? Destination.more : navOf(d));
         final forward = bottomBar ? tab(nav.page) >= tab(nav.previous) : nav.forward;
         final dir = (forward ? 1.0 : -1.0) * (isRtl ? -1.0 : 1.0);
         // The incoming page starts a step to the side it comes from; the outgoing one (its animation runs backwards) ends a step on

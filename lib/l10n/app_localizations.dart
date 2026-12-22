@@ -1213,6 +1213,30 @@ abstract class AppL10n {
   /// **'Domain or IP address'**
   String get routeTestHint;
 
+  /// No description provided for @routeTestAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Looked up as {ip}'**
+  String routeTestAddress(String ip);
+
+  /// No description provided for @routeTestOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN is off, so the name was not looked up and rules with IP addresses were not checked.'**
+  String get routeTestOff;
+
+  /// No description provided for @routeTestNoAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'This name has no IP address in DNS, so there is nothing to connect to. Check the spelling, or try a subdomain.'**
+  String get routeTestNoAddress;
+
+  /// No description provided for @routeTestLookupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS did not answer for this name, so rules with IP addresses were not checked.'**
+  String get routeTestLookupFailed;
+
   /// No description provided for @routeTestDecided.
   ///
   /// In en, this message translates to:
@@ -1372,7 +1396,7 @@ abstract class AppL10n {
   /// No description provided for @speedChartHint.
   ///
   /// In en, this message translates to:
-  /// **'dots: average, lines: peak'**
+  /// **'line: average, dots: peak'**
   String get speedChartHint;
 
   /// No description provided for @nothingRecorded.
@@ -3298,7 +3322,7 @@ abstract class AppL10n {
   /// No description provided for @fakeIpDesc.
   ///
   /// In en, this message translates to:
-  /// **'Answers tunnel names with fake addresses and lets the tunnel look up the real ones. IP rules stop matching them.'**
+  /// **'Answers tunnel names with fake addresses at once, so connections start faster. While a rule has IP addresses, as the country rule does, names that no rule lists are still looked up first.'**
   String get fakeIpDesc;
 
   /// No description provided for @latencyJustNow.
@@ -3691,10 +3715,28 @@ abstract class AppL10n {
   /// **'See the address and location websites see for you.'**
   String get toolIpCheckDesc;
 
+  /// No description provided for @toolRouteTestDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'See which rule a site or address matches, and whether it goes through the VPN.'**
+  String get toolRouteTestDesc;
+
+  /// No description provided for @toolIpv6Leak.
+  ///
+  /// In en, this message translates to:
+  /// **'IPv6 leak test'**
+  String get toolIpv6Leak;
+
+  /// No description provided for @toolIpv6LeakDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'See whether websites can reach you over IPv6, and with which address.'**
+  String get toolIpv6LeakDesc;
+
   /// No description provided for @toolsNote.
   ///
   /// In en, this message translates to:
-  /// **'Each tool opens a website in your browser. In proxy mode the browser only goes through the VPN if it uses the proxy, so it may show your real address.'**
+  /// **'Tools with an arrow open a website in your browser. Your routing rules apply to these sites too, so one that goes direct shows your real address. In proxy mode the browser only goes through the VPN if it uses the proxy.'**
   String get toolsNote;
 
   /// No description provided for @directDns.
@@ -4134,6 +4176,366 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Save image'**
   String get saveImage;
+
+  /// No description provided for @connections.
+  ///
+  /// In en, this message translates to:
+  /// **'Live connections'**
+  String get connections;
+
+  /// No description provided for @toolConnectionsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'See which sites and apps are connected now, by which rule, and through which server.'**
+  String get toolConnectionsDesc;
+
+  /// No description provided for @connOpenTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Active ({count})'**
+  String connOpenTab(int count);
+
+  /// No description provided for @connClosedTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed ({count})'**
+  String connClosedTab(int count);
+
+  /// No description provided for @connPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause updates'**
+  String get connPause;
+
+  /// No description provided for @connResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume updates'**
+  String get connResume;
+
+  /// No description provided for @connCloseAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminate listed connections'**
+  String get connCloseAll;
+
+  /// No description provided for @connCloseAllMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 connection} other{{count} connections}} will be terminated. Apps usually reconnect at once, by the current rules.'**
+  String connCloseAllMsg(int count);
+
+  /// No description provided for @connClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminate'**
+  String get connClose;
+
+  /// No description provided for @connCloseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Terminate connection?'**
+  String get connCloseTitle;
+
+  /// No description provided for @connCloseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection could not be terminated.'**
+  String get connCloseFailed;
+
+  /// No description provided for @connCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy address'**
+  String get connCopy;
+
+  /// No description provided for @connSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search sites, apps, rules, servers…'**
+  String get connSearch;
+
+  /// No description provided for @connSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort by'**
+  String get connSort;
+
+  /// No description provided for @connSortNewest.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest'**
+  String get connSortNewest;
+
+  /// No description provided for @connSortLongest.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest'**
+  String get connSortLongest;
+
+  /// No description provided for @connSortSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fastest'**
+  String get connSortSpeed;
+
+  /// No description provided for @connSortData.
+  ///
+  /// In en, this message translates to:
+  /// **'Most traffic'**
+  String get connSortData;
+
+  /// No description provided for @connNoneOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is connected'**
+  String get connNoneOpen;
+
+  /// No description provided for @connNoneOpenMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a site or an app and its connections show up here.'**
+  String get connNoneOpenMsg;
+
+  /// No description provided for @connNoneClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'No closed connections'**
+  String get connNoneClosed;
+
+  /// No description provided for @connNoneClosedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections that end are listed here.'**
+  String get connNoneClosedMsg;
+
+  /// No description provided for @connNoMatch.
+  ///
+  /// In en, this message translates to:
+  /// **'No matches'**
+  String get connNoMatch;
+
+  /// No description provided for @connNoMatchMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'No connection matches your search.'**
+  String get connNoMatchMsg;
+
+  /// No description provided for @connOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN is off'**
+  String get connOff;
+
+  /// No description provided for @connOffMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to see what goes through it.'**
+  String get connOffMsg;
+
+  /// No description provided for @connOldServiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The service needs an update'**
+  String get connOldServiceTitle;
+
+  /// No description provided for @connOldService.
+  ///
+  /// In en, this message translates to:
+  /// **'The Split Route service on this device is older than the app and can\'t list connections. Update it, then come back.'**
+  String get connOldService;
+
+  /// No description provided for @connRuleDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Default route'**
+  String get connRuleDefault;
+
+  /// No description provided for @connRuleBypass.
+  ///
+  /// In en, this message translates to:
+  /// **'Server\'s own bypass'**
+  String get connRuleBypass;
+
+  /// No description provided for @connAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Address'**
+  String get connAddress;
+
+  /// No description provided for @connPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get connPort;
+
+  /// No description provided for @connKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get connKind;
+
+  /// No description provided for @connApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get connApp;
+
+  /// No description provided for @connSource.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get connSource;
+
+  /// No description provided for @connRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule'**
+  String get connRule;
+
+  /// No description provided for @connRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Route'**
+  String get connRoute;
+
+  /// No description provided for @connStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Started'**
+  String get connStarted;
+
+  /// No description provided for @connDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration'**
+  String get connDuration;
+
+  /// No description provided for @connIsOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get connIsOpen;
+
+  /// No description provided for @connIsClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get connIsClosed;
+
+  /// No description provided for @connCreateRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Create rule'**
+  String get connCreateRule;
+
+  /// No description provided for @connRuleWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What should the rule match?'**
+  String get connRuleWhat;
+
+  /// No description provided for @connRuleSite.
+  ///
+  /// In en, this message translates to:
+  /// **'This site'**
+  String get connRuleSite;
+
+  /// No description provided for @connRuleSiteHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'{site} and everything under it, from any app.'**
+  String connRuleSiteHelp(String site);
+
+  /// No description provided for @connRuleAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'This address'**
+  String get connRuleAddress;
+
+  /// No description provided for @connRuleApp.
+  ///
+  /// In en, this message translates to:
+  /// **'This app'**
+  String get connRuleApp;
+
+  /// No description provided for @connRuleAppHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything {app} sends, whatever the site.'**
+  String connRuleAppHelp(String app);
+
+  /// No description provided for @ruleGoesBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'It goes right above “{rule}”, which decides this now. The first rule that matches wins.'**
+  String ruleGoesBefore(String rule);
+
+  /// No description provided for @tunStack.
+  ///
+  /// In en, this message translates to:
+  /// **'TUN stack'**
+  String get tunStack;
+
+  /// No description provided for @tunStackDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'What handles the VPN\'s traffic. Try gVisor if the VPN connects but nothing loads. It uses more CPU.'**
+  String get tunStackDesc;
+
+  /// No description provided for @tunStackSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get tunStackSystem;
+
+  /// No description provided for @connBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get connBlocked;
+
+  /// No description provided for @connBlockedTab.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked ({count})'**
+  String connBlockedTab(int count);
+
+  /// No description provided for @connSortAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Most attempts'**
+  String get connSortAttempts;
+
+  /// No description provided for @connNoneBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing was blocked'**
+  String get connNoneBlocked;
+
+  /// No description provided for @connNoneBlockedMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked requests show up here.'**
+  String get connNoneBlockedMsg;
+
+  /// No description provided for @connAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'Attempts'**
+  String get connAttempts;
+
+  /// No description provided for @connFirstTry.
+  ///
+  /// In en, this message translates to:
+  /// **'First blocked'**
+  String get connFirstTry;
+
+  /// No description provided for @connLastTry.
+  ///
+  /// In en, this message translates to:
+  /// **'Last blocked'**
+  String get connLastTry;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

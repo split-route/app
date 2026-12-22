@@ -27,7 +27,7 @@ class Sidebar extends ConsumerWidget {
   double get _h => rail ? _railItemHeight : _itemHeight;
 
   double _offset(Destination d) {
-    final i = mainPages.indexOf(d);
+    final i = mainPages.indexOf(navOf(d));
     if (i >= 0) return i * _h;
 
     return mainPages.length * _h +
@@ -52,7 +52,7 @@ class Sidebar extends ConsumerWidget {
     }
 
     Widget item(Destination d) {
-      final selected = nav.page == d;
+      final selected = navOf(nav.page) == d;
 
       return SizedBox(
         height: _h,

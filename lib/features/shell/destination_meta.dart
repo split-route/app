@@ -14,6 +14,7 @@ extension DestinationMeta on Destination {
         Destination.general => l.general,
         Destination.advanced => l.advanced,
         Destination.about => l.about,
+        Destination.connections => l.connections,
       };
 
   IconData get icon => switch (this) {
@@ -25,5 +26,6 @@ extension DestinationMeta on Destination {
         Destination.general => LucideIcons.settings,
         Destination.advanced => LucideIcons.slidersHorizontal,
         Destination.about => LucideIcons.info,
+        Destination.connections => LucideIcons.activity,
       };
 }

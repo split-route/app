@@ -3991,6 +3991,8 @@ class RouteResult extends $pb.GeneratedMessage {
     $core.String? action,
     $core.String? tunnel,
     $core.Iterable<$core.String>? notes,
+    $core.String? address,
+    $core.String? unresolved,
   }) {
     final result = RouteResult._();
     if (kind != null) result.kind = kind;
@@ -3998,6 +4000,8 @@ class RouteResult extends $pb.GeneratedMessage {
     if (action != null) result.action = action;
     if (tunnel != null) result.tunnel = tunnel;
     if (notes != null) result.notes.addAll(notes);
+    if (address != null) result.address = address;
+    if (unresolved != null) result.unresolved = unresolved;
     return result;
   }
 
@@ -4019,6 +4023,8 @@ class RouteResult extends $pb.GeneratedMessage {
     ..aOS(3, _omitFieldNames ? '' : 'action')
     ..aOS(4, _omitFieldNames ? '' : 'tunnel')
     ..pPS(5, _omitFieldNames ? '' : 'notes')
+    ..aOS(6, _omitFieldNames ? '' : 'address')
+    ..aOS(7, _omitFieldNames ? '' : 'unresolved')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -4081,6 +4087,688 @@ class RouteResult extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(5)
   $pb.PbList<$core.String> get notes => $_getList(4);
+
+  @$pb.TagNumber(6)
+  $core.String get address => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set address($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasAddress() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearAddress() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get unresolved => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set unresolved($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasUnresolved() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearUnresolved() => $_clearField(7);
+}
+
+/// closed_since_ms leaves out the connections that closed before it: the now_ms of the last answer, or 0 for all that are remembered.
+class ConnectionsRequest extends $pb.GeneratedMessage {
+  factory ConnectionsRequest({
+    $fixnum.Int64? closedSinceMs,
+  }) {
+    final result = ConnectionsRequest._();
+    if (closedSinceMs != null) result.closedSinceMs = closedSinceMs;
+    return result;
+  }
+
+  ConnectionsRequest._();
+
+  factory ConnectionsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ConnectionsRequest()..mergeFromBuffer(data, registry);
+  factory ConnectionsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ConnectionsRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ConnectionsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: ConnectionsRequest.$_createMessage)
+    ..aInt64(1, _omitFieldNames ? '' : 'closedSinceMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ConnectionsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ConnectionsRequest copyWith(void Function(ConnectionsRequest) updates) =>
+      super.copyWith((message) => updates(message as ConnectionsRequest))
+          as ConnectionsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use ConnectionsRequest() / ConnectionsRequest.new instead')
+  static ConnectionsRequest create() => ConnectionsRequest._();
+  static $pb.GeneratedMessage $_createMessage() => ConnectionsRequest._();
+  @$core.override
+  ConnectionsRequest createEmptyInstance() => ConnectionsRequest._();
+  @$core.pragma('dart2js:noInline')
+  static ConnectionsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ConnectionsRequest>(
+          ConnectionsRequest.$_createMessage);
+  static ConnectionsRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get closedSinceMs => $_getI64(0);
+  @$pb.TagNumber(1)
+  set closedSinceMs($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasClosedSinceMs() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearClosedSinceMs() => $_clearField(1);
+}
+
+class ConnectionsResponse extends $pb.GeneratedMessage {
+  factory ConnectionsResponse({
+    $core.bool? running,
+    $fixnum.Int64? nowMs,
+    $core.Iterable<Connection>? connections,
+    $core.Iterable<BlockedRequest>? blocked,
+  }) {
+    final result = ConnectionsResponse._();
+    if (running != null) result.running = running;
+    if (nowMs != null) result.nowMs = nowMs;
+    if (connections != null) result.connections.addAll(connections);
+    if (blocked != null) result.blocked.addAll(blocked);
+    return result;
+  }
+
+  ConnectionsResponse._();
+
+  factory ConnectionsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ConnectionsResponse()..mergeFromBuffer(data, registry);
+  factory ConnectionsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      ConnectionsResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'ConnectionsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: ConnectionsResponse.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'running')
+    ..aInt64(2, _omitFieldNames ? '' : 'nowMs')
+    ..pPM<Connection>(3, _omitFieldNames ? '' : 'connections',
+        subBuilder: Connection.$_createMessage)
+    ..pPM<BlockedRequest>(4, _omitFieldNames ? '' : 'blocked',
+        subBuilder: BlockedRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ConnectionsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  ConnectionsResponse copyWith(void Function(ConnectionsResponse) updates) =>
+      super.copyWith((message) => updates(message as ConnectionsResponse))
+          as ConnectionsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use ConnectionsResponse() / ConnectionsResponse.new instead')
+  static ConnectionsResponse create() => ConnectionsResponse._();
+  static $pb.GeneratedMessage $_createMessage() => ConnectionsResponse._();
+  @$core.override
+  ConnectionsResponse createEmptyInstance() => ConnectionsResponse._();
+  @$core.pragma('dart2js:noInline')
+  static ConnectionsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<ConnectionsResponse>(
+          ConnectionsResponse.$_createMessage);
+  static ConnectionsResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get running => $_getBF(0);
+  @$pb.TagNumber(1)
+  set running($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasRunning() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearRunning() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get nowMs => $_getI64(1);
+  @$pb.TagNumber(2)
+  set nowMs($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasNowMs() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearNowMs() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $pb.PbList<Connection> get connections => $_getList(2);
+
+  @$pb.TagNumber(4)
+  $pb.PbList<BlockedRequest> get blocked => $_getList(3);
+}
+
+/// BlockedRequest is a request that a rule refused; the same one made again is counted, not repeated. Its fields are as in Connection.
+class BlockedRequest extends $pb.GeneratedMessage {
+  factory BlockedRequest({
+    $core.String? id,
+    $core.String? network,
+    $core.String? host,
+    $core.String? address,
+    $core.int? port,
+    $core.String? app,
+    $core.String? rule,
+    $core.String? list,
+    $fixnum.Int64? count,
+    $fixnum.Int64? firstMs,
+    $fixnum.Int64? lastMs,
+  }) {
+    final result = BlockedRequest._();
+    if (id != null) result.id = id;
+    if (network != null) result.network = network;
+    if (host != null) result.host = host;
+    if (address != null) result.address = address;
+    if (port != null) result.port = port;
+    if (app != null) result.app = app;
+    if (rule != null) result.rule = rule;
+    if (list != null) result.list = list;
+    if (count != null) result.count = count;
+    if (firstMs != null) result.firstMs = firstMs;
+    if (lastMs != null) result.lastMs = lastMs;
+    return result;
+  }
+
+  BlockedRequest._();
+
+  factory BlockedRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      BlockedRequest()..mergeFromBuffer(data, registry);
+  factory BlockedRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      BlockedRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'BlockedRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: BlockedRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'network')
+    ..aOS(3, _omitFieldNames ? '' : 'host')
+    ..aOS(4, _omitFieldNames ? '' : 'address')
+    ..aI(5, _omitFieldNames ? '' : 'port', fieldType: $pb.PbFieldType.OU3)
+    ..aOS(6, _omitFieldNames ? '' : 'app')
+    ..aOS(7, _omitFieldNames ? '' : 'rule')
+    ..aOS(8, _omitFieldNames ? '' : 'list')
+    ..aInt64(9, _omitFieldNames ? '' : 'count')
+    ..aInt64(10, _omitFieldNames ? '' : 'firstMs')
+    ..aInt64(11, _omitFieldNames ? '' : 'lastMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  BlockedRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  BlockedRequest copyWith(void Function(BlockedRequest) updates) =>
+      super.copyWith((message) => updates(message as BlockedRequest))
+          as BlockedRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use BlockedRequest() / BlockedRequest.new instead')
+  static BlockedRequest create() => BlockedRequest._();
+  static $pb.GeneratedMessage $_createMessage() => BlockedRequest._();
+  @$core.override
+  BlockedRequest createEmptyInstance() => BlockedRequest._();
+  @$core.pragma('dart2js:noInline')
+  static BlockedRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<BlockedRequest>(
+          BlockedRequest.$_createMessage);
+  static BlockedRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get network => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set network($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasNetwork() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearNetwork() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get host => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set host($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasHost() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearHost() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get address => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set address($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasAddress() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearAddress() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.int get port => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set port($core.int value) => $_setUnsignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasPort() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearPort() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get app => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set app($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasApp() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearApp() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get rule => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set rule($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasRule() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearRule() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.String get list => $_getSZ(7);
+  @$pb.TagNumber(8)
+  set list($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasList() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearList() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $fixnum.Int64 get count => $_getI64(8);
+  @$pb.TagNumber(9)
+  set count($fixnum.Int64 value) => $_setInt64(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasCount() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearCount() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $fixnum.Int64 get firstMs => $_getI64(9);
+  @$pb.TagNumber(10)
+  set firstMs($fixnum.Int64 value) => $_setInt64(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasFirstMs() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearFirstMs() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $fixnum.Int64 get lastMs => $_getI64(10);
+  @$pb.TagNumber(11)
+  set lastMs($fixnum.Int64 value) => $_setInt64(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasLastMs() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearLastMs() => $_clearField(11);
+}
+
+class Connection extends $pb.GeneratedMessage {
+  factory Connection({
+    $core.String? id,
+    $core.String? network,
+    $core.String? host,
+    $core.String? address,
+    $core.int? port,
+    $core.String? source,
+    $core.String? app,
+    $core.String? protocol,
+    $core.String? rule,
+    $core.String? list,
+    $core.bool? direct,
+    $core.String? tunnel,
+    $core.bool? pooled,
+    $fixnum.Int64? up,
+    $fixnum.Int64? down,
+    $fixnum.Int64? startedMs,
+    $fixnum.Int64? closedMs,
+  }) {
+    final result = Connection._();
+    if (id != null) result.id = id;
+    if (network != null) result.network = network;
+    if (host != null) result.host = host;
+    if (address != null) result.address = address;
+    if (port != null) result.port = port;
+    if (source != null) result.source = source;
+    if (app != null) result.app = app;
+    if (protocol != null) result.protocol = protocol;
+    if (rule != null) result.rule = rule;
+    if (list != null) result.list = list;
+    if (direct != null) result.direct = direct;
+    if (tunnel != null) result.tunnel = tunnel;
+    if (pooled != null) result.pooled = pooled;
+    if (up != null) result.up = up;
+    if (down != null) result.down = down;
+    if (startedMs != null) result.startedMs = startedMs;
+    if (closedMs != null) result.closedMs = closedMs;
+    return result;
+  }
+
+  Connection._();
+
+  factory Connection.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Connection()..mergeFromBuffer(data, registry);
+  factory Connection.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      Connection()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'Connection',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: Connection.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'network')
+    ..aOS(3, _omitFieldNames ? '' : 'host')
+    ..aOS(4, _omitFieldNames ? '' : 'address')
+    ..aI(5, _omitFieldNames ? '' : 'port', fieldType: $pb.PbFieldType.OU3)
+    ..aOS(6, _omitFieldNames ? '' : 'source')
+    ..aOS(7, _omitFieldNames ? '' : 'app')
+    ..aOS(8, _omitFieldNames ? '' : 'protocol')
+    ..aOS(9, _omitFieldNames ? '' : 'rule')
+    ..aOS(10, _omitFieldNames ? '' : 'list')
+    ..aOB(11, _omitFieldNames ? '' : 'direct')
+    ..aOS(12, _omitFieldNames ? '' : 'tunnel')
+    ..aOB(13, _omitFieldNames ? '' : 'pooled')
+    ..aInt64(14, _omitFieldNames ? '' : 'up')
+    ..aInt64(15, _omitFieldNames ? '' : 'down')
+    ..aInt64(16, _omitFieldNames ? '' : 'startedMs')
+    ..aInt64(17, _omitFieldNames ? '' : 'closedMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Connection clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  Connection copyWith(void Function(Connection) updates) =>
+      super.copyWith((message) => updates(message as Connection)) as Connection;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use Connection() / Connection.new instead')
+  static Connection create() => Connection._();
+  static $pb.GeneratedMessage $_createMessage() => Connection._();
+  @$core.override
+  Connection createEmptyInstance() => Connection._();
+  @$core.pragma('dart2js:noInline')
+  static Connection getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<Connection>(Connection.$_createMessage);
+  static Connection? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get network => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set network($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasNetwork() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearNetwork() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get host => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set host($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasHost() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearHost() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get address => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set address($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasAddress() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearAddress() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.int get port => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set port($core.int value) => $_setUnsignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasPort() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearPort() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get source => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set source($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasSource() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearSource() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get app => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set app($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasApp() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearApp() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.String get protocol => $_getSZ(7);
+  @$pb.TagNumber(8)
+  set protocol($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasProtocol() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearProtocol() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.String get rule => $_getSZ(8);
+  @$pb.TagNumber(9)
+  set rule($core.String value) => $_setString(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasRule() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearRule() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.String get list => $_getSZ(9);
+  @$pb.TagNumber(10)
+  set list($core.String value) => $_setString(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasList() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearList() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.bool get direct => $_getBF(10);
+  @$pb.TagNumber(11)
+  set direct($core.bool value) => $_setBool(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasDirect() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearDirect() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $core.String get tunnel => $_getSZ(11);
+  @$pb.TagNumber(12)
+  set tunnel($core.String value) => $_setString(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasTunnel() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearTunnel() => $_clearField(12);
+
+  @$pb.TagNumber(13)
+  $core.bool get pooled => $_getBF(12);
+  @$pb.TagNumber(13)
+  set pooled($core.bool value) => $_setBool(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasPooled() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearPooled() => $_clearField(13);
+
+  @$pb.TagNumber(14)
+  $fixnum.Int64 get up => $_getI64(13);
+  @$pb.TagNumber(14)
+  set up($fixnum.Int64 value) => $_setInt64(13, value);
+  @$pb.TagNumber(14)
+  $core.bool hasUp() => $_has(13);
+  @$pb.TagNumber(14)
+  void clearUp() => $_clearField(14);
+
+  @$pb.TagNumber(15)
+  $fixnum.Int64 get down => $_getI64(14);
+  @$pb.TagNumber(15)
+  set down($fixnum.Int64 value) => $_setInt64(14, value);
+  @$pb.TagNumber(15)
+  $core.bool hasDown() => $_has(14);
+  @$pb.TagNumber(15)
+  void clearDown() => $_clearField(15);
+
+  @$pb.TagNumber(16)
+  $fixnum.Int64 get startedMs => $_getI64(15);
+  @$pb.TagNumber(16)
+  set startedMs($fixnum.Int64 value) => $_setInt64(15, value);
+  @$pb.TagNumber(16)
+  $core.bool hasStartedMs() => $_has(15);
+  @$pb.TagNumber(16)
+  void clearStartedMs() => $_clearField(16);
+
+  @$pb.TagNumber(17)
+  $fixnum.Int64 get closedMs => $_getI64(16);
+  @$pb.TagNumber(17)
+  set closedMs($fixnum.Int64 value) => $_setInt64(16, value);
+  @$pb.TagNumber(17)
+  $core.bool hasClosedMs() => $_has(16);
+  @$pb.TagNumber(17)
+  void clearClosedMs() => $_clearField(17);
+}
+
+class CloseConnectionsRequest extends $pb.GeneratedMessage {
+  factory CloseConnectionsRequest({
+    $core.Iterable<$core.String>? ids,
+  }) {
+    final result = CloseConnectionsRequest._();
+    if (ids != null) result.ids.addAll(ids);
+    return result;
+  }
+
+  CloseConnectionsRequest._();
+
+  factory CloseConnectionsRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CloseConnectionsRequest()..mergeFromBuffer(data, registry);
+  factory CloseConnectionsRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CloseConnectionsRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'CloseConnectionsRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: CloseConnectionsRequest.$_createMessage)
+    ..pPS(1, _omitFieldNames ? '' : 'ids')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CloseConnectionsRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CloseConnectionsRequest copyWith(
+          void Function(CloseConnectionsRequest) updates) =>
+      super.copyWith((message) => updates(message as CloseConnectionsRequest))
+          as CloseConnectionsRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use CloseConnectionsRequest() / CloseConnectionsRequest.new instead')
+  static CloseConnectionsRequest create() => CloseConnectionsRequest._();
+  static $pb.GeneratedMessage $_createMessage() => CloseConnectionsRequest._();
+  @$core.override
+  CloseConnectionsRequest createEmptyInstance() => CloseConnectionsRequest._();
+  @$core.pragma('dart2js:noInline')
+  static CloseConnectionsRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<CloseConnectionsRequest>(
+          CloseConnectionsRequest.$_createMessage);
+  static CloseConnectionsRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<$core.String> get ids => $_getList(0);
+}
+
+class CloseConnectionsResponse extends $pb.GeneratedMessage {
+  factory CloseConnectionsResponse() => CloseConnectionsResponse._();
+
+  CloseConnectionsResponse._();
+
+  factory CloseConnectionsResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CloseConnectionsResponse()..mergeFromBuffer(data, registry);
+  factory CloseConnectionsResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CloseConnectionsResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'CloseConnectionsResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: CloseConnectionsResponse.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CloseConnectionsResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CloseConnectionsResponse copyWith(
+          void Function(CloseConnectionsResponse) updates) =>
+      super.copyWith((message) => updates(message as CloseConnectionsResponse))
+          as CloseConnectionsResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use CloseConnectionsResponse() / CloseConnectionsResponse.new instead')
+  static CloseConnectionsResponse create() => CloseConnectionsResponse._();
+  static $pb.GeneratedMessage $_createMessage() => CloseConnectionsResponse._();
+  @$core.override
+  CloseConnectionsResponse createEmptyInstance() =>
+      CloseConnectionsResponse._();
+  @$core.pragma('dart2js:noInline')
+  static CloseConnectionsResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<CloseConnectionsResponse>(
+          CloseConnectionsResponse.$_createMessage);
+  static CloseConnectionsResponse? _defaultInstance;
 }
 
 class ExitIpRequest extends $pb.GeneratedMessage {

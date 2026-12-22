@@ -28,6 +28,7 @@ class SprSelect<T> extends StatelessWidget {
     this.actionsOf,
     this.selectedLabel,
     this.compactIcon,
+    this.compactSize = 34,
     this.title,
     this.sheetAction,
   });
@@ -60,6 +61,9 @@ class SprSelect<T> extends StatelessWidget {
   /// On a phone the closed control is this round icon (a settings or three-dots button) instead of the chosen name: the
   /// choices open as a bottom sheet either way.
   final IconData? compactIcon;
+
+  /// The round icon's size: as tall as what it stands beside.
+  final double compactSize;
 
   /// The heading of the phone sheet; without one, the settings row it sits in gives its title.
   final String? title;
@@ -98,7 +102,7 @@ class SprSelect<T> extends StatelessWidget {
           entries: entries,
           onSelected: onChanged,
           builder: (context, open, hover) => IgnorePointer(
-            child: SprRoundButton(icon: compactIcon!, tooltip: label(selected), size: 34, active: open || hover, onPressed: () {}),
+            child: SprRoundButton(icon: compactIcon!, tooltip: label(selected), size: compactSize, active: open || hover, onPressed: () {}),
           ),
         ),
       );
