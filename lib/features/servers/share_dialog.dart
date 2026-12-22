@@ -33,8 +33,10 @@ final bool _canShareSheet = isMobile || isMacOS;
 
 /// What a server's menu item says, by its protocol ([Server.kind]): Export with the export icon when it only has files, else Share &
 /// export with the share icon (a link and a QR code, and files). Only a subscription is share-only (its menu says Share).
-({String label, IconData icon}) shareMenuOf(AppL10n l, String kind) =>
-    linkProtocols.contains(kind) ? (label: l.shareAndExport, icon: LucideIcons.share2) : (label: l.export, icon: LucideIcons.fileDown);
+/// `short` is the label for a swipe button, which has no room for both words.
+({String label, String short, IconData icon}) shareMenuOf(AppL10n l, String kind) => linkProtocols.contains(kind)
+    ? (label: l.shareAndExport, short: l.share, icon: LucideIcons.share2)
+    : (label: l.export, short: l.export, icon: LucideIcons.fileDown);
 
 /// A server's share dialog: its link as a QR code and as text, and its files under Export. A server that only has files and has one
 /// (OpenVPN) is exported at once, without a dialog.

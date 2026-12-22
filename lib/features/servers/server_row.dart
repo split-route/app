@@ -61,6 +61,8 @@ class ServerRow extends ConsumerWidget {
     final inUse = inAuto == 2 || (inAuto == 1 && pooled);
     final n = ref.read(serversProvider.notifier);
     void test() => n.test(serverId: server.id);
+    final share = shareMenuOf(l, server.kind);
+    void shareIt() => showShareServer(context, ref, server);
     void edit() => showEditServer(context, server);
     Future<void> delete() async {
       final ok = await showConfirm(
@@ -85,9 +87,9 @@ class ServerRow extends ConsumerWidget {
         ),
       SprMenuOption<void>(
         null,
-        shareMenuOf(l, server.kind).label,
-        icon: shareMenuOf(l, server.kind).icon,
-        onTap: () => showShareServer(context, ref, server),
+        share.label,
+        icon: share.icon,
+        onTap: shareIt,
       ),
       SprMenuOption<void>(
         null,
@@ -113,6 +115,7 @@ class ServerRow extends ConsumerWidget {
       actions: [
         if (!anyTesting)
           SprSwipeAction(LucideIcons.gauge, l.testShort, c.accent, test),
+        SprSwipeAction(share.icon, share.short, c.violet, shareIt),
         SprSwipeAction(LucideIcons.pencil, l.edit, c.inkSecondary, edit),
         SprSwipeAction(LucideIcons.trash2, l.delete, c.danger, delete),
       ],
