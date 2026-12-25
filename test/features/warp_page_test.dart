@@ -48,6 +48,15 @@ void main() {
         }
       }
 
+      // What writes the account to the disk takes as long as the computer needs. Only settle() lets it finish: awaiting it would hang.
+      Future<void> until(bool Function() done) async {
+        await settle();
+        for (var i = 0; i < 20 && !done(); i++) {
+          await settle();
+        }
+        expect(done(), isTrue, reason: 'it never ended');
+      }
+
       await settle();
       final fa = lang == 'fa';
       c.read(navProvider.notifier).go(Destination.more);
@@ -66,7 +75,7 @@ void main() {
       await t.pump();
       expect(h.service.warpAsked, isEmpty, reason: 'nothing is made before the person agrees');
       await t.tap(find.widgetWithText(SprButton, fa ? 'ساخت حساب رایگان' : 'Create free account'));
-      await settle();
+      await until(() => c.read(serversProvider).servers.any((s) => s.id == 'warp'));
       expect((pref(), c.read(serversProvider).servers.any((s) => s.id == 'warp')), ('', true));
       await _shot('ready_$lang');
       await t.tap(after);
@@ -86,7 +95,9 @@ void main() {
       // The other tunnel needs other keys. What Cloudflare refuses changes nothing.
       final warp = c.read(warpProvider.notifier);
       Future<(WarpFailure, String)?> run(Future<(WarpFailure, String)?> change) async {
-        await settle();
+        var over = false;
+        change.whenComplete(() => over = true).ignore();
+        await until(() => over);
         return change;
       }
 
@@ -122,10 +133,7 @@ void main() {
       await settle();
       h.service.warpSays = pb.WarpInfoResponse(type: 'free', devices: 1, createdMs: Int64(1798100000000));
       await t.tap(find.descendant(of: find.byType(SprDialog), matching: remove));
-      await settle();
-      for (var i = 0; i < 10 && h.service.warpRemoved.isEmpty; i++) {
-        await settle(); // the account is written to the disk first, however busy the computer is
-      }
+      await until(() => h.service.warpRemoved.isNotEmpty);
       expect((h.service.warpAsked.last, h.service.warpRemoved.join()), ('//wireguard/', 'dev1/tok'));
       expect((c.read(secretsProvider).warpAccount?.license, find.text('WARP+\u200E').evaluate().length), ('', 0));
       expect(find.widgetWithText(SprButton, fa ? 'حساب جدید' : 'New account'), findsOneWidget);
@@ -140,8 +148,7 @@ void main() {
         expect(find.textContaining(fa ? 'در حال پرسیدن' : 'Asking'), findsNothing);
         await _shot('busy_${label == 'WireGuard' ? 'protocol' : 'renew'}_$lang');
         gate.complete();
-        await settle();
-        expect(await going, isNull);
+        expect(await run(going), isNull);
       }
       expect(find.byWidgetPredicate((w) => w is SprButton && w.busy), findsNothing);
 
