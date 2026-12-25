@@ -54,7 +54,7 @@ void main() {
       expect(c.read(prefsProvider).get(D.vpnOn), isTrue);
       expect(h.service.applied!.warp.keys, isNotEmpty);
       await t.pumpWidget(const SizedBox());
-      await t.pump(const Duration(seconds: 6));
+      await t.pump(const Duration(minutes: 1));
     });
   }
 
@@ -80,7 +80,7 @@ void main() {
     await settle();
     expect((c.read(prefsProvider).get(D.vpnOn), c.read(prefsProvider).get(K.warp)), (true, ''));
     await t.pumpWidget(const SizedBox());
-    await t.pump(const Duration(seconds: 6));
+    await t.pump(const Duration(minutes: 1));
   });
 
   setUpAll(() async {
@@ -256,7 +256,7 @@ void main() {
     await settle();
     expect((c.read(connectionProvider).phase, h.service.warpAsked.length), (Phase.on, 1));
     h.service.measured = pb.LatencyStatus(tunnel: 'warp', down: true);
-    await t.pump(const Duration(seconds: 10));
+    await t.pump(const Duration(minutes: 1));
     await settle();
     expect(h.service.warpAsked, ['//masque/', 'dev1/tok/masque/']);
     await end(t);

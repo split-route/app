@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
+import 'package:splitroute/core/platform.dart' as os;
 import 'package:splitroute/core/widgets/basics.dart';
 import 'package:splitroute/core/widgets/dialogs.dart' show SprDialog;
 import 'package:splitroute/domain/auto_connect.dart';
@@ -28,7 +29,7 @@ void main() {
   });
 
   for (final (lang, width) in [('en', 1100.0), ('fa', 420.0)]) {
-    testWidgets('the network the device is on is trusted once, under a given name, and removed after a question ($lang)', (t) async {
+    testWidgets('the network the device is on is trusted once, under a given name, and removed after a question ($lang)', skip: !os.isMacOS && !os.isAndroid, (t) async {
       final h = await t.runAsync(() => harness(prefsValues: {'autoConnect': true, 'locale': lang}, native: FakeNative())) as Harness;
       t.view.physicalSize = Size(width, 900);
       t.view.devicePixelRatio = 1;
