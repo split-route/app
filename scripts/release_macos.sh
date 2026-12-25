@@ -101,9 +101,16 @@ for kind in arm64:apple_silicon x86_64:intel; do
   arch=${kind%%:*} name="${NAME}_${kind#*:}"
   thin="$WORK/$arch/Splitroute.app"
   mkdir -p "$WORK/$arch"
-  ditto --arch "$arch" "$APP" "$thin"
+  ditto "$APP" "$thin"
   while IFS= read -r f; do
-    archs=$(lipo -archs "$thin/${f#"$APP"/}" 2>/dev/null) || continue
+    bin="$thin/${f#"$APP"/}"
+    archs=$(lipo -archs "$bin" 2>/dev/null) || continue
+    # lipo, not ditto --arch: that left the app's own binary whole on the CI's Mac. Written into the same file, which keeps its mode.
+    if [ "$archs" != "$arch" ]; then
+      lipo "$bin" -thin "$arch" -output "$WORK/slice"
+      cat "$WORK/slice" > "$bin"
+      archs=$(lipo -archs "$bin")
+    fi
     [ "$archs" = "$arch" ] || { echo "error: ${f#"$APP"/} is $archs in the $arch app" >&2; exit 1; }
   done < "$WORK/binaries"
   seal "$thin"
