@@ -164,7 +164,10 @@ jobs:
         env:
           TARGET: android/arm64
           CORE_DIR: ${{ github.workspace }}/core
+          # Not the image's default (27): its linker does not know a relocation in NaiveProxy's library.
+          ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/28.2.13676358
         run: |
+          [ -d "$ANDROID_NDK_HOME" ] || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${ANDROID_NDK_HOME##*/}"
           go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.12 github.com/sagernet/gomobile/cmd/gobind@v0.1.12
           ./android/build-core.sh
       - run: flutter pub get

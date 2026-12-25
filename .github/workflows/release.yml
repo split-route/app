@@ -93,7 +93,14 @@ jobs:
           BUILD_NUMBER: ${{ github.run_number }}
           CORE_DIR: ${{ github.workspace }}/core
           REQUIRE_SIGNING_CERT: "1" # a release is never signed ad hoc: that would change the app's identity
-        run: ./scripts/release_macos.sh
+        run: |
+          set -o pipefail
+          log="$RUNNER_TEMP/build.log"
+          ./scripts/release_macos.sh 2>&1 | tee "$log" || {
+            # The end of the log on the run's page, where it can be read without opening the step.
+            echo "::error title=The macOS build failed::$(grep -v 'ld: warning' "$log" | tail -20 | sed 's/%/%25/g' | awk '{ printf "%s%%0A", $0 }')"
+            exit 1
+          }
 
       - name: Remove the signing keychain
         if: always()
@@ -219,7 +226,10 @@ jobs:
         env:
           TARGET: android/arm64
           CORE_DIR: ${{ github.workspace }}/core
+          # Not the image's default (27): its linker does not know a relocation in NaiveProxy's library.
+          ANDROID_NDK_HOME: /usr/local/lib/android/sdk/ndk/28.2.13676358
         run: |
+          [ -d "$ANDROID_NDK_HOME" ] || "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${ANDROID_NDK_HOME##*/}"
           go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.12 github.com/sagernet/gomobile/cmd/gobind@v0.1.12
           ./android/build-core.sh
 

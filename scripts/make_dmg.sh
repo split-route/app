@@ -25,6 +25,17 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# hdiutil fails now and then on a busy machine ("Resource busy"), and works a moment later.
+retry() {
+  local n=1
+  until "$@"; do
+    [ "$n" -lt 5 ] || { echo "error: failed $n times: $1 $2" >&2; return 1; }
+    echo "failed, trying again ($n): $1 $2" >&2
+    n=$((n + 1))
+    sleep 5
+  done
+}
+
 echo "==> background"
 swift "$HERE/dmg/background.swift" "$WORK"
 mkdir -p "$WORK/stage/.background"
@@ -37,7 +48,7 @@ ln -s /Applications "$WORK/stage/Applications"
 
 # A writable image a little bigger than its content, so Finder can write its layout (.DS_Store) into it.
 SIZE_MB=$(( $(du -sm "$WORK/stage" | cut -f1) + 20 ))
-hdiutil create -quiet -volname "$VOL" -srcfolder "$WORK/stage" -fs HFS+ -format UDRW -size "${SIZE_MB}m" "$WORK/rw.dmg"
+retry hdiutil create -ov -volname "$VOL" -srcfolder "$WORK/stage" -fs HFS+ -format UDRW -size "${SIZE_MB}m" "$WORK/rw.dmg"
 # A volume of the same name already mounted (a DMG opened earlier) would make this one "Split Route 1": the script would lay out the wrong one.
 if [ -d "/Volumes/$VOL" ]; then hdiutil detach -quiet -force "/Volumes/$VOL" || true; fi
 MOUNT="$(hdiutil attach -readwrite -noverify -noautoopen "$WORK/rw.dmg" | awk -F'\t' '/\/Volumes\//{print $NF}')"
@@ -92,11 +103,11 @@ fi
 volume_icon
 chmod -Rf go-w "$MOUNT" 2>/dev/null || true
 sync
-hdiutil detach -quiet "$MOUNT" || hdiutil detach -quiet -force "$MOUNT"
+hdiutil detach -quiet "$MOUNT" || retry hdiutil detach -force "$MOUNT"
 MOUNT=""
 
 echo "==> compressing"
 mkdir -p "$(dirname "$OUT")"
 rm -f "$OUT"
-hdiutil convert -quiet "$WORK/rw.dmg" -format ULMO -o "$OUT"
+retry hdiutil convert "$WORK/rw.dmg" -ov -format ULMO -o "$OUT"
 echo "$OUT"
