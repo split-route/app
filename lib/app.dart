@@ -10,9 +10,11 @@ import 'core/theme/theme.dart';
 import 'core/widgets/theme_reveal.dart';
 import 'features/onboarding/onboarding_page.dart';
 import 'features/shell/shell.dart';
+import 'features/upgrade/service_install_page.dart';
 import 'l10n/app_localizations.dart';
 import 'state/android_notification.dart' show navButtonsProvider;
 import 'state/prefs.dart';
+import 'state/service_install.dart';
 
 /// The brightness the [K.theme] preference gives, on a system that is [system].
 Brightness brightnessOf(String pref, Brightness system) => switch (pref) {
@@ -45,6 +47,7 @@ class SplitrouteApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final navButtons = ref.watch(navButtonsProvider);
+    final install = ref.watch(serviceInstallProvider);
     return MaterialApp(
       title: 'Split Route',
       debugShowCheckedModeBanner: false,
@@ -78,7 +81,17 @@ class SplitrouteApp extends ConsumerWidget {
           child: Stack(
             alignment: Alignment.topLeft,
             children: [
-              SprThemeReveal(child: child!),
+              // Over everything, dialogs too, while the service is installed: nothing under it takes a key.
+              ExcludeFocus(excluding: install != null, child: SprThemeReveal(child: child!)),
+              Positioned.fill(
+                child: IgnorePointer(
+                  ignoring: install == null,
+                  child: AnimatedSwitcher(
+                    duration: mq.disableAnimations ? Duration.zero : const Duration(milliseconds: 400),
+                    child: install == null ? const SizedBox.shrink() : ServiceInstallPage(install),
+                  ),
+                ),
+              ),
               if (buttons)
                 Positioned(
                   left: 0,

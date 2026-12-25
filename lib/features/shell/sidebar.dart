@@ -32,7 +32,7 @@ class Sidebar extends ConsumerWidget {
 
     return mainPages.length * _h +
         _sectionHeight +
-        settingsPages.indexOf(d) * _h;
+        settingsPages.indexOf(navOf(d)) * _h;
   }
 
   @override

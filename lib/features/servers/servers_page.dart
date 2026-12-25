@@ -12,7 +12,7 @@ import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
-import 'add_flow.dart' show canReadQrImage, canScanQr, qrImageAndImport, scanQrAndImport, showAddServers;
+import 'add_flow.dart' show canAddFromQr, showAddFromQr, showAddServers;
 import 'connection_card.dart';
 import 'server_group_panel.dart';
 
@@ -91,11 +91,7 @@ class ServersPage extends ConsumerWidget {
     // Add; a computer's has Add only, whose dialog has the QR ways too.
     final phone = context.isCompact;
     // QR: the camera where the device has one, an image on a Mac, as on Home.
-    final qr = canScanQr
-        ? SprRoundButton(icon: LucideIcons.scanLine, tooltip: l.addScanQr, onPressed: () => scanQrAndImport(context, ref))
-        : canReadQrImage
-        ? SprRoundButton(icon: LucideIcons.qrCode, tooltip: l.addQrImage, onPressed: () => qrImageAndImport(context, ref))
-        : null;
+    final qr = canAddFromQr ? SprRoundButton(icon: LucideIcons.scanLine, tooltip: l.addScanQr, onPressed: () => showAddFromQr(context, ref)) : null;
 
     // The buttons beside the search are as tall as it.
     final testAll = SprRoundButton(
@@ -107,14 +103,15 @@ class ServersPage extends ConsumerWidget {
     );
     return SprPageScaffold(
       title: l.servers,
-      // With nothing added the first-server card sits in the middle of the page.
+      // With nothing added the way to the first server sits in the middle of the page.
       centerVertically: empty,
-      // A phone's title is centered: QR on its left, Add on its right.
+      // A phone's title is centered: QR on its left, Add on its right. With nothing added both are in the middle of the page instead.
       leading: phone && !empty ? qr : null,
       actions: empty
           ? null
           : SprToolbarGroup(
               children: [
+                if (!phone) ?qr,
                 SprRoundButton(
                   icon: LucideIcons.plus,
                   tooltip: l.addServers,
@@ -125,14 +122,14 @@ class ServersPage extends ConsumerWidget {
             ),
       children: [
         if (empty)
-          SprPanel(
-            child: SprEmptyState(
-              icon: LucideIcons.shield,
-              title: l.addFirstServer,
-              message: l.addFirstServerMsg,
-              action: l.addServers,
-              onAction: () => showAddServers(context, ref),
-            ),
+          SprEmptyState(
+            icon: LucideIcons.shield,
+            title: l.addFirstServer,
+            message: l.addFirstServerMsg,
+            actions: [
+              SprButton(l.addServers, icon: LucideIcons.plus, kind: SprButtonKind.solid, height: 40, onPressed: () => showAddServers(context, ref)),
+              if (canAddFromQr) SprButton(l.addScanQr, icon: LucideIcons.scanLine, height: 40, onPressed: () => showAddFromQr(context, ref)),
+            ],
           )
         else ...[
           const ConnectionCard(),

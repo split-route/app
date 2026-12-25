@@ -12,6 +12,7 @@ import '../../core/theme/text_styles.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/toast.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
@@ -210,15 +211,7 @@ class ServerGroupPanel extends ConsumerWidget {
                     children: [
                       // Update is a button on every layout; support and test are too, except on compact (they are in the menu there).
                       if (sub != null) ...[
-                        SprRoundButton(
-                          icon: LucideIcons.refreshCw,
-                          size: phone ? 34 : 30,
-                          busy: updating,
-                          tooltip: l.updateSubscription,
-                          onPressed: () => ref
-                              .read(serversProvider.notifier)
-                              .updateSubscription(sub!.id),
-                        ),
+                        _UpdateButton(key: ValueKey(sub!.id), id: sub!.id, busy: updating, size: phone ? 34 : 30),
                         const SizedBox(width: 4),
                       ],
                       if (sub != null && sub!.supportUrl.isNotEmpty && !context.isCompact) ...[
@@ -415,4 +408,45 @@ class _RingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RingPainter o) => o.value != value || o.color != color;
+}
+
+/// Updates a subscription; a check stands in its icon's place for a moment when that went through.
+class _UpdateButton extends ConsumerStatefulWidget {
+  const _UpdateButton({super.key, required this.id, required this.busy, required this.size});
+  final String id;
+  final bool busy;
+  final double size;
+
+  @override
+  ConsumerState<_UpdateButton> createState() => _UpdateButtonState();
+}
+
+class _UpdateButtonState extends ConsumerState<_UpdateButton> {
+  Timer? _done;
+
+  @override
+  void dispose() {
+    _done?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _update() async {
+    final l = AppL10n.of(context);
+    _done?.cancel();
+    _done = null;
+    final why = await ref.read(serversProvider.notifier).updateSubscription(widget.id);
+    if (!mounted) return;
+    if (why != null) return showErrorToast(context, l.subscriptionUpdateFailed, why);
+    setState(() => _done = Timer(const Duration(milliseconds: 1500), () => setState(() => _done = null)));
+  }
+
+  @override
+  Widget build(BuildContext context) => SprRoundButton(
+    icon: _done == null ? LucideIcons.refreshCw : LucideIcons.check,
+    color: _done == null ? null : context.c.success,
+    size: widget.size,
+    busy: widget.busy,
+    tooltip: AppL10n.of(context).updateSubscription,
+    onPressed: _update,
+  );
 }

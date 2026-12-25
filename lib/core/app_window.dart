@@ -33,13 +33,14 @@ abstract final class AppWindow {
 
   /// Sizes, places and shows the window at start: the last run's bounds ([SavedWindow]) or the default, centered. Then keeps the
   /// bounds as the person changes them.
-  static void open(SharedPreferences prefs, {required bool hideTitleBar, bool retry = true}) {
+  /// [show] false leaves it out of sight (an update with the app closed).
+  static void open(SharedPreferences prefs, {required bool hideTitleBar, bool show = true, bool retry = true}) {
     final w = current;
     if (w == null) {
       // The native window may not be reachable before the first frame: without this the saved bounds were never applied, and no
       // change was ever saved.
       if (retry) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => open(prefs, hideTitleBar: hideTitleBar, retry: false));
+        WidgetsBinding.instance.addPostFrameCallback((_) => open(prefs, hideTitleBar: hideTitleBar, show: show, retry: false));
       }
       return;
     }
@@ -56,8 +57,10 @@ abstract final class AppWindow {
     } else {
       w.center();
     }
-    w.show();
-    w.focus();
+    if (show) {
+      w.show();
+      w.focus();
+    }
     _listen(w, SavedWindow(prefs));
   }
 

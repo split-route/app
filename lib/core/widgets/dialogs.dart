@@ -100,55 +100,34 @@ Future<T?> showAppDialog<T>(BuildContext context, WidgetBuilder builder) {
   return showDialog<T>(context: context, barrierColor: barrier, builder: builder);
 }
 
-typedef ConfirmResult = ({bool ok, bool dontAskAgain});
+typedef ConfirmResult = ({bool ok});
 
-/// A confirmation with an optional "Don't ask again". Cancel asks again next time.
+/// A confirmation.
 Future<ConfirmResult> showConfirm(
   BuildContext context, {
   required String title,
   required String message,
   required String confirmLabel,
   bool destructive = false,
-  bool offerDontAsk = false,
-  String? dontAskLabel,
   String? cancelLabel,
   bool hideCancel = false,
-
-  /// The "don't ask again" box counts even when the answer is no (an offer, not a safety question).
-  bool rememberOnCancel = false,
 }) async {
-  var dontAsk = false;
   final l = AppL10n.of(context);
   final ok = await showAppDialog<bool>(
         context,
-        (ctx) => StatefulBuilder(
-          builder: (ctx, setState) => SprDialog(
-            title: title,
-            width: 420,
-            scrollable: false,
-            actions: [
-              if (!hideCancel) SprButton(cancelLabel ?? l.cancel, onPressed: () => Navigator.pop(ctx, false)),
-              SprButton(confirmLabel, kind: destructive ? SprButtonKind.danger : SprButtonKind.solid, onPressed: () => Navigator.pop(ctx, true)),
-            ],
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-              Text(message, style: AppText.body.copyWith(color: ctx.c.inkSecondary)),
-              if (offerDontAsk) ...[
-                const SizedBox(height: 14),
-                SprPressable(
-                  onTap: () => setState(() => dontAsk = !dontAsk),
-                  builder: (_, _, _, _) => Row(mainAxisSize: MainAxisSize.min, children: [
-                    SprCheckbox(value: dontAsk),
-                    const SizedBox(width: 8),
-                    Text(dontAskLabel ?? l.dontAskAgain, style: AppText.body.copyWith(color: ctx.c.ink)),
-                  ]),
-                ),
-              ],
-            ]),
-          ),
+        (ctx) => SprDialog(
+          title: title,
+          width: 420,
+          scrollable: false,
+          actions: [
+            if (!hideCancel) SprButton(cancelLabel ?? l.cancel, onPressed: () => Navigator.pop(ctx, false)),
+            SprButton(confirmLabel, kind: destructive ? SprButtonKind.danger : SprButtonKind.solid, onPressed: () => Navigator.pop(ctx, true)),
+          ],
+          child: Text(message, style: AppText.body.copyWith(color: ctx.c.inkSecondary)),
         ),
       ) ??
       false;
-  return (ok: ok, dontAskAgain: dontAsk && (ok || rememberOnCancel));
+  return (ok: ok);
 }
 
 class SprCheckbox extends StatelessWidget {
@@ -175,7 +154,7 @@ class SprCheckbox extends StatelessWidget {
 /// A single text value, saved or cancelled (DNS server, MTU, test address). [check] returns what is wrong with a value, or null:
 /// the dialog stays open and says so until it is right.
 Future<String?> showValueDialog(BuildContext context,
-    {required String title, required String hint, String? note, String current = '', bool mono = true, String? Function(String)? check}) {
+    {required String title, required String hint, String? note, String current = '', bool mono = true, int lines = 1, String? Function(String)? check}) {
   final ctl = TextEditingController(text: current);
   final l = AppL10n.of(context);
   String? error;
@@ -201,7 +180,7 @@ Future<String?> showValueDialog(BuildContext context,
           SprButton(l.save, kind: SprButtonKind.solid, onPressed: commit),
         ],
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          SprTextField(controller: ctl, hint: hint, mono: mono, autofocus: true, onSubmitted: (_) => commit()),
+          SprTextField(controller: ctl, hint: hint, mono: mono, autofocus: true, minLines: lines == 1 ? null : lines, maxLines: lines, onSubmitted: lines == 1 ? (_) => commit() : null),
           if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, style: AppText.secondary.copyWith(color: ctx.c.danger)))
           else if (note != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(note, style: AppText.secondary.copyWith(color: ctx.c.inkSecondary))),
         ]),
@@ -210,13 +189,11 @@ Future<String?> showValueDialog(BuildContext context,
   );
 }
 
-/// The question when the app is quit while the connection is on: turn it off, leave it on, or stay. [remember] saves the answer.
-Future<({QuitChoice choice, bool remember})> showQuitDialog(BuildContext context, AppL10n l) async {
-  var remember = false;
-  final r = await showAppDialog<QuitChoice>(
-    context,
-    (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => SprDialog(
+/// The question when the app is quit while the connection is on: turn it off, leave it on, or stay. [note] follows what it says.
+Future<QuitChoice> showQuitDialog(BuildContext context, AppL10n l, {String note = ''}) async =>
+    await showAppDialog<QuitChoice>(
+      context,
+      (ctx) => SprDialog(
         title: l.quitTitle,
         width: 460,
         scrollable: false,
@@ -226,16 +203,7 @@ Future<({QuitChoice choice, bool remember})> showQuitDialog(BuildContext context
           SprButton(l.quitKeepOn, onPressed: () => Navigator.pop(ctx, QuitChoice.keepOn)),
           SprButton(l.quitTurnOff, kind: SprButtonKind.solid, onPressed: () => Navigator.pop(ctx, QuitChoice.turnOff)),
         ],
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text(l.quitMsg, style: AppText.body.copyWith(color: ctx.c.inkSecondary)),
-          const SizedBox(height: 14),
-          SprPressable(
-            onTap: () => setState(() => remember = !remember),
-            builder: (_, _, _, _) => Row(mainAxisSize: MainAxisSize.min, children: [SprCheckbox(value: remember), const SizedBox(width: 8), Text(l.dontAskAgain, style: AppText.body.copyWith(color: ctx.c.ink))]),
-          ),
-        ]),
+        child: Text([l.quitMsg, if (note.isNotEmpty) note].join(' '), style: AppText.body.copyWith(color: ctx.c.inkSecondary)),
       ),
-    ),
-  );
-  return (choice: r ?? QuitChoice.cancel, remember: remember);
-}
+    ) ??
+    QuitChoice.cancel;

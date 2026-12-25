@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:text_roller/text_roller.dart';
 
+import '../../core/platform.dart' show isAndroid;
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -17,14 +18,18 @@ import '../../domain/describe.dart' show flagOf;
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
+import '../../state/pause.dart';
 import '../../state/prefs.dart';
-import '../../state/services.dart' show apiProvider, installerProvider, syncProvider;
+import '../../state/service_install.dart';
+import '../../state/services.dart' show apiProvider, internetBlockedProvider, killAlwaysProvider, syncProvider;
 import '../../state/services.dart' show autoModeRowsProvider;
 import '../../store/repository.dart' show AutoModeWithServers;
-import '../servers/add_flow.dart' show canReadQrImage, canScanQr, qrImageAndImport, scanQrAndImport, showAddServers;
+import '../more/warp_page.dart' show openWarp;
+import '../servers/add_flow.dart' show canAddFromQr, showAddFromQr, showAddServers;
 import '../servers/auto_select.dart' show autoModeLabel;
 import '../servers/sign_in.dart';
-import '../settings/settings_tabs.dart' show openSettings;
+import '../settings/kill_switch_section.dart' show showKillSwitch;
+import '../settings/proxy_section.dart' show showConnectionMode;
 import '../shared/actions.dart';
 import '../shared/update_widgets.dart';
 import 'home_widgets.dart';
@@ -82,8 +87,8 @@ class _HomePageState extends ConsumerState<HomePage> {
   /// Handles the failed connection action.
   void _retry(BuildContext context) {
     switch (ref.read(connectionProvider).error) {
-      case 'service_down':
-        ref.read(installerProvider).install();
+      case 'service_down' || 'service_old':
+        ref.read(serviceInstallProvider.notifier).run();
 
       case 'needs_auth':
         final id = ref.read(prefsProvider).get(D.selectedServer);
@@ -126,10 +131,16 @@ class _HomePageState extends ConsumerState<HomePage> {
     final rules = ref.watch(rulesProvider);
     final profile = rules.profiles.where((p) => p.id == rules.profileId).firstOrNull ?? rules.profiles.firstOrNull;
     final server = servers.selected;
-    final nav = ref.read(navProvider.notifier);
+
+    final (proxyMode, wantsShare, kill) = ref.watch(prefsProvider.select((p) => (p.get(D.proxyMode), p.get(p.get(D.proxyMode) ? D.proxyLan : D.proxyShare), p.get(K.killSwitch))));
+    final killAlways = ref.watch(killAlwaysProvider);
+    final blocked = ref.watch(internetBlockedProvider);
+    // Not one the service could not open (its port is taken).
+    final sharing = wantsShare && ref.watch(syncProvider.select((s) => s.status?.proxyError ?? '')).isEmpty;
 
     final phase = conn.phase;
     final on = phase == Phase.on;
+    final paused = phase == Phase.off ? ref.watch(pauseProvider) : null;
     final ip = ref.watch(exitIpProvider);
     // A pooled Auto mode spreads connections over its active set: Home names the mode and the set, not one server and one address.
     final pooled = on && ref.watch(autoPooledProvider);
@@ -145,7 +156,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final title = switch (phase) {
       Phase.on => l.homeConnected,
       Phase.connecting => l.homeConnecting,
-      _ => l.homeNotConnected,
+      _ => paused == null ? l.homeNotConnected : l.homePaused,
     };
 
     final needsAuth = conn.error == 'needs_auth';
@@ -153,6 +164,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final pill = switch (phase) {
       Phase.on => (autoMode == null ? l.pillProtected : autoModeLabel(l, autoMode.mode), c.success),
       Phase.connecting => (l.pillEstablishing, c.accent),
+      Phase.off when blocked => (l.pillBlocked, c.danger),
       Phase.off => (l.pillUnprotected, c.warning),
       // No sign-in: the dialog asks for one; cancelled, nothing failed, the VPN is only not on yet.
       Phase.failed when needsAuth => (l.pillUnprotected, c.warning),
@@ -171,7 +183,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         // The badge above says it failed, and the engine's own message says nothing to a person: only Retry follows.
         _ => '',
       },
-      Phase.connecting => null,
+      Phase.connecting => conn.error == 'warp_down' ? l.homeWarpDown : null,
     };
 
     final ipText = !on
@@ -196,7 +208,7 @@ class _HomePageState extends ConsumerState<HomePage> {
           LayoutBuilder(
             builder: (context, box) {
               final wide = box.maxWidth >= 630;
-              final stacked = box.maxWidth < 540;
+              final stacked = box.maxWidth < kCardRowMin;
 
               final hero = _hero(
                 context,
@@ -209,6 +221,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 subtitle: subtitle,
                 error: conn.error,
                 since: conn.since,
+                paused: paused,
                 server: server,
                 poolText: poolText,
                 ipText: ipText,
@@ -231,14 +244,23 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ],
               );
 
-              // Beside the speed cards (wide windows) the two shortcuts sit one under the other; else they share a row under them.
-              final statsTile = NavTile(
-                title: l.statistics,
-                icon: LucideIcons.chartNoAxesColumn,
-                tone: c.inkSecondary,
-                onTap: () => nav.go(Destination.statistics),
+              // Beside the speed cards the mode and the kill switch sit one under the other, narrower in a smaller window; where the hero stacks too, they
+              // share a row under them.
+              final modeTile = NavTile(
+                title: proxyMode ? l.modeProxy : l.modeTun,
+                note: sharing ? l.modeShared : (proxyMode ? l.modeProxyNote : l.modeTunNote),
+                icon: proxyMode ? LucideIcons.waypoints : (isAndroid ? LucideIcons.smartphone : LucideIcons.laptop), // all of this device
+                tone: proxyMode ? c.violet : c.success,
+                noteIcon: sharing ? LucideIcons.share2 : null,
+                onTap: () => showConnectionMode(context),
               );
-              final moreTile = NavTile(title: l.more, icon: LucideIcons.shieldEllipsis, tone: c.inkSecondary, onTap: () => nav.go(Destination.more));
+              final killTile = NavTile(
+                title: l.killSwitch,
+                note: !kill ? l.off : (proxyMode ? l.killSwitchProxyNote : (killAlways ? l.killSwitchTileAlways : l.killSwitchTileDrops)),
+                icon: kill && !proxyMode ? LucideIcons.shieldCheck : LucideIcons.shieldOff,
+                tone: kill && !proxyMode ? c.success : c.inkSecondary,
+                onTap: () => showKillSwitch(context),
+              );
 
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -247,7 +269,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   const UpdateBanner(),
                   hero,
                   const SizedBox(height: 14),
-                  if (wide)
+                  if (!stacked)
                     IntrinsicHeight(
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -255,13 +277,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                           Expanded(child: speed),
                           const SizedBox(width: 12),
                           SizedBox(
-                            width: 230,
+                            width: (box.maxWidth * .3).clamp(164.0, 230.0),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Expanded(child: statsTile),
+                                Expanded(child: modeTile),
                                 const SizedBox(height: 12),
-                                Expanded(child: moreTile),
+                                Expanded(child: killTile),
                               ],
                             ),
                           ),
@@ -275,9 +297,9 @@ class _HomePageState extends ConsumerState<HomePage> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(child: statsTile),
+                          Expanded(child: modeTile),
                           const SizedBox(width: 12),
-                          Expanded(child: moreTile),
+                          Expanded(child: killTile),
                         ],
                       ),
                     ),
@@ -301,11 +323,9 @@ class _HomePageState extends ConsumerState<HomePage> {
     return Row(
       children: [
         end(
-          canScanQr
-              ? SprRoundButton(icon: LucideIcons.scanLine, tooltip: l.addScanQr, onPressed: () => scanQrAndImport(context, ref))
-              : canReadQrImage
-              ? SprRoundButton(icon: LucideIcons.qrCode, tooltip: l.addQrImage, onPressed: () => qrImageAndImport(context, ref))
-              : SprRoundButton(icon: LucideIcons.settings, tooltip: l.settingsGroup, onPressed: () => openSettings(context, ref)),
+          canAddFromQr
+              ? SprRoundButton(icon: LucideIcons.scanLine, tooltip: l.addScanQr, onPressed: () => showAddFromQr(context, ref))
+              : SprRoundButton(icon: LucideIcons.settings, tooltip: l.settingsGroup, onPressed: () => ref.read(navProvider.notifier).go(Destination.general)),
           AlignmentDirectional.centerStart,
         ),
         Expanded(
@@ -338,6 +358,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         required String? subtitle,
         required String? error,
         required DateTime? since,
+        required DateTime? paused,
         required Server? server,
         required String? poolText,
         required String ipText,
@@ -391,7 +412,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                         blink: phase == Phase.connecting,
                       ),
                       const SizedBox(height: 6),
-                      _buildTitle(title, wide, c),
+                      // Shrinks when the pill leaves it less room: Persian text and larger system text are taller.
+                      Flexible(child: _buildTitle(title, wide, c)),
                     ],
                   ),
                 ),
@@ -404,18 +426,18 @@ class _HomePageState extends ConsumerState<HomePage> {
               SizedBox(
                 height: 20,
                 child: _metadataSwitcher(
-                  child: on
+                  child: on || paused != null
                       ? Row(
-                    key: const ValueKey('clock-visible'),
+                    key: ValueKey(on ? 'clock-visible' : 'clock-paused'),
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(
-                        LucideIcons.clock,
+                        on ? LucideIcons.clock : LucideIcons.pause,
                         size: 14,
                         color: c.inkSecondary,
                       ),
                       const SizedBox(width: 8),
-                      SessionClock(since: since),
+                      SessionClock(since: since, until: on ? null : paused),
                     ],
                   )
                       : const SizedBox.shrink(
@@ -431,6 +453,13 @@ class _HomePageState extends ConsumerState<HomePage> {
                 child: _metadataSwitcher(
                   child: showLatency
                       ? const Align(alignment: AlignmentDirectional.centerStart, child: LatencyBadge(key: ValueKey('latency-badge')))
+                      : paused != null
+                      ? SprPressable(
+                    key: const ValueKey('stay-off'),
+                    onTap: () => ref.read(pauseProvider.notifier).end(),
+                    semanticLabel: l.stayOff,
+                    builder: (_, hover, _, _) => Text(l.stayOff, style: fontStyle(14, 600, c.accent).copyWith(decoration: hover ? TextDecoration.underline : null)),
+                  )
                       : subtitle == null
                       ? const SizedBox.shrink(
                     key: ValueKey('subtitle-hidden'),
@@ -453,7 +482,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     final details = AnimatedContainer(
       duration: const Duration(milliseconds: 400),
-      width: stacked ? null : 250,
+      width: stacked ? null : (wide ? 250 : 220),
       decoration: BoxDecoration(
         // Over the green connected tint the translucent inset reads muddy gray-green: a clean surface reads better.
         color: on ? c.surface.withValues(alpha: 0.7) : c.inset,
@@ -565,7 +594,7 @@ class _HomePageState extends ConsumerState<HomePage> {
   }) {
     final failed = phase == Phase.failed;
     final retryLabel =
-    error == 'service_down' ? l.serviceInstall : l.retry;
+    error == 'service_down' ? l.serviceInstall : (error == 'service_old' ? l.serviceUpdate : l.retry);
 
     return Row(
       key: ValueKey((subtitle, failed, error)),
@@ -580,6 +609,17 @@ class _HomePageState extends ConsumerState<HomePage> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
+        if (error == 'warp_down') ...[
+          const SizedBox(width: 10),
+          SprPressable(
+            onTap: () => openWarp(context, ref),
+            semanticLabel: l.homeWarpSettings,
+            builder: (_, hover, _, _) => Text(
+              l.homeWarpSettings,
+              style: fontStyle(14, 600, c.accent).copyWith(decoration: hover ? TextDecoration.underline : null),
+            ),
+          ),
+        ],
         if (failed) ...[
           if (subtitle.isNotEmpty) const SizedBox(width: 10),
           SprPressable(

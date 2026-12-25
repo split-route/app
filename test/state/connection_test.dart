@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:splitroute/domain/snapshot_builder.dart' show Secret;
+import 'package:splitroute/domain/warp.dart';
 import 'package:splitroute/models/models.dart';
 import 'package:splitroute/state/app_state.dart';
 import 'package:splitroute/state/prefs.dart';
 import 'package:splitroute/state/services.dart';
+import 'package:splitroute/state/warp.dart';
+import 'package:splitroute/wire/splitroute/v1/supervisor.pb.dart' as pb;
 
 import '../support/harness.dart';
 
@@ -130,6 +133,74 @@ void main() {
     c.read(syncProvider.notifier).sync.markDirty();
     await c.read(syncProvider.notifier).sync.poll();
     await until(() => c.read(connectionProvider).phase == Phase.on);
+  });
+
+  test('a service that goes quiet is waited for before it is called gone', () async {
+    c.listen(syncProvider, (_, _) {});
+    c.listen(connectionProvider, (_, _) {});
+    c.read(connectionProvider.notifier).toggle();
+    await until(() => c.read(connectionProvider).phase == Phase.on);
+    final sync = c.read(syncProvider.notifier).sync;
+    h.service.down = true;
+    await sync.poll();
+    final since = sync.state.downSince;
+    await sync.poll();
+    expect(since, isNotNull);
+    expect(sync.state.downSince, since, reason: 'the wait ends: it is counted from the first silence');
+    expect(c.read(connectionProvider).phase, Phase.connecting);
+    h.service.down = false;
+    await sync.poll();
+    expect(sync.state.downSince, isNull);
+    await until(() => c.read(connectionProvider).phase == Phase.on);
+  });
+
+  test('nothing gets through WARP: it is not called connected, and a deleted device is replaced with the same key', () async {
+    c.listen(syncProvider, (_, _) {});
+    c.listen(connectionProvider, (_, _) {});
+    c.listen(warpRepairProvider, (_, _) {});
+    await c.read(secretsProvider).setWarpAccount(const WarpAccount(id: 'dead', token: 'old', type: 'unlimited', tunnel: 'masque', keys: [1], license: 'aaaaaaaa-bbbbbbbb-cccccccc'));
+    h.service.warpState = pb.WarpStatus(state: 'connecting');
+    final sync = c.read(syncProvider.notifier).sync;
+    ConnectionState conn() => c.read(connectionProvider);
+    c.read(connectionProvider.notifier).toggle();
+    await until(() => h.service.applied?.vpn ?? false);
+    await sync.poll();
+    expect((conn().phase, conn().error), (Phase.connecting, null));
+    h.service.warpState = pb.WarpStatus(state: 'up');
+    await sync.poll();
+    await until(() => conn().phase == Phase.on);
+    // Checked again after a change, or not to blame: still connected.
+    for (final s in ['connecting', 'unknown']) {
+      h.service.warpState = pb.WarpStatus(state: s);
+      await sync.poll();
+      expect(conn().phase, Phase.on, reason: s);
+    }
+    // Down, on an account Cloudflare knows: said, and nothing is replaced.
+    h.service.warpState = pb.WarpStatus(state: 'down', error: 'x');
+    await sync.poll();
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect((conn().phase, conn().error, h.service.warpAsked.length), (Phase.connecting, 'warp_down', 0));
+    Future<void> up() async {
+      h.service.warpState = pb.WarpStatus(state: 'up');
+      await sync.poll();
+      await until(() => conn().phase == Phase.on);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+
+    // Its keys refused: the same device gets new ones.
+    await up();
+    h.service.warpState = pb.WarpStatus(state: 'down', error: 'remote error: tls: unknown certificate');
+    await sync.poll();
+    await until(() => h.service.warpAsked.isNotEmpty && c.read(warpProvider) == null);
+    expect(h.service.warpAsked, ['dead/old/masque/']);
+    h.service.warpAsked.clear();
+    await up();
+    h.service.warpGone = 'dead';
+    h.service.warpState = pb.WarpStatus(state: 'down', error: 'x');
+    await sync.poll();
+    await until(() => c.read(secretsProvider).warpAccount?.id != 'dead' && c.read(warpProvider) == null);
+    expect(h.service.warpAsked.last, '//masque/aaaaaaaa-bbbbbbbb-cccccccc');
+    expect(c.read(secretsProvider).warpAccount?.license, 'aaaaaaaa-bbbbbbbb-cccccccc');
   });
 
   test('servers and rules come from the store, with the mock content', () async {

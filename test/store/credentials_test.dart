@@ -41,6 +41,12 @@ void main() {
     expect(splitCredentials('wireguard', jsonEncode(_wireguard)).parts.keys, containsAll(['private_key', 'peers/0/pre_shared_key']));
   });
 
+  test('the keys of a realm and an OpenConnect token are kept apart', () {
+    Iterable<String> parts(Map<String, Object?> o) => splitCredentials('x', jsonEncode(o)).parts.keys;
+    expect(parts({'type': 'hysteria2', 'realm': {'server_url': 'https://r', 'token': 't'}}), ['realm/token']);
+    expect(parts({'type': 'openconnect', 'token': {'mode': 'totp', 'secret': 's', 'pin': '1'}, 'tls': {'client_key_password': 'p'}}), ['token/secret', 'token/pin', 'tls/client_key_password']);
+  });
+
   test('OpenVPN key blocks are taken out, the rest of the profile stays', () {
     final split = splitCredentials('openvpn', _ovpn);
     expect(split.options, allOf(contains('<ca>'), contains('verb 3'), isNot(contains('KEY')), isNot(contains('TC'))));

@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import '../core/platform.dart';
+import '../domain/auto_connect.dart' show NetworkNow;
+import '../domain/hotkey.dart';
 
 /// One item of the menu bar item's menu, or a separator. [id] comes back when it is chosen.
 class TrayItem {
-  const TrayItem(this.id, this.title, {this.enabled = true, this.checked = false, this.submenu, this.key = ''})
+  const TrayItem(this.id, this.title, {this.enabled = true, this.checked = false, this.submenu, this.key = '', this.badge = ''})
       : separator = false,
         header = false;
   const TrayItem.separator()
@@ -15,6 +17,7 @@ class TrayItem {
         checked = false,
         submenu = null,
         key = '',
+        badge = '',
         separator = true,
         header = false;
 
@@ -25,9 +28,13 @@ class TrayItem {
         checked = false,
         submenu = null,
         key = '',
+        badge = '',
         separator = false,
         header = true;
   final String id, title, key;
+
+  /// A short text at the item's far end (a server's delay).
+  final String badge;
   final bool enabled, checked, separator, header;
   final List<TrayItem>? submenu;
 
@@ -39,6 +46,7 @@ class TrayItem {
         'separator': separator,
         'header': header,
         'key': key,
+        'badge': badge,
         if (submenu != null) 'submenu': [for (final s in submenu!) s.toJson()],
       };
 }
@@ -53,7 +61,7 @@ abstract interface class NativeApi {
   /// `sleep` or `wake`.
   Stream<String> get power;
 
-  /// The network the Mac is on changed (a new set of interfaces).
+  /// The Mac is on another network ([networkNow]). On Android it comes with the tile's taps, so that it can start the app.
   Stream<String> get network;
 
   /// The app is being quit (⌘Q, the menu, the dock); it must answer with [replyQuit].
@@ -77,9 +85,42 @@ abstract interface class NativeApi {
   Future<void> notify(String title, String body);
   Future<void> requestNotifications();
 
+  /// Whether the system looks every hour, with the app closed, for a subscription that is due (`D.subDue`) and starts the app for it.
+  Future<void> setBackgroundUpdates(bool on);
+
+  /// The update the system started the app for is done: the app closes again, unless the person has opened it meanwhile.
+  Future<void> endBackground();
+
   /// The text of every QR code in the image file at [path], or in the image on the clipboard when [path] is null. Null when there is
   /// no image to read (or no way to read one here); empty when the image holds no QR code.
   Future<List<String>?> readQr({String? path});
+
+  /// Lets the person select a part of the screen (the app's window steps aside) and returns the text of every QR code in it: null when
+  /// they cancelled. Throws [ScreenCaptureDenied] when the system does not let the app read the screen, a [PlatformException] when the
+  /// capture failed.
+  Future<List<String>?> readScreenQr();
+
+  /// The network the device is on now, by what a rule can name it by here: its router (macOS), or its Wi-Fi's name and access point
+  /// (Android, which first asks for the location permission it takes). Empty when there is none, null when it was refused.
+  Future<NetworkHere?> currentNetwork();
+
+  /// The network the device is on now, never asking the person anything.
+  Future<NetworkNow> networkNow();
+
+  /// Auto-connect or the pause was changed (saved in the preferences, which the system side reads): it tells of another network, and of
+  /// the end of a pause, with the app closed too (Android; a Mac's app sees to both while it runs).
+  Future<void> watchChanged();
+
+  /// Replaces the system-wide shortcuts, by action: a press comes back as a [trayActions] event with the action's id. Returns the
+  /// actions whose shortcut the system refused (another app has it).
+  Future<Set<String>> setHotkeys(Map<String, Hotkey> keys);
+}
+
+typedef NetworkHere = ({String router, String ssid, String bssid});
+
+/// The app has no permission to read the screen; the system has been asked for it.
+class ScreenCaptureDenied implements Exception {
+  const ScreenCaptureDenied();
 }
 
 class MethodChannelNative implements NativeApi {
@@ -143,7 +184,35 @@ class MethodChannelNative implements NativeApi {
   @override
   Future<void> requestNotifications() => _ch.invokeMethod('notify.request');
   @override
+  Future<void> setBackgroundUpdates(bool on) => _ch.invokeMethod('background.set', on);
+  @override
+  Future<void> endBackground() => _ch.invokeMethod('background.end');
+  @override
   Future<List<String>?> readQr({String? path}) async => (await _ch.invokeMethod<List<Object?>>('qr.read', {'path': ?path}))?.cast<String>();
+  @override
+  Future<List<String>?> readScreenQr() async {
+    try {
+      return (await _ch.invokeMethod<List<Object?>>('qr.screen'))?.cast<String>();
+    } on PlatformException catch (e) {
+      if (e.code == 'denied') throw const ScreenCaptureDenied();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<NetworkHere?> currentNetwork() async => (router: await _ch.invokeMethod<String>('network.router') ?? '', ssid: '', bssid: '');
+
+  @override
+  Future<NetworkNow> networkNow() async => _networkNow(await _ch.invokeMapMethod<String, String>('network.now'));
+  @override
+  Future<void> watchChanged() async {}
+
+  @override
+  Future<Set<String>> setHotkeys(Map<String, Hotkey> keys) async => {
+        ...?(await _ch.invokeMethod<List<Object?>>('hotkeys.set', [
+          for (final e in keys.entries) {'id': e.key, 'key': e.value.key, 'mods': e.value.mods},
+        ]))?.cast<String>(),
+      };
 }
 
 /// Platforms with no native side yet (and tests): everything is a quiet no-op, and quitting needs no answer.
@@ -175,7 +244,55 @@ class NoNative implements NativeApi {
   @override
   Future<void> requestNotifications() async {}
   @override
+  Future<void> setBackgroundUpdates(bool on) async {}
+  @override
+  Future<void> endBackground() async {}
+  @override
   Future<List<String>?> readQr({String? path}) async => null;
+  @override
+  Future<List<String>?> readScreenQr() async => null;
+  @override
+  Future<NetworkHere?> currentNetwork() async => (router: '', ssid: '', bssid: '');
+  @override
+  Future<NetworkNow> networkNow() async => _networkNow(null);
+  @override
+  Future<void> watchChanged() async {}
+  @override
+  Future<Set<String>> setHotkeys(Map<String, Hotkey> keys) async => const {};
 }
 
-NativeApi defaultNative() => isMacOS ? MethodChannelNative() : NoNative();
+/// Android: the one-off notifications (the VPN's own is android_notification.dart's; the permission is asked when it connects).
+class AndroidNative extends NoNative {
+  static const _ch = MethodChannel('splitroute/core');
+
+  @override
+  Future<void> notify(String title, String body) async {
+    try {
+      await _ch.invokeMethod<void>('alert', {'title': title, 'text': body});
+    } catch (_) {} // a notice is never worth an error
+  }
+
+  @override
+  Future<void> setBackgroundUpdates(bool on) => _ch.invokeMethod('background.set', on);
+  @override
+  Future<void> endBackground() => _ch.invokeMethod('background.end');
+
+  @override
+  Future<NetworkNow> networkNow() async => _networkNow(await _ch.invokeMapMethod<String, String>('network.now'));
+  @override
+  Future<void> watchChanged() => _ch.invokeMethod('network.watch');
+
+  @override
+  Future<NetworkHere?> currentNetwork() async {
+    final r = await _ch.invokeMapMethod<String, String>('wifi.current');
+    return r == null ? null : (router: '', ssid: r['ssid'] ?? '', bssid: r['bssid'] ?? '');
+  }
+}
+
+NetworkNow _networkNow(Map<String, String>? m) => (kind: m?['kind'] ?? '', key: m?['key'] ?? '', name: m?['name'] ?? '', id: m?['id'] ?? '');
+
+NativeApi defaultNative() => isMacOS
+    ? MethodChannelNative()
+    : isAndroid
+        ? AndroidNative()
+        : NoNative();

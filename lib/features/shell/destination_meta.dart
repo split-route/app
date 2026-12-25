@@ -15,6 +15,11 @@ extension DestinationMeta on Destination {
         Destination.advanced => l.advanced,
         Destination.about => l.about,
         Destination.connections => l.connections,
+        Destination.speedTest => l.toolSpeedTest,
+        Destination.leakTest => l.leakTest,
+        Destination.warp => 'WARP',
+        Destination.diagnosis => l.whyTitle,
+        Destination.licenses => l.licenses,
       };
 
   IconData get icon => switch (this) {
@@ -22,10 +27,15 @@ extension DestinationMeta on Destination {
         Destination.servers => LucideIcons.shield,
         Destination.routing => LucideIcons.gitBranch,
         Destination.statistics => LucideIcons.chartNoAxesColumn,
-        Destination.more => LucideIcons.shieldEllipsis,
+        Destination.more => LucideIcons.layoutGrid,
         Destination.general => LucideIcons.settings,
         Destination.advanced => LucideIcons.slidersHorizontal,
         Destination.about => LucideIcons.info,
         Destination.connections => LucideIcons.activity,
+        Destination.speedTest => LucideIcons.gauge,
+        Destination.leakTest => LucideIcons.scanSearch,
+        Destination.warp => LucideIcons.cloud,
+        Destination.diagnosis => LucideIcons.stethoscope,
+        Destination.licenses => LucideIcons.scale,
       };
 }

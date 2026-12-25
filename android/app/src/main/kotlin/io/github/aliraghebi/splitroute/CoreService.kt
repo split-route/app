@@ -53,6 +53,10 @@ class CoreService : VpnService() {
         override fun interfaces(): String = this@CoreService.interfaces()
         override fun connectionOwner(protocol: Int, source: String, sourcePort: Int, destination: String, destinationPort: Int): String =
             this@CoreService.connectionOwner(protocol, InetSocketAddress(InetAddress.getByName(source), sourcePort), InetSocketAddress(InetAddress.getByName(destination), destinationPort))
+        override fun wifiState(): String {
+            val (bssid, ssid) = Wifi.current(this@CoreService)
+            return if (ssid.isEmpty()) "" else "$bssid\n$ssid"
+        }
         override fun sdkVersion(): Int = Build.VERSION.SDK_INT
         override fun setKillSwitch(on: Boolean, inet4Routes: String, inet6Routes: String) =
             this@CoreService.setKillSwitch(on, inet4Routes, inet6Routes)
@@ -82,9 +86,9 @@ class CoreService : VpnService() {
 
     /**
      * The notification's Disconnect and what it and the tile ask first, in the app's words and language (from Dart, with each update).
-     * No [title]: nothing is asked. No [dontAsk]: the question can't be turned off (the kill switch's).
+     * Each of [labels] is a choice, and does the one of [actions] at its place (see [Engine.tile]).
      */
-    data class StopQuestion(val button: String, val title: String, val message: String, val confirm: String, val cancel: String, val dontAsk: String)
+    data class StopQuestion(val button: String, val title: String, val cancel: String, val actions: List<String>, val labels: List<String>)
 
     @Volatile var stopQuestion: StopQuestion? = null
         private set
@@ -105,12 +109,14 @@ class CoreService : VpnService() {
             main.postDelayed(holdTimeout, HOLD_MS)
             return START_NOT_STICKY
         }
-        val socket = intent?.getStringExtra(EXTRA_SOCKET)
-        if (socket == null) {
-            // Restarted by the system with no request: nothing asked for the core.
-            stopSelf()
-            return START_NOT_STICKY
-        }
+        // Null: restarted by the system with no request, so nothing asked for the core.
+        if (intent == null || !startCore(intent)) stopSelf()
+        return START_NOT_STICKY
+    }
+
+    /** Runs the core as [intent] asks. False when it did not start. */
+    fun startCore(intent: Intent): Boolean {
+        val socket = intent.getStringExtra(EXTRA_SOCKET) ?: return false
         try {
             if (!Mobile.running()) {
                 Mobile.start(filesDir.resolve("state").path, socket, intent.getStringExtra(EXTRA_VERSION) ?: "", platform)
@@ -119,9 +125,9 @@ class CoreService : VpnService() {
             // A failed start (or a phone the core's library was not built for) must not take the app down: the app sees the
             // service as down and says so.
             Log.e(TAG, "the core did not start", t)
-            stopSelf()
+            return false
         }
-        return START_NOT_STICKY
+        return true
     }
 
     override fun onDestroy() {
@@ -180,7 +186,7 @@ class CoreService : VpnService() {
             Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        // Disconnect goes through StopConfirmActivity, which asks first (over whatever is on screen) when the app would.
+        // Disconnect goes through StopConfirmActivity, which asks first (over whatever is on screen), as the app does.
         val stop = stopQuestion?.let { q ->
             val ask = PendingIntent.getActivity(
                 this,
@@ -257,6 +263,7 @@ class CoreService : VpnService() {
     }
 
     @Volatile private var killOn = false
+    val killSwitchOn: Boolean get() = killOn
     private var tunCoversAll = false
     private var holeRoutes: Pair<List<String>, List<String>> = emptyList<String>() to emptyList()
 

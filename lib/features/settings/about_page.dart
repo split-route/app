@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_version.dart';
+import '../../core/licenses.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
@@ -11,6 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/prefs.dart';
 import '../../state/updates.dart';
 import '../shared/update_widgets.dart';
+import 'licenses_page.dart';
 
 export '../../core/app_version.dart' show kAppVersion;
 
@@ -116,12 +119,22 @@ class _AboutPageState extends ConsumerState<AboutPage> {
             ),
           ],
         ),
-        Padding(
-          padding: const EdgeInsetsDirectional.only(start: 4),
-          child: Text(
-            l.geoCredit,
-            style: AppText.secondary.copyWith(color: c.inkSecondary),
-          ),
+        SprSection(
+          title: l.license,
+          children: [
+            SprFormRow(
+              title: 'GPL-3.0-or-later',
+              subtitle: l.licenseDesc,
+              beside: true,
+              trailing: SprButton(l.licenses, compact: true, onPressed: () => openLicenses(context, ref)),
+            ),
+            SprFormRow(
+              title: l.sourceCode,
+              subtitle: kSourceUrl.substring('https://'.length),
+              beside: true,
+              trailing: SprButton(l.openSettings, compact: true, onPressed: () => launchUrl(Uri.parse(kSourceUrl), mode: LaunchMode.externalApplication)),
+            ),
+          ],
         ),
       ],
     );

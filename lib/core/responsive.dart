@@ -10,6 +10,10 @@ enum SizeClass { compact, medium, expanded }
 const double kCompactMax = 640;
 const double kMediumMax = 880;
 
+/// From this width of its content a page keeps its cards side by side; under it they go one to a row. The full sidebar leaves at least
+/// 565, so that happens only once the sidebar is icons, and not at once then: the icons give the page more room.
+const double kCardRowMin = 560;
+
 SizeClass sizeClassOf(double width) => width < kCompactMax ? SizeClass.compact : (width < kMediumMax ? SizeClass.medium : SizeClass.expanded);
 
 /// What a widget needs to know about the screen it is on. Each getter reads `MediaQuery`, so a widget that uses one is rebuilt when

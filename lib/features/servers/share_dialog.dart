@@ -72,7 +72,7 @@ Future<void> showShareServer(BuildContext context, WidgetRef ref, Server server)
       exports.add((label: l.exportWireGuardConf, file: fileNameOf(name, 'conf'), bytes: utf8.encode(conf)));
     }
   }
-  if (!linkProtocols.contains(row.protocol) && exports.length == 1) return _sendFile(context, exports.single.file, exports.single.bytes);
+  if (!linkProtocols.contains(row.protocol) && exports.length == 1) return sendFile(context, exports.single.file, exports.single.bytes);
   await showAppDialog<void>(
     context,
     (_) => _ShareDialog(
@@ -122,7 +122,7 @@ class _ShareDialogState extends State<_ShareDialog> {
     final png = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
     if (png == null || !mounted) return;
-    await _sendFile(context, fileNameOf(widget.title, 'png'), png.buffer.asUint8List());
+    await sendFile(context, fileNameOf(widget.title, 'png'), png.buffer.asUint8List());
   }
 
   @override
@@ -132,10 +132,10 @@ class _ShareDialogState extends State<_ShareDialog> {
     final text = widget.text, code = _code, exports = widget.exports;
     final Widget? export = switch (exports.length) {
       0 => null,
-      1 => SprButton(l.export, icon: LucideIcons.fileDown, onPressed: () => _sendFile(context, exports.single.file, exports.single.bytes)),
+      1 => SprButton(l.export, icon: LucideIcons.fileDown, onPressed: () => sendFile(context, exports.single.file, exports.single.bytes)),
       _ => SprMenuButton<int>(
         title: l.export,
-        onSelected: (i) => _sendFile(context, exports[i].file, exports[i].bytes),
+        onSelected: (i) => sendFile(context, exports[i].file, exports[i].bytes),
         entries: [for (var i = 0; i < exports.length; i++) SprMenuOption<int>(i, exports[i].label, icon: LucideIcons.fileDown)],
         builder: (context, open, hover) => IgnorePointer(child: SprButton(l.export, icon: LucideIcons.fileDown, onPressed: () {})),
       ),
@@ -245,7 +245,7 @@ Future<void> _shareText(BuildContext context, String text) =>
     SharePlus.instance.share(ShareParams(text: text, sharePositionOrigin: _origin(context)));
 
 /// A phone's share sheet (which can also save it to the device); on a computer, the save dialog.
-Future<void> _sendFile(BuildContext context, String fileName, Uint8List bytes) async {
+Future<void> sendFile(BuildContext context, String fileName, Uint8List bytes) async {
   if (isMobile) {
     await SharePlus.instance.share(ShareParams(
       files: [XFile.fromData(bytes, name: fileName, mimeType: 'application/octet-stream')],

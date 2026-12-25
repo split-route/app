@@ -17,7 +17,8 @@ import '../../l10n/app_localizations.dart';
 import '../../link/daemon_link.dart' show LinkState;
 import '../../state/prefs.dart';
 import '../../state/rules.dart';
-import '../../state/services.dart' show installerProvider, syncProvider;
+import '../../state/service_install.dart';
+import '../../state/services.dart' show syncProvider;
 import '../routing/country_select.dart';
 
 /// The first-run page: language, look and region. Language and look apply as they are picked; the region (the country rule's
@@ -413,91 +414,35 @@ class _Preview extends StatelessWidget {
   }
 }
 
-/// The service: installed here, with the system's password prompt. Installed means the app reached it, not that the installer
-/// ended: until then a bar runs. A service that is already in (an earlier install) shows installed at once.
-class _ServiceRow extends ConsumerStatefulWidget {
+/// The service: installed here, with the system's password prompt, on a page of its own. Installed means the app reached it. One that is
+/// already in (an earlier install) shows installed at once.
+class _ServiceRow extends ConsumerWidget {
   const _ServiceRow();
 
   @override
-  ConsumerState<_ServiceRow> createState() => _ServiceRowState();
-}
-
-class _ServiceRowState extends ConsumerState<_ServiceRow> {
-  bool _installing = false;
-  String? _error;
-
-  Future<void> _install() async {
-    final l = AppL10n.of(context);
-    setState(() {
-      _installing = true;
-      _error = null;
-    });
-    final why = await ref.read(installerProvider).install();
-    if (!mounted) return;
-    if (why != null) {
-      setState(() {
-        _installing = false;
-        _error = why == 'canceled' ? null : (why == 'missing' ? l.serviceMissing : l.serviceInstallFailed(why));
-      });
-      return;
-    }
-    // Installed: the bar runs until the app hears from the service, which starts on its own.
-    final deadline = DateTime.now().add(const Duration(seconds: 20));
-    while (mounted && ref.read(syncProvider).link != LinkState.up && DateTime.now().isBefore(deadline)) {
-      await Future<void>.delayed(const Duration(milliseconds: 250));
-    }
-    if (!mounted) return;
-    setState(() {
-      _installing = false;
-      if (ref.read(syncProvider).link != LinkState.up) _error = l.serviceNoAnswer;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
     final l = AppL10n.of(context);
     final up = ref.watch(syncProvider.select((s) => s.link == LinkState.up));
-    final Widget trailing;
-    if (up) {
-      trailing = Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(LucideIcons.circleCheck, size: 16, color: c.success),
-          const SizedBox(width: 6),
-          Text(l.serviceInstalled, style: AppText.bodyStrong.copyWith(color: c.success)),
-        ],
-      );
-    } else if (_installing) {
-      trailing = SizedBox(
-        width: 90,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(2),
-          child: LinearProgressIndicator(minHeight: 4, color: c.accent, backgroundColor: c.hairline),
-        ),
-      );
-    } else {
-      trailing = SprButton(l.serviceInstall, kind: SprButtonKind.solid, compact: true, onPressed: _install);
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SprFormRow(
-          icon: SprIconTile(icon: LucideIcons.shieldCheck, tone: c.inkSecondary),
-          title: l.serviceRow,
-          subtitle: l.serviceRowNote,
-          beside: true,
-          trailing: AnimatedSwitcher(
-            duration: kMed,
-            child: KeyedSubtree(key: ValueKey((up, _installing)), child: trailing),
-          ),
-        ),
-        if (_error case final e?)
-          Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(56, 0, 16, 12),
-            child: Text(e, style: AppText.secondary.copyWith(color: c.danger)),
-          ),
-      ],
+    return SprFormRow(
+      icon: SprIconTile(icon: LucideIcons.shieldCheck, tone: c.inkSecondary),
+      title: l.serviceRow,
+      subtitle: l.serviceRowNote,
+      beside: true,
+      trailing: AnimatedSwitcher(
+        duration: kMed,
+        child: up
+            ? Row(
+                key: const ValueKey('up'),
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(LucideIcons.circleCheck, size: 16, color: c.success),
+                  const SizedBox(width: 6),
+                  Text(l.serviceInstalled, style: AppText.bodyStrong.copyWith(color: c.success)),
+                ],
+              )
+            : SprButton(l.serviceInstall, kind: SprButtonKind.solid, compact: true, onPressed: ref.read(serviceInstallProvider.notifier).run),
+      ),
     );
   }
 }

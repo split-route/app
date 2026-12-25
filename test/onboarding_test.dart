@@ -12,6 +12,7 @@ import 'package:splitroute/core/widgets/flag_icon.dart';
 import 'package:splitroute/domain/builtin_rules.dart';
 import 'package:splitroute/features/onboarding/onboarding_page.dart';
 import 'package:splitroute/features/shell/shell.dart';
+import 'package:splitroute/features/upgrade/wait_page.dart';
 import 'package:splitroute/state/prefs.dart';
 import 'package:splitroute/store/database.dart';
 import 'support/harness.dart';
@@ -135,6 +136,9 @@ void main() {
     }
     expect(find.text('Installed'), findsOneWidget);
     expect(start().onPressed, isNotNull);
+    await t.pump(const Duration(seconds: 2)); // the page over it says it is ready, then goes
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.byType(WaitPage), findsNothing);
     await _end(t);
   });
 }

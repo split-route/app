@@ -5,10 +5,14 @@ import 'dart:typed_data';
 import '../store/database.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'builtin_rules.dart';
+import 'describe.dart' show sessionProtocols;
+import 'dns_hosts.dart';
 import 'dns_list.dart';
 import 'fake_ip_range.dart';
 import 'names.dart';
 import 'resolver_address.dart';
+import 'tun_exclude.dart';
+import 'warp.dart' show warpServer;
 
 /// Credentials the app holds for a server, by server id: this session's or the saved ones. Never stored by the service.
 class Secret {
@@ -33,21 +37,36 @@ class SnapshotInput {
     this.tlsFingerprint = '',
     this.tlsFragment = false,
     this.tlsRecordFragment = false,
+    this.warp,
+    this.warpAsServer,
     this.dnsType = '',
     this.dnsServer = '',
     this.dnsPort = 0,
     this.dnsPath = '',
     this.dnsFallback = const [],
     this.dnsDirect = const [],
+    this.dnsHosts = '',
+    this.mdns = false,
+    this.dnsCache = true,
+    this.dnsCacheSize = 0,
+    this.dnsStale = false,
+    this.udpTimeout = 0,
+    this.udpMapping = '',
+    this.udpFiltering = '',
+    this.udpNatMax = 0,
     this.fakeIp = false,
     this.fakeIpRange = '',
     this.preferServerDns = true,
     this.tunStack = '',
+    this.tunExclude = '',
     this.tunMtu = 0,
     this.killSwitch = false,
+    this.killSwitchAlways = false,
     this.killSwitchLan = false,
     this.proxyPort = 0,
+    this.proxyHttpPort = 0,
     this.proxyLan = false,
+    this.proxyBeside = false,
     this.proxyUser = '',
     this.proxyPass = '',
     this.secrets = const {},
@@ -86,17 +105,40 @@ class SnapshotInput {
       dnsServer,
       dnsPath,
       fakeIpRange,
-      tunStack;
+      tunStack,
+      tunExclude;
   /// The resolvers after the first one the tunnels use ([dnsType] and the rest), asked in turn; and the ones for direct names (empty:
   /// the service's default, the system's own). Sent from [dnsListsRev] on.
   final List<DnsEntry> dnsFallback, dnsDirect;
+
+  /// Cloudflare WARP after or before the servers; null: off.
+  final pb.WarpSpec? warp;
+
+  /// What the WARP server connects with; null without an account.
+  final pb.WarpSpec? warpAsServer;
+
+  /// Names with fixed addresses, as typed ([parseDnsHosts]); `.local` names asked of the local network; and the cache's settings.
+  final String dnsHosts;
+  final bool mdns, dnsCache, dnsStale;
+  final int dnsCacheSize;
+
+  /// How the tunnel keeps UDP flows; 0 and '' are the service's defaults.
+  final int udpTimeout, udpNatMax;
+  final String udpMapping, udpFiltering;
   final bool preferServerDns, fakeIp;
   final int tunMtu, dnsPort;
-  final bool killSwitch, killSwitchLan;
+  final bool killSwitch, killSwitchAlways, killSwitchLan;
 
   /// Proxy mode: a port (not 0) runs the local proxy in place of the tun. The login goes with it, or none (a loopback proxy only).
   final int proxyPort;
+
+  /// HTTP alone on a port of its own as well; 0 is none.
+  final int proxyHttpPort;
   final bool proxyLan;
+
+  /// The proxy runs beside the tun, for other devices, and everything about the tun stays as it is.
+  final bool proxyBeside;
+  bool get proxyInPlace => proxyPort != 0 && !proxyBeside;
   final String proxyUser, proxyPass;
 
   final Map<String, Secret> secrets;
@@ -150,13 +192,38 @@ const chainRev = 25;
 /// has one resolver for the tunnels and asks the system's resolver for direct names.
 const dnsListsRev = 37;
 
+/// The service revision that runs the proxy beside the tun, and shares one with no login.
+const shareRev = 43;
+
+/// The service revision that knows SSTP and IKEv2 servers, the speed strategy and the networks the tunnel leaves out.
+const speedRev = 42;
+
+/// MASQUE, NaiveProxy, and Hysteria2 through a realm: an older service refuses the snapshot for one.
+const newProtocolsRev = 46;
+const _newProtocols = {'masque', 'naive'};
+
+/// The service revision that knows rules by the network this device is on, the DHCP resolver, names with fixed addresses, multicast DNS,
+/// the DNS cache's settings and how the tunnel keeps UDP flows.
+const networkRev = 47;
+
+/// The problem of a WARP server with no account yet (`warpSetupProvider` asks for one).
+const warpNoAccount = 'warp_no_account';
+
+/// The service revision that has Cloudflare WARP. An older one ignores it and would connect without: the page doesn't offer it there.
+const warpRev = 48;
+
+/// The service revision whose kill switch can hold with the VPN switched off. An older one lifts its block then.
+const killAlwaysRev = 48;
+
 /// The service revision from which a resolver may be a name, with its own port and DoH path.
 const dnsEndpointRev = 28;
 
-bool _shadowTls(Server s) {
+bool _shadowTls(Server s) => _hasKey(s, 'shadowtls');
+
+bool _hasKey(Server s, String key) {
   try {
     final o = jsonDecode(s.options);
-    return o is Map && o.containsKey('shadowtls');
+    return o is Map && o.containsKey(key);
   } catch (_) {
     return false;
   }
@@ -170,6 +237,25 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
   for (final s in i.servers) {
     if ((i.serviceRev ?? 0) < chainRev && (s.viaServerId != null || _shadowTls(s))) {
       problems[s.id] = 'This server needs a newer service. Update it from Settings > Advanced.';
+      continue;
+    }
+    if ((i.serviceRev ?? 0) < speedRev && const {'sstp', 'ikev2'}.contains(s.protocol) ||
+        (i.serviceRev ?? 0) < newProtocolsRev && (_newProtocols.contains(s.protocol) || s.protocol == 'hysteria2' && _hasKey(s, 'realm'))) {
+      problems[s.id] = 'This server needs a newer service. Update it from Settings > Advanced.';
+      continue;
+    }
+    if (s.protocol == warpServer) {
+      if ((i.serviceRev ?? 0) < warpRev) {
+        problems[s.id] = 'This server needs a newer service. Update it from Settings > Advanced.';
+      } else if (i.warpAsServer == null) {
+        problems[s.id] = warpNoAccount;
+      } else if (i.warp != null && i.selectedId != s.id) {
+        // One device can't hold two connections.
+        problems[s.id] = 'WARP is already used with your server.';
+      } else {
+        tunnels.add(pb.TunnelSpec(id: s.id, name: capName(s.name), protocol: s.protocol, warp: i.warpAsServer));
+        kept.add(s);
+      }
       continue;
     }
     final spec = pb.TunnelSpec(
@@ -209,9 +295,10 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
         continue;
       }
       spec.options = utf8.encode(s.options);
-      // OpenConnect: the options hold no sign-in; the service adds it in memory for the one login.
-      if (s.protocol == 'openconnect' &&
-          s.needsAuth &&
+      // OpenConnect, SSTP and IKEv2: the options hold no sign-in; the service adds it in memory for the one login. An OpenConnect server
+      // with a certificate can ask for a password too.
+      if ((s.needsAuth || s.protocol == 'openconnect') &&
+          sessionProtocols.contains(s.protocol) &&
           secret != null &&
           secret.hasSignIn) {
         spec
@@ -280,6 +367,8 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
           if (!ordered || (sets == null && (spec.mode == 'and' || spec.invert))) continue;
           spec.ruleSets.addAll(sets ?? const []);
         }
+        // An older service would drop the condition and apply the rule everywhere.
+        if (spec != null && (i.serviceRev ?? 0) < networkRev && (spec.networkType.isNotEmpty || spec.wifiSsid.isNotEmpty || spec.wifiBssid.isNotEmpty || spec.gatewayMacAddress.isNotEmpty)) continue;
         if (spec == null || _emptySpec(spec)) {
           continue; // a rule with no values yet applies nothing
         }
@@ -321,15 +410,18 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
     tlsFragment: i.tlsFragment,
     tlsRecordFragment: i.tlsRecordFragment,
     // The kill switch guards the tun; the service refuses it with the proxy.
-    killSwitch: i.killSwitch && i.proxyPort == 0,
-    killSwitchLan: i.killSwitchLan && i.proxyPort == 0,
+    killSwitch: i.killSwitch && !i.proxyInPlace,
+    killSwitchAlways: i.killSwitch && i.killSwitchAlways && !i.proxyInPlace,
+    killSwitchLan: i.killSwitchLan && !i.proxyInPlace,
     retry: i.retry,
     loadAll: i.loadAll,
     tunnels: tunnels,
     lists: lists,
   );
+  // Not around WARP itself: Auto never runs with it selected (`ServersNotifier.selectAuto`).
+  if (i.warp case final w? when (i.serviceRev ?? 0) >= warpRev && i.selectedId != warpServer) snap.warp = w;
   // The service accepts one spelling of each default: '' (never 'udp', 'system' or 'auto'), so the settings' own words are mapped.
-  final dnsType = i.dnsType == 'udp' ? '' : i.dnsType;
+  final dnsType = _dnsType(i.dnsType, i.serviceRev);
   // The default range is sent as empty: the service has one spelling of each default.
   final fakeRange = i.fakeIpRange == defaultFakeIpRange ? '' : i.fakeIpRange;
   // An older service refuses the whole snapshot for a name, a port or a path, so it is sent the default resolver instead.
@@ -337,27 +429,51 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
   final dnsServer = oldService ? '' : i.dnsServer;
   // The lists need a service that has them; an older one is sent the first resolver alone.
   final dnsLists = (i.serviceRev ?? 0) >= dnsListsRev;
-  final fallback = dnsLists ? [for (final e in i.dnsFallback) ?_resolver(e)] : const <pb.DnsResolver>[];
+  final fallback = dnsLists ? [for (final e in i.dnsFallback) ?_resolver(e, i.serviceRev)] : const <pb.DnsResolver>[];
   // The default, the system's own, is sent as nothing: the service has one spelling of each default.
-  final direct = dnsLists && !(i.dnsDirect.length == 1 && i.dnsDirect.first.isSystem) ? [for (final e in i.dnsDirect) ?_resolver(e)] : const <pb.DnsResolver>[];
+  final direct = dnsLists && !(i.dnsDirect.length == 1 && i.dnsDirect.first.isSystem) ? [for (final e in i.dnsDirect) ?_resolver(e, i.serviceRev)] : const <pb.DnsResolver>[];
   if (dnsType.isNotEmpty || dnsServer.isNotEmpty || i.fakeIp || fallback.isNotEmpty || direct.isNotEmpty) {
     snap.dns = pb.DnsSpec(type: dnsType, server: dnsServer, port: oldService ? 0 : i.dnsPort, path: oldService ? '' : i.dnsPath, fakeIp: i.fakeIp, fakeIpRange: i.fakeIp ? fakeRange : '', fallback: fallback, direct: direct);
+  }
+  final hosts = parseDnsHosts(i.dnsHosts).hosts;
+  if (hosts.isNotEmpty || i.mdns || !i.dnsCache || i.dnsCacheSize != 0 || i.dnsStale) {
+    snap.ensureDns()
+      ..hosts.addAll([for (final e in hosts.entries) pb.DnsHost(name: e.key, addresses: e.value)])
+      ..mdns = i.mdns
+      ..noCache = !i.dnsCache
+      ..cacheSize = i.dnsCache ? i.dnsCacheSize : 0
+      ..stale = i.dnsCache && i.dnsStale;
   }
   snap.latency = pb.LatencySpec(
     url: i.testUrl,
     timeoutMs: i.testTimeoutSec * 1000,
   );
   final plan = i.auto;
-  if (plan != null && i.proxyPort == 0 && i.vpn) {
+  if (plan != null && !i.proxyInPlace && i.vpn) {
     final spec = plan.spec([for (final s in kept) s], url: i.testUrl, timeoutSec: i.testTimeoutSec);
-    if (spec != null) snap.auto = spec;
+    if (spec != null) {
+      // An older service refuses a snapshot with a strategy it doesn't know: the closest one it has.
+      if (spec.strategy == 'speed' && (i.serviceRev ?? 0) < speedRev) spec.strategy = 'fastest';
+      snap.auto = spec;
+    }
   }
-  if (i.proxyPort != 0) {
-    snap.proxy = pb.ProxySpec(port: i.proxyPort, lan: i.proxyLan, user: i.proxyUser, pass: i.proxyPass);
+  // An older service would run the proxy in the tun's place, and refuses one shared with no login: it shares neither.
+  final shares = (i.serviceRev ?? 0) >= shareRev;
+  if (i.proxyPort != 0 && (i.proxyInPlace || shares)) {
+    snap.proxy = pb.ProxySpec(port: i.proxyPort, httpPort: i.proxyHttpPort, lan: i.proxyLan && (shares || i.proxyUser.isNotEmpty), tun: i.proxyBeside, user: i.proxyUser, pass: i.proxyPass);
   }
   final stack = i.tunStack == 'system' ? '' : i.tunStack;
-  if (stack.isNotEmpty || i.tunMtu != 0) {
-    snap.tun = pb.TunSpec(stack: stack, mtu: i.tunMtu);
+  // Only what the service accepts: one bad entry must not stop the VPN.
+  final exclude = i.proxyInPlace ? const <String>[] : parseTunExclude(i.tunExclude, fakeIpRange: i.fakeIpRange).networks;
+  if (stack.isNotEmpty || i.tunMtu != 0 || exclude.isNotEmpty) {
+    snap.tun = pb.TunSpec(stack: stack, mtu: i.tunMtu, exclude: exclude);
+  }
+  if (!i.proxyInPlace && (i.udpTimeout != 0 || i.udpMapping.isNotEmpty || i.udpFiltering.isNotEmpty || i.udpNatMax != 0)) {
+    snap.ensureTun()
+      ..udpTimeout = i.udpTimeout
+      ..udpMapping = i.udpMapping
+      ..udpFiltering = i.udpFiltering
+      ..udpNatMax = i.udpNatMax;
   }
   return BuiltSnapshot(snap, problems);
 }
@@ -378,6 +494,10 @@ bool _emptySpec(pb.RuleSpec s) =>
     s.protocol.isEmpty &&
     s.client.isEmpty &&
     s.ipVersion == 0 &&
+    s.networkType.isEmpty &&
+    s.wifiSsid.isEmpty &&
+    s.wifiBssid.isEmpty &&
+    s.gatewayMacAddress.isEmpty &&
     s.ruleSets.isEmpty;
 
 /// A custom rule is stored as sing-box's field names (the core's `RuleSpec` JSON); the wire has the same names.
@@ -405,6 +525,10 @@ pb.RuleSpec ruleSpecFromJson(Map<String, dynamic> j) {
     protocol: strs('protocol'),
     client: strs('client'),
     ipVersion: (j['ip_version'] as num?)?.toInt() ?? 0,
+    networkType: strs('network_type'),
+    wifiSsid: strs('wifi_ssid'),
+    wifiBssid: strs('wifi_bssid'),
+    gatewayMacAddress: strs('gateway_mac_address'),
   );
 }
 
@@ -506,22 +630,27 @@ class AutoPlan {
 
 /// What a mode runs with while its full-test interval or sticky time is left at the default (stored as 0): the app owns the numbers
 /// and sends the service a concrete one.
-int autoDefaultIntervalS(String strategy) => strategy == 'gaming' ? 60 : 300;
+int autoDefaultIntervalS(String strategy) => switch (strategy) { 'gaming' => 60, 'speed' => 3600, _ => 300 };
 const autoDefaultStickyTtlS = 600;
 
-/// The servers of a group Auto can move between: not a session protocol (OpenVPN, OpenConnect sign in and hold one connection).
+/// The servers of a group Auto can move between: not a session protocol (they sign in and hold one connection), nor WARP (mostly the
+/// fastest, and in the person's own country).
 List<Server> autoMembers(Iterable<Server> servers, String? groupId) => [
       for (final s in servers)
-        if (s.subscriptionId == groupId && s.protocol != 'openvpn' && s.protocol != 'openconnect') s,
+        if (s.subscriptionId == groupId && !sessionProtocols.contains(s.protocol) && s.protocol != warpServer) s,
     ];
 
 /// A group shows an Auto row from this many usable servers.
 const autoMinServers = 3;
 
 /// A list entry as the service's resolver; null for one it would refuse.
-pb.DnsResolver? _resolver(DnsEntry e) {
-  if (e.isSystem) return pb.DnsResolver(type: DnsEntry.systemType);
+/// DNS over HTTP/3 is asked over HTTPS by a service that doesn't know it.
+String _dnsType(String type, int? rev) => type == 'udp' ? '' : (type == 'h3' && (rev ?? 0) < newProtocolsRev ? 'https' : type);
+
+pb.DnsResolver? _resolver(DnsEntry e, int? rev) {
+  if (e.type == DnsEntry.dhcpType && (rev ?? 0) < networkRev) return null; // an older service refuses the snapshot for it
+  if (e.isNetwork) return pb.DnsResolver(type: e.type);
   final ep = e.endpoint;
   if (ep == null) return null;
-  return pb.DnsResolver(type: ep.type == 'udp' ? '' : ep.type, server: ep.host, port: ep.port, path: ep.path);
+  return pb.DnsResolver(type: _dnsType(ep.type, rev), server: ep.host, port: ep.port, path: ep.path);
 }

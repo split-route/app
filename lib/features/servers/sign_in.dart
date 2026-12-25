@@ -11,7 +11,7 @@ import '../../state/connection.dart' show connectionProvider;
 import '../../state/services.dart';
 import 'server_dialogs.dart' show Labeled;
 
-/// Asks for the sign-in of a server that needs one (OpenVPN, OpenConnect) and tries it. The sign-in goes to the service in the
+/// Asks for the sign-in of a server that needs one (OpenVPN, OpenConnect, SSTP, IKEv2) and tries it. The sign-in goes to the service in the
 /// snapshot, in its memory only. [rejected]: the server refused the saved one; cancelling keeps it, and Retry tries it again.
 Future<void> showSignIn(BuildContext context, String serverId, {bool rejected = false}) =>
     showAppDialog<void>(context, (_) => _SignIn(serverId: serverId, rejected: rejected));

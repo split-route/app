@@ -1,5 +1,25 @@
 import 'dart:convert';
 
+/// The protocols that are a login session of their own: loaded only when used, and never a member of Auto.
+const sessionProtocols = {'openvpn', 'openconnect', 'sstp', 'ikev2'};
+
+/// Whether a server signs in with a user name and a password, which are never in its [options] (OpenVPN's profile is checked by the
+/// service instead). One that signs in with a certificate or a pre-shared key does not.
+bool needsSignIn(String protocol, String options) {
+  if (!sessionProtocols.contains(protocol) || protocol == 'openvpn') return false;
+  try {
+    final o = jsonDecode(options) as Map;
+    final tls = o['tls'];
+    return switch (protocol) {
+      'openconnect' => !(tls is Map && tls['client_certificate'] != null),
+      'ikev2' => !const ['pre_shared_key', 'client_certificate', 'eap_tls'].any(o.containsKey),
+      _ => !o.containsKey('eap_tls'),
+    };
+  } catch (_) {
+    return true;
+  }
+}
+
 /// The protocol's own name (`VLESS`, `Hysteria2`), for a menu of types.
 String protocolName(String protocol) => describeProtocol(protocol, 'null').split(' · ').first;
 
@@ -19,8 +39,13 @@ String describeProtocol(String protocol, String options) {
     'ssh': 'SSH',
     'snell': 'Snell',
     'wireguard': 'WireGuard',
+    'masque': 'MASQUE',
+    'naive': 'NaiveProxy',
     'openvpn': 'OpenVPN',
     'openconnect': 'OpenConnect',
+    'sstp': 'SSTP',
+    'ikev2': 'IKEv2',
+    'warp': 'Cloudflare',
   };
   final name = names[protocol] ?? protocol;
   if (protocol == 'openvpn') return name;
@@ -29,7 +54,10 @@ String describeProtocol(String protocol, String options) {
     if (o is Map) {
       final tls = o['tls'];
       if (tls is Map && tls['reality'] is Map && (tls['reality'] as Map)['enabled'] == true) return '$name · Reality';
+      if (protocol == 'naive') return o['quic'] == true ? '$name · QUIC' : name;
+      if (o['realm'] is Map) return '$name · Realm';
       final t = o['transport'];
+      if (protocol == 'ikev2') return t == 'tcp' ? '$name · TCP' : name;
       if (t is Map && t['type'] is String) {
         final type = t['type'] as String;
         return '$name · ${const {'ws': 'WS', 'grpc': 'gRPC', 'http': 'HTTP', 'httpupgrade': 'HTTPUpgrade', 'quic': 'QUIC'}[type] ?? type}';

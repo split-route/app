@@ -91,3 +91,11 @@ settings over (also under Settings > About). `DRY=1` builds and signs only.
 
 - Windows and Linux: no native side, no peer authentication on Windows, the Linux socket policy allows only root.
 - Drag and drop of a file onto the import tabs (no plugin that builds with this Flutter).
+
+## License
+
+GPL-3.0-or-later (`LICENSE`) with additional terms (`NOTICE`): a work based on this one must credit it with "Based on Split Route
+(https://github.com/split-route)" in its About screen, must not pass for the original, and may not use its name as its own.
+
+`scripts/gen_licenses.sh` collects the licenses of the core's libraries for the app's Licenses page: run it when the core's `go.mod`
+changes.

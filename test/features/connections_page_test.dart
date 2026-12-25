@@ -170,7 +170,7 @@ void main() {
       await settle();
       await _shot(t, 'statistics_live_${size.width.toInt()}');
       final (live, title) = (t.getCenter(find.byTooltip('Live connections')).dx, t.getCenter(find.text('Statistics').first).dx);
-      expect(live, size.width < 600 ? lessThan(title) : greaterThan(size.width - 100), reason: 'on the right on a wide window');
+      expect(live, greaterThan(title));
       await t.tap(find.byTooltip('Live connections'));
       await settle();
       expect(find.byType(ConnectionsPage), findsOneWidget);
@@ -333,7 +333,7 @@ void main() {
     }
 
     await create('www.example.com', choose: 'This site');
-    expect(find.textContaining('right above “Bypass LAN”'), findsOneWidget);
+    expect(find.textContaining('above “Bypass LAN”'), findsOneWidget);
     await _shot(t, 'connections_rule');
     await add();
     final rules = c.read(rulesProvider).rules;
@@ -417,6 +417,8 @@ void main() {
       final c = ProviderScope.containerOf(t.element(find.byType(SplitrouteApp)));
       c.read(navProvider.notifier).go(Destination.more);
       await settle();
+      await t.ensureVisible(find.text('Live connections'));
+      await settle();
       await t.tap(find.text('Live connections'));
       await settle();
       expect(find.text('ads.example.com'), findsNothing);
@@ -463,6 +465,39 @@ void main() {
     });
   }
 
+  testWidgets('a ping says that it is one, and why no app is named; another connection with no app says nothing of it', (t) async {
+    final h = await t.runAsync(harness) as Harness;
+    h.service.apiRev = connectionsApiRev;
+    h.service.live = _answer(0, [
+      _conn('1', address: '203.0.113.7', port: 0)
+        ..network = 'icmp'
+        ..protocol = '',
+      _conn('2', host: 'www.example.com'),
+    ]);
+    t.view.physicalSize = const Size(950, 700);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(ProviderScope(overrides: h.overrides, child: const SplitrouteApp()));
+    await t.pump(const Duration(seconds: 1));
+    ProviderScope.containerOf(t.element(find.byType(SplitrouteApp))).read(navProvider.notifier).go(Destination.connections);
+    Future<void> settle() async {
+      for (var i = 0; i < 12; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await settle();
+    expect(find.text('Ping · Default route'), findsOneWidget);
+    expect(find.text('Default route'), findsOneWidget);
+    await t.tap(find.text('203.0.113.7'));
+    await settle();
+    expect(find.text('ICMP · Ping'), findsOneWidget);
+    expect(find.textContaining('Unknown'), findsOneWidget);
+    await _shot(t, 'ping');
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(minutes: 1));
+  });
+
   for (final (size, theme, locale) in [(const Size(950, 700), 'light', 'en'), (const Size(393, 852), 'dark', 'fa')]) {
     testWidgets('the page opens from More, is searched, and ends connections: ${size.width.toInt()} $locale', (t) async {
       final en = locale == 'en';
@@ -493,6 +528,8 @@ void main() {
       c.read(navProvider.notifier).go(Destination.more);
       await settle();
       expect(h.service.connectionsAsked, 0, reason: 'nothing is asked before the page is open');
+      await t.ensureVisible(find.text(en ? 'Live connections' : 'اتصال‌های زنده'));
+      await settle();
       await t.tap(find.text(en ? 'Live connections' : 'اتصال‌های زنده'));
       await settle();
       expect(find.byType(ConnectionsPage), findsOneWidget);

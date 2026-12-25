@@ -52,4 +52,14 @@ void main() {
     expect(stale(rule('own', fetched: old, hours: 48)), isFalse, reason: 'its own interval');
     expect(stale(rule('fixed', url: null)), isFalse, reason: 'nothing to download');
   });
+
+  test('when the next is due agrees with what is due', () {
+    DateTime ago(int h) => now.subtract(Duration(hours: h));
+    expect(subscriptionsDue([], intervalHours: 6), isNull);
+    expect(subscriptionsDue([sub('a', updated: ago(1)), sub('b', updated: ago(4))], intervalHours: 6), now.add(const Duration(hours: 2)));
+    expect(subscriptionsDue([sub('a', updated: ago(1)), sub('new')], intervalHours: 6)!.isBefore(now), isTrue);
+    expect(rulesDue([rule('fixed', url: null), rule('off', enabled: false)], defaultHours: 48), isNull);
+    expect(rulesDue([rule('a', checked: ago(1)), rule('own', checked: ago(1), hours: 4)], defaultHours: 48), now.add(const Duration(hours: 3)));
+    expect(rulesDue([rule('failed', checked: now, error: 'x')], defaultHours: 48), now.add(retryAfterFailure));
+  });
 }

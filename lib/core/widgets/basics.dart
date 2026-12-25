@@ -606,14 +606,12 @@ class SprEmptyState extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.message,
-    this.action,
-    this.onAction,
+    this.actions = const [],
   });
   final IconData icon;
   final String title;
   final String message;
-  final String? action;
-  final VoidCallback? onAction;
+  final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
@@ -647,9 +645,9 @@ class SprEmptyState extends StatelessWidget {
                 style: AppText.body.copyWith(color: c.inkSecondary),
                 textAlign: TextAlign.center,
               ),
-              if (action != null) ...[
+              if (actions.isNotEmpty) ...[
                 const SizedBox(height: 18),
-                SprButton(action!, kind: SprButtonKind.solid, onPressed: onAction),
+                Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 10, children: actions),
               ],
             ],
           ),

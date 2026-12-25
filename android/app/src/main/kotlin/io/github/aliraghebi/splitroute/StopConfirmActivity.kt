@@ -3,13 +3,10 @@ package io.github.aliraghebi.splitroute
 import android.app.Activity
 import android.app.AlertDialog
 import android.os.Bundle
-import android.widget.CheckBox
-import android.widget.FrameLayout
 
 /**
- * Disconnect from the notification or the tile: a native question over whatever is on screen, without opening the app, asked when the
- * app's own button would ask ([CoreService.StopQuestion], in the app's words and language): the kill switch question every time while it
- * is on, else the usual one with "Don't ask again" while that setting is on. With no question it disconnects at once.
+ * Disconnect from the notification or the tile: a native question over whatever is on screen, without opening the app, with the choices
+ * of the app's own button ([CoreService.StopQuestion], in the app's words and language): a pause of some length, or the end.
  */
 class StopConfirmActivity : Activity() {
     private var dialog: AlertDialog? = null
@@ -20,24 +17,16 @@ class StopConfirmActivity : Activity() {
         // The connection ended meanwhile: nothing to stop.
         if (s?.isForeground != true) return finish()
         val q = s.stopQuestion
-        if (q == null || q.title.isEmpty()) {
+        if (q == null) {
             Engine.tile(this, "disconnect")
             return finish()
         }
-        val dontAsk = q.dontAsk.takeIf { it.isNotEmpty() }?.let { CheckBox(this).apply { text = it } }
-        val b = AlertDialog.Builder(this)
+        dialog = AlertDialog.Builder(this)
             .setTitle(q.title)
-            .setMessage(q.message)
-            .setPositiveButton(q.confirm) { _, _ ->
-                Engine.tile(this, if (dontAsk?.isChecked == true) "disconnectDontAsk" else "disconnect")
-            }
+            .setItems(q.labels.toTypedArray()) { _, i -> q.actions.getOrNull(i)?.let { Engine.tile(this, it) } }
             .setNegativeButton(q.cancel, null)
             .setOnDismissListener { finish() }
-        if (dontAsk != null) {
-            val pad = (20 * resources.displayMetrics.density).toInt() // the dialog's own content inset, near enough
-            b.setView(FrameLayout(this).apply { setPadding(pad, 0, pad, 0); addView(dontAsk) })
-        }
-        dialog = b.show()
+            .show()
     }
 
     override fun onDestroy() {

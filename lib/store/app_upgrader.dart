@@ -50,6 +50,8 @@ final appUpgrades = <AppUpgrade>[
     await c.prefs.remove('blockIpv6');
     await c.db.customStatement("DELETE FROM meta WHERE key = 'ipv6_from_setting'");
   }),
+  // The speed and leak tests are rows of the database.
+  AppUpgrade('0.15-test-runs-to-database', (c) => c.repo.moveTestRuns(), required: false),
 ];
 
 /// Brings the person's data up to this version: the database schema, then each [AppUpgrade] not done yet. `main` shows the upgrade

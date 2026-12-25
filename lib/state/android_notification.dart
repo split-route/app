@@ -10,8 +10,11 @@ import '../l10n/app_localizations.dart';
 import '../link/daemon_link.dart' show LinkState;
 import '../link/service_installer.dart';
 import '../models/models.dart';
+import 'auto_connect.dart';
+import 'automation.dart';
 import 'connection.dart';
 import 'native_events.dart' show l10nFor;
+import 'pause.dart';
 import 'prefs.dart';
 import 'servers.dart';
 import 'services.dart';
@@ -51,6 +54,14 @@ class AndroidNotificationNotifier extends Notifier<void> {
         _core.invokeMethod<void>('openSignIn', {'title': refused ? l.pillSignInRejected : l.signInTitle, 'text': refused ? l.signInRejectedTap : l.signInNote}).catchError((_) {}),
       );
     });
+    ref.listen(warpSetupProvider, (_, then) {
+      if (then == null || WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) return;
+      final l = l10nFor(ref.read(prefsProvider).get(K.locale));
+      unawaited(_core.invokeMethod<void>('openSignIn', {'title': l.warpSetupTitle, 'text': l.warpSetupTap}).catchError((_) {}));
+      // The tile may have raised the VPN, and nothing connects until the person has answered.
+      _sent = 'on';
+      unawaited(_push());
+    });
     ref.listen(syncProvider.select((s) => s.link), (_, link) {
       if (link == LinkState.down) unawaited(_revive());
     });
@@ -82,15 +93,19 @@ class AndroidNotificationNotifier extends Notifier<void> {
       case 'screen':
         _screenOn = c.arguments == true;
         _sync();
+      case 'tile' when c.arguments == 'update': // the system's hourly look found a subscription due
+        await ref.read(automationProvider.notifier).update();
+      case 'tile' when c.arguments == 'network':
+        await ref.read(autoConnectProvider.notifier).check();
+      case 'tile' when c.arguments == 'resume': // a pause has ended
+        await ref.read(pauseProvider.notifier).due();
       case 'tile' when c.arguments == 'connect':
         final phase = ref.read(connectionProvider).phase;
         if (phase == Phase.off || phase == Phase.failed) {
           ref.read(connectionProvider.notifier).toggle();
         }
-      case 'tile' when c.arguments == 'disconnectDontAsk':
-        // Asked by the native question with "Don't ask again" ticked: the setting goes off, as in the app's own question.
-        await ref.read(prefsProvider.notifier).set(K.confirmDisconnect, false);
-        await _onNative(const MethodCall('tile', 'disconnect'));
+      case 'tile' when '${c.arguments}'.startsWith('pause:'):
+        await ref.read(pauseProvider.notifier).pause(Duration(minutes: int.parse('${c.arguments}'.substring(6))));
       case 'tile' when c.arguments == 'disconnect':
         if (ref.read(prefsProvider).get(D.vpnOn)) {
           await ref.read(prefsProvider.notifier).set(D.vpnOn, false);
@@ -175,29 +190,21 @@ class AndroidNotificationNotifier extends Notifier<void> {
             : l.trayConnecting,
         'text': text,
         'since': c.since?.millisecondsSinceEpoch ?? 0,
-        // The notification's Disconnect and the question it asks first: the kill switch one while its block is up, as the app asks.
-        if (phase != 'off') ..._stopQuestion(l),
+        // The notification's Disconnect and the question it asks first.
+        if (phase != 'off') ..._stopQuestion(l, on: phase == 'on'),
       });
     } catch (_) {}
   }
 
-  /// The question the tile and the notification's Disconnect ask, as the app's button does (toggleConnection): the kill switch one
-  /// every time while it is on, else the usual one while "Before disconnecting" is on (with "Don't ask again"), else none.
-  Map<String, Object> _stopQuestion(AppL10n l) {
-    final p = ref.read(prefsProvider);
-    final kill = p.get(K.killSwitch) && !p.get(D.proxyMode);
-    final ask = kill || p.get(K.confirmDisconnect);
-    return {
-      'stopButton': l.disconnect,
-      if (ask) ...{
-        'stopTitle': kill ? l.killSwitchStopTitle : l.confirmDisconnectTitle,
-        'stopMessage': kill ? l.killSwitchStopMsg : l.confirmDisconnectMsg,
-        'stopConfirm': l.disconnect,
+  /// What the tile and the notification's Disconnect ask, as the app's button does (toggleConnection): a pause of some length or, last,
+  /// the end. Not connected yet, there is nothing to pause.
+  Map<String, Object> _stopQuestion(AppL10n l, {required bool on}) => {
+        'stopButton': l.disconnect,
+        'stopTitle': on ? l.stopTitle : l.confirmDisconnectTitle,
         'stopCancel': l.cancel,
-        'stopDontAsk': kill ? '' : l.dontAskAgain,
-      },
-    };
-  }
+        'stopActions': [if (on) for (final m in pauseChoices) 'pause:$m', 'disconnect'],
+        'stopLabels': [if (on) for (final m in pauseChoices) l.pauseFor(m == 60 ? l.hour1 : l.minutesN(m)), l.disconnect],
+      };
 }
 
 /// Android: whether the navigation bar has buttons (three-button navigation), from the window's tappable insets: the app draws a

@@ -8,15 +8,20 @@ import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
+import '../../domain/dns_hosts.dart';
 import '../../domain/dns_list.dart';
 import '../../domain/fake_ip_range.dart';
+import '../../domain/snapshot_builder.dart' show networkRev, speedRev;
+import '../../domain/tun_exclude.dart';
 import '../../l10n/app_localizations.dart';
 import '../../link/daemon_link.dart' show LinkState;
 import '../../state/prefs.dart';
+import '../../state/service_install.dart';
 import '../../state/services.dart';
-import 'about_page.dart' show kAppVersion;
 import 'dns_list_row.dart';
 import 'proxy_section.dart';
+
+const _natBehaviors = ['', 'address_dependent', 'address_and_port_dependent'];
 
 class AdvancedPage extends ConsumerStatefulWidget {
   const AdvancedPage({super.key});
@@ -26,7 +31,6 @@ class AdvancedPage extends ConsumerStatefulWidget {
 
 class _AdvancedPageState extends ConsumerState<AdvancedPage> {
   bool _restarting = false;
-  bool _installing = false;
   String? _error;
 
   /// The service exits and its manager starts the (possibly updated) binary; the status poll sees it come back.
@@ -37,20 +41,6 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
     } catch (_) {}
     await Future<void>.delayed(const Duration(seconds: 2));
     if (mounted) setState(() => _restarting = false);
-  }
-
-  Future<void> _install() async {
-    final l = AppL10n.of(context);
-    setState(() {
-      _installing = true;
-      _error = null;
-    });
-    final why = await ref.read(installerProvider).install();
-    if (!mounted) return;
-    setState(() {
-      _installing = false;
-      _error = why == null || why == 'canceled' ? null : (why == 'missing' ? l.serviceMissing : l.serviceInstallFailed(why));
-    });
   }
 
   Future<void> _uninstall() async {
@@ -100,6 +90,35 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
       if (n != null && n >= 1280 && n <= 9000) await set(K.tunMtu, n);
     }
 
+    // Networks the tunnel leaves out, one per line.
+    final excluded = parseTunExclude(p.get(K.tunExclude), fakeIpRange: fakeRange);
+    String? excludeProblem(String v) => switch (parseTunExclude(v, fakeIpRange: fakeRange).bad) {
+          null => null,
+          (final e, TunExcludeProblem.tooWide) => l.tunExcludeTooWide(e),
+          (final e, TunExcludeProblem.own) => l.tunExcludeOwn(e),
+          (_, TunExcludeProblem.tooMany) => l.tunExcludeTooMany(maxTunExclude),
+          (final e, _) => l.tunExcludeInvalid(e),
+        };
+    Future<void> editExcluded() async {
+      final v = await showValueDialog(context, title: l.tunExclude, hint: '192.168.50.0/24\n203.0.113.7', note: l.tunExcludeNote, current: p.get(K.tunExclude).isEmpty ? '' : excluded.networks.join('\n'), lines: 6, check: excludeProblem);
+      if (v != null) await set(K.tunExclude, parseTunExclude(v, fakeIpRange: fakeRange).networks.join('\n'));
+    }
+
+    // Names with fixed addresses, like a hosts file.
+    final hosts = parseDnsHosts(p.get(K.dnsHosts));
+    Future<void> editHosts() async {
+      final v = await showValueDialog(context, title: l.dnsHosts, hint: '192.168.1.5 nas.home\n10.0.0.7 build', note: l.dnsHostsNote, current: hosts.text, lines: 8, check: (v) => switch (parseDnsHosts(v).bad) { null => null, final line => l.dnsHostsError(line) });
+      if (v != null) await set(K.dnsHosts, parseDnsHosts(v).text);
+    }
+
+    Widget choice<T>(String title, String? subtitle, PrefKey<T> key, List<T> options, String Function(T) label) => SprFormRow(
+          title: title,
+          subtitle: subtitle,
+          trailing: SprSelect<T>(options: options, selected: p.get(key), label: label, onChanged: (v) => set(key, v)),
+        );
+    String natLabel(String v) => switch (v) { '' => l.udpAny, 'address_dependent' => l.udpPerAddress, _ => l.udpPerPort };
+    final newOld = (sync.status?.apiRev ?? networkRev) < networkRev;
+
     final outdated = sync.link == LinkState.tooOld;
     return settingsPage(
       context,
@@ -125,7 +144,7 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
             SprToggleRow(title: l.tlsFragment, subtitle: l.tlsFragmentDesc, value: p.get(K.tlsFragment), onChanged: (v) => set(K.tlsFragment, v)),
             SprToggleRow(title: l.tlsRecordFragment, subtitle: l.tlsRecordFragmentDesc, value: p.get(K.tlsRecordFragment), onChanged: (v) => set(K.tlsRecordFragment, v)),
           ]),
-          SprSection(title: l.network, children: [
+          SprSection(title: l.dnsSection, footer: newOld ? l.networkOldService : null, children: [
             DnsListRow(
               title: l.dnsServers,
               subtitle: l.dnsDesc,
@@ -142,6 +161,31 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
               onChanged: (v) => set(K.dnsDirect, v.length == 1 && v.first.isSystem ? '' : encodeDnsList(v)),
             ),
             SprToggleRow(title: l.preferServerDns, subtitle: l.preferServerDnsDesc, value: p.get(K.preferServerDns), onChanged: (v) => set(K.preferServerDns, v)),
+            SprToggleRow(title: l.fakeIp, subtitle: l.fakeIpDesc, value: p.get(K.fakeIp), onChanged: (v) => set(K.fakeIp, v)),
+            if (p.get(K.fakeIp))
+            SprFormRow(
+              title: l.fakeIpRange,
+              trailing: SprSelect<String>(
+                options: const ['', fakeCustomChoice],
+                selected: fakeCustom ? fakeCustomChoice : '',
+                label: (v) => v == fakeCustomChoice ? (fakeCustom ? fakeRange : l.resolverCustom) : l.fakeIpRangeDefault(defaultFakeIpRange),
+                onChanged: (v) => v == fakeCustomChoice ? editFakeRange() : set(K.fakeIpRange, ''),
+              ),
+            ),
+            SprFormRow(
+              title: l.dnsHosts,
+              subtitle: l.dnsHostsDesc,
+              beside: true,
+              trailing: SprButton(hosts.hosts.isEmpty ? l.tunExcludeNone : l.dnsHostsCount(hosts.hosts.length), compact: true, onPressed: editHosts),
+            ),
+            SprToggleRow(title: l.mdns, subtitle: l.mdnsDesc, value: p.get(K.mdns), onChanged: (v) => set(K.mdns, v)),
+            SprToggleRow(title: l.dnsCache, subtitle: l.dnsCacheDesc, value: p.get(K.dnsCache), onChanged: (v) => set(K.dnsCache, v)),
+            if (p.get(K.dnsCache)) ...[
+              choice(l.dnsCacheSize, null, K.dnsCacheSize, const [0, 4096, 16384, 65536], (v) => l.dnsCacheNames(v == 0 ? 1024 : v)),
+              SprToggleRow(title: l.dnsStale, subtitle: l.dnsStaleDesc, value: p.get(K.dnsStale), onChanged: (v) => set(K.dnsStale, v)),
+            ],
+          ]),
+          SprSection(title: l.tunSection, footer: newOld ? l.networkOldService : null, children: [
             SprFormRow(
               title: l.tunStack,
               subtitle: l.tunStackDesc,
@@ -162,28 +206,29 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
                 onChanged: (v) => v == customMtu ? editMtu() : set(K.tunMtu, v),
               ),
             ),
-            SprToggleRow(title: l.fakeIp, subtitle: l.fakeIpDesc, value: p.get(K.fakeIp), onChanged: (v) => set(K.fakeIp, v)),
-            if (p.get(K.fakeIp))
             SprFormRow(
-              title: l.fakeIpRange,
-              trailing: SprSelect<String>(
-                options: const ['', fakeCustomChoice],
-                selected: fakeCustom ? fakeCustomChoice : '',
-                label: (v) => v == fakeCustomChoice ? (fakeCustom ? fakeRange : l.resolverCustom) : l.fakeIpRangeDefault(defaultFakeIpRange),
-                onChanged: (v) => v == fakeCustomChoice ? editFakeRange() : set(K.fakeIpRange, ''),
-              ),
+              title: l.tunExclude,
+              subtitle: excluded.networks.isNotEmpty && (sync.status?.apiRev ?? 0) < speedRev ? l.tunExcludeOldService : l.tunExcludeDesc,
+              beside: true,
+              trailing: SprButton(excluded.networks.isEmpty ? l.tunExcludeNone : l.tunExcludeCount(excluded.networks.length), compact: true, onPressed: editExcluded),
             ),
+            choice(l.udpTimeout, l.udpTimeoutDesc, K.udpTimeout, const [30, 60, 0, 900, 1800, 3600], (v) => v == 30 ? l.secondsN(v) : l.minutesN(v == 0 ? 5 : v ~/ 60)),
+            choice(l.udpMapping, l.udpMappingDesc, K.udpMapping, _natBehaviors, natLabel),
+            choice(l.udpFiltering, l.udpFilteringDesc, K.udpFiltering, _natBehaviors, natLabel),
+            choice(l.udpNatMax, l.udpNatMaxDesc, K.udpNatMax, const [1024, 4096, 0, 65536], (v) => '${v == 0 ? 16384 : v}'),
           ]),
           const ProxySection(),
         ],
         // Android has no separate service: the tunnel runs inside the app.
         if (!isAndroid)
         SprSection(title: l.systemService, children: [
-          if (outdated)
+          if (ref.watch(serviceOutdatedProvider))
             SprFormRow(
               title: l.serviceUpdateTitle,
-              subtitle: l.serviceUpdateDesc(sync.status?.version ?? '', kAppVersion),
-              trailing: SprButton(l.restart, busy: _restarting, compact: true, onPressed: _restart),
+              subtitle: l.serviceUpdateDesc,
+              beside: true,
+              // Not a restart: the service runs its own copy of the program, which only an install replaces.
+              trailing: SprButton(l.serviceUpdate, kind: SprButtonKind.solid, compact: true, onPressed: ref.read(serviceInstallProvider.notifier).run),
             ),
           Builder(builder: (context) {
             return SprFormRow(
@@ -196,7 +241,7 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
                   const SizedBox(width: 8),
                   SprButton(l.uninstall, kind: SprButtonKind.danger, compact: true, onPressed: _uninstall),
                 ] else
-                  SprButton(l.serviceInstall, kind: SprButtonKind.solid, busy: _installing, compact: true, onPressed: _install),
+                  SprButton(l.serviceInstall, kind: SprButtonKind.solid, compact: true, onPressed: ref.read(serviceInstallProvider.notifier).run),
               ]),
             );
           }),

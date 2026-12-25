@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Theme, ThemeData;
@@ -39,5 +41,12 @@ void main() {
     expect(find.byType(SprNetworkMark), findsOneWidget);
     await show(SprFlagIcon(flagOf('DE'), network: 'nobody'));
     expect(tester.takeException(), isNull);
+  });
+
+  test('a network is known by its name, and Google Cloud is not taken for Google', () {
+    expect(['CLOUDFLARENET', 'GOOGLE, US', 'GOOGLE-CLOUD-PLATFORM', 'Google Cloud', 'Home Net'].map(networkKey), ['cloudflare', 'google', 'google cloud', 'google cloud', '']);
+    for (final f in ['google', 'googlecloud']) {
+      expect(File('assets/images/orgs/$f.svg').existsSync(), isTrue);
+    }
   });
 }

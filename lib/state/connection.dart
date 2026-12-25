@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/platform.dart' show isAndroid;
 import '../domain/sync.dart';
+import '../domain/warp.dart' show warpServer;
 import '../link/daemon_link.dart';
 import '../link/service_installer.dart';
 import '../models/models.dart';
@@ -17,7 +18,7 @@ class ConnectionState {
   final DateTime? since;
 
   /// For [Phase.failed]: `needs_auth`, `auth_refused` (the server refused the sign-in), `service_down`, `service_old`, `no_server`,
-  /// or the reason the service gave.
+  /// or the reason the service gave. For [Phase.connecting]: `warp_down` when it waits for a WARP that nothing gets through.
   final String? error;
 }
 
@@ -76,7 +77,12 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     final sync = ref.watch(syncProvider);
     if (!prefs.get(D.vpnOn)) return const ConnectionState();
     ConnectionState failed(String why) => ConnectionState(phase: Phase.failed, error: why);
+    // Being replaced: it comes back by itself, which is no failure to tell the person of.
+    final installing = ref.watch(serviceReplacedProvider);
+    if (installing && sync.link != LinkState.up) return const ConnectionState(phase: Phase.connecting);
     if (sync.link == LinkState.tooOld) return failed('service_old');
+    // A service that stops answering is started again by the system, by its own watchdog after half a minute at most.
+    if (sync.downSince case final since? when DateTime.now().difference(since) < const Duration(seconds: 40)) return const ConnectionState(phase: Phase.connecting);
     final status = sync.status;
     if (sync.link != LinkState.up || status == null) return failed('service_down');
     final sel = _selected(prefs, status);
@@ -85,21 +91,32 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     if (problem != null) return failed(problem);
     // The service refused the last snapshot: it keeps running the one before, and the app must not say "connected" for this one.
     if (sync.error != null) return failed(sync.error!);
+    // Off and on again at once: the status is still the old connection's.
+    if (_sync.offDue) return const ConnectionState(phase: Phase.connecting);
     final t = status.tunnels[sel];
     if (t == null) return status.error.isNotEmpty && !status.running ? failed(status.error) : const ConnectionState(phase: Phase.connecting);
+    // The server is up, but everything goes through WARP: without it nothing passes. The service goes on trying.
+    if (status.hasWarp() && (t.state == 'connected' || t.state == 'ready')) {
+      if (status.warp.state == 'down') return const ConnectionState(phase: Phase.connecting, error: 'warp_down');
+      // Checked again after every change of a setting: one that was up a moment ago is not a new connection.
+      if (status.warp.state == 'connecting' && _last?.phase != Phase.on) return const ConnectionState(phase: Phase.connecting);
+    }
     return switch (t.state) {
       'connected' || 'ready' => ConnectionState(phase: Phase.on, since: status.connectedSinceMs > 0 ? DateTime.fromMillisecondsSinceEpoch(status.connectedSinceMs.toInt()) : DateTime.now()),
       'needs_auth' => failed('needs_auth'),
       // The service's wording for a sign-in the server refused (core session.go, refusedPrefix).
       // A service from before it marked OpenVPN's refusals too says only "authentication failed".
       'failed' => failed(
-        t.error.contains('refused by the server') || t.error.toLowerCase().contains('authentication failed')
+        t.error.contains('refused by the server') || _oldRefusal(t.error.toLowerCase())
             ? 'auth_refused'
             : (t.error.isEmpty ? 'failed' : t.error),
       ),
       _ => const ConnectionState(phase: Phase.connecting),
     };
   }
+
+  /// IKEv2's "client authentication failed: why" is about the server's own certificate: a new password would not help.
+  static bool _oldRefusal(String e) => e.contains('authentication failed') && !e.contains('client authentication failed: ');
 
   SupervisorSync get _sync => ref.read(syncProvider.notifier).sync;
 
@@ -115,7 +132,17 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     }
   }
 
+  /// Turns the connection off and waits until it is, a few seconds at most.
+  Future<void> off() async {
+    await ref.read(prefsProvider.notifier).set(D.vpnOn, false);
+    for (var i = 0; i < 50 && (ref.read(syncProvider).status?.running ?? false); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  }
+
   void _turnOn() {
+    if (_first() case final id? when ref.read(prefsProvider).get(D.selectedServer).isEmpty) ref.read(prefsProvider.notifier).set(D.selectedServer, id);
+    if (ref.read(warpSetupProvider.notifier).ask(_chosen, _turnOn, connecting: true)) return;
     if (!isAndroid) return _start();
     // Android: the core already runs its control API without the VPN permission; connecting is where it is asked (a refusal leaves
     // the connection off).
@@ -124,12 +151,15 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     }, onError: (_) {});
   }
 
+  /// The server chosen by the person; '' while Auto is on.
+  String get _chosen {
+    final p = ref.read(prefsProvider);
+    return p.get(D.autoGroup).isEmpty ? p.get(D.selectedServer) : '';
+  }
+
+  String? _first() => firstServer([...?ref.read(serverRowsProvider).value?.map((s) => s.id)]);
+
   void _start() {
-    final prefs = ref.read(prefsProvider);
-    if (prefs.get(D.selectedServer).isEmpty) {
-      final first = ref.read(serverRowsProvider).value?.firstOrNull;
-      if (first != null) ref.read(prefsProvider.notifier).set(D.selectedServer, first.id);
-    }
     // A sign-in the person chose not to save lasts one connection: each new one asks again.
     ref.read(secretsProvider).forgetSessionSignIns();
     markAttempt();
@@ -137,9 +167,25 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     ref.read(prefsProvider.notifier).set(D.vpnOn, true);
   }
 
+  /// Auto-connect's: nobody may be there to answer a question, so it fails (false) where [toggle] would ask one.
+  Future<bool> connectByItself() async {
+    final p = ref.read(prefsProvider);
+    if (p.get(D.selectedServer).isEmpty || ref.read(warpSetupProvider.notifier).neededToConnect(_chosen)) return false;
+    final vpn = !p.get(D.proxyMode);
+    if (isAndroid && ((vpn && !await ServiceInstaller.vpnAllowed()) || !await ServiceInstaller.startCore(ask: false, vpn: vpn))) return false;
+    _sync.retry(const ['*']); // another network: a server that failed may answer now
+    await ref.read(prefsProvider.notifier).set(D.vpnOn, true);
+    return true;
+  }
+
   /// A failed connection tried again (the Retry button).
   void retry() {
     if (!ref.read(prefsProvider).get(D.vpnOn)) return _turnOn();
+    if (ref.read(warpSetupProvider.notifier).neededToConnect(_chosen)) {
+      // Its account is gone (the keychain was cleared). Off first: a new one can't be asked for through a connection that isn't there.
+      ref.read(prefsProvider.notifier).set(D.vpnOn, false);
+      return _turnOn();
+    }
     markAttempt();
     // Android: a failure may be the missing VPN permission (the system took it back, or the core was restarted without it): ask again.
     if (isAndroid) {
@@ -153,6 +199,40 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
 }
 
 final connectionProvider = NotifierProvider<ConnectionNotifier, ConnectionState>(ConnectionNotifier.new);
+
+/// The server to begin with: WARP only when there is no other, since it has to be set up first.
+String? firstServer(Iterable<String> ids) => ids.where((id) => id != warpServer).firstOrNull ?? ids.firstOrNull;
+
+/// The WARP server is about to be used and has no account yet: what goes on once it has one, for the shell to ask first (from the menu bar and
+/// the shortcuts too). Null when nothing is asked.
+class WarpSetup extends Notifier<void Function()?> {
+  @override
+  void Function()? build() => null;
+
+  bool needed(String server) => server == warpServer && ref.read(secretsProvider).warpAccount == null;
+
+  /// The same for connecting, where WARP may also be around [server]: restored from a backup, or left by an account that is gone.
+  bool neededToConnect(String server) => needed(server) || ref.read(prefsProvider).get(K.warp).isNotEmpty && ref.read(secretsProvider).warpAccount == null;
+
+  /// Whether [server] has to be set up first; [then] runs when it is.
+  bool ask(String server, void Function() then, {bool connecting = false}) {
+    if (!(connecting ? neededToConnect(server) : needed(server))) return false;
+    state ??= then;
+    return true;
+  }
+
+  var _open = false;
+
+  /// Whether the question is not on the screen yet; it is from now on, until [clear].
+  bool open() => !_open && (_open = true);
+
+  void clear() {
+    _open = false;
+    state = null;
+  }
+}
+
+final warpSetupProvider = NotifierProvider<WarpSetup, void Function()?>(WarpSetup.new);
 
 /// A server to ask a sign-in for: one with none (not given at import, or given for one connection only), or one whose sign-in the
 /// server refused ([rejected]). The shell asks (on Android the app is opened for it when this came while it was not on screen). Null

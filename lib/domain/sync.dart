@@ -21,6 +21,23 @@ abstract interface class ServiceApi {
   Future<pb.TrafficResponse> traffic({int sinceBucket = 0, int sinceSpeedMs = 0});
   Future<pb.ExitIpResponse> exitIp();
 
+  /// The address the internet sees outside the VPN (API rev 44).
+  Future<pb.ExitIpResponse> directIp();
+
+  /// A new Cloudflare WARP account ([id] empty), or new keys or a license for one (API rev 48).
+  Future<pb.WarpAccountResponse> warpAccount({String id = '', String token = '', required String tunnel, String license = ''});
+
+  /// What Cloudflare says of a WARP account, and taking this device off it (API rev 48).
+  Future<pb.WarpInfoResponse> warpInfo(String id, String token);
+  Future<void> warpRemove(String id, String token);
+
+  /// Tries the places WARP answers at, each as it is known; only while the VPN is off. And what works around the VPN. (API rev 48)
+  Stream<pb.WarpScanEvent> warpScan(List<int> keys, {String serverName = ''});
+  Future<pb.CheckNetworkResponse> checkNetwork();
+
+  /// Measures the line through the default server (API rev 44); cancelling the subscription ends the test.
+  Stream<pb.SpeedTestEvent> speedTest();
+
   /// Asks the service to measure the default server now; the result arrives in its status.
   Future<void> runLatency();
   Future<pb.ServerCountriesResponse> serverCountries(List<String> ids);
@@ -82,6 +99,23 @@ class LinkedService implements ServiceApi {
   @override
   Future<pb.ExitIpResponse> exitIp() => _call(() => link.supervisor.exitIp(pb.ExitIpRequest()));
   @override
+  Future<pb.ExitIpResponse> directIp() => _call(() => link.supervisor.directIp(pb.DirectIpRequest(), options: CallOptions(timeout: const Duration(seconds: 20))));
+  // Not through _call: sent again, a first try whose answer was lost would leave an account nobody uses.
+  @override
+  Future<pb.WarpAccountResponse> warpAccount({String id = '', String token = '', required String tunnel, String license = ''}) =>
+      link.supervisor.warpAccount(pb.WarpAccountRequest(id: id, token: token, tunnel: tunnel, license: license), options: CallOptions(timeout: const Duration(seconds: 40)));
+  @override
+  Future<pb.WarpInfoResponse> warpInfo(String id, String token) => link.supervisor.warpInfo(pb.WarpInfoRequest(id: id, token: token), options: CallOptions(timeout: const Duration(seconds: 40)));
+  @override
+  Future<void> warpRemove(String id, String token) => link.supervisor.warpRemove(pb.WarpRemoveRequest(id: id, token: token), options: CallOptions(timeout: const Duration(seconds: 40)));
+  @override
+  Stream<pb.WarpScanEvent> warpScan(List<int> keys, {String serverName = ''}) =>
+      link.supervisor.warpScan(pb.WarpScanRequest(keys: keys, serverName: serverName), options: CallOptions(timeout: const Duration(minutes: 2)));
+  @override
+  Future<pb.CheckNetworkResponse> checkNetwork() => _call(() => link.supervisor.checkNetwork(pb.CheckNetworkRequest(), options: CallOptions(timeout: const Duration(seconds: 20))));
+  @override
+  Stream<pb.SpeedTestEvent> speedTest() => link.supervisor.speedTest(pb.SpeedTestRequest(), options: CallOptions(timeout: const Duration(minutes: 3)));
+  @override
   Future<void> runLatency() => _call(() => link.supervisor.runLatency(pb.RunLatencyRequest()).then((_) {}));
   @override
   Future<pb.ServerCountriesResponse> serverCountries(List<String> ids) => _call(() => link.supervisor.serverCountries(pb.ServerCountriesRequest(ids: ids)));
@@ -118,7 +152,7 @@ class LinkedService implements ServiceApi {
 
 /// What the UI shows of the service.
 class SyncState {
-  const SyncState({this.link = LinkState.down, this.status, this.problems = const {}, this.error, this.heard = false, this.pushes = 0});
+  const SyncState({this.link = LinkState.down, this.status, this.problems = const {}, this.error, this.heard = false, this.pushes = 0, this.downSince});
   final LinkState link;
   final pb.StatusResponse? status;
 
@@ -133,6 +167,9 @@ class SyncState {
 
   /// How many snapshots the service has accepted. Things that need the service to know the servers (their countries) wait for it to grow.
   final int pushes;
+
+  /// Since when a service that had answered does not; null while it answers, or when it never has.
+  final DateTime? downSince;
 }
 
 /// Keeps the service on the desired state: the port of the Swift `ServiceLink`. The service keeps nothing, so it needs the
@@ -144,7 +181,7 @@ class SyncState {
 ///  * A server that failed stays failed until a snapshot names it in `retry`, which only a user action adds (retrying bad
 ///    credentials locks accounts). The set is cleared only after a push that went through; a failed push keeps it.
 ///  * One push at a time, so an older snapshot never lands after a newer one: a change made in flight is sent when it ends.
-///  * A burst of changes is one push (a short settle time).
+///  * A burst of changes is one push (a short settle time), but an off is never lost in one (see [turnedOff]).
 class SupervisorSync {
   SupervisorSync(this._api, this._input, {this.settle = const Duration(milliseconds: 150), this._onState});
 
@@ -165,6 +202,12 @@ class SupervisorSync {
   Timer? _timer;
   bool _disposed = false;
   int _pushes = 0;
+
+  /// The VPN was turned off and the service has not been told yet. On again before that is a new connection, not the old one going on:
+  /// the off is sent first.
+  bool get offDue => _offDue;
+  bool _offDue = false;
+  void turnedOff() => _offDue = true;
 
   /// Something changed: send the snapshot soon.
   void markDirty() {
@@ -192,7 +235,8 @@ class SupervisorSync {
     if (_disposed) return;
     final link = DaemonLink.stateOf(s);
     if (s == null || link == LinkState.tooOld) {
-      _emit(SyncState(pushes: _pushes, link: link, status: s, problems: state.problems, error: state.error, heard: state.heard || s != null));
+      _emit(SyncState(pushes: _pushes, link: link, status: s, problems: state.problems, error: state.error, heard: state.heard || s != null,
+          downSince: s == null && state.heard ? state.downSince ?? DateTime.now() : null));
       if (s == null) return;
       // A service older than the app needs is heard but never driven.
       _note(s);
@@ -233,6 +277,11 @@ class SupervisorSync {
         if (_disposed) return;
         _dirty = false;
         try {
+          if (_offDue && built.snapshot.vpn) {
+            await _api.apply(built.snapshot..vpn = false);
+            built.snapshot.vpn = true;
+          }
+          _offDue = false;
           await _api.apply(built.snapshot);
         } catch (e) {
           _dirty = true; // sent again at the next poll

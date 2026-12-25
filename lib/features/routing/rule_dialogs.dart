@@ -20,12 +20,12 @@ import '../../core/widgets/toast.dart';
 import '../../domain/builtin_rules.dart';
 import '../../domain/names.dart';
 import '../../domain/releases.dart' show catalog, describeRelease, releaseNames;
+import '../../domain/snapshot_builder.dart' show networkRev;
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../native/installed_apps.dart';
 import '../../state/app_state.dart';
-import '../../state/prefs.dart';
-import '../../state/services.dart' show apiProvider, fetcherProvider;
+import '../../state/services.dart' show apiProvider, fetcherProvider, nativeProvider, syncProvider;
 import '../../store/repository.dart' show StoreError;
 import '../servers/add_flow.dart' show HowRow;
 import '../servers/server_dialogs.dart' show Labeled;
@@ -120,15 +120,11 @@ Future<void> showNewProfile(BuildContext context, WidgetRef ref) async {
   if (name != null && name.isNotEmpty) await ref.read(rulesProvider.notifier).addProfile(name);
 }
 
-/// Makes [id] the routing profile, asking first unless the person turned the question off.
+/// Makes [id] the routing profile, asking first.
 Future<void> switchProfile(BuildContext context, WidgetRef ref, String id) async {
   final l = AppL10n.of(context);
   if (id == ref.read(rulesProvider).profileId) return;
-  if (ref.read(prefsProvider).get(K.confirmProfile)) {
-    final r = await showConfirm(context, title: l.confirmProfileTitle, message: l.confirmProfileMsg, confirmLabel: l.change, offerDontAsk: true);
-    if (!r.ok || !context.mounted) return;
-    if (r.dontAskAgain) await ref.read(prefsProvider.notifier).set(K.confirmProfile, false);
-  }
+  if (!(await showConfirm(context, title: l.confirmProfileTitle, message: l.confirmProfileMsg, confirmLabel: l.change)).ok || !context.mounted) return;
   ref.read(rulesProvider.notifier).setProfile(id);
 }
 
@@ -138,9 +134,10 @@ List<SprMenuEntry<String>> profileMenuFooter(BuildContext context, WidgetRef ref
       SprMenuOption<String>(null, l.newProfile, icon: LucideIcons.plus, tone: c.accent, onTap: () => showNewProfile(context, ref)),
     ];
 
-/// Rename and delete, on each profile's row of the menu. The last profile can't go.
+/// Rename, copy and delete, on each profile's row of the menu. The last profile can't go.
 List<SprMenuAction> profileActions(BuildContext context, WidgetRef ref, AppL10n l, AppColors c, RulesState st, String id) => [
       SprMenuAction(LucideIcons.pencil, l.rename, () => showRenameProfile(context, ref, id, st.profiles.firstWhere((p) => p.id == id).name)),
+      SprMenuAction(LucideIcons.copy, l.copyProfile, () => showCopyProfile(context, ref, id, st.profiles.firstWhere((p) => p.id == id).name)),
       if (st.profiles.length > 1) SprMenuAction(LucideIcons.trash2, l.delete, () => showDeleteProfile(context, ref, id), tone: c.danger),
     ];
 
@@ -148,6 +145,12 @@ Future<void> showRenameProfile(BuildContext context, WidgetRef ref, String id, S
   final l = AppL10n.of(context);
   final name = await showValueDialog(context, title: l.renameProfile.replaceAll('…', ''), hint: l.name, current: current, mono: false);
   if (name != null && name.isNotEmpty && name != current) await ref.read(rulesProvider.notifier).renameProfile(id, name);
+}
+
+Future<void> showCopyProfile(BuildContext context, WidgetRef ref, String id, String current) async {
+  final l = AppL10n.of(context);
+  final name = await showValueDialog(context, title: l.copyProfile, hint: l.name, current: l.autoModeCopy(current), mono: false);
+  if (name != null && name.isNotEmpty) await ref.read(rulesProvider.notifier).copyProfile(id, name);
 }
 
 Future<void> showDeleteProfile(BuildContext context, WidgetRef ref, String id) async {
@@ -179,8 +182,14 @@ List<(String, List<_Field>)> _fieldGroups(AppL10n l) => [
         (key: 'process_path_regex', title: l.fProcessPathRegex, hint: l.fProcessPathRegexHint, example: '^/opt/tools/'),
         (key: 'applications', title: l.fApplications, hint: l.fApplicationsHint, example: '/Applications/Safari.app'),
       ]),
+      (l.ruleGroupNetwork, [
+        (key: 'gateway_mac_address', title: l.fRouter, hint: l.fRouterHint, example: '1c:3b:f3:00:11:22'),
+        (key: 'wifi_ssid', title: l.fWifiSsid, hint: l.fWifiSsidHint, example: 'Home'),
+        (key: 'wifi_bssid', title: l.fWifiBssid, hint: l.fWifiBssidHint, example: '1c:3b:f3:00:11:22'),
+      ]),
     ];
 
+const _networkTypes = ['wifi', 'ethernet', 'cellular'];
 const _networks = ['tcp', 'udp', 'icmp'];
 const _protocols = ['bittorrent', 'dtls', 'http', 'ntp', 'quic', 'rdp', 'ssh', 'stun', 'tls'];
 const _clients = ['chromium', 'firefox', 'quic-go', 'safari', 'unknown'];
@@ -224,7 +233,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   late final _apps = {...?widget.editing?.apps}; // the apps rule's apps
   String _mode = 'or';
   bool _invert = false;
-  final _network = <String>{}, _protocol = <String>{}, _client = <String>{};
+  final _networkType = <String>{}, _network = <String>{}, _protocol = <String>{}, _client = <String>{};
   int _ipVersion = 0;
   List<String>? _releaseNames; // null: loading
   bool _releaseFailed = false;
@@ -295,6 +304,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     }
     _mode = j['mode'] as String? ?? 'or';
     _invert = j['invert'] as bool? ?? false;
+    _networkType.addAll([for (final v in (j['network_type'] as List? ?? const [])) '$v']);
     _network.addAll([for (final v in (j['network'] as List? ?? const [])) '$v']);
     _protocol.addAll([for (final v in (j['protocol'] as List? ?? const [])) '$v']);
     _client.addAll([for (final v in (j['client'] as List? ?? const [])) '$v']);
@@ -330,6 +340,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
         for (final g in _fieldGroups(AppL10n.of(context)))
           for (final f in g.$2)
             if (_lines(f.key).isNotEmpty) f.key: f.key == 'port' ? [for (final x in _lines(f.key)) int.tryParse(x) ?? -1] : _lines(f.key),
+        if (_networkType.isNotEmpty) 'network_type': _networkType.toList(),
         if (_network.isNotEmpty) 'network': _network.toList(),
         if (_protocol.isNotEmpty) 'protocol': _protocol.toList(),
         if (_client.isNotEmpty) 'client': _client.toList(),
@@ -390,6 +401,12 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       _busy = true;
       _error = null;
     });
+    // A Wi-Fi's name typed by hand needs the same permission; without it the rule is saved, and never applies.
+    if (_kind == _Kind.custom && isAndroid && (_lines('wifi_ssid').isNotEmpty || _lines('wifi_bssid').isNotEmpty)) {
+      final n = await ref.read(nativeProvider).currentNetwork();
+      if (!mounted) return;
+      if (n == null) showToast(context, l.wifiNoAccess);
+    }
     String? why;
     final name = _name.text.trim();
     final serverId = _action == RuleAction.tunnel ? _serverId : null;
@@ -466,7 +483,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     );
   }
 
-  Widget _chips(List<String> all, Set<String> picked) => Wrap(spacing: 6, runSpacing: 6, children: [
+  Widget _chips(List<String> all, Set<String> picked, {String Function(String)? label}) => Wrap(spacing: 6, runSpacing: 6, children: [
         for (final v in all)
           SprPressable(
             onTap: () => setState(() => picked.contains(v) ? picked.remove(v) : picked.add(v)),
@@ -477,7 +494,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
                 duration: kFast,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(color: on ? c.accent.withValues(alpha: 0.16) : (hover ? c.hover : c.control), borderRadius: BorderRadius.circular(14)),
-                child: Text(v, style: AppText.mono(12, 600).copyWith(color: on ? c.accent : c.inkSecondary)),
+                child: Text(label?.call(v) ?? v, style: AppText.mono(12, 600).copyWith(color: on ? c.accent : c.inkSecondary)),
               );
             },
           ),
@@ -527,7 +544,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           Padding(padding: const EdgeInsets.only(top: 4), child: Text(l.ruleSetUrlsHint, style: AppText.caption.copyWith(color: _urlsValid ? c.inkSecondary : c.danger))),
         ]),
       ),
-      for (final g in _fieldGroups(l))
+      for (final g in _fieldGroups(l).where((g) => g.$1 != l.ruleGroupNetwork))
         _Fold(
           title: g.$1,
           count: [for (final f in g.$2) _lines(f.key).length].fold(0, (a, b) => a + b),
@@ -536,6 +553,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
             for (final f in g.$2) _field(f, l),
           ]),
         ),
+      _networkFold(l),
       _Fold(
         title: l.ruleGroupTraffic,
         count: traffic,
@@ -549,6 +567,45 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       ),
       Text(l.ruleOneValuePerLine, style: AppText.secondary.copyWith(color: c.inkSecondary)),
     ]);
+  }
+
+  /// The network this device is on. What names a network differs by system: only Android tells a background service the Wi-Fi's name (with
+  /// a permission), and only the others tell the router's address. A field that has values is shown everywhere.
+  Widget _networkFold(AppL10n l) {
+    final c = context.c;
+    final fields = _fieldGroups(l).firstWhere((g) => g.$1 == l.ruleGroupNetwork).$2;
+    final here = isAndroid ? const {'wifi_ssid', 'wifi_bssid'} : const {'gateway_mac_address'};
+    final old = (ref.watch(syncProvider).status?.apiRev ?? networkRev) < networkRev;
+    return _Fold(
+      title: l.ruleGroupNetwork,
+      count: [for (final f in fields) _lines(f.key).length].fold(_networkType.length, (a, b) => a + b),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (old) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.networkOldService, style: AppText.secondary.copyWith(color: c.warning))),
+        _row(
+          l.fNetworkType,
+          l.fNetworkTypeHint,
+          _chips([for (final t in _networkTypes) if (t != 'cellular' || isAndroid || _networkType.contains(t)) t], _networkType, label: (v) => switch (v) { 'wifi' => l.netWifi, 'ethernet' => l.netEthernet, _ => l.netCellular }),
+          below: true,
+        ),
+        for (final f in fields)
+          if (here.contains(f.key) || _lines(f.key).isNotEmpty) _field(f, l),
+        SprButton(l.useCurrentNetwork, compact: true, onPressed: _addCurrentNetwork),
+        if (isAndroid) Padding(padding: const EdgeInsets.only(top: 6), child: Text(l.wifiAccessNote, style: AppText.caption.copyWith(color: c.inkSecondary))),
+        Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(l.ruleNetworkNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+      ]),
+    );
+  }
+
+  Future<void> _addCurrentNetwork() async {
+    final l = AppL10n.of(context);
+    final n = await ref.read(nativeProvider).currentNetwork();
+    if (!mounted) return;
+    if (n == null) return showToast(context, l.wifiNoAccess);
+    // The name covers every access point of the network, so the access point is left for the person to add.
+    final (key, value) = isAndroid ? ('wifi_ssid', n.ssid) : ('gateway_mac_address', n.router);
+    if (value.isEmpty) return showToast(context, l.networkNotFound);
+    final have = _lines(key);
+    if (!have.contains(value)) setState(() => _ctl(key).text = [...have, value].join('\n'));
   }
 
   /// A built-in rule: what it matches, its country for the country one, and where it sends that.
@@ -815,15 +872,36 @@ String routeQuery(String text) {
   return http ? '$host:80' : host;
 }
 
-class _RouteTestDialog extends ConsumerStatefulWidget {
+class _RouteTestDialog extends StatelessWidget {
   const _RouteTestDialog();
+
   @override
-  ConsumerState<_RouteTestDialog> createState() => _RouteTestDialogState();
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    return SprDialog(
+      title: l.moreRouteTitle,
+      width: 480,
+      scrollable: false,
+      actions: [SprButton(l.close, onPressed: () => Navigator.pop(context))],
+      child: const RouteTestForm(autofocus: true),
+    );
+  }
 }
 
-class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
+/// Asks the service where a site or address would go, and says what decided.
+class RouteTestForm extends ConsumerStatefulWidget {
+  const RouteTestForm({super.key, this.autofocus = false});
+  final bool autofocus;
+  @override
+  ConsumerState<RouteTestForm> createState() => _RouteTestFormState();
+}
+
+class _RouteTestFormState extends ConsumerState<RouteTestForm> {
   final _ctl = TextEditingController();
   String? _result;
+
+  /// What decided it; null for an error.
+  String? _why;
 
   /// What the name was looked up as, or that it could not be; null when that decides nothing.
   String? _note;
@@ -854,12 +932,14 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
       if (!mounted) return;
       setState(() {
         _action = action;
-        _result = switch (r.kind) {
-          'list' => l.routeTestDecided(storedRuleTitle(l, ref.read(rulesProvider).rules, r.list), actionLabel(l, action)),
-          'local' => l.routeTestDecided(l.builtinLan, actionLabel(l, action)),
-          'ipv6' => l.routeTestDecided(l.blockIpv6, actionLabel(l, action)),
+        // Where it goes; a rule for one server names it.
+        _result = action == RuleAction.tunnel && r.tunnel.isNotEmpty ? r.tunnel : actionLabel(l, action);
+        _why = switch (r.kind) {
+          'list' => l.routeTestDecided(storedRuleTitle(l, ref.read(rulesProvider).rules, r.list)),
+          'local' => l.routeTestDecided(l.builtinLan),
+          'ipv6' => l.routeTestDecided(l.blockIpv6),
           'bypass' => l.routeTestBypass(r.tunnel), // the service sends the server's name
-          _ => l.routeTestNoMatch(actionLabel(l, action)),
+          _ => l.routeTestNoMatch,
         };
         // A rule that matched the name decided without its address.
         _note = switch (r.unresolved) {
@@ -875,6 +955,7 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
       if (mounted) {
         setState(() {
           _action = null;
+          _why = null;
           _note = null;
           _result = e.message ?? 'The service could not answer.';
         });
@@ -892,16 +973,12 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
     final c = context.c;
     final action = _action;
     final tone = action == null ? c.danger : actionTone(c, action);
-    return SprDialog(
-      title: l.testRoute,
-      width: 480,
-      scrollable: false,
-      actions: [
-        SprButton(l.close, onPressed: () => Navigator.pop(context)),
-        SprButton(l.testRoute, kind: SprButtonKind.solid, busy: _slow, onPressed: _run),
-      ],
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        SprTextField(controller: _ctl, hint: l.routeTestHint, mono: true, autofocus: true, onSubmitted: (_) => _run()),
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        Row(children: [
+          Expanded(child: SprTextField(controller: _ctl, hint: l.routeTestHint, mono: true, autofocus: widget.autofocus, onSubmitted: (_) => _run())),
+          const SizedBox(width: 8),
+          SprButton(l.routeTestAsk, kind: SprButtonKind.solid, busy: _slow, height: 36, onPressed: _run),
+        ]),
         AnimatedSize(
           duration: kMed,
           alignment: Alignment.topCenter,
@@ -920,16 +997,15 @@ class _RouteTestDialogState extends ConsumerState<_RouteTestDialog> {
                       ),
                       Expanded(
                         child: SelectionArea(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(_result!, style: AppText.body.copyWith(color: c.ink)),
-                          if (_note != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(_note!, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+                          Text(_result!, style: (action == null ? AppText.body : AppText.bodyStrong).copyWith(color: c.ink)),
+                          for (final line in [?_why, ?_note]) Padding(padding: const EdgeInsets.only(top: 4), child: Text(line, style: AppText.secondary.copyWith(color: c.inkSecondary))),
                         ])),
                       ),
                     ]),
                   ),
                 ),
         ),
-      ]),
-    );
+      ]);
   }
 }
 

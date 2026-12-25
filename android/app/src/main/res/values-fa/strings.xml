@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="notif_channel">وضعیت وی‌پی‌ان</string>
+    <string name="alert_channel">هشدارها</string>
+    <string name="watch_channel">اتصال خودکار</string>
+    <string name="watch_title">منتظر تغییر شبکه</string>
     <string name="notif_text">وی‌پی‌ان روشن است</string>
+    <string name="pause_title">مکث تا %1$s</string>
+    <string name="pause_resume">ادامه اتصال</string>
 </resources>

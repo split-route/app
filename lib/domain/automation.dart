@@ -24,6 +24,26 @@ bool _subDue(Subscription s, DateTime now, Duration interval, bool onOpen, DateT
   return last == null || now.difference(last) >= interval;
 }
 
+/// When the first of [subs] is next due, for a look with the app closed; a failed or never updated one is tried again in an hour.
+DateTime nextSubscriptionUpdate(List<Subscription> subs, DateTime now, {required int intervalHours}) => [
+      for (final s in subs)
+        if (s.updatedAt == null || s.lastError.isNotEmpty) now.add(const Duration(hours: 1)) else s.updatedAt!.add(Duration(hours: intervalHours)),
+    ].reduce((a, b) => a.isBefore(b) ? a : b);
+
+final _overdue = DateTime.fromMillisecondsSinceEpoch(0); // long past: due at once
+
+DateTime? _first(Iterable<DateTime> times) => times.fold(null, (a, b) => a == null || b.isBefore(a) ? b : a);
+
+/// When the first of [subs] is due, in the past when it already is; null without any.
+DateTime? subscriptionsDue(List<Subscription> subs, {required int intervalHours}) =>
+    _first([for (final s in subs) s.updatedAt?.add(Duration(hours: intervalHours)) ?? _overdue]);
+
+/// The same for the rules [dueRules] looks at.
+DateTime? rulesDue(List<Rule> rules, {required int defaultHours}) => _first([
+      for (final r in rules)
+        if (r.url != null && r.enabled) r.checkedAt?.add(_wait(Duration(hours: r.refreshHours == 0 ? defaultHours : r.refreshHours), r.lastError.isNotEmpty)) ?? _overdue,
+    ]);
+
 /// The rules whose download is due: every one turned on that downloads something (a release or imported list, a built-in rule's
 /// lists, a custom rule's rule-sets). Each is checked at its own interval (0: the default); one that was never
 /// tried is due at once; a failed one waits [retryAfterFailure].

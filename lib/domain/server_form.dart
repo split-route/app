@@ -4,7 +4,7 @@ import 'dart:convert';
 /// JSON (the file the server was imported as); a field reads and writes one key by its path and nothing else, so what the dialog
 /// doesn't show is kept exactly as it was, and the JSON tab shows and edits every key. Only what the engine runs is offered:
 /// Xray-only transports (mKCP, XHTTP) and the keys the core refuses (`detour`, `*_path`...) are not here, and the service refuses
-/// them in the JSON tab too. A field is only added after the real engine started with it (`TestNewProtocolsStart` in the core).
+/// them in the JSON tab too. A field is only added after the real engine started with it (`TestEditorFieldsStart` and `TestVPNFieldsStart` in the core).
 ///
 /// The titles and hints are sing-box's own names and short technical notes, in English in every language, like the rule builder's.
 typedef Options = Map<String, dynamic>;
@@ -192,7 +192,11 @@ dynamic _put(dynamic node, List<String> path, int at, dynamic v) {
   return d.isEmpty ? null : d;
 }
 
-void setString(Options o, List<String> p, String s) => set(o, p, s.isEmpty ? null : s);
+/// Fields whose object is a choice of its own (a realm): emptied while typing, they stay, or the choice would
+/// jump back.
+const _held = {'realm/server_url'};
+
+void setString(Options o, List<String> p, String s) => set(o, p, s.isEmpty && !_held.contains(p.join('/')) ? null : s);
 
 /// Digits only; empty removes the key.
 void setInt(Options o, List<String> p, String s) {
@@ -258,12 +262,25 @@ final _networks = _c([('', 'TCP'), ('ws', 'WebSocket'), ('http', 'HTTP/2'), ('gr
 final _packetEncoding = Field('Packet encoding', ['packet_encoding'], Kind.choice, choices: _c([('', 'None'), ('xudp', 'xudp'), ('packetaddr', 'packetaddr')]), advanced: true);
 
 /// Every protocol the dialog edits, in the order the Type menu lists them.
-const order = ['vless', 'vmess', 'trojan', 'shadowsocks', 'hysteria2', 'tuic', 'anytls', 'hysteria', 'socks', 'http', 'ssh', 'snell', 'wireguard', 'openconnect'];
-const _alwaysTls = {'hysteria2', 'tuic', 'anytls', 'hysteria'};
+const order = ['vless', 'vmess', 'trojan', 'shadowsocks', 'hysteria2', 'tuic', 'anytls', 'hysteria', 'socks', 'http', 'naive', 'ssh', 'snell', 'wireguard', 'masque', 'openconnect', 'sstp', 'ikev2'];
+
+/// The kinds that are endpoints in sing-box, not outbounds.
+const endpointKinds = {'wireguard', 'masque', 'openconnect', 'sstp', 'ikev2'};
+
+/// Hysteria2 finds its server through a realm instead of an address.
+bool hasRealm(Options o) => value(o, ['realm']) is Map;
+
+/// The kinds whose `type` in sing-box is not their own name.
+const _types = {'sstp': 'sstp-client', 'ikev2': 'ikev2-client', 'masque': 'masque-client'};
+String typeOf(String kind) => _types[kind] ?? kind;
+String kindOf(String type) => _types.entries.where((e) => e.value == type).firstOrNull?.key ?? type;
+
+const _alwaysTls = {'hysteria2', 'tuic', 'anytls', 'hysteria', 'sstp', 'masque', 'naive'};
+const _quic = {'hysteria', 'hysteria2', 'tuic'};
 const _optionalTls = {'vless', 'vmess', 'trojan', 'http'};
-const _tcpBased = {'vless', 'vmess', 'trojan', 'shadowsocks', 'socks', 'http', 'ssh', 'snell'};
+const _tcpBased = {'vless', 'vmess', 'trojan', 'shadowsocks', 'socks', 'http', 'ssh', 'snell', 'naive', 'openconnect', 'sstp', 'ikev2'};
 const _multiplexed = {'vless', 'vmess', 'trojan', 'shadowsocks'};
-const _withNetwork = {'vless', 'vmess', 'trojan', 'shadowsocks', 'socks', 'snell'};
+const _withNetwork = {'vless', 'vmess', 'trojan', 'shadowsocks', 'socks', 'snell', 'hysteria', 'hysteria2', 'tuic'};
 const shadowTlsKinds = {'shadowsocks', 'vmess', 'trojan', 'vless'};
 const maxPeers = 4;
 
@@ -276,10 +293,14 @@ List<Section> sections(String kind) {
     main = _wireguard();
   } else if (kind == 'openconnect') {
     main = _openConnect();
+  } else if (kind == 'ikev2') {
+    main = _ikev2();
   } else {
     main = [
-      const Field('Address', ['server'], Kind.text, placeholder: 'example.com'),
-      const Field('Port', ['server_port'], Kind.int, placeholder: '443'),
+      if (kind == 'hysteria2') _findBy,
+      const Field('Address', ['server'], Kind.text, placeholder: 'example.com', visible: _noRealm),
+      const Field('Port', ['server_port'], Kind.int, placeholder: '443', visible: _noRealm),
+      if (kind == 'hysteria2') ..._realm,
       ..._credentials(kind),
     ];
   }
@@ -293,6 +314,75 @@ List<Section> sections(String kind) {
     if (_multiplexed.contains(kind)) Section('Multiplex', Tab.connection, _multiplex()),
     if (_dial(kind).isNotEmpty) Section('Advanced', Tab.connection, _dial(kind)),
   ];
+}
+
+bool _noRealm(Options o) => !hasRealm(o);
+
+/// A field of [Kind.choice] whose value is a number in the options.
+void Function(Options, String) _number(List<String> path) => (o, v) => set(o, path, int.tryParse(v));
+
+final _findBy = Field('Server found by', ['realm'], Kind.choice, choices: _c([('', 'Address'), ('realm', 'Realm')]), advanced: true,
+    hint: 'A realm is a meeting point for a server behind NAT.', read: (o) => hasRealm(o) ? 'realm' : '', apply: (o, v) {
+  if (v.isEmpty) {
+    set(o, ['realm'], null);
+    o['server_port'] ??= 443;
+    return;
+  }
+  for (final k in ['server', 'server_port', 'server_ports']) {
+    o.remove(k);
+  }
+  o['realm'] = <String, dynamic>{'server_url': 'https://'};
+});
+
+final _realm = [
+  const Field('Realm server', ['realm', 'server_url'], Kind.text, placeholder: 'https://realm.example.com', visible: hasRealm),
+  const Field('Realm ID', ['realm', 'realm_id'], Kind.text, visible: hasRealm),
+  const Field('Realm token', ['realm', 'token'], Kind.secret, optional: true, visible: hasRealm),
+  const Field('STUN servers', ['realm', 'stun_servers'], Kind.list, placeholder: 'stun.example.com:3478', visible: hasRealm),
+  Field('IP version', ['realm', 'ip_version'], Kind.choice, choices: _c([('', 'Both'), ('4', 'IPv4'), ('6', 'IPv6')]), apply: _number(['realm', 'ip_version']), advanced: true, visible: hasRealm),
+  const Field('Port mapping', ['realm', 'port_mapping', 'enabled'], Kind.toggle, hint: 'Asks the router to open a port (UPnP, NAT-PMP).', advanced: true, visible: hasRealm),
+  Field('Port mapping lifetime', ['realm', 'port_mapping', 'lifetime'], Kind.text, placeholder: '1h', advanced: true, visible: (o) => boolean(o, ['realm', 'port_mapping'])),
+  Field('Port mapping timeout', ['realm', 'port_mapping', 'timeout'], Kind.text, placeholder: '5s', advanced: true, visible: (o) => boolean(o, ['realm', 'port_mapping'])),
+];
+
+/// How an endpoint's own network stack handles UDP.
+final _udpNat = [
+  const Field('UDP timeout', ['udp_timeout'], Kind.text, placeholder: '5m', advanced: true),
+  Field('UDP mapping', ['udp_mapping'], Kind.choice, choices: _withDefault(['endpoint_independent', 'address_dependent', 'address_and_port_dependent']), advanced: true),
+  Field('UDP filtering', ['udp_filtering'], Kind.choice, choices: _withDefault(['endpoint_independent', 'address_dependent', 'address_and_port_dependent']), advanced: true),
+  const Field('UDP NAT limit', ['udp_nat_max'], Kind.int, placeholder: 'Default', advanced: true),
+];
+
+const _windows = [
+  Field('Stream receive window', ['stream_receive_window'], Kind.text, placeholder: '8 MB', advanced: true),
+  Field('Connection receive window', ['connection_receive_window'], Kind.text, placeholder: '20 MB', advanced: true),
+];
+
+/// The tuning HTTP/2 and QUIC share.
+const _http2 = [
+  Field('Idle timeout', ['idle_timeout'], Kind.text, placeholder: '30s', advanced: true),
+  Field('Keep-alive period', ['keep_alive_period'], Kind.text, placeholder: '10s', advanced: true),
+  ..._windows,
+  Field('Max concurrent streams', ['max_concurrent_streams'], Kind.int, placeholder: 'Default', advanced: true),
+];
+
+/// The tuning only QUIC has.
+List<Field> _quicOnly([bool Function(Options) visible = _always]) => [
+      Field('Initial packet size', const ['initial_packet_size'], Kind.int, placeholder: '1252', advanced: true, visible: visible),
+      Field('Disable path MTU discovery', const ['disable_path_mtu_discovery'], Kind.toggle, advanced: true, visible: visible),
+    ];
+
+int _version(Options o) => (value(o, ['version']) as num?)?.toInt() ?? 0;
+
+Field _uot(String kind) {
+  final path = ['udp_over_tcp'];
+  return Field('UDP over TCP', path, Kind.choice, choices: _c([('', 'Off'), ('on', 'On'), ('1', 'Version 1'), ('2', 'Version 2')]), advanced: true,
+      read: (o) {
+        if (!boolean(o, path)) return '';
+        final v = value(o, [...path, 'version']);
+        return v == 1 || v == 2 ? '$v' : 'on';
+      },
+      apply: (o, v) => set(o, path, v.isEmpty ? null : (v == 'on' ? true : {'enabled': true, 'version': int.parse(v)})));
 }
 
 Field _secret(String title, List<String> path, {bool optional = false, String? hint, bool advanced = false}) =>
@@ -325,7 +415,7 @@ List<Field> _credentials(String kind) {
         _secret('Password', ['password']),
         Field('Plugin', ['plugin'], Kind.choice, choices: _c([('', 'None'), ('obfs-local', 'obfs-local'), ('v2ray-plugin', 'v2ray-plugin')])),
         Field('Plugin options', ['plugin_opts'], Kind.text, placeholder: 'obfs=tls;obfs-host=example.com', visible: (o) => string(o, ['plugin']).isNotEmpty),
-        const Field('UDP over TCP', ['udp_over_tcp'], Kind.toggle, advanced: true),
+        _uot(kind),
       ];
     case 'hysteria2':
       return [
@@ -339,7 +429,7 @@ List<Field> _credentials(String kind) {
         Field('Obfuscation password', ['obfs', 'password'], Kind.secret, visible: (o) => const {'salamander', 'gecko'}.contains(string(o, ['obfs', 'type']))),
         Field('Gecko min packet size', ['obfs', 'min_packet_size'], Kind.int, advanced: true, visible: (o) => string(o, ['obfs', 'type']) == 'gecko'),
         Field('Gecko max packet size', ['obfs', 'max_packet_size'], Kind.int, advanced: true, visible: (o) => string(o, ['obfs', 'type']) == 'gecko'),
-        const Field('Port hopping', ['server_ports'], Kind.list, placeholder: '20000:30000', advanced: true),
+        const Field('Port hopping', ['server_ports'], Kind.list, placeholder: '20000:30000', advanced: true, visible: _noRealm),
         const Field('Hop interval', ['hop_interval'], Kind.text, placeholder: '30s', advanced: true),
         const Field('Hop interval (max)', ['hop_interval_max'], Kind.text, placeholder: '60s', advanced: true),
         Field('BBR profile', ['bbr_profile'], Kind.choice, choices: _withDefault(['conservative', 'standard', 'aggressive']), advanced: true),
@@ -356,6 +446,8 @@ List<Field> _credentials(String kind) {
         const Field('Zero-RTT handshake', ['zero_rtt_handshake'], Kind.toggle, advanced: true),
         const Field('Heartbeat', ['heartbeat'], Kind.text, placeholder: '10s', advanced: true),
       ];
+    case 'sstp':
+      return _sstp();
     case 'anytls':
       return [
         _secret('Password', ['password']),
@@ -367,6 +459,7 @@ List<Field> _credentials(String kind) {
     case 'hysteria':
       return [
         _secret('Auth string', ['auth_str'], optional: true),
+        _secret('Auth (base64)', ['auth'], optional: true, advanced: true),
         mbps('Upload (Mbps)', 'up_mbps'),
         mbps('Download (Mbps)', 'down_mbps'),
         _secret('Obfuscation password', ['obfs'], optional: true),
@@ -381,18 +474,54 @@ List<Field> _credentials(String kind) {
         Field('Version', ['version'], Kind.choice, choices: _c([('', '5'), ('4a', '4a'), ('4', '4')])),
         const Field('Username', ['username'], Kind.text, placeholder: 'Optional'),
         _secret('Password', ['password'], optional: true),
-        const Field('UDP over TCP', ['udp_over_tcp'], Kind.toggle, advanced: true),
+        _uot(kind),
       ];
     case 'http':
       return [
         const Field('Username', ['username'], Kind.text, placeholder: 'Optional'),
         _secret('Password', ['password'], optional: true),
         const Field('Path', ['path'], Kind.text, placeholder: '/', advanced: true),
+        const Field('Headers', ['headers'], Kind.map, placeholder: 'User-Agent: Mozilla/5.0', advanced: true),
+        Field('HTTP version', ['version'], Kind.choice, choices: _c([('', 'Default'), ('1', 'HTTP/1.1'), ('2', 'HTTP/2'), ('3', 'HTTP/3')]), apply: _number(['version']), hint: 'HTTP/2 and HTTP/3 need TLS.', advanced: true),
+        Field('Only this version', ['disable_version_fallback'], Kind.toggle, advanced: true, visible: (o) => _version(o) >= 2),
+        const Field('New connection every', ['connection_rotation_interval'], Kind.text, placeholder: '10m', advanced: true),
+      ];
+    case 'naive':
+      return [
+        const Field('Username', ['username'], Kind.text, placeholder: 'Optional'),
+        _secret('Password', ['password'], optional: true),
+        const Field('QUIC', ['quic'], Kind.toggle, hint: 'HTTP/3 instead of HTTP/2.'),
+        Field('Congestion control', ['quic_congestion_control'], Kind.choice, choices: _withDefault(['bbr', 'bbr2', 'cubic', 'reno']), visible: (o) => boolean(o, ['quic'])),
+        Field('QUIC session receive window', ['quic_session_receive_window'], Kind.text, placeholder: '20 MB', advanced: true, visible: (o) => boolean(o, ['quic'])),
+        const Field('UDP over TCP', ['udp_over_tcp'], Kind.toggle, hint: 'Without it this server carries no UDP. The server must be sing-box.'),
+        const Field('Connections at once', ['insecure_concurrency'], Kind.stepper, range: (1, 64), start: 2, hint: 'More than one is easier to recognize.', advanced: true),
+        const Field('Extra headers', ['extra_headers'], Kind.map, placeholder: 'User-Agent: Mozilla/5.0', advanced: true),
+        ..._windows,
+        const Field('New connection every', ['connection_rotation_interval'], Kind.text, placeholder: '10m', advanced: true),
+      ];
+    case 'masque':
+      return [
+        const Field('Username', ['username'], Kind.text, placeholder: 'Optional'),
+        _secret('Password', ['password'], optional: true),
+        Field('HTTP version', ['version'], Kind.choice, choices: _c([('', 'HTTP/3, then HTTP/2'), ('3', 'HTTP/3'), ('2', 'HTTP/2'), ('1', 'HTTP/1.1')]), apply: _number(['version'])),
+        const Field('Only this version', ['disable_version_fallback'], Kind.toggle, advanced: true),
+        const Field('Local addresses', ['address'], Kind.list, placeholder: 'Given by the server', advanced: true),
+        const Field('Advertised routes', ['advertise_routes'], Kind.list, placeholder: '10.1.0.0/16', advanced: true),
+        const Field('Protocol', ['protocol'], Kind.text, placeholder: 'connect-ip', advanced: true),
+        const Field('Path', ['path'], Kind.text, placeholder: 'Default', advanced: true),
+        const Field('Headers', ['headers'], Kind.map, placeholder: 'User-Agent: Mozilla/5.0', advanced: true),
+        Field('HTTP/2 connect mode', ['http2_connect_mode'], Kind.choice, choices: _withDefault(['extended', 'plain']), advanced: true, visible: (o) => _version(o) != 3 && _version(o) != 1),
+        const Field('Context ID in capsules', ['capsule_include_context_id'], Kind.toggle, advanced: true),
+        const Field('MTU', ['mtu'], Kind.stepper, range: (576, 9000), start: 1280, advanced: true),
+        const Field('New connection every', ['connection_rotation_interval'], Kind.text, placeholder: '10m', advanced: true),
+        const Field('Name', ['name'], Kind.text, advanced: true),
+        ..._udpNat,
       ];
     case 'ssh':
       return [
         const Field('User', ['user'], Kind.text, placeholder: 'root'),
-        _secret('Password', ['password'], optional: true, hint: 'Or a private key, in the JSON tab.'),
+        _secret('Password', ['password'], optional: true),
+        const Field('Private key', ['private_key'], Kind.pem, placeholder: '-----BEGIN OPENSSH PRIVATE KEY-----'),
         _secret('Key passphrase', ['private_key_passphrase'], optional: true),
         const Field('Host keys', ['host_key'], Kind.list, placeholder: 'ssh-ed25519 AAAA…', advanced: true),
         const Field('Host key algorithms', ['host_key_algorithms'], Kind.list, placeholder: 'ssh-ed25519', advanced: true),
@@ -429,11 +558,8 @@ List<Field> _wireguard() => [
       Field('MTU', ['mtu'], Kind.stepper, range: (576, 65535), start: 1408, advanced: true),
       Field('Listen port', ['listen_port'], Kind.int, placeholder: 'Random', advanced: true),
       Field('Name', ['name'], Kind.text, advanced: true),
-      Field('UDP timeout', ['udp_timeout'], Kind.text, placeholder: '5m', advanced: true),
       Field('Workers', ['workers'], Kind.stepper, range: (1, 64), start: 2, advanced: true),
-      Field('UDP mapping', ['udp_mapping'], Kind.choice, choices: _withDefault(['endpoint_independent', 'address_dependent', 'address_and_port_dependent']), advanced: true),
-      Field('UDP filtering', ['udp_filtering'], Kind.choice, choices: _withDefault(['endpoint_independent', 'address_dependent', 'address_and_port_dependent']), advanced: true),
-      Field('UDP NAT limit', ['udp_nat_max'], Kind.int, placeholder: 'Default', advanced: true),
+      ..._udpNat,
     ];
 
 List<Field> _wireguardPeer(int i) {
@@ -452,6 +578,54 @@ List<Field> _wireguardPeer(int i) {
   ];
 }
 
+/// The user name and the password are not here: they are asked for when the server connects, like OpenConnect's.
+List<Field> _sstp() => [
+      const Field('Host', ['host'], Kind.text, placeholder: 'Same as the address', hint: 'The name asked for in the HTTP request, when it is not the address.', advanced: true),
+      Field('Sign-in methods', ['auth_methods'], Kind.chips, chips: const ['mschapv2', 'eap-mschapv2', 'peap', 'mschap', 'chap', 'pap', 'eap-md5', 'eap-tls'], hint: 'None chosen: the engine picks.', advanced: true),
+      const Field('Identity', ['identity'], Kind.text, placeholder: 'Same as the user name', advanced: true),
+      const Field('MPPE', ['mppe'], Kind.toggle, hint: 'Encrypts inside the TLS connection too, for a server that asks for it.', advanced: true),
+      const Field('MTU', ['mtu'], Kind.stepper, range: (576, 9000), start: 1400, advanced: true),
+      const Field('Name', ['name'], Kind.text, advanced: true),
+      ..._eapTls,
+      const Field('EAP-TLS: allow insecure certificate', ['eap_tls', 'insecure'], Kind.toggle, hint: 'Skips the certificate check of the sign-in.', advanced: true),
+      ..._udpNat,
+    ];
+
+/// Signing in with a certificate inside EAP. An object that is there turns it on, so it is empty until something is typed.
+const _eapTls = [
+  Field('EAP-TLS certificate', ['eap_tls', 'client_certificate'], Kind.pem, hint: 'Signs in with a certificate, not a user name.', advanced: true),
+  Field('EAP-TLS key', ['eap_tls', 'client_key'], Kind.pem, advanced: true),
+  Field('EAP-TLS CA', ['eap_tls', 'certificate'], Kind.pem, advanced: true),
+  Field('EAP-TLS server name', ['eap_tls', 'server_name'], Kind.text, advanced: true),
+];
+
+List<Field> _ikev2() => [
+      const Field('Address', ['server'], Kind.text, placeholder: 'vpn.example.com'),
+      Field('Transport', ['transport'], Kind.choice,
+          choices: _c([('', 'UDP (500, 4500)'), ('udp_encapsulation', 'UDP 4500 only'), ('tcp', 'TCP')]), hint: 'TCP works only with a server that offers it.'),
+      const Field('Port', ['server_port'], Kind.int, placeholder: 'Default', advanced: true),
+      const Field('Remote ID', ['remote_id'], Kind.text, placeholder: 'Same as the address', hint: "The name in the server's certificate."),
+      const Field('Local ID', ['local_id'], Kind.text, placeholder: 'Optional'),
+      _secret('Pre-shared key', ['pre_shared_key'], optional: true, hint: 'Only for a server that signs in with a shared key and no user name.'),
+      const Field('Server certificate (CA)', ['certificate'], Kind.pem, hint: 'For a server whose certificate is not from a public authority.', advanced: true),
+      const Field('Client certificate', ['client_certificate'], Kind.pem, advanced: true),
+      const Field('Client key', ['client_key'], Kind.pem, advanced: true),
+      ..._eapTls,
+      const Field('EAP-TLS identity', ['eap_tls', 'identity'], Kind.text, advanced: true),
+      const Field('MTU', ['mtu'], Kind.stepper, range: (576, 9000), start: 1400, advanced: true),
+      const Field('Dead peer detection', ['dpd_interval'], Kind.text, placeholder: '30s', advanced: true),
+      Field('Post-quantum', ['post_quantum'], Kind.choice, choices: _withDefault(['preferred', 'required'], 'Off'), hint: 'Chooses the IKE proposals itself.', advanced: true),
+      Field('IKE proposals', ['ike_proposals'], Kind.list, placeholder: 'aes256-sha256-modp2048', advanced: true, visible: (o) => string(o, ['post_quantum']).isEmpty),
+      const Field('ESP proposals', ['esp_proposals'], Kind.list, placeholder: 'aes256-sha256', advanced: true),
+      const Field('IKE lifetime', ['ike_lifetime'], Kind.text, placeholder: '4h', advanced: true),
+      const Field('Child lifetime', ['child_lifetime'], Kind.text, placeholder: '1h', advanced: true),
+      const Field('NAT traversal port', ['nat_traversal_port'], Kind.int, placeholder: '4500', advanced: true),
+      const Field('Fall back to TCP', ['tcp_fallback'], Kind.toggle, advanced: true),
+      Field('TCP fallback port', ['tcp_fallback_port'], Kind.int, placeholder: '4500', advanced: true, visible: (o) => boolean(o, ['tcp_fallback'])),
+      const Field('Name', ['name'], Kind.text, advanced: true),
+      ..._udpNat,
+    ];
+
 List<Field> _openConnect() => [
       const Field('Server', ['server'], Kind.text, placeholder: 'vpn.example.com', hint: "An https address; add :port when it isn't 443."),
       Field('VPN family', ['flavor'], Kind.choice,
@@ -464,7 +638,46 @@ List<Field> _openConnect() => [
       const Field('Reconnect for', ['reconnect_timeout'], Kind.text, placeholder: '1m', advanced: true),
       const Field('User agent', ['user_agent'], Kind.text, placeholder: 'Default', advanced: true),
       Field('Reported OS', ['reported_os'], Kind.choice, choices: _withDefault(['linux', 'linux-64', 'win', 'mac-intel', 'android', 'apple-ios']), advanced: true),
+      const Field('Reported version', ['version'], Kind.text, placeholder: 'Default', advanced: true),
+      const Field('Reported host name', ['local_hostname'], Kind.text, placeholder: 'Default', advanced: true),
+      const Field('Mobile OS version', ['mobile', 'platform_version'], Kind.text, placeholder: '17', advanced: true),
+      const Field('Mobile device type', ['mobile', 'device_type'], Kind.text, placeholder: 'iPhone', advanced: true),
+      const Field('Mobile device ID', ['mobile', 'device_unique_id'], Kind.text, advanced: true),
+      Field('One-time code', ['token', 'mode'], Kind.choice, choices: _c([('', 'None'), ('totp', 'TOTP'), ('hotp', 'HOTP'), ('stoken', 'RSA SecurID')]), hint: 'Makes the code at sign-in from its secret.', advanced: true,
+          apply: (o, v) => v.isEmpty ? set(o, ['token'], null) : set(o, ['token', 'mode'], v)),
+      Field('Code secret', ['token', 'secret'], Kind.secret, advanced: true, visible: _token),
+      Field('Code counter', ['token', 'counter'], Kind.int, advanced: true, visible: (o) => string(o, ['token', 'mode']) == 'hotp'),
+      Field('Token PIN', ['token', 'pin'], Kind.secret, optional: true, advanced: true, visible: _stoken),
+      Field('Token password', ['token', 'password'], Kind.secret, optional: true, advanced: true, visible: _stoken),
+      Field('Token device ID', ['token', 'device_id'], Kind.text, advanced: true, visible: _stoken),
+      const Field('Server name (SNI)', ['tls', 'server_name'], Kind.text, placeholder: 'Same as the address', advanced: true),
+      const Field('CA certificate (PEM)', ['tls', 'certificate_authority'], Kind.pem, advanced: true),
+      const Field('Only this CA', ['tls', 'system_trust_disabled'], Kind.toggle, advanced: true),
+      const Field('Certificate fingerprints', ['tls', 'peer_fingerprint'], Kind.list, placeholder: 'sha256:…', advanced: true),
+      const Field('Client certificate (PEM)', ['tls', 'client_certificate'], Kind.pem, advanced: true),
+      const Field('Client key (PEM)', ['tls', 'client_key'], Kind.pem, advanced: true),
+      const Field('Client key password', ['tls', 'client_key_password'], Kind.secret, optional: true, advanced: true),
+      const Field('Second certificate (PEM)', ['tls', 'mca_certificate'], Kind.pem, advanced: true),
+      const Field('Second key (PEM)', ['tls', 'mca_key'], Kind.pem, advanced: true),
+      const Field('Second key password', ['tls', 'mca_key_password'], Kind.secret, optional: true, advanced: true),
+      const Field('Base MTU', ['base_mtu'], Kind.int, placeholder: 'Default', advanced: true),
+      const Field('Without compression', ['compression_disabled'], Kind.toggle, advanced: true),
+      Field('Compression', ['compression_mode'], Kind.choice, choices: _withDefault(['stateless', 'all']), advanced: true, visible: (o) => !boolean(o, ['compression_disabled'])),
+      const Field('Perfect forward secrecy', ['pfs'], Kind.toggle, advanced: true),
+      const Field('Without IPv6', ['ipv6_disabled'], Kind.toggle, advanced: true),
+      const Field('DTLS local port', ['dtls_local_port'], Kind.int, placeholder: 'Random', advanced: true),
+      const Field('Queue length', ['queue_length'], Kind.int, placeholder: 'Default', advanced: true),
+      const Field('Without HTTP keep-alive', ['http_keepalive_disabled'], Kind.toggle, advanced: true),
+      const Field('Without XML sign-in', ['xml_post_disabled'], Kind.toggle, advanced: true),
+      const Field('Without external sign-in', ['external_auth_disabled'], Kind.toggle, advanced: true),
+      const Field('Without password sign-in', ['password_authentication_disabled'], Kind.toggle, advanced: true),
+      const Field('Trojan check interval', ['trojan_interval'], Kind.text, placeholder: 'Default', advanced: true),
+      const Field('Name', ['name'], Kind.text, advanced: true),
+      ..._udpNat,
     ];
+
+bool _token(Options o) => value(o, ['token']) is Map;
+bool _stoken(Options o) => string(o, ['token', 'mode']) == 'stoken';
 
 List<Field> _shadowTls(String kind) {
   bool on(Options o) => value(o, ['shadowtls']) is Map;
@@ -483,7 +696,7 @@ List<Field> _shadowTls(String kind) {
           final st = value(o, ['shadowtls']) is Map ? Map<String, dynamic>.from(value(o, ['shadowtls']) as Map) : <String, dynamic>{};
           st['version'] = n;
           o['shadowtls'] = st;
-          if (kind == 'shadowsocks') set(o, ['udp_over_tcp'], true);
+          if (kind == 'shadowsocks' && !boolean(o, ['udp_over_tcp'])) set(o, ['udp_over_tcp'], true);
         }),
     Field('ShadowTLS password', ['shadowtls', 'password'], Kind.secret, visible: (o) => on(o) && versionOf(o) >= 2),
     Field('ShadowTLS server name', ['shadowtls', 'server_name'], Kind.text,
@@ -492,16 +705,26 @@ List<Field> _shadowTls(String kind) {
 }
 
 List<Field> _tls(String kind) {
-  final hasReality = const {'vless', 'vmess', 'trojan'}.contains(kind);
-  final quic = const {'hysteria', 'hysteria2', 'tuic'}.contains(kind);
+  if (kind == 'naive') {
+    // Its handshake is Chrome's own: nothing else can be set.
+    return const [
+      Field('SNI', ['tls', 'server_name'], Kind.text, placeholder: 'Same as the address'),
+      Field('CA certificate (PEM)', ['tls', 'certificate'], Kind.pem, placeholder: '-----BEGIN CERTIFICATE-----', advanced: true),
+      Field('ECH', ['tls', 'ech', 'enabled'], Kind.toggle, advanced: true),
+      Field('ECH query name', ['tls', 'ech', 'query_server_name'], Kind.text, advanced: true),
+      Field('ECH config (base64)', ['tls', 'ech', 'config'], Kind.list, advanced: true),
+    ];
+  }
+  final hasReality = const {'vless', 'vmess', 'trojan', 'anytls', 'http'}.contains(kind);
+  final quic = _quic.contains(kind);
   bool isReality(Options o) => boolean(o, ['tls', 'reality', 'enabled']);
   bool on(Options o) => tlsOn(kind, o);
   Field adv(String title, List<String> path, Kind k, {String placeholder = '', List<Choice> choices = const []}) =>
       Field(title, ['tls', ...path], k, placeholder: placeholder, advanced: true, choices: choices, visible: (o) => on(o) && !isReality(o));
   return [
-    if (_optionalTls.contains(kind))
+    if (_optionalTls.contains(kind) || hasReality)
       Field('Security', ['tls', 'enabled'], Kind.segmented,
-          choices: [const Choice('none', 'None'), const Choice('tls', 'TLS'), if (hasReality) const Choice('reality', 'Reality')],
+          choices: [if (_optionalTls.contains(kind)) const Choice('none', 'None'), const Choice('tls', 'TLS'), if (hasReality) const Choice('reality', 'Reality')],
           read: (o) => isReality(o) ? 'reality' : (boolean(o, ['tls', 'enabled']) ? 'tls' : 'none'),
           apply: (o, v) {
             set(o, ['tls', 'reality'], null);
@@ -525,9 +748,18 @@ List<Field> _tls(String kind) {
     adv('Curve preferences', ['curve_preferences'], Kind.list, placeholder: 'X25519, P256'),
     adv('Pin certificate (SHA-256, base64)', ['certificate_public_key_sha256'], Kind.list),
     adv('Disable SNI', ['disable_sni'], Kind.toggle),
-    adv('Fragment', ['fragment'], Kind.toggle),
+    adv('Pin whole certificate (SHA-256)', ['certificate_sha256'], Kind.list),
+    Field('Fragment', ['tls', 'fragment'], Kind.choice, choices: _c([('', 'Off'), ('segment', 'TCP segments'), ('disorder', 'TCP segments, out of order'), ('record', 'TLS records')]),
+        hint: 'Splits the handshake, for networks that filter by name.',
+        advanced: true,
+        visible: (o) => on(o) && !isReality(o),
+        // Older versions had two switches: `fragment: true` and `record_fragment`.
+        read: (o) => value(o, ['tls', 'fragment']) == true ? 'segment' : (string(o, ['tls', 'fragment']).isEmpty && boolean(o, ['tls', 'record_fragment']) ? 'record' : string(o, ['tls', 'fragment'])),
+        apply: (o, v) {
+          set(o, ['tls', 'record_fragment'], null);
+          setString(o, ['tls', 'fragment'], v);
+        }),
     adv('Fragment fallback delay', ['fragment_fallback_delay'], Kind.text, placeholder: '500ms'),
-    adv('Record fragment', ['record_fragment'], Kind.toggle),
     adv('Handshake timeout', ['handshake_timeout'], Kind.text, placeholder: '15s'),
     adv('ECH', ['ech', 'enabled'], Kind.toggle),
     adv('ECH query name', ['ech', 'query_server_name'], Kind.text),
@@ -604,19 +836,15 @@ List<Field> _dial(String kind) => [
       const Field('Connect timeout', ['connect_timeout'], Kind.text, placeholder: '5s', advanced: true),
       const Field('Reuse address', ['reuse_addr'], Kind.toggle, advanced: true),
       const Field('UDP fragment', ['udp_fragment'], Kind.toggle, hint: 'Lets the system split large UDP packets.', advanced: true),
-      if (const {'hysteria', 'hysteria2', 'tuic'}.contains(kind)) ...[
-        const Field('Idle timeout', ['idle_timeout'], Kind.text, placeholder: '30s', advanced: true),
-        const Field('Keep-alive period', ['keep_alive_period'], Kind.text, placeholder: '10s', advanced: true),
-        const Field('Stream receive window', ['stream_receive_window'], Kind.text, placeholder: '8 MB', advanced: true),
-        const Field('Connection receive window', ['connection_receive_window'], Kind.text, placeholder: '20 MB', advanced: true),
-        const Field('Max concurrent streams', ['max_concurrent_streams'], Kind.int, placeholder: 'Default', advanced: true),
-        const Field('Initial packet size', ['initial_packet_size'], Kind.int, placeholder: '1252', advanced: true),
-        const Field('Disable path MTU discovery', ['disable_path_mtu_discovery'], Kind.toggle, advanced: true),
-      ],
+      if (_quic.contains(kind) || kind == 'http' || kind == 'masque') ..._http2,
+      if (_quic.contains(kind)) ..._quicOnly(),
+      if (kind == 'http') ..._quicOnly((o) => _version(o) == 3),
+      if (kind == 'masque') ..._quicOnly((o) => _version(o) == 0 || _version(o) == 3),
       if (_withNetwork.contains(kind)) Field('UDP relay', ['network'], Kind.choice, choices: _c([('', 'On'), ('tcp', 'Off')]), advanced: true),
-      if (_tcpBased.contains(kind)) ...const [
-        // Not AnyTLS (the engine refuses `tcp_fast_open` there: checked by starting it); the QUIC protocols have no TCP.
-        Field('TCP Fast Open', ['tcp_fast_open'], Kind.toggle, hint: 'Faster handshakes; some networks drop it', advanced: true),
+      // Not AnyTLS: the engine refuses it there (checked by starting it). The QUIC protocols have no TCP.
+      // MASQUE has it when it runs over HTTP/2 or HTTP/1.1.
+      if (_tcpBased.contains(kind) || kind == 'masque') const Field('TCP Fast Open', ['tcp_fast_open'], Kind.toggle, hint: 'Faster handshakes; some networks drop it', advanced: true),
+      if (_tcpBased.contains(kind) || kind == 'anytls' || kind == 'masque') ...const [
         Field('Multipath TCP', ['tcp_multi_path'], Kind.toggle, advanced: true),
         Field('Disable TCP keep-alive', ['disable_tcp_keep_alive'], Kind.toggle, advanced: true),
         Field('TCP keep-alive', ['tcp_keep_alive'], Kind.text, placeholder: '5m', advanced: true),
@@ -629,7 +857,17 @@ List<Field> _dial(String kind) => [
 /// doesn't have. The protocols with TLS built in get it on. The person fills in what is missing.
 Options converted(Options o, String kind) {
   final src = Map<String, dynamic>.from(o);
+  // The same key means another thing in another protocol (a SOCKS and an HTTP version, an SSH and a WireGuard key).
+  if (kindOf('${src['type']}') != kind) {
+    for (final k in ['version', 'private_key', 'obfs']) {
+      src.remove(k);
+    }
+  }
+  if (kind == 'openconnect' || kindOf('${src['type']}') == 'openconnect') src.remove('tls');
   if (kind == 'openconnect') src.remove('server_port'); // the port is part of its address
+  // IKEv2 has its own ports, and its `transport` is a name where the proxies have an object.
+  if (kind == 'ikev2') src.remove('server_port');
+  if (kind == 'ikev2' || kindOf('${src['type']}') == 'ikev2') src.remove('transport');
   if (kind == 'wireguard' && value(src, ['server']) is String && src['peers'] == null) {
     set(src, ['peers', '0', 'address'], src['server']);
     if (value(src, ['server_port']) is int) set(src, ['peers', '0', 'port'], src['server_port']);
@@ -643,10 +881,10 @@ Options converted(Options o, String kind) {
   if (kind != 'wireguard' && kind != 'openconnect') top.add('server_port');
   final tlsKeys = {for (final f in fields) if (f.path.first == 'tls' && f.path.length > 1) f.path[1]};
   final out = <String, dynamic>{for (final e in src.entries) if (top.contains(e.key)) e.key: e.value};
-  out['type'] = kind;
+  out['type'] = typeOf(kind);
   if (out['tls'] is Map) {
     final tls = <String, dynamic>{for (final e in (out['tls'] as Map).entries) if (tlsKeys.contains(e.key)) '${e.key}': e.value};
-    if (const {'hysteria', 'hysteria2', 'tuic'}.contains(kind)) tls.remove('utls');
+    if (_quic.contains(kind)) tls.remove('utls');
     out['tls'] = tls;
   }
   if (_alwaysTls.contains(kind)) set(out, ['tls', 'enabled'], true);
@@ -656,12 +894,12 @@ Options converted(Options o, String kind) {
 /// The options of a server made by hand, before anything is typed: its type, the usual port, and TLS where the protocol can't go
 /// without it.
 Options blank(String kind) {
-  final o = <String, dynamic>{'type': kind};
+  final o = <String, dynamic>{'type': typeOf(kind)};
   if (kind == 'wireguard') {
     set(o, ['peers', '0', 'port'], 51820);
     return o;
   }
-  if (kind == 'openconnect') return o; // no port: it is in the address
+  if (kind == 'openconnect' || kind == 'ikev2') return o; // no port: it is in the address, or the protocol's own
   o['server_port'] = const {'socks': 1080, 'http': 8080, 'ssh': 22}[kind] ?? 443;
   if (_alwaysTls.contains(kind)) set(o, ['tls', 'enabled'], true);
   return o;
@@ -692,10 +930,17 @@ String? problem(String kind, Options o) {
     final server = string(o, ['server']).trim();
     if (server.isEmpty) return 'The address is empty.';
     if (server.toLowerCase().startsWith('http://')) return 'The address must be https.';
+  } else if (hasRealm(o)) {
+    final url = Uri.tryParse(string(o, ['realm', 'server_url']).trim());
+    if (url == null || url.host.isEmpty) return "The realm server's address isn't valid.";
+    if (string(o, ['realm', 'realm_id']).trim().isEmpty) return 'The realm ID is empty.';
+    if (listOf(o, ['realm', 'stun_servers']).isEmpty) return 'A realm needs a STUN server.';
   } else {
     if (string(o, ['server']).trim().isEmpty) return 'The address is empty.';
     final port = value(o, ['server_port']);
-    if (port is! int || port < 1 || port > 65535) return 'The port must be a number from 1 to 65535.';
+    final own = port == null && const {'ikev2', 'sstp', 'masque', 'naive'}.contains(kind); // left out: the protocol's own
+    if (!own && (port is! int || port < 1 || port > 65535)) return 'The port must be a number from 1 to 65535.';
+    if (listOf(o, ['client_certificate']).isEmpty != listOf(o, ['client_key']).isEmpty) return 'A client certificate needs its key, and the key its certificate.';
   }
   final st = value(o, ['shadowtls']);
   if (st is Map) {
@@ -706,6 +951,7 @@ String? problem(String kind, Options o) {
     if (kind == 'shadowsocks' && !boolean(o, ['udp_over_tcp'])) return 'Shadowsocks behind ShadowTLS needs UDP over TCP (under Advanced).';
   }
   if (listOf(o, ['tls', 'client_certificate']).isEmpty != listOf(o, ['tls', 'client_key']).isEmpty) return 'A client certificate needs its key, and the key its certificate.';
+  if (listOf(o, ['eap_tls', 'client_certificate']).isEmpty != listOf(o, ['eap_tls', 'client_key']).isEmpty) return 'An EAP-TLS certificate needs its key, and the key its certificate.';
   for (final s in sections(kind)) {
     for (final f in s.fields) {
       if (f.visible(o) && !f.optional && f.kind == Kind.secret && string(o, f.path).isEmpty) return '${f.title} is empty.';
@@ -748,11 +994,11 @@ Options normalized(Options o) {
   return out;
 }
 
-/// The service's parser reads sing-box configurations, so a server is checked as the one outbound of one (WireGuard and OpenConnect,
-/// endpoints in sing-box, as the one endpoint).
+/// The service's parser reads sing-box configurations, so a server is checked as the one outbound of one ([endpointKinds] as
+/// the one endpoint).
 String wrapped(Options o, {String tag = 'edit'}) {
   final item = Map<String, dynamic>.from(o)..['tag'] = tag;
-  final key = const {'wireguard', 'openconnect'}.contains(o['type']) ? 'endpoints' : 'outbounds';
+  final key = endpointKinds.contains(kindOf('${o['type']}')) ? 'endpoints' : 'outbounds';
   return jsonEncode({
     key: [item]
   });
@@ -764,7 +1010,7 @@ String prettyJson(Options o) => const JsonEncoder.withIndent('  ').convert(o);
 /// What a subscription forces on every server at each update, where the server's protocol has the setting: `''` leaves what the
 /// provider sent, `on` and `off` set it. Applied before the hash, as the Swift app does, so an unchanged answer is no change.
 Options applyForced(Options o, {String udpRelay = '', String allowInsecure = '', String tcpFastOpen = ''}) {
-  final kind = (o['type'] as String?) ?? '';
+  final kind = kindOf((o['type'] as String?) ?? '');
   final has = {for (final s in sections(kind)) for (final f in s.fields) f.path.join('.'): f};
   final out = Map<String, dynamic>.from(jsonDecode(jsonEncode(o)) as Map);
   if (udpRelay.isNotEmpty && has.containsKey('network')) {

@@ -31,6 +31,19 @@ class ServiceInstaller {
 
   bool get available => isAndroid || binary != null;
 
+  /// The version of the program shipped with the app; null without one.
+  Future<String?> version() async {
+    final bin = isAndroid ? null : binary;
+    if (bin == null) return null;
+    try {
+      final r = await Process.run(bin, ['version']);
+      final v = '${r.stdout}'.trim();
+      return r.exitCode == 0 && v.isNotEmpty ? v : null;
+    } on ProcessException {
+      return null;
+    }
+  }
+
   static const _core = MethodChannel('splitroute/core');
 
   /// Android: starts the core inside the app (asking for the VPN permission when `ask`). Whether it started.
@@ -57,6 +70,9 @@ class ServiceInstaller {
 
   /// Android: whether a connection is up or coming up in the running core (false when the core is not running, or only serves its API).
   static Future<bool> vpnActive() async => await _core.invokeMethod<bool>('vpnActive') ?? false;
+
+  /// Android: whether the VPN can start with no question (the permission is there, and no other VPN app has taken it).
+  static Future<bool> vpnAllowed() async => await _core.invokeMethod<bool>('vpnAllowed') ?? false;
 
   /// Runs `splitrouted <verb>` as root, after the OS asks the person. Returns why it failed, or null.
   Future<String?> _run(String verb) async {

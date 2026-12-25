@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:ffi' show Abi;
+import 'dart:io' show Process, ProcessException;
 
 import '../core/platform.dart';
 import '../net/http.dart';
@@ -7,7 +9,7 @@ class UpdateInfo {
   const UpdateInfo(this.version, this.url, {this.asset, this.sha256});
   final String version;
 
-  /// This system's package of the app ([assetName]: the zipped app on macOS, the APK on Android) and its checksum file, when the
+  /// This system's package of the app ([assetNames]: the zipped app on macOS, the APK on Android) and its checksum file, when the
   /// release has both (an older release is installed by hand). Both are on this project's GitHub releases, https only.
   final Uri? asset, sha256;
 
@@ -20,15 +22,38 @@ const releasesApi =
     'https://api.github.com/repos/split-route/app/releases/latest';
 const releasesPage = 'https://github.com/split-route/app/releases';
 
-/// The name of a release's zipped app, which is also the name of its checksum file without ".sha256".
+/// The name of a release's zipped app for both kinds of Mac, which is also the name of its checksum file without ".sha256". Versions
+/// up to 0.14 know only this one.
 String zipName(String version) => 'Splitroute_${version}_macos.zip';
+
+/// The zipped app for one kind of Mac, about half the size.
+String macZipName(String version, {required bool appleSilicon}) =>
+    'Splitroute_${version}_macos_${appleSilicon ? 'apple_silicon' : 'intel'}.zip';
+
+/// Whether this Mac has Apple silicon, also when the Intel app runs on it under Rosetta (it then moves to the right one); null when
+/// the system doesn't say.
+bool? _appleSilicon() {
+  try {
+    final r = Process.runSync('/usr/sbin/sysctl', ['-n', 'hw.optional.arm64']);
+    if (r.exitCode != 0) return Abi.current() == Abi.macosX64 ? false : null; // an Intel Mac may not know the name
+    return '${r.stdout}'.trim() == '1';
+  } on ProcessException {
+    return null;
+  }
+}
 
 /// The name of a release's Android app, which is also the name of its checksum file without ".sha256".
 String apkName(String version) => 'Splitroute_${version}_android.apk';
 
-/// The package this system installs: the APK on Android, the zipped app elsewhere (only macOS installs it itself).
-String assetName(String version) =>
-    isAndroid ? apkName(version) : zipName(version);
+/// The packages this system can install, the best first: the APK on Android, the zipped app elsewhere (only macOS installs it itself).
+List<String> assetNames(String version) {
+  if (isAndroid) return [apkName(version)];
+  final arm = isMacOS ? _appleSilicon() : null;
+  return [
+    if (arm != null) macZipName(version, appleSilicon: arm),
+    zipName(version),
+  ];
+}
 
 /// A release asset's address: https on this project's GitHub releases only, so the answer can't point the download elsewhere.
 Uri? assetUrl(Object? s) {
@@ -71,7 +96,7 @@ bool isNewer(String latest, String current) {
 Future<UpdateInfo?> checkForUpdate(
   Fetcher f,
   String current, {
-  String Function(String version) name = assetName,
+  List<String> Function(String version) names = assetNames,
 }) async {
   final r = await f.get(
     Uri.parse(releasesApi),
@@ -98,8 +123,12 @@ Future<UpdateInfo?> checkForUpdate(
     return null;
   }
 
-  final file = asset(name(version));
-  final sha = asset('${name(version)}.sha256');
+  Uri? file, sha;
+  for (final name in names(version)) {
+    file = asset(name);
+    sha = asset('$name.sha256');
+    if (file != null && sha != null) break;
+  }
   return UpdateInfo(
     version,
     page is String && page.startsWith('https://github.com/split-route/app/')

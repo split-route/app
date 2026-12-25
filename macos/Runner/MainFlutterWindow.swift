@@ -13,6 +13,8 @@ class MainFlutterWindow: NSWindow {
 
         RegisterGeneratedPlugins(registry: flutterViewController)
         NativeBridge.shared.attach(flutterViewController.engine.binaryMessenger)
+        // The engine starts when its window shows, which it does not here.
+        if NativeBridge.shared.background { flutterViewController.engine.run(withEntrypoint: nil) }
 
         super.awakeFromNib()
 

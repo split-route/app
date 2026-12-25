@@ -1,21 +1,26 @@
 import 'resolver_address.dart';
 
 /// One resolver of a list, in the text the settings keep: `type|text`, where text is [ResolverEndpoint.text]. The system's own is
-/// `system|` (only a direct list has it).
+/// `system|`, and the ones the network's DHCP names `dhcp|` (only a direct list has them).
 class DnsEntry {
   const DnsEntry(this.type, this.text);
 
-  /// udp, tcp, tls, https, quic, or [systemType].
+  /// udp, tcp, tls, https, h3, quic, [systemType] or [dhcpType].
   final String type;
   final String text;
 
   static const systemType = 'system';
   static const system = DnsEntry(systemType, '');
+  static const dhcpType = 'dhcp';
+  static const dhcp = DnsEntry(dhcpType, '');
 
   bool get isSystem => type == systemType;
 
-  /// The resolver this names, or null for the system's or for one the service would refuse.
-  ResolverEndpoint? get endpoint => isSystem ? null : parseResolverEndpoint(text, type: type);
+  /// The network's own, with no address to show or send.
+  bool get isNetwork => isSystem || type == dhcpType;
+
+  /// The resolver this names, or null for the network's own or for one the service would refuse.
+  ResolverEndpoint? get endpoint => isNetwork ? null : parseResolverEndpoint(text, type: type);
 
   String get encoded => '$type|$text';
 
@@ -38,8 +43,8 @@ List<DnsEntry> parseDnsList(String raw, {required bool allowSystem}) {
     if (i <= 0) continue;
     final type = line.substring(0, i), text = line.substring(i + 1);
     DnsEntry? e;
-    if (type == DnsEntry.systemType) {
-      if (allowSystem) e = DnsEntry.system;
+    if (type == DnsEntry.systemType || type == DnsEntry.dhcpType) {
+      if (allowSystem) e = DnsEntry(type, '');
     } else {
       final ep = parseResolverEndpoint(text, type: type);
       if (ep != null) e = DnsEntry(ep.type, ep.text);

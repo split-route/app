@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the release: the macOS app (universal) with the service program inside, signed with "Splitroute Signing" (the identity the
 # Swift app was signed with: macOS then treats this as the same app), checked against scripts/designated-requirement.txt, and packaged
-# in dist/ as Splitroute_<version>_macos.zip and .dmg with their .sha256 files.
+# in dist/ with .sha256 files: Splitroute_<version>_macos_apple_silicon and _macos_intel (.dmg and .zip), and _macos.zip for both.
 #
 #   VERSION=0.1.0 ./scripts/release_macos.sh
 #
@@ -15,7 +15,7 @@ CORE_DIR=$(cd "${CORE_DIR:-../core}" && pwd)
 VERSION=${VERSION:?set VERSION, e.g. 0.1.0}
 BUILD_NUMBER=${BUILD_NUMBER:-1}
 ID=${SIGN_IDENTITY:-Splitroute Signing}
-TAGS=with_gvisor,with_quic,with_utls,with_wireguard,with_openvpn,with_openconnect
+TAGS=with_gvisor,with_quic,with_utls,with_wireguard,with_openvpn,with_openconnect,with_sstp,with_ikev2,with_naive_outbound,with_dhcp
 EXPECTED=$(cat scripts/designated-requirement.txt)
 DIST="$ROOT/dist"
 APP="$ROOT/build/macos/Build/Products/Release/Splitroute.app"
@@ -55,20 +55,23 @@ done
 mkdir -p "$APP/Contents/Resources"
 cp "$WORK/splitrouted" "$APP/Contents/Resources/splitrouted"
 
-echo "==> signing with \"$ID\""
-# Inside out: the service program, then the app (which seals it). The entitlements are the app's own.
-codesign --force --sign "$ID" "$APP/Contents/Resources/splitrouted"
-codesign --force --sign "$ID" --entitlements macos/Runner/Release.entitlements "$APP"
-codesign --verify --strict "$APP"
+# seal <app>: signs it inside out: the service program, then the app (which seals it). The entitlements are the app's own.
+seal() {
+  codesign --force --sign "$ID" "$1/Contents/Resources/splitrouted"
+  codesign --force --sign "$ID" --entitlements macos/Runner/Release.entitlements "$1"
+  codesign --verify --deep --strict "$1"
+  # "The same signature" is this: the same designated requirement as the app that is installed now. Anything else is a different app.
+  GOT=$(codesign -dr - "$1" 2>&1 | sed -n 's/^designated => //p')
+  if [ "$ID" != - ] && [ "$GOT" != "$EXPECTED" ]; then
+    echo "error: the designated requirement is not the expected one" >&2
+    echo "  expected: $EXPECTED" >&2
+    echo "  got:      $GOT" >&2
+    exit 1
+  fi
+}
 
-# "The same signature" is this: the same designated requirement as the app that is installed now. Anything else is a different app.
-GOT=$(codesign -dr - "$APP" 2>&1 | sed -n 's/^designated => //p')
-if [ "$ID" != - ] && [ "$GOT" != "$EXPECTED" ]; then
-  echo "error: the designated requirement is not the expected one" >&2
-  echo "  expected: $EXPECTED" >&2
-  echo "  got:      $GOT" >&2
-  exit 1
-fi
+echo "==> signing with \"$ID\""
+seal "$APP"
 echo "    $GOT"
 echo "    app: $(lipo -archs "$APP/Contents/MacOS/Splitroute"), service: $(lipo -archs "$APP/Contents/Resources/splitrouted")"
 
@@ -90,7 +93,22 @@ done < "$WORK/binaries"
 
 echo "==> packaging"
 NAME="Splitroute_${VERSION}_macos"
+# For both kinds of Mac: the zip only. The app's updater takes it up to version 0.14, which knows no other name: keep it until those
+# are gone.
 ditto -c -k --keepParent "$APP" "$DIST/$NAME.zip"
-"$ROOT/scripts/make_dmg.sh" "$APP" "$DIST/$NAME.dmg"
-(cd "$DIST" && for f in "$NAME.zip" "$NAME.dmg"; do shasum -a 256 "$f" > "$f.sha256"; done)
+# One kind each, about half the size: the DMG to install from, the zip for the updater (lib/domain/updates.dart has the names).
+for kind in arm64:apple_silicon x86_64:intel; do
+  arch=${kind%%:*} name="${NAME}_${kind#*:}"
+  thin="$WORK/$arch/Splitroute.app"
+  mkdir -p "$WORK/$arch"
+  ditto --arch "$arch" "$APP" "$thin"
+  while IFS= read -r f; do
+    archs=$(lipo -archs "$thin/${f#"$APP"/}" 2>/dev/null) || continue
+    [ "$archs" = "$arch" ] || { echo "error: ${f#"$APP"/} is $archs in the $arch app" >&2; exit 1; }
+  done < "$WORK/binaries"
+  seal "$thin"
+  ditto -c -k --keepParent "$thin" "$DIST/$name.zip"
+  "$ROOT/scripts/make_dmg.sh" "$thin" "$DIST/$name.dmg"
+done
+(cd "$DIST" && for f in *.zip *.dmg; do shasum -a 256 "$f" > "$f.sha256"; done)
 ls -la "$DIST"

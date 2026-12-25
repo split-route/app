@@ -15,10 +15,14 @@ import 'dialogs.dart';
 /// The room a phone's page leaves at its end for the floating bottom bar (its height and margins).
 const double kBottomBarRoom = 100;
 
+/// A back button as [SprPageScaffold.leading]: its circle shows only under the pointer, so its chevron lines up with the content, not the
+/// circle.
+mixin SprBack on Widget {}
+
 /// A page: a title with its buttons on top (a rule shows under it once the content scrolls) and the content below,
 /// centered and at most 860 wide. Choosing the open page in the sidebar again scrolls it to the top.
 class SprPageScaffold extends ConsumerStatefulWidget {
-  const SprPageScaffold({super.key, this.title, this.actions, this.header, this.leading, required this.children, this.maxWidth = 860, this.centerVertically = false, this.empty, this.body});
+  const SprPageScaffold({super.key, this.title, this.actions, this.header, this.leading, required this.children, this.maxWidth = 860, this.centerVertically = false, this.empty, this.body, this.footer});
 
   final String? title;
   final Widget? actions;
@@ -39,6 +43,9 @@ class SprPageScaffold extends ConsumerStatefulWidget {
 
   /// Takes all the room under the title and scrolls by itself, in place of [children] and [empty].
   final Widget? body;
+
+  /// Under the content and always in reach: a phone's page that has no navigation bar.
+  final Widget? footer;
 
   @override
   ConsumerState<SprPageScaffold> createState() => _SprPageScaffoldState();
@@ -66,32 +73,23 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
   /// The top bar's buttons are icons, with a circle only under the pointer.
   static Widget? _quiet(Widget? w) => w == null ? null : SprQuietButtons(child: w);
 
-  /// The title in the middle, a button at each end; both ends are as wide as one button so the title stays centered.
+  /// The title in the middle of the screen, whatever is at each end; it moves aside only for buttons that would cover it.
+  /// Its icons, not their larger touch areas, line up with the content's edges; a chevron is narrower than the others, so its area
+  /// starts further out.
   Widget _centeredHeader(AppColors c) {
-    const slot = BoxConstraints(minWidth: 44);
-    return Row(
-      children: [
-        ConstrainedBox(
-          constraints: slot,
-          child: Align(alignment: AlignmentDirectional.centerStart, child: _quiet(widget.leading)),
-        ),
-        Expanded(
-          child: Center(
-            child: widget.title == null
-                ? null
-                : Text(
-                    widget.title!,
-                    style: AppText.title.copyWith(color: c.ink),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-          ),
-        ),
-        ConstrainedBox(
-          constraints: slot,
-          child: Align(alignment: AlignmentDirectional.centerEnd, child: _quiet(widget.actions)),
-        ),
-      ],
+    Widget? end(Widget? w, EdgeInsetsDirectional inset) => w == null ? null : Padding(padding: inset, child: Center(widthFactor: 1, child: _quiet(w)));
+    return NavigationToolbar(
+      leading: end(widget.leading, EdgeInsetsDirectional.only(start: widget.leading is SprBack ? 0 : 6)),
+      middle: widget.title == null
+          ? null
+          : Text(
+              widget.title!,
+              style: AppText.title.copyWith(color: c.ink),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+      trailing: end(widget.actions, const EdgeInsetsDirectional.only(end: 6)),
+      middleSpacing: 8,
     );
   }
 
@@ -110,7 +108,10 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
           Container(
             // A wide window has room above the title (the traffic lights sit beside it), so the title is not up against the edge.
             height: 76,
-            padding: EdgeInsetsDirectional.only(start: compact ? 16 : 28, end: compact ? 12 : 20, top: compact ? 16 : 14),
+            // A phone's centered title is centered on the screen: the insets of its ends are their own.
+            padding: compact && widget.header == null
+                ? const EdgeInsets.only(top: 16)
+                : EdgeInsetsDirectional.only(start: compact ? 6 : (widget.leading is SprBack ? 10 : 28), end: compact ? 6 : 14, top: compact ? 16 : 14),
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: _scrolled ? c.hairline : Colors.transparent)),
             ),
@@ -144,7 +145,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
             builder: (context, box) {
               final side = ((box.maxWidth - widget.maxWidth) / 2).clamp(gutter, double.infinity);
               // The bar sits above the system navigation bar (or gesture area), so the room is that much taller.
-              final bottomRoom = kBottomBarRoom + MediaQuery.viewPaddingOf(context).bottom;
+              final bottomRoom = widget.footer != null ? 16.0 : kBottomBarRoom + MediaQuery.viewPaddingOf(context).bottom;
               if (widget.body case final body?) return body;
               return CustomScrollView(
                 controller: _scroll,
@@ -182,6 +183,11 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
             },
           ),
         ),
+        if (widget.footer case final footer?)
+          Padding(
+            padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 12 + MediaQuery.viewPaddingOf(context).bottom),
+            child: SizedBox(width: double.infinity, child: footer),
+          ),
       ],
     );
   }
@@ -189,17 +195,20 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
 
 /// A group of settings: a small title over a panel of rows.
 class SprSection extends StatelessWidget {
-  const SprSection({super.key, this.title, required this.children, this.footer});
+  const SprSection({super.key, this.title, required this.children, this.footer, this.gap = 20});
 
   final String? title;
   final List<Widget> children;
   final String? footer;
 
+  /// The room under it, for the next one (none at the end of a dialog).
+  final double gap;
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 20),
+      padding: EdgeInsets.only(bottom: gap),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -212,10 +221,15 @@ class SprSection extends StatelessWidget {
               ),
             ),
           SprPanel(
-            child: Column(
-              children: [
-                for (var i = 0; i < children.length; i++) ...[if (i > 0) const SprHairline(indent: 16), children[i]],
-              ],
+            // A row that a switch above it shows or hides slides in or out.
+            child: AnimatedSize(
+              duration: kFast,
+              alignment: Alignment.topCenter,
+              child: Column(
+                children: [
+                  for (var i = 0; i < children.length; i++) ...[if (i > 0) const SprHairline(indent: 16), children[i]],
+                ],
+              ),
             ),
           ),
           if (footer != null)

@@ -16,6 +16,9 @@ const streamApiRev = 34;
 /// The revision that can list the connections it carries, and the requests its rules blocked. With an older service the page says that the service needs an update.
 const connectionsApiRev = 41;
 
+/// The revision that measures the line and looks up the address outside the VPN (the speed test and the leak test).
+const lineTestApiRev = 44;
+
 /// One message either way: a snapshot carries every list's entries. The same bound as the service (`api.MaxMessage`).
 const maxMessage = 64 << 20;
 
@@ -45,12 +48,16 @@ class DaemonLink {
   late final SupervisorClient supervisor;
   late final ToolsClient tools;
 
+  static Duration _soon(Duration? _) => const Duration(milliseconds: 250);
+
   static ClientChannel _dial(String path) => ClientChannel(
         InternetAddress(path, type: InternetAddressType.unix),
         options: const ChannelOptions(
           credentials: ChannelCredentials.insecure(),
           // A local socket: nothing to keep alive, and a service that restarts must be noticed at the next call.
           idleTimeout: Duration(minutes: 5),
+          // The default waits longer after every try, up to two minutes: a service that came back went unnoticed for seconds.
+          backoffStrategy: _soon,
         ),
       );
 

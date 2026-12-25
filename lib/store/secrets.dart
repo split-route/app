@@ -11,6 +11,7 @@ import '../core/platform.dart';
 import '../domain/credentials.dart';
 import '../domain/snapshot_builder.dart';
 import '../domain/subscription_sync.dart' show keyedHash;
+import '../domain/warp.dart';
 import 'key_files.dart';
 import 'repository.dart' show StoreError;
 
@@ -21,6 +22,8 @@ import 'repository.dart' show StoreError;
 ///   `splitCredentials` for the place)
 /// - `subscription.<id>.url`: a subscription's address, which carries the person's token
 /// - `proxy.password`: the local proxy's password
+/// - `warp.account`: the Cloudflare WARP account made on this device
+/// - `warp.license`: a restored backup had WARP: its license key ('' for none), until this device has an account of its own
 /// - `options_hash_key`: the key of the options' hashes in the database ([hashOptions])
 ///
 /// A 0600 file in the app's support directory where there is no secure store (a Linux without a keyring), and in tests.
@@ -221,6 +224,26 @@ class Secrets {
   /// like every secret it never goes in the preferences.
   String get proxyPassword => _values['proxy.password'] ?? '';
   Future<void> setProxyPassword(String p) => _set({'proxy.password': p});
+
+  WarpAccount? get warpAccount => WarpAccount.decode(_values['warp.account'] ?? '');
+  String? get restoredWarp => warpAccount == null ? _values['warp.license'] : null;
+  Future<void> setWarpAccount(WarpAccount? a) => _set({'warp.account': a?.encode()});
+
+  // ───────────── backups (backup.dart)
+
+  Map<String, String> get all => Map.of(_values);
+  Future<void> setOther(String key, String? value) => _set({key: value});
+
+  /// [values] in place of everything here but the keys in [keep].
+  Future<void> replaceAll(Map<String, String> values, {required Set<String> keep}) {
+    if (!persistent) throw const StoreError('The system keychain could not be opened.');
+    _session.clear();
+    return _set({for (final k in _values.keys) if (!keep.contains(k)) k: null, ...values});
+  }
+
+  /// The speed and leak tests a development build kept here (`Repository.moveTestRuns`).
+  String tests(String kind) => _values[kind] ?? '';
+  Future<void> dropTests(String kind) => _set({kind: null});
 
   // ───────────── upkeep
 

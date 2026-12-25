@@ -1,16 +1,20 @@
+import Carbon.HIToolbox
 import Cocoa
 import FlutterMacOS
-import Network
 import ServiceManagement
+import SystemConfiguration
 import UserNotifications
 import Vision
 
 /// The things only macOS can say or do, over one method channel (no plugins: each one here would be one more thing to build on every
 /// platform). Dart sends the menu bar item's menu, asks for launch at login and for notifications; this side tells Dart when a menu
 /// item was chosen, when the Mac goes to sleep or wakes, when the network changes, and when the app is asked to quit.
-final class NativeBridge: NSObject {
+final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
   static let shared = NativeBridge()
   private var channel: FlutterMethodChannel?
+  private var filesChannel: FlutterMethodChannel?
+  /// Files the app was asked to open, kept until Dart takes them (it may not run yet).
+  private var pendingFiles: [String] = []
   private var item: NSStatusItem?
   /// What the menu bar item shows while connected: the icon's state, when the connection came up (the clock counts from it), whether
   /// the speeds sit beside the icon, and the last speeds Dart wrote out.
@@ -25,11 +29,22 @@ final class NativeBridge: NSObject {
   private var speedDown = ""
   /// The menu's live items (ids `stat.time`, `stat.speed`): their titles change in place, so an open menu updates and stays open.
   private var statItems: [String: NSMenuItem] = [:]
+  /// The menu Dart asked for while the app is out of sight: set up when it is opened.
+  private var hiddenTray: [String: Any]?
   private var clock: Timer?
-  private var monitor: NWPathMonitor?
+  private var store: SCDynamicStore?
+  private var networkLook: DispatchWorkItem?
+  /// The system-wide shortcuts registered now, and the actions they stand for (a hot key's number is its place in the list).
+  private var hotkeys: [EventHotKeyRef] = []
+  private var hotkeyActions: [String] = []
+  private var hotkeyHandler: EventHandlerRef?
   private var signature: String?
   /// Set once Dart has answered a quit request: the next terminate goes through.
   private(set) var quitAllowed = false
+
+  /// Started by the system's hourly look to update the subscriptions: no window, no Dock icon and no menu bar item, until the person
+  /// opens the app. Dart ends it when it is done.
+  private(set) var background = CommandLine.arguments.contains("--background")
 
   var attached: Bool { channel != nil }
 
@@ -38,10 +53,33 @@ final class NativeBridge: NSObject {
     let ch = FlutterMethodChannel(name: "splitroute/native", binaryMessenger: messenger)
     ch.setMethodCallHandler { [weak self] call, result in self?.handle(call, result) }
     channel = ch
+    UNUserNotificationCenter.current().delegate = self
+    let files = FlutterMethodChannel(name: "splitroute/files", binaryMessenger: messenger)
+    files.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "take" else { return result(FlutterMethodNotImplemented) }
+      result(self?.pendingFiles ?? [])
+      self?.pendingFiles = []
+    }
+    filesChannel = files
     let nc = NSWorkspace.shared.notificationCenter
     nc.addObserver(self, selector: #selector(willSleep), name: NSWorkspace.willSleepNotification, object: nil)
     nc.addObserver(self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
     startNetworkWatch()
+  }
+
+  /// The network the Mac reaches the internet by: its kind, its router's hardware address (`key`, which the service matches a rule
+  /// against too, read the same way) and an id that is this connection's own. An empty kind when there is none, or when it is another
+  /// app's tunnel.
+  private static func network() -> [String: String] {
+    let global = SCDynamicStoreCopyValue(nil, "State:/Network/Global/IPv4" as CFString) as? [String: Any]
+    guard let name = global?["PrimaryInterface"] as? String,
+      let interface = (SCNetworkInterfaceCopyAll() as? [SCNetworkInterface])?.first(where: { SCNetworkInterfaceGetBSDName($0) as String? == name })
+    else { return ["kind": "", "id": ""] }
+    let services = SCDynamicStoreCopyMultiple(nil, nil, ["State:/Network/Service/[^/]+/IPv4"] as CFArray) as? [String: [String: Any]]
+    let key = services?.values.first { $0["InterfaceName"] as? String == name && $0["ARPResolvedHardwareAddress"] != nil }?["ARPResolvedHardwareAddress"] as? String ?? ""
+    let type = SCNetworkInterfaceGetInterfaceType(interface)
+    let kind = type == kSCNetworkInterfaceTypeIEEE80211 ? "wifi" : type == kSCNetworkInterfaceTypeWWAN ? "cellular" : "ethernet"
+    return ["kind": kind, "key": key, "id": [name, global?["Router"] as? String ?? "", key].joined(separator: "|")]
   }
 
   // MARK: Dart -> native
@@ -64,6 +102,15 @@ final class NativeBridge: NSObject {
       clock = nil
       if let i = item { NSStatusBar.system.removeStatusItem(i); item = nil }
       result(nil)
+    case "background.set":
+      setBackgroundUpdates(call.arguments as? Bool ?? false)
+      result(nil)
+    case "background.end":
+      result(nil)
+      if background {
+        quitAllowed = true
+        NSApp.terminate(nil)
+      }
     case "window.show":
       showWindow()
       result(nil)
@@ -96,6 +143,14 @@ final class NativeBridge: NSObject {
       result(nil)
     case "qr.read":
       readQr(path: args?["path"] as? String, result)
+    case "qr.screen":
+      readScreenQr(result)
+    case "hotkeys.set":
+      result(setHotkeys((call.arguments as? [[String: Any]]) ?? []))
+    case "network.router":
+      result(Self.network()["key"])
+    case "network.now":
+      result(Self.network())
     case "apps.list":
       DispatchQueue.global(qos: .userInitiated).async {
         let apps = Self.installedApps()
@@ -103,6 +158,52 @@ final class NativeBridge: NSObject {
       }
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  // MARK: Updates with the app closed
+
+  /// A launch agent that looks every hour whether a subscription is due (the time Dart left in the preferences) and only then starts the
+  /// app, out of sight. Not while the app runs: it updates by itself then, and a second start would bring its window up. When the app
+  /// is gone the agent removes itself.
+  private func setBackgroundUpdates(_ on: Bool) {
+    guard let id = Bundle.main.bundleIdentifier, let name = Bundle.main.executableURL?.lastPathComponent else { return }
+    let label = "\(id).updates"
+    let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/\(label).plist")
+    let script = """
+      due=$(/usr/bin/defaults read \(id) flutter.subDue 2>/dev/null) || exit 0
+      [ "$(/bin/date +%s)" -ge "$((due / 1000))" ] || exit 0
+      /usr/bin/pgrep -xq -U "$(/usr/bin/id -u)" \(name) && exit 0
+      /usr/bin/open -gj -b \(id) --args --background || /bin/rm -f "$0"
+      """
+    let agent: [String: Any] = [
+      "Label": label,
+      "ProgramArguments": ["/bin/sh", "-c", script, file.path],
+      "StartInterval": 3600,
+      "ProcessType": "Background",
+      "AssociatedBundleIdentifiers": [id],
+    ]
+    let have = NSDictionary(contentsOf: file)
+    if on ? have == agent as NSDictionary : have == nil { return }
+    let domain = "gui/\(getuid())"
+    DispatchQueue.global(qos: .utility).async {
+      func launchctl(_ args: [String]) {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+        p.arguments = args
+        p.standardError = FileHandle.nullDevice
+        try? p.run()
+        p.waitUntilExit()
+      }
+      if have != nil { launchctl(["bootout", "\(domain)/\(label)"]) }
+      do {
+        guard on else { return try FileManager.default.removeItem(at: file) }
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try PropertyListSerialization.data(fromPropertyList: agent, format: .xml, options: 0).write(to: file, options: .atomic)
+        launchctl(["bootstrap", domain, file.path])
+      } catch {
+        NSLog("updates with the app closed: %@", error.localizedDescription)
+      }
     }
   }
 
@@ -142,13 +243,47 @@ final class NativeBridge: NSObject {
     return rep.representation(using: .png, properties: [:])
   }
 
+  // MARK: System-wide shortcuts
+
+  /// Replaces the shortcuts and returns the actions whose keys the system refused. Carbon's hot keys: the one way that needs no
+  /// Accessibility or Input Monitoring permission, and the app is told of these keys only.
+  private func setHotkeys(_ keys: [[String: Any]]) -> [String] {
+    hotkeys.forEach { UnregisterEventHotKey($0) }
+    hotkeys = []
+    hotkeyActions = keys.map { $0["id"] as? String ?? "" }
+    if hotkeyHandler == nil && !keys.isEmpty {
+      var pressed = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+      // Runs on the main thread, in the app's event loop.
+      InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
+        var id = EventHotKeyID()
+        let err = GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
+        guard err == noErr else { return err }
+        NativeBridge.shared.hotkeyPressed(Int(id.id))
+        return noErr
+      }, 1, &pressed, nil, &hotkeyHandler)
+    }
+    var refused: [String] = []
+    for (i, k) in keys.enumerated() {
+      var ref: EventHotKeyRef?
+      let id = EventHotKeyID(signature: 0x5370_526F, id: UInt32(i)) // "SpRo"
+      let err = RegisterEventHotKey(
+        UInt32(k["key"] as? Int ?? 0), UInt32(k["mods"] as? Int ?? 0), id, GetApplicationEventTarget(), OptionBits(kEventHotKeyExclusive), &ref)
+      if err == noErr, let ref { hotkeys.append(ref) } else { refused.append(hotkeyActions[i]) }
+    }
+    return refused
+  }
+
+  private func hotkeyPressed(_ i: Int) {
+    if hotkeyActions.indices.contains(i) { channel?.invokeMethod("tray.action", arguments: hotkeyActions[i]) }
+  }
+
   // MARK: QR codes in an image
 
   /// The text of every QR code in an image: the image file at [path], else the image on the clipboard (a ⌘⌃⇧4 screenshot). nil
   /// when there is no image to read; an empty list when the image holds no code. Vision reads it off the main thread.
   private func readQr(path: String?, _ result: @escaping FlutterResult) {
     let image: NSImage?
-    if let path { image = NSImage(contentsOfFile: path) } else { image = NSImage(pasteboard: .general) }
+    if let path { image = NSImage(contentsOfFile: path) } else { image = Self.clipboardImage() }
     guard let image, let cg = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return result(nil) }
     DispatchQueue.global(qos: .userInitiated).async {
       let request = VNDetectBarcodesRequest()
@@ -164,9 +299,57 @@ final class NativeBridge: NSObject {
     }
   }
 
+  /// The clipboard's image. A file copied in Finder comes as its address (and, as an image, only its icon): the file itself is read.
+  private static func clipboardImage() -> NSImage? {
+    let files = NSPasteboard.general.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL]
+    if let file = files?.first { return NSImage(contentsOf: file) }
+    return NSImage(pasteboard: .general)
+  }
+
+  /// The person selects a part of the screen with the system's own picker (⌘⇧4's), with this app out of the way, and the QR codes in it
+  /// are read. nil when they cancelled. The picture is a private temporary file, deleted once it is read.
+  private func readScreenQr(_ result: @escaping FlutterResult) {
+    // Without the permission the picker takes a picture of the wallpaper alone. Asking shows the system's own prompt, the first time.
+    guard CGPreflightScreenCaptureAccess() else {
+      CGRequestScreenCaptureAccess()
+      return result(FlutterError(code: "denied", message: "no Screen Recording permission", details: nil))
+    }
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let file = dir.appendingPathComponent("screen.png")
+    let errors = Pipe()
+    let p = Process()
+    p.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+    p.arguments = ["-i", "-x", "-t", "png", file.path]
+    p.standardError = errors
+    let finish: (Any?) -> Void = { [weak self] value in
+      try? FileManager.default.removeItem(at: dir)
+      self?.showWindow()
+      result(value)
+    }
+    p.terminationHandler = { [weak self] _ in
+      let why = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+      DispatchQueue.main.async {
+        if FileManager.default.fileExists(atPath: file.path) {
+          self?.readQr(path: file.path, finish)
+        } else {
+          // A cancel (Esc) leaves no file and says nothing.
+          finish(why.isEmpty ? nil : FlutterError(code: "failed", message: why, details: nil))
+        }
+      }
+    }
+    NSApp.hide(nil)
+    do {
+      try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+      try p.run()
+    } catch {
+      finish(FlutterError(code: "failed", message: error.localizedDescription, details: nil))
+    }
+  }
+
   // MARK: The menu bar item
 
   private func setTray(_ m: [String: Any]) {
+    if background { return hiddenTray = m }
     if item == nil {
       item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     }
@@ -181,7 +364,9 @@ final class NativeBridge: NSObject {
     timeView = m["timeView"] as? Bool ?? false
     item?.button?.toolTip = tip
     statItems = [:]
-    item?.menu = buildMenu((m["items"] as? [[String: Any]]) ?? [])
+    let menu = item?.menu ?? NSMenu()
+    fill(menu, (m["items"] as? [[String: Any]]) ?? [])
+    if item?.menu == nil { item?.menu = menu }
     tick()
     statItems["stat.speed"]?.title = speedLine.isEmpty ? "↓ –   ↑ –" : speedLine
     drawButton()
@@ -265,14 +450,16 @@ final class NativeBridge: NSObject {
     return img
   }
 
-  /// The menu bar icon of the Swift app: the branch symbol and a small dot, green when connected, orange when something is wrong or
-  /// connecting, gray when idle, red when the service is not running. The dot has a gap cut around it so it reads on any menu bar.
+  /// The menu bar icon of the Swift app: the branch symbol and a small dot: green when connected, purple when connected as a proxy,
+  /// orange while connecting or when something is wrong (the service not running included), gray when idle, red when the kill switch
+  /// blocks the internet. The dot has a gap cut around it so it reads on any menu bar.
   static func menuBarIcon(state: String, tip: String?) -> NSImage {
     let dot: NSColor
     switch state {
     case "on": dot = .systemGreen
-    case "busy", "problem": dot = .systemOrange
-    case "down": dot = .systemRed
+    case "proxy": dot = .systemPurple
+    case "busy", "problem", "down": dot = .systemOrange
+    case "blocked": dot = .systemRed
     default: dot = .systemGray
     }
     let img = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
@@ -296,25 +483,38 @@ final class NativeBridge: NSObject {
     return img
   }
 
-  private func buildMenu(_ items: [[String: Any]]) -> NSMenu {
-    let m = NSMenu()
+  /// Makes [m] show [items], changing the items it has where it can: a menu that is open shows the change at once, and an open submenu
+  /// stays open. (A new menu would be seen only the next time it is opened.)
+  private func fill(_ m: NSMenu, _ items: [[String: Any]]) {
     m.autoenablesItems = false
-    for d in items {
-      if d["separator"] as? Bool == true { m.addItem(.separator()); continue }
-      if d["header"] as? Bool == true { m.addItem(NSMenuItem.sectionHeader(title: d["title"] as? String ?? "")); continue }
-      let mi = NSMenuItem(title: d["title"] as? String ?? "", action: #selector(menuClicked(_:)), keyEquivalent: d["key"] as? String ?? "")
-      if let id = d["id"] as? String, id.hasPrefix("stat.") { statItems[id] = mi }
-      mi.target = self
-      mi.representedObject = d["id"] as? String
+    for (i, d) in items.enumerated() {
+      let separator = d["separator"] as? Bool == true, header = d["header"] as? Bool == true
+      let title = d["title"] as? String ?? "", sub = d["submenu"] as? [[String: Any]]
+      var mi: NSMenuItem! = i < m.numberOfItems ? m.item(at: i) : nil
+      if mi == nil || mi.isSeparatorItem != separator || mi.isSectionHeader != header || (mi.submenu != nil) != (sub != nil) {
+        if mi != nil { m.removeItem(at: i) }
+        mi = separator ? .separator() : header ? .sectionHeader(title: title) : NSMenuItem(title: title, action: nil, keyEquivalent: "")
+        if sub != nil { mi.submenu = NSMenu() }
+        m.insertItem(mi, at: i)
+      }
+      if separator { continue }
+      if mi.title != title { mi.title = title }
+      if header { continue }
+      let id = d["id"] as? String ?? "", badge = d["badge"] as? String ?? ""
+      if id.hasPrefix("stat.") { statItems[id] = mi }
+      mi.representedObject = id
+      mi.keyEquivalent = d["key"] as? String ?? ""
       mi.isEnabled = d["enabled"] as? Bool ?? true
       mi.state = (d["checked"] as? Bool ?? false) ? .on : .off
-      if let sub = d["submenu"] as? [[String: Any]] {
-        mi.submenu = buildMenu(sub)
-        mi.action = nil
+      if (mi.badge?.stringValue ?? "") != badge { mi.badge = badge.isEmpty ? nil : NSMenuItemBadge(string: badge) }
+      if let sub, let menu = mi.submenu {
+        fill(menu, sub)
+      } else {
+        mi.target = self
+        mi.action = #selector(menuClicked(_:))
       }
-      m.addItem(mi)
     }
-    return m
+    while m.numberOfItems > items.count { m.removeItem(at: items.count) }
   }
 
   @objc private func menuClicked(_ sender: NSMenuItem) {
@@ -322,6 +522,13 @@ final class NativeBridge: NSObject {
   }
 
   func showWindow() {
+    if background {
+      background = false
+      NSApp.setActivationPolicy(.regular)
+      NSApp.unhide(nil)
+      if let m = hiddenTray { setTray(m) }
+      hiddenTray = nil
+    }
     NSApp.activate(ignoringOtherApps: true)
     for w in NSApp.windows where w.canBecomeMain || w.contentViewController is FlutterViewController {
       w.makeKeyAndOrderFront(nil)
@@ -331,36 +538,64 @@ final class NativeBridge: NSObject {
 
   // MARK: Native -> Dart
 
+  func openFiles(_ paths: [String]) {
+    pendingFiles += paths
+    filesChannel?.invokeMethod("ping", arguments: nil)
+    showWindow()
+  }
+
+  /// A click on a notification opens the window (it may be closed: the app lives in the menu bar).
+  func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
+    DispatchQueue.main.async { self.showWindow(); done() }
+  }
+
   func requestQuit() { channel?.invokeMethod("quit.request", arguments: nil) }
 
   @objc private func willSleep() { channel?.invokeMethod("power", arguments: "sleep") }
   @objc private func didWake() { channel?.invokeMethod("power", arguments: "wake") }
 
-  /// Which interfaces carry traffic, ignoring the engine's own tunnel: a change from one set to another is a new network.
+  /// Tells Dart when the Mac is on another network. The system's record of it, and not NWPathMonitor, which says nothing when one
+  /// Wi-Fi replaces another.
   private func startNetworkWatch() {
-    guard monitor == nil else { return }
-    let m = NWPathMonitor()
-    m.pathUpdateHandler = { [weak self] path in
-      let real = path.availableInterfaces.filter { $0.type != .other }.map(\.name).sorted()
-      let sig = (path.status == .satisfied ? "up:" : "down:") + real.joined(separator: ",")
-      DispatchQueue.main.async {
-        guard let self else { return }
-        if let old = self.signature, old != sig, path.status == .satisfied { self.channel?.invokeMethod("network", arguments: sig) }
-        self.signature = sig
-      }
+    guard store == nil else { return }
+    var ctx = SCDynamicStoreContext(version: 0, info: Unmanaged.passUnretained(self).toOpaque(), retain: nil, release: nil, copyDescription: nil)
+    let changed: SCDynamicStoreCallBack = { _, _, info in
+      if let info { Unmanaged<NativeBridge>.fromOpaque(info).takeUnretainedValue().networkMayHaveChanged() }
     }
-    m.start(queue: DispatchQueue(label: "splitroute.network"))
-    monitor = m
+    guard let s = SCDynamicStoreCreate(nil, "splitroute" as CFString, changed, &ctx) else { return }
+    SCDynamicStoreSetNotificationKeys(s, ["State:/Network/Global/IPv4"] as CFArray, ["State:/Network/Service/[^/]+/IPv4"] as CFArray)
+    SCDynamicStoreSetDispatchQueue(s, .main)
+    store = s
+    signature = Self.network()["id"]
+  }
+
+  /// The record changes several times while a network comes up: looked at once it has been still for a second.
+  private func networkMayHaveChanged() {
+    networkLook?.cancel()
+    let w = DispatchWorkItem { [weak self] in
+      guard let self, let id = Self.network()["id"], id != self.signature else { return }
+      self.signature = id
+      self.channel?.invokeMethod("network", arguments: id)
+    }
+    networkLook = w
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: w)
   }
 }
 
 @main
 class AppDelegate: FlutterAppDelegate {
+  override func applicationWillFinishLaunching(_ notification: Notification) {
+    if NativeBridge.shared.background { NSApp.setActivationPolicy(.accessory) }
+    super.applicationWillFinishLaunching(notification)
+  }
+
   // The app lives in the menu bar: closing the window does not end it (the quit flow does).
   override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
   override func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
     guard NativeBridge.shared.attached, !NativeBridge.shared.quitAllowed else { return .terminateNow }
+    // The Mac logs out, restarts or shuts down: a question here would hold it up. The connection stays as it is.
+    if NSAppleEventManager.shared().currentAppleEvent?.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason)) != nil { return .terminateNow }
     NativeBridge.shared.requestQuit()
     return .terminateLater
   }
@@ -368,6 +603,14 @@ class AppDelegate: FlutterAppDelegate {
   override func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
     NativeBridge.shared.showWindow()
     return true
+  }
+
+  /// Files opened with the app (Info.plist's document types): a double click or "Open With" in Finder, or a drop on the Dock icon.
+  override func application(_ application: NSApplication, open urls: [URL]) {
+    let files = urls.filter(\.isFileURL)
+    if !files.isEmpty { NativeBridge.shared.openFiles(files.map(\.path)) }
+    let rest = urls.filter { !$0.isFileURL }
+    if !rest.isEmpty { super.application(application, open: rest) }
   }
 
   override func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool { true }

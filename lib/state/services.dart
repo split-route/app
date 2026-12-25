@@ -9,9 +9,10 @@ import 'package:path/path.dart' as p;
 import '../core/platform.dart' show isAndroid, isMobile;
 import '../domain/dns_list.dart';
 import '../domain/fake_ip_range.dart';
-import '../domain/proxy_credentials.dart' show newProxyPassword;
+import '../domain/proxy_credentials.dart' show httpPortBeside, newProxyPassword;
 import '../domain/snapshot_builder.dart';
 import '../domain/sync.dart';
+import '../domain/warp.dart';
 import '../link/daemon_link.dart';
 import '../link/service_installer.dart';
 import '../link/update_installer.dart';
@@ -37,10 +38,12 @@ final secretsProvider = Provider<Secrets>(
   (ref) => throw UnimplementedError('override in main'),
 );
 
-/// Bumps when a sign-in changes (what the servers' "needs sign-in" depends on).
-final secretsChangesProvider = StreamProvider<void>(
-  (ref) => ref.watch(secretsProvider).changes,
-);
+/// Bumps when a sign-in changes (what the servers' "needs sign-in" depends on). It counts, because a provider whose value stays the same
+/// tells nobody: without it only the first change after the app opened was seen.
+final secretsChangesProvider = StreamProvider<int>((ref) {
+  var n = 0;
+  return ref.watch(secretsProvider).changes.map((_) => ++n);
+});
 final repoProvider = Provider<Repository>(
   (ref) => Repository(ref.watch(databaseProvider), ref.watch(secretsProvider)),
 );
@@ -105,6 +108,17 @@ List<DnsEntry> _tunnelDns(Prefs p) => tunnelDnsEntries(
   legacyServer: p.get(K.dnsServer),
 );
 
+/// Whether the kill switch can hold with the VPN switched off too. Not on Android: the block there ends with the app's process, so the
+/// system's own "Block connections without VPN" does it.
+final killAlwaysOfferedProvider = Provider<bool>((ref) => !isAndroid && (ref.watch(syncProvider.select((s) => s.status?.apiRev)) ?? killAlwaysRev) >= killAlwaysRev);
+
+/// Whether it does: the kill switch is on, set to, and the tunnel (not the local proxy) is what it guards.
+final killAlwaysProvider = Provider<bool>((ref) => ref.watch(killAlwaysOfferedProvider) && ref.watch(prefsProvider.select((p) => p.get(K.killSwitch) && p.get(K.killSwitchAlways) && !p.get(D.proxyMode))));
+
+/// Whether there is no internet now because of it: the VPN is off and the service says the block is in force.
+final internetBlockedProvider = Provider<bool>((ref) =>
+    ref.watch(killAlwaysProvider) && !ref.watch(prefsProvider.select((p) => p.get(D.vpnOn))) && ref.watch(syncProvider.select((s) => s.status?.killSwitch.armed ?? false)));
+
 /// The preferences whose change reaches the service: everything the snapshot is built from.
 const _snapshotPrefs = <PrefKey<dynamic>>[
   D.vpnOn,
@@ -113,6 +127,7 @@ const _snapshotPrefs = <PrefKey<dynamic>>[
   K.testUrl,
   D.profile, //
   K.killSwitch,
+  K.killSwitchAlways,
   K.killSwitchLan,
   K.blockStun,
   K.blockQuic,
@@ -126,8 +141,21 @@ const _snapshotPrefs = <PrefKey<dynamic>>[
   K.fakeIpRange,
   K.tunStack,
   K.tunMtu,
-  D.proxyMode, D.proxyPort, D.proxyLan, D.proxyAuth, D.proxyUser,
+  K.tunExclude,
+  K.dnsHosts, K.mdns, K.dnsCache, K.dnsCacheSize, K.dnsStale, //
+  K.udpTimeout, K.udpMapping, K.udpFiltering, K.udpNatMax, //
+  K.warp, K.warpProtocol, K.warpMtu, K.warpServer, K.warpPort, K.warpName, //
+  D.proxyMode, D.proxyPort, D.proxyHttpPort, D.proxyLan, D.proxyShare, D.proxyAuth, D.proxyUser,
 ];
+
+/// Whether the service is being installed or replaced: it is gone for a moment and comes back by itself.
+class ServiceReplaced extends Notifier<bool> {
+  @override
+  bool build() => false;
+  void set(bool v) => state = v;
+}
+
+final serviceReplacedProvider = NotifierProvider<ServiceReplaced, bool>(ServiceReplaced.new);
 
 /// Owns the [SupervisorSync] and the poll that drives it, and is what the rest of the app reads of the service.
 class SyncNotifier extends Notifier<SyncState> {
@@ -186,7 +214,8 @@ class SyncNotifier extends Notifier<SyncState> {
     List<Object?> seen(Prefs p) => [for (final k in _snapshotPrefs) p.get(k)];
     var last = seen(ref.read(prefsProvider));
     ref.listen(prefsProvider, (_, p) {
-      final now = seen(p);
+      final now = seen(p), vpn = _snapshotPrefs.indexOf(D.vpnOn);
+      if (last[vpn] == true && now[vpn] == false) sync.turnedOff();
       for (var i = 0; i < now.length; i++) {
         if (now[i] != last[i]) {
           last = now;
@@ -258,6 +287,16 @@ class SyncNotifier extends Notifier<SyncState> {
     }
   }
 
+  pb.WarpSpec? _warpSpec(Prefs p, String position) => warpSpec(
+    position: position,
+    protocol: p.get(K.warpProtocol),
+    account: ref.read(secretsProvider).warpAccount,
+    mtu: p.get(K.warpMtu),
+    server: p.get(K.warpServer),
+    port: p.get(K.warpPort),
+    serverName: p.get(K.warpName),
+  );
+
   Future<BuiltSnapshot> _build(
     Set<String> retry,
     bool loadAll,
@@ -273,11 +312,10 @@ class SyncNotifier extends Notifier<SyncState> {
     final profiles = await repo.profiles();
     // The saved profile, or the first when it was removed (what the routing page shows too).
     final profile = profiles.where((x) => x.id == p.get(D.profile)).firstOrNull ?? profiles.firstOrNull;
-    // The proxy's login. A shared proxy always has one, and the service refuses a snapshot that shares it without: if the secrets file
-    // could not be read (or the password is gone), a new password is made here rather than sending no login, which would make the
-    // service refuse everything, even turning the VPN off.
-    final proxyLogin =
-        p.get(D.proxyMode) && (p.get(D.proxyLan) || p.get(D.proxyAuth));
+    // The proxy in the VPN's place, or beside it for other devices. Its login: if the secrets file could not be read (or the password is
+    // gone), a new password is made here rather than sending no login, which would open the proxy to everyone.
+    final beside = !p.get(D.proxyMode) && p.get(D.proxyShare);
+    final proxyLogin = (p.get(D.proxyMode) || beside) && p.get(D.proxyAuth);
     if (proxyLogin && ref.read(secretsProvider).proxyPassword.isEmpty) {
       await ref.read(secretsProvider).setProxyPassword(newProxyPassword());
     }
@@ -311,7 +349,7 @@ class SyncNotifier extends Notifier<SyncState> {
         appsOutsideVpn: isAndroid,
         auto: auto,
         testUrl: p.get(K.testUrl),
-        testTimeoutSec: testTimeoutSec,
+        testTimeoutSec: checkTimeoutSec,
         vpn: p.get(D.vpnOn),
         servers: servers,
         rules: rules,
@@ -337,12 +375,25 @@ class SyncNotifier extends Notifier<SyncState> {
         preferServerDns: p.get(K.preferServerDns),
         tunStack: p.get(K.tunStack),
         tunMtu: p.get(K.tunMtu),
+        tunExclude: p.get(K.tunExclude),
+        dnsHosts: p.get(K.dnsHosts),
+        mdns: p.get(K.mdns),
+        dnsCache: p.get(K.dnsCache),
+        dnsCacheSize: p.get(K.dnsCacheSize),
+        dnsStale: p.get(K.dnsStale),
+        warp: _warpSpec(p, p.get(K.warp)),
+        warpAsServer: ref.read(secretsProvider).warpAccount == null ? null : _warpSpec(p, warpServer),
+        udpTimeout: p.get(K.udpTimeout),
+        udpMapping: p.get(K.udpMapping),
+        udpFiltering: p.get(K.udpFiltering),
+        udpNatMax: p.get(K.udpNatMax),
         killSwitch: p.get(K.killSwitch),
+        killSwitchAlways: p.get(K.killSwitchAlways) && !isAndroid,
         killSwitchLan: p.get(K.killSwitchLan),
-        proxyPort: p.get(D.proxyMode) ? p.get(D.proxyPort) : 0,
-        proxyLan: p.get(D.proxyLan),
-        // The login: the person's, or none for a loopback proxy that asked for none. A shared proxy always has one (the service
-        // refuses it otherwise), and a missing password is never sent as an empty login.
+        proxyPort: p.get(D.proxyMode) || beside ? p.get(D.proxyPort) : 0,
+        proxyHttpPort: p.get(D.proxyMode) || beside ? httpPortBeside(p.get(D.proxyPort), p.get(D.proxyHttpPort)) : 0,
+        proxyLan: beside || p.get(D.proxyLan),
+        proxyBeside: beside,
         proxyUser: proxyLogin ? p.get(D.proxyUser) : '',
         proxyPass: proxyLogin ? ref.read(secretsProvider).proxyPassword : '',
         secrets: ref.read(secretsProvider).forSnapshot,

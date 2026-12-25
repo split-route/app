@@ -8,9 +8,9 @@ import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import 'destination_meta.dart';
 
-/// Navigation on a phone: Routing, Servers, Home (in the middle), Statistics and More. Settings is a page of its own over the bar,
-/// opened from the top bar of More (or Home), with a back button.
-const bottomNavPages = [Destination.routing, Destination.servers, Destination.home, Destination.statistics, Destination.more];
+/// Navigation on a phone: Routing, Servers, Home (in the middle), More and Settings (General; Advanced and About are tabs at the top of
+/// the page). Statistics opens from More's first card, and from Home.
+const bottomNavPages = [Destination.routing, Destination.servers, Destination.home, Destination.more, Destination.general];
 
 class BottomNav extends ConsumerWidget {
   const BottomNav({super.key});
@@ -19,7 +19,8 @@ class BottomNav extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final page = ref.watch(navProvider).page;
-    final current = navOf(page);
+    final current = phoneTabOf(page);
+    String name(Destination d) => d == Destination.general ? l.settingsGroup : d.title(l);
     // A floating capsule: the chosen page is a pill with its icon and name, the others are icons. The pill grows and shrinks with
     // the content (AnimatedSize), so the change glides instead of jumping. Dark theme: a navy capsule with a white pill. Light theme:
     // a white capsule (Telegram's) with a gray pill, the name and icon in the text color.
@@ -47,16 +48,16 @@ class BottomNav extends ConsumerWidget {
             for (final d in bottomNavPages)
               SprPressable(
                 onTap: () {
-                  if (d == current && d == page) {
+                  if (d == current && (d == page || settingsPages.contains(page))) {
                     ref.read(scrollTopProvider.notifier).request();
                   } else {
                     ref.read(navProvider.notifier).go(d);
                   }
                 },
-                semanticLabel: d.title(l),
+                semanticLabel: name(d),
                 builder: (context, hover, pressed, focused) {
                   final selected = d == current;
-                  final label = d.title(l);
+                  final label = name(d);
                   return focusRing(
                     context,
                     focused,

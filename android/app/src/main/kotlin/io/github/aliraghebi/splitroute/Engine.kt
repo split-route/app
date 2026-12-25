@@ -30,6 +30,7 @@ object Engine {
     private var engine: FlutterEngine? = null
     private var core: MethodChannel? = null
     private var links: MethodChannel? = null
+    private var files: MethodChannel? = null
     private var screen: BroadcastReceiver? = null
     private var app: Context? = null
     private val main = Handler(Looper.getMainLooper())
@@ -41,6 +42,33 @@ object Engine {
     // A link the app was opened with (the manifest's filters), kept until Dart takes it.
     private var pendingLink: String? = null
 
+    // Copies of the files the app was asked to open, kept until Dart takes them.
+    private var pendingFiles = listOf<String>()
+
+    // The job that keeps the process up for an update with the app closed (UpdateJob), until Dart says it is done.
+    private var job: (() -> Unit)? = null
+
+    /** An update with the app closed: Dart is started for it when it isn't running. [done] is called when it is over. */
+    fun update(ctx: Context, done: () -> Unit) {
+        job = done
+        // A connect that waits for Dart comes first: the app then updates by itself.
+        if (pendingAction == null) tile(ctx, "update")
+    }
+
+    /** The system ended the job: Dart may still be busy, but nothing waits for it any more. */
+    fun dropUpdate() {
+        job = null
+        if (pendingAction == "update") pendingAction = null
+        scheduleRelease()
+    }
+
+    private fun endUpdate() {
+        val done = job ?: return
+        job = null
+        done()
+        scheduleRelease()
+    }
+
     /** The screen attached to the engine: the VPN permission and the notification permission are asked through it. */
     var activity: MainActivity? = null
 
@@ -51,6 +79,8 @@ object Engine {
         this.app = app
         // Registers the plugins itself; MainActivity's configureFlutterEngine does not for an engine it is given.
         val e = FlutterEngine(app)
+        // Copies of opened files that an earlier run never got to import: they may hold keys.
+        File(app.cacheDir, "opened").deleteRecursively()
         core = MethodChannel(e.dartExecutor.binaryMessenger, "splitroute/core").also { ch ->
             ch.setMethodCallHandler { call, result -> onCore(app, call, result) }
         }
@@ -59,6 +89,16 @@ object Engine {
                 if (call.method == "take") {
                     result.success(pendingLink)
                     pendingLink = null
+                } else {
+                    result.notImplemented()
+                }
+            }
+        }
+        files = MethodChannel(e.dartExecutor.binaryMessenger, "splitroute/files").also { ch ->
+            ch.setMethodCallHandler { call, result ->
+                if (call.method == "take") {
+                    result.success(pendingFiles)
+                    pendingFiles = listOf()
                 } else {
                     result.notImplemented()
                 }
@@ -97,6 +137,27 @@ object Engine {
         get(ctx)
     }
 
+    /** [what] is "network" (another one) or "resume" (a pause has ended), from WatchService: Dart decides whether to connect; started for it when it isn't running. */
+    fun wake(ctx: Context, what: String) {
+        if (ready) return tell(what)
+        // Something else waits for Dart to start: this comes after it.
+        if (pendingAction != null) {
+            main.postDelayed({ if (WatchService.running) wake(ctx, what) }, 5_000L)
+            return
+        }
+        pendingAction = what
+        get(ctx)
+    }
+
+    /** The engine is let go again once Dart has decided (it stays when that was to connect). */
+    private fun tell(what: String) {
+        core?.invokeMethod("tile", what, object : MethodChannel.Result {
+            override fun success(result: Any?) = scheduleRelease()
+            override fun error(code: String, message: String?, details: Any?) = scheduleRelease()
+            override fun notImplemented() = scheduleRelease()
+        })
+    }
+
     // Whether the navigation bar has buttons (MainActivity reads it from the window's insets); Dart asks at its start and is told changes.
     private var navButtons = false
 
@@ -112,6 +173,12 @@ object Engine {
         if (ready) links?.invokeMethod("ping", null)
     }
 
+    /** Files the app was asked to open, as copies of its own: handed to Dart like a link. */
+    fun files(paths: List<String>) {
+        pendingFiles = pendingFiles + paths
+        if (ready) files?.invokeMethod("ping", null)
+    }
+
     /** Checks a little later whether the engine is still needed, so a quick off and on doesn't restart it. */
     fun scheduleRelease() {
         main.removeCallbacks(releaseIfIdle)
@@ -120,16 +187,20 @@ object Engine {
 
     private val releaseIfIdle = Runnable {
         val e = engine ?: return@Runnable
-        if (activity != null || pendingAction != null || CoreService.instance?.isForeground == true) return@Runnable
+        if (activity != null || pendingAction != null || job != null || CoreService.instance?.isForeground == true) return@Runnable
         screen?.let { r -> app?.unregisterReceiver(r) }
         screen = null
         core?.setMethodCallHandler(null)
         links?.setMethodCallHandler(null)
+        files?.setMethodCallHandler(null)
         core = null
         links = null
+        files = null
         ready = false
         engine = null
         e.destroy()
+        // The watch keeps the process alive, so the core Dart left would never end by itself. Not while it holds the kill switch's block.
+        if (WatchService.running && CoreService.instance?.killSwitchOn == false) app?.let { it.stopService(Intent(it, CoreService::class.java)) }
     }
 
     private fun onCore(ctx: Context, call: MethodCall, result: MethodChannel.Result) {
@@ -138,7 +209,7 @@ object Engine {
             "ready" -> {
                 ready = true
                 result.success(ctx.getSystemService(PowerManager::class.java).isInteractive)
-                pendingAction?.let { core?.invokeMethod("tile", it) }
+                pendingAction?.let { if (it == "network" || it == "resume") tell(it) else core?.invokeMethod("tile", it) }
                 pendingAction = null
             }
             // Asks for the VPN permission when it isn't granted yet, then starts the core. Replies whether it started.
@@ -157,6 +228,23 @@ object Engine {
                     else -> a.askVpn(consent, call, result)
                 }
             }
+            // Whether Dart was started only for an update, another network or the end of a pause, with the app closed.
+            "background" -> result.success(activity == null && (pendingAction == "update" || pendingAction == "network" || pendingAction == "resume"))
+            "network.now" -> result.success(Wifi.now(ctx))
+            "network.watch" -> {
+                WatchService.refresh(ctx)
+                result.success(null)
+            }
+            // Whether the VPN can start with no question: the permission is there, and no other app has taken it.
+            "vpnAllowed" -> result.success(VpnService.prepare(ctx) == null)
+            "background.set" -> {
+                UpdateJob.schedule(ctx, call.arguments as? Boolean ?: false)
+                result.success(null)
+            }
+            "background.end" -> {
+                endUpdate()
+                result.success(null)
+            }
             // Whether a connection is up or coming up (the service stays alive when the app is closed). An API-only service is not.
             "vpnActive" -> result.success(CoreService.instance?.isForeground == true)
             "navButtons" -> result.success(navButtons)
@@ -171,10 +259,9 @@ object Engine {
                         CoreService.StopQuestion(
                             it,
                             call.argument<String>("stopTitle") ?: "",
-                            call.argument<String>("stopMessage") ?: "",
-                            call.argument<String>("stopConfirm") ?: it,
                             call.argument<String>("stopCancel") ?: "",
-                            call.argument<String>("stopDontAsk") ?: "",
+                            call.argument<List<String>>("stopActions") ?: emptyList(),
+                            call.argument<List<String>>("stopLabels") ?: emptyList(),
                         )
                     },
                 )
@@ -195,6 +282,16 @@ object Engine {
             "openSignIn" -> {
                 ConnectTile.openApp(ctx, call.argument<String>("title") ?: "", call.argument<String>("text") ?: "")
                 result.success(null)
+            }
+            // Something the person should know while the app is not on screen (the server stopped answering).
+            "alert" -> {
+                ConnectTile.alert(ctx, call.argument<String>("title") ?: "", call.argument<String>("text") ?: "")
+                result.success(null)
+            }
+            // The Wi-Fi's name and access point, after asking for the permission it takes; null when that was refused.
+            "wifi.current" -> {
+                val a = activity
+                if (a == null) result.success(null) else a.askWifi(result)
             }
             "openVpnSettings" -> {
                 ctx.startActivity(Intent(android.provider.Settings.ACTION_VPN_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -280,7 +377,17 @@ object Engine {
         // A service already in the foreground (the tile put it there) counts as the app being in the foreground, so a plain start
         // reaches it from the background too; a foreground start from the background may be refused.
         val fg = !apiOnly && CoreService.instance?.isForeground != true
-        if (fg && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.startForegroundService(intent) else ctx.startService(intent)
+        if (fg && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            ctx.startForegroundService(intent)
+            return true
+        }
+        try {
+            ctx.startService(intent)
+        } catch (e: IllegalStateException) {
+            // The app is in the background, where a service can't be started: the one UpdateJob holds is used as it is.
+            val s = CoreService.instance ?: return false
+            s.startCore(intent)
+        }
         return true
     }
 

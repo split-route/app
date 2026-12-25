@@ -27,22 +27,13 @@ import '../../state/app_state.dart';
 import '../../state/connections.dart';
 import '../../state/prefs.dart';
 import '../../wire/splitroute/v1/supervisor.pb.dart' as pb;
+import '../more/tool_page.dart';
 import '../routing/routing_page.dart' show actionIcon, actionTone, storedRule, storedRuleTitle;
 import '../routing/rule_dialogs.dart' show RuleDraft, showDraftRule;
 import '../servers/add_flow.dart' show HowRow;
 
-/// Opens the live connections, from More: a phone gets a page of its own over the app, a wider screen shows it beside the sidebar.
-void openConnections(BuildContext context, WidgetRef ref) {
-  if (!context.isCompact) return ref.read(navProvider.notifier).go(Destination.connections);
-  Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (context) => Scaffold(
-        backgroundColor: context.c.ground,
-        body: const SafeArea(bottom: false, child: ConnectionsPage()),
-      ),
-    ),
-  );
-}
+/// Opens the live connections, from More or Statistics.
+void openConnections(BuildContext context, WidgetRef ref) => openTool(context, ref, Destination.connections, const ConnectionsPage());
 
 enum _Tab { open, closed, blocked }
 
@@ -165,6 +156,11 @@ class _Words {
   InstalledApp? app(pb.Connection c) => c.app.isEmpty ? null : _found.putIfAbsent(c.app, () => _apps.where((a) => c.app == a.id || c.app.startsWith('${a.id}/')).firstOrNull);
   String appName(pb.Connection c) => app(c)?.name ?? programName(c.app);
 
+  /// What a row says where the app's name goes. A ping (ICMP) has no port, so nothing says which app sent it.
+  String sender(pb.Connection c) => c.app.isEmpty && _ping(c) ? l.connPing : appName(c);
+  String kind(pb.Connection c) => [c.network.toUpperCase(), if (_ping(c)) l.connPing, if (c.protocol.isNotEmpty) c.protocol.toUpperCase()].join(' · ');
+  static bool _ping(pb.Connection c) => c.network == 'icmp';
+
   Server? server(pb.Connection c) => _servers[c.tunnel];
   String route(LiveConnection x) => x.blocked ? l.connBlocked : _route(x.info);
   String _route(pb.Connection c) => c.direct ? l.actionDirect : (c.pooled ? l.autoSelect : server(c)?.name ?? l.actionTunnel);
@@ -189,7 +185,7 @@ class _Words {
 
   bool matches(LiveConnection x, String q) {
     final c = x.info;
-    return q.isEmpty || [title(c), c.address, appName(c), rule(c), route(x), c.protocol, c.network].any((s) => s.toLowerCase().contains(q));
+    return q.isEmpty || [title(c), c.address, sender(c), rule(c), route(x), c.protocol, c.network].any((s) => s.toLowerCase().contains(q));
   }
 }
 
@@ -361,14 +357,7 @@ class _ConnectionsPageState extends ConsumerState<ConnectionsPage> {
     final swiped = compact && !s.unsupported;
     return SprPageScaffold(
       title: l.connections,
-      leading: SprRoundButton(
-        icon: context.isRtl ? LucideIcons.chevronRight : LucideIcons.chevronLeft,
-        tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-        // Back to the page it was opened from.
-        onPressed: () => Navigator.canPop(context)
-            ? Navigator.pop(context)
-            : ref.read(navProvider.notifier).go(ref.read(navProvider).previous == Destination.statistics ? Destination.statistics : Destination.more),
-      ),
+      leading: const ToolBack(),
       actions: s.unsupported
           ? null
           : Row(
@@ -560,8 +549,8 @@ Future<void> _close(BuildContext context, ConnectionsNotifier n, List<String> id
   if (!r.ok) return;
   try {
     await n.close(ids);
-  } catch (_) {
-    if (context.mounted) showToast(context, failed);
+  } catch (e) {
+    if (context.mounted) showErrorToast(context, failed, '$e');
   }
 }
 
@@ -698,7 +687,7 @@ class _Row extends ConsumerWidget {
                   children: [
                     Text(_Words.title(info), textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong.copyWith(color: c.ink)),
                     const SizedBox(height: 1),
-                    Text([if (info.app.isNotEmpty) words.appName(info), words.rule(info)].join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+                    Text([words.sender(info), words.rule(info)].where((s) => s.isNotEmpty).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
                   ],
                 ),
               ),
@@ -778,8 +767,8 @@ class _Details extends ConsumerWidget {
     final rows = <(String, String, bool)>[
       if (info.address.isNotEmpty) (l.connAddress, info.address, true),
       if (info.port != 0) (l.connPort, '${info.port}', true),
-      (l.connKind, [info.network.toUpperCase(), if (info.protocol.isNotEmpty) info.protocol.toUpperCase()].join(' · '), true),
-      if (info.app.isNotEmpty) (l.connApp, words.appName(info), false),
+      (l.connKind, words.kind(info), true),
+      if (info.app.isNotEmpty) (l.connApp, words.appName(info), false) else if (_Words._ping(info)) (l.connApp, l.connPingApp, false),
       if (info.app != words.appName(info)) ('', info.app, true),
       if (info.source.isNotEmpty) (l.connSource, info.source, true),
       (l.connRule, words.rule(info), false),

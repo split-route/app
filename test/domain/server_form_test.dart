@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:splitroute/domain/describe.dart' show needsSignIn;
 import 'package:splitroute/domain/server_form.dart' as f;
 
 void main() {
@@ -154,7 +155,7 @@ void main() {
           expect(fl.path, isNotEmpty);
         }
       }
-      expect(f.blank(k)['type'], k);
+      expect(f.kindOf(f.blank(k)['type'] as String), k);
     }
   });
 }
@@ -167,14 +168,70 @@ void forcedTests() {
     expect(f.boolean(out, ['tls', 'insecure']), isTrue);
     expect(out['tcp_fast_open'], true);
     expect(f.applyForced(out, udpRelay: 'on', allowInsecure: 'off', tcpFastOpen: 'off').keys, isNot(containsAll(['network', 'tcp_fast_open'])));
-    // Hysteria2 is QUIC: no TCP Fast Open, no UDP relay switch.
+    // Hysteria2 is QUIC: no TCP Fast Open.
     final hy = f.applyForced({'type': 'hysteria2', 'server': 'a', 'server_port': 1, 'password': 'p', 'tls': {'enabled': true}}, udpRelay: 'off', tcpFastOpen: 'on');
-    expect(hy.containsKey('network'), isFalse);
+    expect(hy['network'], 'tcp');
     expect(hy.containsKey('tcp_fast_open'), isFalse);
     // Reality has no certificate to skip checking.
     final reality = f.applyForced({'type': 'vless', 'tls': {'enabled': true, 'reality': {'enabled': true}}}, allowInsecure: 'on');
     expect(f.boolean(reality, ['tls', 'insecure']), isFalse);
     // Nothing asked: nothing changed (the hash of an unchanged answer stays the same).
     expect(f.applyForced(vless), vless);
+  });
+
+  test('SSTP and IKEv2 have their own type name in the options, are endpoints, and need no port', () {
+    for (final (kind, type) in const [('sstp', 'sstp-client'), ('ikev2', 'ikev2-client')]) {
+      final o = f.blank(kind)..['server'] = 'vpn.example.com';
+      expect(o['type'], type);
+      expect(f.kindOf(type), kind);
+      expect(f.problem(kind, o..remove('server_port')), isNull, reason: kind);
+      expect(f.wrapped(o), contains('"endpoints"'));
+    }
+    expect(f.boolean(f.blank('sstp'), ['tls', 'enabled']), isTrue);
+    // IKEv2's transport is a name, the proxies' an object: neither goes over to the other.
+    final ws = {'type': 'vless', 'server': 'a.b', 'server_port': 443, 'transport': {'type': 'ws'}};
+    expect(f.converted(ws, 'ikev2'), {'type': 'ikev2-client', 'server': 'a.b'});
+    expect(f.converted({'type': 'ikev2-client', 'server': 'a.b', 'transport': 'tcp'}, 'vless').containsKey('transport'), isFalse);
+    expect(f.problem('ikev2', {'type': 'ikev2-client', 'server': 'a.b', 'client_certificate': ['x']}), isNotNull);
+  });
+
+  test('a server signs in with a user name unless its options hold another way', () {
+    expect(needsSignIn('sstp', '{}'), isTrue);
+    expect(needsSignIn('ikev2', '{}'), isTrue);
+    expect(needsSignIn('ikev2', '{"pre_shared_key":"k"}'), isFalse);
+    expect(needsSignIn('openconnect', '{"server":"a.b"}'), isTrue);
+    expect(needsSignIn('openconnect', '{"tls":{"client_certificate":["x"]}}'), isFalse);
+    expect(needsSignIn('vless', '{}'), isFalse);
+  });
+
+  test('a realm takes the place of the address, and back', () {
+    final by = f.sections('hysteria2').expand((s) => s.fields).firstWhere((x) => x.title == 'Server found by');
+    final o = f.blank('hysteria2')..addAll({'server': 'a.b', 'password': 'p'});
+    f.choose(by, 'realm', o);
+    expect(o.keys, isNot(contains('server')));
+    expect(o.keys, isNot(contains('server_port')));
+    f.setString(o, ['realm', 'server_url'], '');
+    expect(f.current(by, o), 'realm');
+    expect(f.problem('hysteria2', o), isNotNull);
+    o['realm'] = {'server_url': 'https://r.b', 'realm_id': 'i', 'stun_servers': ['s']};
+    expect(f.problem('hysteria2', o), isNull);
+    f.choose(by, '', o);
+    expect(o['realm'], isNull);
+    expect(o['server_port'], 443);
+  });
+
+  test('the fragment choice reads the two switches of older versions', () {
+    final frag = f.sections('trojan').expand((s) => s.fields).firstWhere((x) => x.title == 'Fragment');
+    final o = <String, dynamic>{'tls': {'enabled': true, 'record_fragment': true}};
+    expect(f.current(frag, o), 'record');
+    expect(f.current(frag, {'tls': {'enabled': true, 'fragment': true}}), 'segment');
+    f.choose(frag, 'disorder', o);
+    expect(o['tls'], {'enabled': true, 'fragment': 'disorder'});
+  });
+
+  test('a version or a key of another protocol does not go over', () {
+    expect(f.converted({'type': 'socks', 'server': 'a', 'server_port': 1, 'version': '4a'}, 'http').containsKey('version'), isFalse);
+    expect(f.converted({'type': 'wireguard', 'private_key': 'k', 'peers': [{'address': 'a', 'port': 1}]}, 'ssh').containsKey('private_key'), isFalse);
+    expect(f.converted({'type': 'vless', 'server': 'a', 'server_port': 1, 'tls': {'enabled': true, 'insecure': true}}, 'naive')['tls'], {'enabled': true});
   });
 }

@@ -3,6 +3,13 @@ import 'package:splitroute/domain/share_export.dart';
 
 // The expected links were checked once against the core's parser (`importers/links`): each one parses back to exactly these options.
 void main() {
+  test('a NaiveProxy link, and none when the server needs its own certificate', () {
+    final o = {'type': 'naive', 'server': 'a.example.com', 'server_port': 443, 'username': 'us@er', 'password': 'p:w', 'extra_headers': {'X-A': 'b'}, 'tls': {'enabled': true, 'server_name': 's.com'}};
+    expect(shareLink('n', o), 'naive+https://us%40er:p%3Aw@a.example.com:443?sni=s.com&extra-headers=X-A%3A+b#n');
+    expect(shareLink('n', {...o, 'quic': true, 'tls': {'enabled': true}, 'extra_headers': null}), 'naive+quic://us%40er:p%3Aw@a.example.com:443#n');
+    expect(shareLink('n', {...o, 'tls': {'enabled': true, 'certificate': ['x']}}), isNull);
+  });
+
   test('links carry what the core parser reads back', () {
     expect(
       shareLink('r g', {

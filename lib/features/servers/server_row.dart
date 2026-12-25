@@ -12,6 +12,7 @@ import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/flag_icon.dart';
 import '../../core/widgets/swipe_actions.dart';
 import '../../core/widgets/toast.dart';
+import '../../domain/warp.dart' show warpServer;
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
@@ -85,7 +86,8 @@ class ServerRow extends ConsumerWidget {
           icon: LucideIcons.gauge,
           onTap: test,
         ),
-      SprMenuOption<void>(
+      // Its account is this device's own.
+      if (server.kind != warpServer) SprMenuOption<void>(
         null,
         share.label,
         icon: share.icon,
@@ -115,7 +117,7 @@ class ServerRow extends ConsumerWidget {
       actions: [
         if (!anyTesting)
           SprSwipeAction(LucideIcons.gauge, l.testShort, c.accent, test),
-        SprSwipeAction(share.icon, share.short, c.violet, shareIt),
+        if (server.kind != warpServer) SprSwipeAction(share.icon, share.short, c.violet, shareIt),
         SprSwipeAction(LucideIcons.pencil, l.edit, c.inkSecondary, edit),
         SprSwipeAction(LucideIcons.trash2, l.delete, c.danger, delete),
       ],

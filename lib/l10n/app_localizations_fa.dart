@@ -85,9 +85,6 @@ class AppL10nFa extends AppL10n {
   String get name => 'نام';
 
   @override
-  String get dontAskAgain => 'دیگر نپرس';
-
-  @override
   String sidebarConnected(String name) {
     return 'متصل · $name';
   }
@@ -105,6 +102,12 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get homeNotConnected => 'متصل نیست';
+
+  @override
+  String get homeWarpDown => 'WARP پاسخ نمی‌دهد.';
+
+  @override
+  String get homeWarpSettings => 'تنظیمات WARP';
 
   @override
   String get homeConnecting => 'در حال اتصال…';
@@ -256,7 +259,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get addFirstServerMsg =>
-      'یک لینک اشتراک یا آدرس اشتراک را جای‌گذاری کنید، یا پروفایل OpenVPN را وارد کنید. سپس متصل شوید.';
+      'یک لینک بچسبانید یا فایلی وارد کنید، سپس وصل شوید.';
 
   @override
   String get noServersMatch => 'هیچ سروری مطابقت ندارد.';
@@ -415,7 +418,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get deleteAllMsg =>
-      'سرورهایی که خودتان اضافه کرده‌اید همراه با تنظیماتشان حذف می‌شوند. سرورهای اشتراک‌ها تغییری نمی‌کنند.';
+      'سرورهایی که خودتان افزوده‌اید حذف می‌شوند. اشتراک‌ها می‌مانند.';
 
   @override
   String get deleteSubscriptionTitle => 'این اشتراک حذف شود؟';
@@ -440,6 +443,9 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get addScanQr => 'اسکن کد QR';
+
+  @override
+  String get addQrCamera => 'با دوربین';
 
   @override
   String get addImportFile => 'وارد کردن فایل';
@@ -467,6 +473,78 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get qrImageUnreadable => 'تصویر باز نشد.';
+
+  @override
+  String get addQrScreen => 'کد QR روی صفحه';
+
+  @override
+  String get qrScreenDeniedTitle => 'اجازهٔ ضبط صفحه';
+
+  @override
+  String get qrScreenDeniedMsg =>
+      'در تنظیمات سیستم، ضبط صفحه را برای Split Route روشن کنید و برنامه را دوباره باز کنید. فقط بخشی که انتخاب می‌کنید خوانده می‌شود.';
+
+  @override
+  String get qrScreenFailed => 'صفحه خوانده نشد.';
+
+  @override
+  String get openSystemSettings => 'باز کردن تنظیمات سیستم';
+
+  @override
+  String get qrFetching => 'کد QR خوانده شد. در حال دریافت اشتراک…';
+
+  @override
+  String get qrAdding => 'کد QR خوانده شد. در حال افزودن سرورها…';
+
+  @override
+  String get qrImported => 'از کد QR اضافه شد.';
+
+  @override
+  String get pasteFetching => 'در حال دریافت اشتراک…';
+
+  @override
+  String get pasteAdding => 'در حال افزودن سرورها…';
+
+  @override
+  String get pasteImported => 'از کلیپ‌بورد وارد شد.';
+
+  @override
+  String openFilesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count فایل وارد شود؟',
+      one: 'این فایل وارد شود؟',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get openFilesMsg =>
+      'فقط فایل‌هایی را وارد کنید که به منبعشان اعتماد دارید.';
+
+  @override
+  String filesImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سرور اضافه شد',
+      one: '۱ سرور اضافه شد',
+      zero: 'سروری اضافه نشد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String filesNotImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count فایل وارد نشد',
+      one: '۱ فایل وارد نشد',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get nothingToImport =>
@@ -630,31 +708,29 @@ class AppL10nFa extends AppL10n {
   }
 
   @override
-  String get routeTestOff =>
-      'VPN خاموش است، پس آدرس این نام جست‌وجو نشد و قوانین دارای آدرس IP بررسی نشدند.';
+  String get routeTestOff => 'VPN خاموش است، پس قوانین IP بررسی نشدند.';
 
   @override
   String get routeTestNoAddress =>
-      'این نام در DNS هیچ آدرس IP ندارد، پس چیزی برای اتصال نیست. املای آن را بررسی کنید یا یک زیردامنه را امتحان کنید.';
+      'این نام نشانی IP ندارد. املای آن را بررسی کنید.';
 
   @override
   String get routeTestLookupFailed =>
-      'DNS برای این نام پاسخی نداد، پس قوانین دارای آدرس IP بررسی نشدند.';
+      'DNS پاسخ نداد، پس قوانین IP بررسی نشدند.';
 
   @override
-  String routeTestDecided(String rule, String action) {
-    return 'تصمیم با «$rule»: $action';
+  String routeTestDecided(String rule) {
+    return 'قانون «$rule»';
   }
 
   @override
   String routeTestBypass(String server) {
-    return 'مستقیم: پروفایل «$server» این آدرس را از بیرون VPN می‌فرستد';
+    return 'پروفایل «$server» این آدرس را از بیرون VPN می‌فرستد';
   }
 
   @override
-  String routeTestNoMatch(String action) {
-    return 'هیچ قانونی مطابقت ندارد. مسیر پیش‌فرض: $action';
-  }
+  String get routeTestNoMatch =>
+      'هیچ قانونی مطابقت نداشت؛ مسیر پیش‌فرض اعمال می‌شود';
 
   @override
   String get ruleUrlField => 'آدرس فهرست';
@@ -779,9 +855,6 @@ class AppL10nFa extends AppL10n {
   String get killSwitch => 'کلید قطع اضطراری';
 
   @override
-  String get killSwitchDesc => 'با قطع اتصال، همه ترافیک را مسدود می‌کند';
-
-  @override
   String get killSwitchLan => 'اجازه به شبکه محلی';
 
   @override
@@ -856,30 +929,6 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get ruleUpdates => 'به‌روزرسانی قوانین مسیریابی';
-
-  @override
-  String get confirmations => 'تأییدها';
-
-  @override
-  String get confirmDisconnectRow => 'پیش از قطع اتصال';
-
-  @override
-  String get confirmKillSwitchRow => 'پیش از خاموش کردن کلید قطع اضطراری';
-
-  @override
-  String get confirmProfileRow => 'پیش از تغییر پروفایل مسیریابی';
-
-  @override
-  String get quitAction => 'هنگام خروج در حالت اتصال';
-
-  @override
-  String get quitAsk => 'بپرس';
-
-  @override
-  String get quitKeep => 'متصل بماند';
-
-  @override
-  String get quitDisconnect => 'قطع شود';
 
   @override
   String get confirmDisconnectTitle => 'اتصال قطع شود؟';
@@ -1053,8 +1102,7 @@ class AppL10nFa extends AppL10n {
   String get serverOptions => 'گزینه‌ها (JSON)';
 
   @override
-  String get serverOptionsNote =>
-      'تنظیمات سرور به همان شکلی که موتور می‌خواند. سرویس هر چیزی را که فایل بخواند رد می‌کند.';
+  String get serverOptionsNote => 'تنظیمات سرور، همان‌طور که موتور می‌خواند.';
 
   @override
   String get serverOverride => 'نشانی سرور';
@@ -1079,7 +1127,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get ovpnImportSignInNote =>
-      'اگر این‌ها را پر کنید، در فضای امن این دستگاه ذخیره می‌شوند. اگر خالی بگذارید، هر بار هنگام اتصال پرسیده می‌شوند.';
+      'به‌صورت امن در این دستگاه ذخیره می‌شود. خالی بگذارید تا هر بار پرسیده شود.';
 
   @override
   String get signInTitle => 'ورود';
@@ -1104,8 +1152,7 @@ class AppL10nFa extends AppL10n {
   String get signInRemember => 'روی این رایانه به خاطر بسپار';
 
   @override
-  String get signInNote =>
-      'برای اتصال استفاده می‌شود. دوباره نشان داده نمی‌شود و فقط به سرویس فرستاده می‌شود.';
+  String get signInNote => 'فقط برای اتصال. دوباره نمایش داده نمی‌شود.';
 
   @override
   String get signInRejected =>
@@ -1165,37 +1212,20 @@ class AppL10nFa extends AppL10n {
   String get warnings => 'هشدارها';
 
   @override
-  String get killSwitchRowTitle => 'مسدود کردن ترافیک در صورت قطع اتصال';
+  String get killSwitchRowTitle => 'مسدود کردن ترافیک بیرون از VPN';
 
   @override
-  String get killSwitchRowDesc =>
-      'اگر سرور قطع شود، به جای استفاده از اتصال عادی شما شبکه را مسدود می‌کند.';
+  String get killSwitchRowDesc => 'هرگز به اتصال عادی برنمی‌گردد.';
 
   @override
-  String get killSwitchLanDesc => 'چاپگرها و مسیریاب شما در دسترس می‌مانند.';
-
-  @override
-  String get killSwitchNote =>
-      'پس از راه‌اندازی مجدد تا زمان اتصال فعال می‌ماند. برنامه‌هایی که با دسترسی root اجرا می‌شوند می‌توانند آن را دور بزنند.';
-
-  @override
-  String get killSwitchStopTitle =>
-      'اتصال قطع شود و کلید قطع اضطراری برداشته شود؟';
-
-  @override
-  String get killSwitchStopMsg =>
-      'کلید قطع اضطراری روشن است. با قطع اتصال، مسدودسازی آن هم تا اتصال بعدی برداشته می‌شود و ترافیک شما از اتصال عادی عبور می‌کند.';
-
-  @override
-  String get killSwitchNoteAndroid =>
-      'تا وصل‌شدن دوبارهٔ برنامه شبکه را مسدود نگه می‌دارد. اگر اندروید برنامه را ببندد، فقط «VPN همیشه روشن» با «مسدود کردن اتصال‌های بدون VPN» مسدودسازی را حفظ می‌کند.';
+  String get killSwitchLanDesc => 'چاپگرها و مسیریاب در دسترس می‌مانند.';
 
   @override
   String get systemVpnTitle => 'تنظیمات VPN سیستم';
 
   @override
   String get systemVpnDescOff =>
-      '«VPN همیشه روشن» و «مسدود کردن اتصال‌های بدون VPN» را روشن کنید تا اگر اندروید برنامه را بست هم مسدودسازی بماند.';
+      'برای مسدودسازی همیشگی، «مسدود کردن اتصال‌های بدون VPN» را روشن کنید.';
 
   @override
   String get systemVpnDescOn =>
@@ -1213,35 +1243,71 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get tlsFragmentDesc =>
-      'بسته‌های اول TLS را تقسیم می‌کند تا فیلترِ خواننده نام سرور آن را نبیند. برای vless، vmess و trojan.';
+      'برای عبور از فیلترها، بسته‌های اول TLS را تکه می‌کند. برای vless، vmess و trojan.';
 
   @override
   String get tlsRecordFragment => 'تکه‌تکه کردن رکوردهای TLS';
 
   @override
   String get tlsRecordFragmentDesc =>
-      'دست‌دهی را به چند رکورد TLS تقسیم می‌کند. همراه گزینهٔ بالا یا به تنهایی امتحان کنید.';
+      'دست‌دهی را به چند رکورد TLS تقسیم می‌کند. جایگزین گزینهٔ بالا می‌شود.';
 
   @override
-  String get proxySection => 'حالت پروکسی';
+  String get modeTitle => 'حالت اتصال';
+
+  @override
+  String get modeTun => 'حالت TUN';
+
+  @override
+  String get modeProxy => 'حالت پروکسی';
+
+  @override
+  String get modeTunNote => 'کل دستگاه';
+
+  @override
+  String get modeProxyNote => 'برنامه‌های وصل به پروکسی';
+
+  @override
+  String get modeShared => 'اشتراکی';
+
+  @override
+  String get modeTunDesc => 'ترافیک کل دستگاه را می‌برد.';
+
+  @override
+  String get modeProxyDesc =>
+      'فقط برنامه‌هایی که به پروکسی وصل کنید از اتصال استفاده می‌کنند.';
+
+  @override
+  String get modeKillTitle => 'به حالت پروکسی بروید؟';
+
+  @override
+  String get modeKillMsg =>
+      'کلید قطع اضطراری در حالت پروکسی کار نمی‌کند و برنامه‌های دیگر بدون VPN آنلاین می‌شوند.';
+
+  @override
+  String get modeKillConfirm => 'تغییر';
+
+  @override
+  String get proxyPortTaken => 'پروکسی دیگر از این درگاه استفاده می‌کند.';
+
+  @override
+  String proxyPortOf(String kind) {
+    return 'درگاه $kind';
+  }
+
+  @override
+  String get proxySection => 'پروکسی';
 
   @override
   String get proxyMode => 'پروکسی محلی به جای VPN';
 
   @override
-  String get proxyModeDesc =>
-      'به جای VPN، یک پروکسی SOCKS و HTTP روی این دستگاه اجرا می‌کند. برنامه‌ای را به آن وصل کنید تا از سرور استفاده کند.';
-
-  @override
-  String get proxyAddress => 'نشانی';
+  String get proxyModeDesc => 'یک پروکسی SOCKS و HTTP به جای VPN.';
 
   @override
   String proxyAddressLan(int port) {
     return 'همه نشانی‌ها، درگاه $port';
   }
-
-  @override
-  String get proxyPort => 'درگاه';
 
   @override
   String get proxyPortError => 'درگاهی از ۱۰۲۴ تا ۶۵۵۳۵ وارد کنید.';
@@ -1251,7 +1317,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get proxyLanDesc =>
-      'دستگاه‌های دیگر این شبکه می‌توانند از پروکسی استفاده کنند. به اطلاعات ورود نیاز دارند.';
+      'دستگاه‌های دیگر این شبکه می‌توانند از راه این پروکسی از اتصال شما استفاده کنند.';
 
   @override
   String get proxyAuth => 'نیاز به ورود';
@@ -1277,14 +1343,14 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get batteryWarnDesc =>
-      'اندروید ممکن است برنامه را در پس‌زمینه ببندد. «همه برنامه‌ها»، Split Route و سپس «بهینه نشود» را بزنید.';
+      'اندروید ممکن است برنامه را ببندد. «همه برنامه‌ها»، Split Route و سپس «بهینه‌سازی نشود» را انتخاب کنید.';
 
   @override
   String get linkAddSubscriptionTitle => 'این اشتراک اضافه شود؟';
 
   @override
   String linkAddSubscriptionMsg(String host) {
-    return 'یک پیوند می‌خواهد اشتراکی از $host اضافه کند. فقط اگر به مبدأ پیوند اعتماد دارید اضافه کنید.';
+    return 'از $host. فقط اگر به لینک اعتماد دارید اضافه کنید.';
   }
 
   @override
@@ -1296,8 +1362,7 @@ class AppL10nFa extends AppL10n {
   String get linkAddServersTitle => 'سرورهای این پیوند اضافه شوند؟';
 
   @override
-  String get linkAddServersMsg =>
-      'یک پیوند می‌خواهد سرورهایی اضافه کند. فقط اگر به مبدأ پیوند اعتماد دارید اضافه کنید.';
+  String get linkAddServersMsg => 'فقط اگر به لینک اعتماد دارید اضافه کنید.';
 
   @override
   String get checkEveryDesc =>
@@ -1356,11 +1421,11 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get dnsDesc =>
-      'تونل برای یافتن نام‌ها از این سرورها می‌پرسد. به ترتیب امتحان می‌شوند: اگر یکی خطا بدهد یا کند باشد، بعدی.';
+      'نام‌ها را در تونل پیدا می‌کند. به ترتیب امتحان می‌شوند.';
 
   @override
   String get dnsValueNote =>
-      'یک نشانی IP، یا نشانی‌ای مانند https://dns.example.com/dns-query (udp، tcp، tls، https یا quic). TLS، HTTPS و QUIC گواهی برای آن لازم دارند.';
+      'یک نشانی IP یا آدرسی مانند https://dns.example.com/dns-query (‏udp، tcp، tls، https یا quic).';
 
   @override
   String get dnsValueError =>
@@ -1408,16 +1473,13 @@ class AppL10nFa extends AppL10n {
   String get serviceUpdateTitle => 'به‌روزرسانی سرویس';
 
   @override
-  String serviceUpdateDesc(String app, String service) {
-    return 'سرویس $service، برنامه $app.';
-  }
+  String get serviceUpdateDesc => 'نسخهٔ تازه‌ای همراه برنامه آمده است.';
 
   @override
   String get serviceRestartTitle => 'راه‌اندازی مجدد سرویس';
 
   @override
-  String get serviceRestartDesc =>
-      'اتصال خودش برمی‌گردد. برای خاموش کردن سرویس، حذف نصب را به کار ببرید.';
+  String get serviceRestartDesc => 'اتصال خودش برمی‌گردد.';
 
   @override
   String get serviceUninstallTitle => 'حذف نصب سرویس';
@@ -1427,7 +1489,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get serviceUnavailableNote =>
-      'سرویس Splitroute اجرا نمی‌شود، پس اتصال و مسیریابی غیرفعال است. آن را در پایین نصب کنید.';
+      'سرویس اجرا نمی‌شود. آن را در پیشرفته نصب کنید.';
 
   @override
   String hoursChoice(int n) {
@@ -1450,7 +1512,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get ruleActionsNote =>
-      '«بدون اقدام» قاعده را نگه می‌دارد ولی اعمال نمی‌کند. «مستقیم» از همه سرورها می‌گذرد. «مسدود» ترافیک را رها می‌کند. «سرور فعال» آن را از سروری که به آن وصلید می‌فرستد. تغییرها بلافاصله اعمال می‌شوند.';
+      'مستقیم VPN را دور می‌زند. مسدود ترافیک را قطع می‌کند. سرور فعال از سرور متصل استفاده می‌کند. بدون عمل قانون را خاموش می‌کند.';
 
   @override
   String get noFileChosen => 'فایلی انتخاب نشده';
@@ -1460,7 +1522,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get ruleFileNote =>
-      'یک فایل متنی از نام‌ها و نشانی‌ها، یا یک rule-set مربوط به sing-box (‎.srs یا JSON آن). تا ۱۶ مگابایت.';
+      'فهرستی از نام‌ها و نشانی‌ها یا یک rule-set از sing-box. حداکثر ۱۶ مگابایت.';
 
   @override
   String get ruleFileTooBig =>
@@ -1511,15 +1573,14 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get ruleProgramNote =>
-      'موتور می‌یابد هر اتصال از کدام برنامه می‌آید، که برای هر اتصال کمی هزینه دارد. فقط وقتی قاعده‌ای برنامه‌ها را نام ببرد این کار را می‌کند.';
+      'پیدا کردن برنامه‌ها برای هر اتصال هزینهٔ کمی دارد.';
 
   @override
   String get ruleOneValuePerLine =>
       'هر خط یک مقدار. سرویس هنگام ذخیره همه مقدارها را بررسی می‌کند.';
 
   @override
-  String get ruleTrafficNote =>
-      'اینها به خود ترافیک نگاه می‌کنند نه مقصد آن، پس موتور برای تصمیم شروع هر اتصال را می‌خواند. قاعده‌ای که فقط اینها را داشته باشد فایل فهرست ندارد.';
+  String get ruleTrafficNote => 'بر اساس نوع ترافیک است، نه مقصد آن.';
 
   @override
   String get fDomain => 'Domain';
@@ -1586,8 +1647,7 @@ class AppL10nFa extends AppL10n {
   String get fApplications => 'Applications';
 
   @override
-  String get fApplicationsHint =>
-      'هر چه این برنامه‌ها بفرستند، با هر نشانی. مسیر کامل، هر خط یکی.';
+  String get fApplicationsHint => 'مسیر کامل برنامه‌ها، هر خط یکی.';
 
   @override
   String get fNetwork => 'شبکه';
@@ -1639,6 +1699,9 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get renameProfile => 'تغییر نام پروفایل…';
+
+  @override
+  String get copyProfile => 'کپی پروفایل';
 
   @override
   String get deleteProfileTitle => 'این پروفایل حذف شود؟';
@@ -1700,10 +1763,10 @@ class AppL10nFa extends AppL10n {
   }
 
   @override
-  String get killSwitchArmed => 'فعال: ترافیک بیرون از اتصال مسدود است.';
+  String get killSwitchArmed => 'فعال';
 
   @override
-  String get killSwitchNotArmed => 'فعال نیست.';
+  String get killSwitchNotArmed => 'با اتصال فعال می‌شود';
 
   @override
   String killSwitchError(String reason) {
@@ -1768,7 +1831,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get subForcedNote =>
-      'در هر به‌روزرسانی روی همه سرورها اعمال می‌شود، جایی که پروتکل آن این تنظیم را دارد. «پیش‌فرض» آنچه ارائه‌دهنده فرستاده را می‌گذارد. پذیرفتن گواهی ناامن به هر کسی در مسیر اجازه می‌دهد ترافیک را بخواند.';
+      'در هر به‌روزرسانی روی همه سرورها اعمال می‌شود. مجاز کردن گواهی ناامن یعنی دیگران می‌توانند ترافیک شما را بخوانند.';
 
   @override
   String get addApplications => 'افزودن برنامه‌ها…';
@@ -1784,7 +1847,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get preferServerDnsDesc =>
-      'پروفایل‌های OpenVPN از DNSهایی که سرورشان می‌فرستد استفاده می‌کنند. خاموش: همیشه DNSهای بالا.';
+      'سرورهای OpenVPN از DNS خودشان استفاده می‌کنند.';
 
   @override
   String get fakeIpRange => 'محدودهٔ Fake IP';
@@ -1796,31 +1859,21 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get fakeIpRangeNote =>
-      'یک محدودهٔ IPv4 مانند 198.18.0.0/15 (پیشوند /8 تا /16) که هیچ‌کدام از شبکه‌های شما از آن استفاده نمی‌کند.';
+      'یک محدودهٔ IPv4 استفاده‌نشده، از /8 تا /16، مانند 198.18.0.0/15.';
 
   @override
   String get fakeIpRangeError =>
-      'محدوده‌ای نیست که سرویس بپذیرد (یک CIDR نسخهٔ ۴ از /8 تا /16، بدون بیت میزبان، خارج از محدوده‌های خصوصی).';
+      'یک محدودهٔ IPv4 غیرخصوصی از /8 تا /16 وارد کنید، مانند 198.18.0.0/15.';
 
   @override
   String get fakeIp => 'Fake IP';
 
   @override
   String get fakeIpDesc =>
-      'برای نام‌های تونل بی‌درنگ نشانی جعلی برمی‌گرداند تا اتصال‌ها زودتر شروع شوند. تا وقتی قانونی آدرس IP دارد، مانند قانون کشور، نام‌هایی که در هیچ قانونی نیستند باز هم اول جست‌وجو می‌شوند.';
+      'اتصال‌ها سریع‌تر شروع می‌شوند. قوانین دارای IP همچنان نام‌ها را پیدا می‌کنند.';
 
   @override
   String get latencyJustNow => 'همین الان';
-
-  @override
-  String latencyMinutesAgo(int n) {
-    return '$n دقیقه پیش';
-  }
-
-  @override
-  String latencyHoursAgo(int n) {
-    return '$n ساعت پیش';
-  }
 
   @override
   String get autoName => 'خودکار';
@@ -1833,7 +1886,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get autoInfoBody =>
-      'خودکار سرور را برای شما انتخاب می‌کند. سرورهای این گروه را می‌سنجد، چند سرور بهتر را در مجموعهٔ فعال نگه می‌دارد و ترافیک را از بهترین آن‌ها می‌گذراند.\n\nبه‌صورت زمان‌بندی‌شده دوباره می‌سنجد، حتی وقتی برنامه بسته است، و فقط وقتی شما را جابه‌جا می‌کند که سرور دیگری به‌وضوح بهتر باشد یا سرور فعلی پاسخ ندهد. تفاوت‌های کوچک جابه‌جایی ایجاد نمی‌کنند.\n\nسرورهای دارای نشان درخشان در مجموعهٔ فعال هستند. برای خروج از خودکار هر سروری را از فهرست انتخاب کنید.';
+      'خودکار سرورهای این گروه را آزمایش می‌کند و از بهترین استفاده می‌کند.\n\nحتی با برنامهٔ بسته به آزمایش ادامه می‌دهد و فقط وقتی سرور دیگری به‌وضوح بهتر باشد یا سرور شما پاسخ ندهد جابه‌جا می‌شود.\n\nسرورهای آماده با نشان درخشش مشخص شده‌اند. برای خروج از خودکار، هر سروری را انتخاب کنید.';
 
   @override
   String get autoActiveTip => 'در مجموعهٔ فعال خودکار';
@@ -1879,8 +1932,7 @@ class AppL10nFa extends AppL10n {
   String get autoModeFirstAlive => 'سرور پشتیبان';
 
   @override
-  String get autoModeFirstAliveDesc =>
-      'اولین سرور فهرست شما که جواب می‌دهد؛ وقتی از کار بیفتد، بعدی جایش را می‌گیرد.';
+  String get autoModeFirstAliveDesc => 'اولین سرور فهرست شما که پاسخ دهد.';
 
   @override
   String get autoModeNew => 'حالت جدید…';
@@ -1955,7 +2007,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get autoModeRisk =>
-      'سنجش‌های پرتکرار داده و باتری بیشتری مصرف می‌کنند و ممکن است ارائه‌دهنده شما را محدود کند.';
+      'آزمایش‌های پیاپی داده و باتری مصرف می‌کنند و ممکن است ارائه‌دهنده شما را محدود کند.';
 
   @override
   String autoModeSecondsN(int n) {
@@ -1977,7 +2029,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get autoModeStickyDesc =>
-      'سایت‌ها را بین بهترین سرورها پخش می‌کند. هر سایت سروری را که گرفته نگه می‌دارد، حتی وقتی سرور دیگری از کار بیفتد یا مجموعه تغییر کند، و بعد از مدتی بی‌استفاده ماندن به انتخاب اول برمی‌گردد.';
+      'سایت‌ها را بین بهترین سرورها پخش می‌کند. هر سایت سرور خودش را نگه می‌دارد.';
 
   @override
   String get autoModeStickyShort => 'سایت‌ها را بین بهترین سرورها پخش می‌کند';
@@ -2004,56 +2056,21 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get autoModePerConnectionNote =>
-      'این حالت اتصال‌ها را هم‌زمان بین چند سرور پخش می‌کند. ممکن است سایت‌ها آدرسی متفاوت از قبل ببینند و با عوض‌شدن سرور، ورود به حساب دوباره تأیید بخواهد.';
+      'هم‌زمان از چند سرور استفاده می‌کند، پس سایت‌ها نشانی‌های متغیر می‌بینند و ممکن است دوباره ورود بخواهند.';
 
   @override
   String get toolSpeedTest => 'تست سرعت';
 
   @override
-  String get toolSpeedTestDesc => 'سرعت دانلود و آپلود را با Speedtest بسنجید.';
-
-  @override
-  String get toolDnsLeak => 'تست نشت DNS';
-
-  @override
-  String get toolDnsLeakDesc =>
-      'ببینید مرورگر شما از کدام سرورهای DNS می‌پرسد و مطمئن شوید مال اپراتور شما نیست.';
-
-  @override
-  String get toolWebrtcLeak => 'تست نشت WebRTC';
-
-  @override
-  String get toolWebrtcLeakDesc =>
-      'ببینید مرورگر شما آدرس واقعی‌تان را از راه WebRTC نشان می‌دهد یا نه.';
-
-  @override
-  String get toolIpCheck => 'آدرس IP';
-
-  @override
-  String get toolIpCheckDesc =>
-      'آدرس و موقعیتی را که وب‌سایت‌ها از شما می‌بینند ببینید.';
-
-  @override
-  String get toolRouteTestDesc =>
-      'ببینید یک سایت یا آدرس با کدام قانون مطابقت دارد و از VPN می‌گذرد یا نه.';
-
-  @override
-  String get toolIpv6Leak => 'تست نشت IPv6';
-
-  @override
-  String get toolIpv6LeakDesc =>
-      'ببینید وب‌سایت‌ها از راه IPv6 به شما دسترسی دارند یا نه، و با کدام آدرس.';
-
-  @override
   String get toolsNote =>
-      'ابزارهایی که پیکان دارند یک وب‌سایت را در مرورگر شما باز می‌کنند. قوانین مسیریابی شما برای این سایت‌ها هم اعمال می‌شود، پس سایتی که مستقیم باز شود آدرس واقعی شما را نشان می‌دهد. در حالت پروکسی مرورگر فقط وقتی از VPN می‌گذرد که از پروکسی استفاده کند.';
+      'قوانین مسیریابی اینجا هم اعمال می‌شوند: سایتی که مستقیم می‌رود نشانی واقعی شما را نشان می‌دهد.';
 
   @override
   String get directDns => 'DNS مستقیم';
 
   @override
   String get directDnsDesc =>
-      'نام‌هایی را که مستقیم می‌روند جست‌وجو می‌کند. «سیستم» از DNSهای شبکهٔ شما می‌پرسد. چند سرور به ترتیب امتحان می‌شوند.';
+      'نام‌هایی را که مستقیم می‌روند پیدا می‌کند. به ترتیب امتحان می‌شوند.';
 
   @override
   String get dnsSystem => 'سیستم';
@@ -2068,7 +2085,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get dnsListOrder =>
-      'به ترتیب شماره پرسیده می‌شوند؛ اگر یکی خطا بدهد یا کند باشد، بعدی. برای انتقال به آخر دوباره انتخابش کنید.';
+      'به همین ترتیب پرسیده می‌شوند. برای انتقال به آخر دوباره تیک بزنید.';
 
   @override
   String get dnsListAdd => 'افزودن سرور…';
@@ -2092,14 +2109,53 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get upgradeBody =>
-      'بسته به حجم داده‌های شما ممکن است کمی طول بکشد. لطفاً تا پایان کار، برنامه را باز نگه دارید.';
+      'چند لحظه بیشتر طول نمی‌کشد. برنامه را باز نگه دارید.';
 
   @override
   String get upgradeFailedTitle => 'به‌روزرسانی کامل نشد';
 
   @override
   String get upgradeFailedBody =>
-      'چیزی از دست نرفته است. دوباره تلاش کنید؛ اگر باز هم نشد، جزئیات را کپی کنید و برای ما بفرستید.';
+      'چیزی از دست نرفته است. دوباره تلاش کنید یا جزئیات را برای ما بفرستید.';
+
+  @override
+  String get serviceUpdate => 'به‌روزرسانی';
+
+  @override
+  String get serviceInstalling => 'در حال نصب سرویس';
+
+  @override
+  String get serviceUpdating => 'در حال به‌روزرسانی سرویس';
+
+  @override
+  String get servicePassword => 'اگر رمز خواسته شد، واردش کنید.';
+
+  @override
+  String get serviceStarting => 'چیزی نمانده.';
+
+  @override
+  String get serviceReconnecting => 'اتصال شما دارد برمی‌گردد.';
+
+  @override
+  String get serviceReady => 'آماده است';
+
+  @override
+  String get serviceReadyBody => 'همه چیز روبه‌راه است.';
+
+  @override
+  String get serviceStepInstall => 'نصب';
+
+  @override
+  String get serviceStepStart => 'راه‌اندازی';
+
+  @override
+  String get serviceStepConnect => 'اتصال';
+
+  @override
+  String get serviceInstallFailedTitle => 'سرویس نصب نشد';
+
+  @override
+  String get serviceInstallFailedBody => 'کمی بعد دوباره تلاش کنید.';
 
   @override
   String get upgradeRetry => 'تلاش دوباره';
@@ -2121,23 +2177,20 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get builtinIpv6Desc =>
-      'IPv6 را پیش از هر قانونی همه‌جا مسدود می‌کند تا هیچ سایتی از بیرون VPN با IPv6 باز نشود. IPv6 خود شبکه محلی محلی می‌ماند.';
+      'IPv6 را مسدود می‌کند تا چیزی از آن طریق VPN را دور نزند.';
 
   @override
-  String get builtinLanDesc =>
-      'شبکه محلی شما: آدرس‌های خصوصی، لینک‌محلی، loopback و multicast، هم IPv4 و هم IPv6.';
+  String get builtinLanDesc => 'نشانی‌های شبکهٔ محلی شما.';
 
   @override
   String get builtinAppleDesc =>
-      'سرویس‌های خود اپل: iCloud، اپ‌استور، اعلان‌ها، به‌روزرسانی‌های نرم‌افزار و نقشه.';
+      'iCloud، App Store، اعلان‌ها، به‌روزرسانی‌ها و Maps.';
 
   @override
-  String get builtinAdsDesc =>
-      'شبکه‌های تبلیغاتی، ردیاب‌ها، بدافزار و سایت‌های فیشینگ، از فهرست‌های آماده‌ای که خودشان به‌روز می‌شوند.';
+  String get builtinAdsDesc => 'تبلیغات، ردیاب‌ها، بدافزار و فیشینگ.';
 
   @override
-  String get builtinCountryDesc =>
-      'وب‌سایت‌ها و محدوده‌های آدرس کشور، از فهرست‌های آماده‌ای که خودشان به‌روز می‌شوند.';
+  String get builtinCountryDesc => 'وب‌سایت‌ها و نشانی‌های یک کشور.';
 
   @override
   String get country => 'کشور';
@@ -2166,14 +2219,14 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get ruleSetUrlsHint =>
-      'در هر خط یک آدرس، هر کدام یک rule-set سینگ‌باکس (.srs یا JSON). همه با هم یک فیلد هستند: اتصالی که با هر کدام منطبق شود.';
+      'هر خط نشانی یک rule-set از sing-box. تطابق با هرکدام کافی است.';
 
   @override
   String get onboardingTitle => 'به Split Route خوش آمدید';
 
   @override
   String get onboardingSubtitle =>
-      'زبان، ظاهر و منطقه خود را انتخاب کنید. بعداً می‌توانید آن‌ها را در تنظیمات تغییر دهید.';
+      'بعداً می‌توانید این‌ها را در تنظیمات تغییر دهید.';
 
   @override
   String get region => 'منطقه';
@@ -2308,10 +2361,6 @@ class AppL10nFa extends AppL10n {
   String get connections => 'اتصال‌های زنده';
 
   @override
-  String get toolConnectionsDesc =>
-      'ببینید الان کدام سایت‌ها و برنامه‌ها وصل‌اند، با کدام قانون و از کدام سرور.';
-
-  @override
   String connOpenTab(int count) {
     return 'فعال ($count)';
   }
@@ -2395,7 +2444,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get connOldService =>
-      'سرویس Split Route روی این دستگاه از برنامه قدیمی‌تر است و نمی‌تواند اتصال‌ها را نشان دهد. آن را به‌روز کنید و دوباره بیایید.';
+      'سرویس برای نمایش اتصال‌ها قدیمی است. آن را در تنظیمات پیشرفته به‌روزرسانی کنید.';
 
   @override
   String get connRuleDefault => 'مسیر پیش‌فرض';
@@ -2411,6 +2460,12 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get connKind => 'نوع';
+
+  @override
+  String get connPing => 'پینگ';
+
+  @override
+  String get connPingApp => 'برای پینگ نامشخص است';
 
   @override
   String get connApp => 'برنامه';
@@ -2463,7 +2518,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String ruleGoesBefore(String rule) {
-    return 'درست بالای «$rule» قرار می‌گیرد که الان این را تعیین می‌کند. اولین قانونی که مطابقت کند اعمال می‌شود.';
+    return 'بالای «$rule» قرار می‌گیرد که اکنون تصمیم می‌گیرد.';
   }
 
   @override
@@ -2471,7 +2526,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get tunStackDesc =>
-      'ترافیک VPN را پردازش می‌کند. اگر VPN وصل می‌شود ولی چیزی باز نمی‌شود، gVisor را امتحان کنید. پردازندهٔ بیشتری مصرف می‌کند.';
+      'اگر چیزی باز نمی‌شود gVisor را امتحان کنید. پردازندهٔ بیشتری مصرف می‌کند.';
 
   @override
   String get tunStackSystem => 'سیستم';
@@ -2501,4 +2556,1250 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get connLastTry => 'آخرین مسدودسازی';
+
+  @override
+  String get autoModeSpeed => 'بیشترین سرعت';
+
+  @override
+  String get autoModeSpeedDesc =>
+      'از سریع‌ترینِ ۵ سرور با کمترین تأخیر استفاده می‌کند. هنگام استفاده تا ۴۸ مگابایت در ساعت دانلود می‌کند.';
+
+  @override
+  String get autoModeSpeedShort => 'سریع‌ترین دانلود، با مصرف حجم';
+
+  @override
+  String get tunExclude => 'شبکه‌های بیرون از VPN';
+
+  @override
+  String get tunExcludeDesc => 'نشانی‌هایی که هرگز از VPN استفاده نمی‌کنند.';
+
+  @override
+  String get tunExcludeNote =>
+      'هر خط یکی. از قوانین و کلید قطع اضطراری عبور می‌کنند.';
+
+  @override
+  String get tunExcludeNone => 'هیچ';
+
+  @override
+  String tunExcludeCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n شبکه',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tunExcludeInvalid(String entry) {
+    return '«$entry» نشانی یا شبکه نیست.';
+  }
+
+  @override
+  String tunExcludeTooWide(String entry) {
+    return '«$entry» بیش از حد گسترده است: دست‌کم /8 برای IPv4 و /16 برای IPv6.';
+  }
+
+  @override
+  String tunExcludeOwn(String entry) {
+    return '«$entry» نشانی‌هایی را که خود VPN استفاده می‌کند در بر می‌گیرد.';
+  }
+
+  @override
+  String tunExcludeTooMany(int n) {
+    return 'حداکثر $n شبکه.';
+  }
+
+  @override
+  String get tunExcludeOldService =>
+      'اعمال نشده: سرویس نصب‌شده قدیمی است. آن را از پایین همین صفحه به‌روز کنید.';
+
+  @override
+  String get trayRecent => 'اخیر';
+
+  @override
+  String get trayTest => 'سنجش سرورها';
+
+  @override
+  String get trayImportClipboard => 'افزودن از کلیپ‌بورد';
+
+  @override
+  String get trayImportScreen => 'اسکن کد QR روی صفحه';
+
+  @override
+  String get hotkeys => 'میان‌برهای صفحه‌کلید';
+
+  @override
+  String get hotkeysNote =>
+      'تا وقتی Split Route اجرا می‌شود، در همهٔ برنامه‌ها کار می‌کنند.';
+
+  @override
+  String get hotkeyToggle => 'اتصال یا قطع اتصال';
+
+  @override
+  String get hotkeyNextProfile => 'پروفایل مسیریابی بعدی';
+
+  @override
+  String get hotkeySet => 'تنظیم…';
+
+  @override
+  String get hotkeyPress => 'کلیدها را فشار دهید.';
+
+  @override
+  String get hotkeyNeedsModifier =>
+      'یک حرف، رقم یا کلید جهت را همراه ⌘، ⌥ یا ⌃ بزنید، یا یک کلید F.';
+
+  @override
+  String hotkeyUsed(String action) {
+    return 'پیش‌تر برای «$action» به کار رفته است.';
+  }
+
+  @override
+  String get hotkeyRefused =>
+      'macOS این کلیدها را نپذیرفت: برنامهٔ دیگری از آن‌ها استفاده می‌کند.';
+
+  @override
+  String get proxyAuthLanDesc =>
+      'رمزنگاری نمی‌شود. فقط در شبکهٔ مورد اعتماد به اشتراک بگذارید.';
+
+  @override
+  String get proxyAuthLanOff =>
+      'خاموش: هر کس در این شبکه می‌تواند از سرور شما و حجم آن استفاده کند.';
+
+  @override
+  String proxyShareFailed(String why) {
+    return 'به اشتراک گذاشته نشد: $why';
+  }
+
+  @override
+  String get routeTestAsk => 'آزمایش';
+
+  @override
+  String get leakTest => 'آزمایش نشت';
+
+  @override
+  String get speedStart => 'شروع';
+
+  @override
+  String get speedAgain => 'آزمایش دوباره';
+
+  @override
+  String get speedStop => 'توقف';
+
+  @override
+  String get speedDown => 'دانلود';
+
+  @override
+  String get speedUp => 'آپلود';
+
+  @override
+  String get speedBusyPing => 'پینگ زیر بار';
+
+  @override
+  String get speedPing => 'پینگ';
+
+  @override
+  String get speedJitter => 'جیتر';
+
+  @override
+  String get speedNoVpn => 'بدون VPN';
+
+  @override
+  String get speedNever => 'هنوز اندازه‌گیری نشده';
+
+  @override
+  String get speedFailedPlain => 'آزمایش پیش از پایان متوقف شد.';
+
+  @override
+  String get subscriptionUpdateFailed => 'اشتراک به‌روز نشد.';
+
+  @override
+  String get toolOldService =>
+      'سرویس برای این آزمایش قدیمی است. آن را در تنظیمات پیشرفته به‌روزرسانی کنید.';
+
+  @override
+  String get leakStart => 'بررسی نشت';
+
+  @override
+  String get leakAgain => 'بررسی دوباره';
+
+  @override
+  String get leakRunning => 'در حال بررسی…';
+
+  @override
+  String get leakSafe => 'نشتی پیدا نشد';
+
+  @override
+  String get leakFound => 'اتصال خودتان دیده می‌شود';
+
+  @override
+  String get leakByRule =>
+      'فقط جایی دیده می‌شود که قانون‌های شما اجازه داده‌اند';
+
+  @override
+  String get leakUnknown => 'بعضی بررسی‌ها پاسخ روشنی ندادند';
+
+  @override
+  String get leakOwn => 'آدرس خودتان';
+
+  @override
+  String get leakNotKnown => 'نامشخص';
+
+  @override
+  String get leakAddress => 'آدرس IP';
+
+  @override
+  String get leakDns => 'DNS';
+
+  @override
+  String get leakWebrtc => 'WebRTC';
+
+  @override
+  String get testHistory => 'تاریخچه';
+
+  @override
+  String get testHistoryClear => 'پاک کردن تاریخچه';
+
+  @override
+  String get testHistoryClearMsg => 'همهٔ نتیجه‌های این فهرست حذف می‌شوند.';
+
+  @override
+  String get leakAbout => 'دربارهٔ این آزمایش';
+
+  @override
+  String get testHistoryDelete => 'این نتیجه حذف شود؟';
+
+  @override
+  String get testHistoryDeleteMsg => 'از تاریخچه پاک می‌شود.';
+
+  @override
+  String minutesAgo(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n دقیقه پیش',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hoursAgo(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ساعت پیش',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leakIpv4 => 'IPv4';
+
+  @override
+  String get leakIpv6 => 'IPv6';
+
+  @override
+  String get leakAddressLeak => 'سایت‌ها آدرس خودتان را می‌بینند.';
+
+  @override
+  String get leakDnsLeak =>
+      'ارائه‌دهندهٔ اینترنت شما نام سایت‌هایی را که باز می‌کنید می‌بیند.';
+
+  @override
+  String get leakWebrtcLeak =>
+      'تماس‌های مرورگر می‌توانند نشانی شما را نشان دهند. مسدودسازی STUN را در پیشرفته روشن کنید.';
+
+  @override
+  String get leakIpv6Leak =>
+      'سایت‌ها آدرس IPv6 خودتان را می‌بینند. «مسدود کردن IPv6» را در مسیریابی روشن کنید.';
+
+  @override
+  String get leakCheckUnknown =>
+      'پاسخ روشنی نرسید. کمی بعد دوباره امتحان کنید.';
+
+  @override
+  String leakRule(String rule) {
+    return 'سایت آزمایش به خاطر «$rule» بیرون از VPN می‌رود.';
+  }
+
+  @override
+  String get leakRuleDefault =>
+      'سایت آزمایش بیرون از VPN می‌رود چون مسیر پیش‌فرض شما مستقیم است.';
+
+  @override
+  String get leakNeedsVpn =>
+      'اول VPN را روشن کنید. بدون آن همهٔ سایت‌ها آدرس خودتان را می‌بینند.';
+
+  @override
+  String get leakProxyMode =>
+      'فقط برنامه‌هایی که از پروکسی استفاده می‌کنند پوشش دارند. آن مرورگر را در پایین آزمایش کنید.';
+
+  @override
+  String get leakNote =>
+      'از طریق VPN از ipify.org، bash.ws و یک سرور STUN کلودفلر یا گوگل، و بیرون از آن از یک سرویس نشانی می‌پرسد. مرورگری با DNS خودش ممکن است متفاوت باشد.';
+
+  @override
+  String get moreRouteTitle => 'یک سایت از کجا می‌رود؟';
+
+  @override
+  String get moreWarpHint => 'شبکهٔ کلودفلر';
+
+  @override
+  String get moreWhyHint => 'مشکل را پیدا می‌کند';
+
+  @override
+  String get moreLiveHint => 'آنچه الان باز است';
+
+  @override
+  String get moreRouteHint => 'VPN، مستقیم یا مسدود';
+
+  @override
+  String get moreBrowserHint => 'سایت‌های تست سرعت و نشت';
+
+  @override
+  String get moreInBrowser => 'آزمایش در مرورگر';
+
+  @override
+  String get speedLoss => 'بستهٔ گم‌شده';
+
+  @override
+  String get speedNoLoss =>
+      'بستهٔ گم‌شده اندازه‌گیری نشد: از این مسیر هیچ پاسخ UDP برنگشت.';
+
+  @override
+  String get todayUsage => 'مصرف امروز';
+
+  @override
+  String get speedProvider => 'ارائه‌دهنده';
+
+  @override
+  String get speedServer => 'سرور تست';
+
+  @override
+  String get speedData => 'حجم مصرف‌شده';
+
+  @override
+  String get leakNever => 'هنوز بررسی نشده';
+
+  @override
+  String get leakSeen => 'دیده‌شده از بیرون';
+
+  @override
+  String get leakNotSeen => 'دیده نمی‌شود';
+
+  @override
+  String get leakOwnProvider => 'ارائه‌دهندهٔ شما';
+
+  @override
+  String get speedTesting => 'در حال آزمایش…';
+
+  @override
+  String get license => 'مجوز';
+
+  @override
+  String get licenseDesc =>
+      'Copyright (C) 2026 Split Route. نرم‌افزار آزاد: می‌توانید آن را طبق این مجوز به اشتراک بگذارید و تغییر دهید. هیچ ضمانتی ندارد.';
+
+  @override
+  String get licenses => 'مجوزها';
+
+  @override
+  String get searchPackages => 'جستجوی بسته‌ها…';
+
+  @override
+  String get noPackages => 'بسته‌ای با این نام نیست.';
+
+  @override
+  String get sourceCode => 'کد منبع';
+
+  @override
+  String get listComma => '، ';
+
+  @override
+  String get subAlertTitle => 'اشتراک رو به پایان است';
+
+  @override
+  String subAlertData(String amount) {
+    return '$amount حجم باقی مانده';
+  }
+
+  @override
+  String get updateClosed => 'با بسته بودن برنامه هم به‌روز می‌شود';
+
+  @override
+  String get serverDownTitle => 'سرور کار نمی‌کند';
+
+  @override
+  String serverDownAuto(String server) {
+    return '«$server» دیگر پاسخ نمی‌دهد. برای استفاده از یک سرور سالم به خودکار بروید؟';
+  }
+
+  @override
+  String serverDownMsg(String server) {
+    return '«$server» دیگر پاسخ نمی‌دهد. سرور دیگری انتخاب کنید.';
+  }
+
+  @override
+  String get serverDownSwitch => 'رفتن به خودکار';
+
+  @override
+  String serverDownNoticeAuto(String server) {
+    return '«$server» دیگر پاسخ نمی‌دهد. برای رفتن به حالت خودکار، برنامه را باز کنید.';
+  }
+
+  @override
+  String serverDownNotice(String server) {
+    return '«$server» دیگر پاسخ نمی‌دهد. برای انتخاب سرور دیگر، برنامه را باز کنید.';
+  }
+
+  @override
+  String get ruleGroupNetwork => 'شبکه‌ای که به آن وصلید';
+
+  @override
+  String get fNetworkType => 'نوع شبکه';
+
+  @override
+  String get fNetworkTypeHint => 'این دستگاه با چه چیزی به اینترنت وصل است.';
+
+  @override
+  String get netWifi => 'وای‌فای';
+
+  @override
+  String get netEthernet => 'کابل شبکه';
+
+  @override
+  String get netCellular => 'دادهٔ همراه';
+
+  @override
+  String get fRouter => 'مسیریاب';
+
+  @override
+  String get fRouterHint =>
+      'نمایندهٔ شبکه است: macOS نام Wi-Fi را پنهان می‌کند.';
+
+  @override
+  String get fWifiSsid => 'نام وای‌فای';
+
+  @override
+  String get fWifiSsidHint =>
+      'دقیقاً همان‌طور که گوشی نشان می‌دهد، با رعایت حروف بزرگ و کوچک.';
+
+  @override
+  String get fWifiBssid => 'نقطهٔ دسترسی';
+
+  @override
+  String get fWifiBssidHint =>
+      'شناسهٔ BSSID یک نقطهٔ دسترسی، اگر نام کافی نیست.';
+
+  @override
+  String get useCurrentNetwork => 'استفاده از شبکهٔ فعلی';
+
+  @override
+  String get ruleNetworkNote =>
+      'برای اینکه سایتی فقط روی این شبکه در نظر گرفته شود، منطق را روی AND بگذارید.';
+
+  @override
+  String get wifiAccessNote =>
+      'اندروید برای گفتن نام Wi-Fi به اجازهٔ همیشگی مکان نیاز دارد. فقط برای این قوانین و شبکه‌های مورد اعتماد استفاده می‌شود.';
+
+  @override
+  String get wifiNoAccess =>
+      'قوانین وای‌فای تا وقتی اجازهٔ همیشگی مکان داده نشود اعمال نمی‌شوند.';
+
+  @override
+  String get networkNotFound => 'شبکهٔ فعلی خوانده نشد.';
+
+  @override
+  String get networkOldService =>
+      'سرویس برای این تنظیمات قدیمی است. آن را به‌روزرسانی کنید.';
+
+  @override
+  String get dnsDhcp => 'DHCP';
+
+  @override
+  String get dnsDhcpDesc => 'سرورهای DNS که مسیریاب شما اعلام می‌کند';
+
+  @override
+  String get dnsSection => 'DNS';
+
+  @override
+  String get tunSection => 'تونل';
+
+  @override
+  String get dnsHosts => 'میزبان‌ها';
+
+  @override
+  String get dnsHostsDesc => 'نام‌هایی که خودتان به آن‌ها نشانی می‌دهید.';
+
+  @override
+  String get dnsHostsNote => 'هر خط یکی: یک نشانی و سپس نام‌هایش.';
+
+  @override
+  String dnsHostsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n نام',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dnsHostsError(String entry) {
+    return '«$entry» یک نشانی و نام‌های آن نیست.';
+  }
+
+  @override
+  String get mdns => 'دستگاه‌های محلی (.local)';
+
+  @override
+  String get mdnsDesc =>
+      'نام‌هایی را که به .local ختم می‌شوند از دستگاه‌های شبکهٔ شما می‌پرسد.';
+
+  @override
+  String get dnsCache => 'حافظهٔ DNS';
+
+  @override
+  String get dnsCacheDesc =>
+      'پاسخ‌ها را نگه می‌دارد تا نام‌ها کمتر جست‌وجو شوند.';
+
+  @override
+  String get dnsCacheSize => 'اندازهٔ حافظه';
+
+  @override
+  String dnsCacheNames(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n نام',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dnsStale => 'استفاده از پاسخ‌های منقضی';
+
+  @override
+  String get dnsStaleDesc =>
+      'پاسخ سریع‌تر. سایتی که تازه جابه‌جا شده ممکن است یک بار باز نشود.';
+
+  @override
+  String get udpTimeout => 'مهلت UDP';
+
+  @override
+  String get udpTimeoutDesc =>
+      'یک اتصال بی‌صدای UDP تا چه مدت نگه داشته می‌شود.';
+
+  @override
+  String get udpMapping => 'نگاشت UDP';
+
+  @override
+  String get udpMappingDesc =>
+      'چه وقت برنامه اتصال تازه می‌گیرد. «هر نشانی» برای بازی و تماس مناسب است.';
+
+  @override
+  String get udpFiltering => 'پالایش UDP';
+
+  @override
+  String get udpFilteringDesc => 'چه کسی می‌تواند به برنامه بسته بفرستد.';
+
+  @override
+  String get udpAny => 'هر نشانی';
+
+  @override
+  String get udpPerAddress => 'همان نشانی';
+
+  @override
+  String get udpPerPort => 'همان نشانی و درگاه';
+
+  @override
+  String get udpNatMax => 'اتصال‌های UDP';
+
+  @override
+  String get udpNatMaxDesc => 'بیشترین تعداد هم‌زمان.';
+
+  @override
+  String get autoConnect => 'اتصال خودکار';
+
+  @override
+  String get autoConnectRow => 'اتصال در شبکه‌های ناشناس';
+
+  @override
+  String get autoConnectDesc =>
+      'با وصل شدن به وای‌فای دیگر وی‌پی‌ان را روشن و در شبکهٔ مورد اعتماد خاموش می‌کند.';
+
+  @override
+  String get autoConnectDescKill =>
+      'در Wi-Fiهای دیگر وصل می‌شود. کلید قطع اضطراری آن را در شبکه‌های مورد اعتماد هم روشن نگه می‌دارد.';
+
+  @override
+  String get autoConnectMobile => 'روی دادهٔ همراه هم';
+
+  @override
+  String get autoConnectNote =>
+      'تا وقتی برنامه اجراست کار می‌کند. شبکه با نشانی مسیریابش شناخته می‌شود که قابل جعل است.';
+
+  @override
+  String get autoConnectNoteAndroid =>
+      'با برنامهٔ بسته هم کار می‌کند. Wi-Fi مورد اعتماد به اجازهٔ همیشگی مکان نیاز دارد و قابل جعل است.';
+
+  @override
+  String get autoConnectNoAccess =>
+      'برای اعتماد به یک وای‌فای، اجازهٔ همیشگی مکان را بدهید.';
+
+  @override
+  String get autoConnectFailed => 'Split Route نتوانست خودکار وصل شود';
+
+  @override
+  String get autoConnectFailedTap =>
+      'در شبکه‌ای ناشناس هستید. برای اتصال برنامه را باز کنید.';
+
+  @override
+  String get autoConnectOff => 'اتصال قطع شد';
+
+  @override
+  String get autoConnectOffDesc => 'در شبکهٔ مورد اعتماد هستید.';
+
+  @override
+  String get trustedNetworks => 'شبکه‌های مورد اعتماد';
+
+  @override
+  String get trustedNetworksDesc => 'وی‌پی‌ان در این‌ها خاموش می‌ماند.';
+
+  @override
+  String get trustedAdd => 'افزودن این شبکه';
+
+  @override
+  String get trustedAlready => 'این شبکه از قبل مورد اعتماد است.';
+
+  @override
+  String get trustedName => 'نام این شبکه';
+
+  @override
+  String get trustedNameHint => 'خانه';
+
+  @override
+  String get trustedNameNote => 'فقط برای اینکه در فهرست آن را بشناسید.';
+
+  @override
+  String get trustedNameEmpty => 'یک نام بنویسید.';
+
+  @override
+  String get trustedRemoveTitle => 'دیگر به این شبکه اعتماد نشود؟';
+
+  @override
+  String trustedRemoveMsg(String name) {
+    return 'وقتی به $name وصل شوید وی‌پی‌ان روشن می‌شود.';
+  }
+
+  @override
+  String trustedPoints(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n نقطهٔ دسترسی',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get warpSetupTitle => 'راه‌اندازی WARP';
+
+  @override
+  String get warpSetupTap => 'برای راه‌اندازی بزنید';
+
+  @override
+  String get warpSetupFree => 'حساب رایگان';
+
+  @override
+  String get warpSetupFreeDesc => 'همین حالا ساخته می‌شود، بدون نام و ایمیل.';
+
+  @override
+  String get warpSetupTerms => 'با ادامه، شرایط کلودفلر را می‌پذیرید.';
+
+  @override
+  String get warpSetupGo => 'می‌پذیرم و ادامه';
+
+  @override
+  String get warpWelcomeTitle => 'اتصال با WARP کلودفلر';
+
+  @override
+  String get warpWelcomeDesc =>
+      'رایگان و رمزنگاری‌شده، با سرور خودتان یا بدون آن.';
+
+  @override
+  String get warpUseAlone => 'به‌تنهایی';
+
+  @override
+  String get warpUseAloneDesc => 'به سرور دیگری نیاز نیست.';
+
+  @override
+  String get warpUseAfterDesc => 'سایت‌ها کلودفلر را می‌بینند، نه سرور شما را.';
+
+  @override
+  String get warpUseBeforeDesc => 'برای شبکه‌هایی که سرورتان را مسدود می‌کنند.';
+
+  @override
+  String get warpWelcomeFree => 'ساخت حساب رایگان';
+
+  @override
+  String get warpWelcomeLicense => 'استفاده از کلید مجوز';
+
+  @override
+  String get warpReady => 'WARP آماده است و به سرورها هم اضافه شد.';
+
+  @override
+  String get warpNotListed => 'در سرورهای شما نیست';
+
+  @override
+  String get backup => 'پشتیبان';
+
+  @override
+  String get backupSave => 'پشتیبان‌گیری';
+
+  @override
+  String get backupSaveDesc => 'سرورها، قوانین، تنظیمات و آمار در یک فایل.';
+
+  @override
+  String get backupSaveGo => 'پشتیبان‌گیری';
+
+  @override
+  String get backupRestore => 'بازگردانی پشتیبان';
+
+  @override
+  String get backupRestoreDesc => 'جایگزین همه‌چیز در برنامه می‌شود.';
+
+  @override
+  String get backupChoose => 'انتخاب فایل';
+
+  @override
+  String get backupRestoreGo => 'بازگردانی';
+
+  @override
+  String get backupSaveNote =>
+      'فایل گذرواژه‌ها و کلیدهای سرورهایتان را دارد، پس رمزنگاری می‌شود. گذرواژهٔ فراموش‌شده قابل بازیابی نیست. کلید مجوز WARP هم ذخیره می‌شود، ولی حسابش نه.';
+
+  @override
+  String get backupRestoreNote =>
+      'سرورها، قوانین، تنظیمات و آمار شما جایگزین می‌شوند و اتصال قطع می‌شود.';
+
+  @override
+  String get backupAgain => 'تکرار گذرواژه';
+
+  @override
+  String get backupShort => 'دست‌کم ۸ نویسه وارد کنید.';
+
+  @override
+  String get backupDiffer => 'گذرواژه‌ها یکسان نیستند.';
+
+  @override
+  String get backupWrong => 'گذرواژه نادرست است یا فایل آسیب دیده.';
+
+  @override
+  String get backupNewer =>
+      'این پشتیبان از نسخهٔ جدیدتری است. اول برنامه را به‌روز کنید.';
+
+  @override
+  String get backupNotOne => 'این فایل پشتیبان Split Route نیست.';
+
+  @override
+  String get backupFailed => 'انجام نشد. دوباره امتحان کنید.';
+
+  @override
+  String get whyTitle => 'چرا کار نمی‌کند؟';
+
+  @override
+  String get whyAgain => 'بررسی دوباره';
+
+  @override
+  String get whyChecking => 'در حال بررسی';
+
+  @override
+  String get whyCheckingDesc => 'چند ثانیه طول می‌کشد.';
+
+  @override
+  String get whyFound => 'مشکل پیدا شد';
+
+  @override
+  String get whyMaybe => 'نیاز به توجه';
+
+  @override
+  String get whyFine => 'همه‌چیز کار می‌کند';
+
+  @override
+  String get whyFineDesc =>
+      'اگر یک سایت باز نمی‌شود، احتمالاً مشکل از همان سایت است.';
+
+  @override
+  String get whyReport => 'گزارش';
+
+  @override
+  String get whyReportDesc =>
+      'بدون نشانی، نام یا کلید. پیش از فرستادن آن را بخوانید.';
+
+  @override
+  String get whyOk => 'سالم';
+
+  @override
+  String get whyLook => 'بررسی کنید';
+
+  @override
+  String get whyProblem => 'مشکل';
+
+  @override
+  String get whySkipped => 'بررسی نشد';
+
+  @override
+  String get whyStepService => 'سرویس پس‌زمینه';
+
+  @override
+  String get whyStepInternet => 'اینترنت';
+
+  @override
+  String get whyStepServer => 'سرور';
+
+  @override
+  String get whyStepSignIn => 'ورود';
+
+  @override
+  String get whyStepConnection => 'اتصال';
+
+  @override
+  String get whyStepWebsites => 'وب‌سایت‌ها';
+
+  @override
+  String get whyStepRules => 'قوانین مسیریابی';
+
+  @override
+  String get whySignIn => 'ورود';
+
+  @override
+  String get whyOpenServers => 'رفتن به سرورها';
+
+  @override
+  String get whyOpenWarp => 'رفتن به WARP';
+
+  @override
+  String get whyOpenAdvanced => 'رفتن به پیشرفته';
+
+  @override
+  String get whyOpenRouting => 'رفتن به مسیریابی';
+
+  @override
+  String get whyServiceDown => 'سرویس پس‌زمینه اجرا نمی‌شود.';
+
+  @override
+  String get whyServiceOld => 'سرویس پس‌زمینه باید به‌روز شود.';
+
+  @override
+  String get whyServiceError => 'سرویس پس‌زمینه پاسخ نداد. دوباره بررسی کنید.';
+
+  @override
+  String get whyBlocked =>
+      'کلید قطع اضطراری تا وقتی متصل نشوید اینترنت را می‌بندد.';
+
+  @override
+  String get whyNoNetwork => 'این دستگاه به هیچ شبکه‌ای وصل نیست.';
+
+  @override
+  String get whyOffline => 'شبکهٔ شما اینترنت ندارد.';
+
+  @override
+  String get whyFiltered =>
+      'شبکهٔ شما نشانی‌های رایج را می‌بندد، ولی سرورتان کار می‌کند.';
+
+  @override
+  String get whyDns => 'شبکهٔ شما نام سایت‌ها را پیدا نمی‌کند.';
+
+  @override
+  String get whyUnknown => 'شبکهٔ شما بررسی نشد.';
+
+  @override
+  String get whyNoServer => 'هیچ سروری انتخاب نشده است.';
+
+  @override
+  String get whyWarpSetup => 'WARP هنوز راه‌اندازی نشده است.';
+
+  @override
+  String get whyServerSettings => 'تنظیمات این سرور کار نمی‌کند.';
+
+  @override
+  String get whyNeedsAuth => 'این سرور نیاز به ورود دارد.';
+
+  @override
+  String get whyAuthRefused => 'سرور ورود شما را نپذیرفت.';
+
+  @override
+  String get whyNoAnswer => 'سرور شما پاسخ نمی‌دهد. سرور دیگری را امتحان کنید.';
+
+  @override
+  String get whyFailed =>
+      'سرور پاسخ می‌دهد ولی اتصال برقرار نشد. سرور دیگری را امتحان کنید.';
+
+  @override
+  String get whyOff => 'همه‌چیز درست به نظر می‌رسد، ولی متصل نیستید.';
+
+  @override
+  String get whyWarpWaiting => 'WARP هنوز در حال اتصال است.';
+
+  @override
+  String get whyWebsites =>
+      'متصل هستید ولی چیزی رد نمی‌شود. سرور دیگری را امتحان کنید.';
+
+  @override
+  String get whyWebsitesDns =>
+      'متصل هستید ولی نام سایت‌ها پیدا نمی‌شود. تنظیمات DNS را بررسی کنید.';
+
+  @override
+  String get whyProxy =>
+      'فقط برنامه‌هایی که از پروکسی استفاده می‌کنند از VPN رد می‌شوند.';
+
+  @override
+  String get whyRulesBlock =>
+      'پروفایل مسیریابی شما هر چه را قانونی ندارد می‌بندد.';
+
+  @override
+  String get whyRulesDirect =>
+      'پروفایل مسیریابی شما هر چه را قانونی ندارد بیرون از VPN می‌فرستد.';
+
+  @override
+  String get warpFind => 'پیدا کردن نشانی فعال';
+
+  @override
+  String get warpFindDesc => 'برای شبکه‌هایی که WARP را می‌بندند.';
+
+  @override
+  String get warpFindGo => 'جستجو';
+
+  @override
+  String get warpFindTitle => 'پیدا کردن نشانی WARP';
+
+  @override
+  String get warpFindOffTitle => 'برای جستجو قطع شود؟';
+
+  @override
+  String get warpFindOffMsg =>
+      'جستجو فقط وقتی متصل نیستید کار می‌کند. در پایان دوباره متصل می‌شوید.';
+
+  @override
+  String get warpFindOff => 'قطع اتصال و جستجو';
+
+  @override
+  String get warpFindStarting => 'در حال شروع';
+
+  @override
+  String warpFindProgress(int done, int total) {
+    return '$done از $total امتحان شد';
+  }
+
+  @override
+  String get warpFindFailed => 'جستجو متوقف شد. دوباره امتحان کنید.';
+
+  @override
+  String get warpFindNone =>
+      'هیچ‌کدام پاسخ نداد. پروتکل دیگر را امتحان کنید یا WARP را بعد از سرور بگذارید.';
+
+  @override
+  String warpFindCount(int count) {
+    return '$count نشانی کار می‌کند، سریع‌ترین در بالا.';
+  }
+
+  @override
+  String get warpFindUse => 'استفاده';
+
+  @override
+  String get warpFindDone => 'WARP از نشانی جدید استفاده می‌کند.';
+
+  @override
+  String get warpRestoredFree =>
+      'کلید مجوز WARP پذیرفته نشد. WARP با حساب رایگان کار می‌کند.';
+
+  @override
+  String get warpWithout => 'بدون WARP';
+
+  @override
+  String get warpNoAccount => 'هنوز حسابی نیست';
+
+  @override
+  String get warpNoAccountDesc => 'رایگان، یا با کلید مجوز.';
+
+  @override
+  String get warpSetUp => 'راه‌اندازی';
+
+  @override
+  String get warpIsServer => 'تا وقتی WARP سرور شماست، استفاده نمی‌شود.';
+
+  @override
+  String get warpAfter => 'بعد از سرور';
+
+  @override
+  String get warpBefore => 'قبل از سرور';
+
+  @override
+  String get warpOffDesc => 'سایت‌ها نشانی سرور شما را می‌بینند.';
+
+  @override
+  String get warpAfterDesc =>
+      'سایت‌ها نشانی کلودفلر را می‌بینند و سرور شما فقط WARP را.';
+
+  @override
+  String get warpBeforeDesc =>
+      'شبکهٔ شما فقط WARP را می‌بیند. وقتی سرورتان مسدود است شاید کمک کند.';
+
+  @override
+  String get warpConnection => 'اتصال';
+
+  @override
+  String get warpAfterNote =>
+      'قانون‌هایی که سرور مشخصی دارند از WARP رد نمی‌شوند. کمی تأخیر اضافه می‌شود.';
+
+  @override
+  String get warpBeforeNote =>
+      'اگر وصل نشد، پروتکل، پورت یا نام سرور دیگری را امتحان کنید.';
+
+  @override
+  String get protocol => 'پروتکل';
+
+  @override
+  String get warpProtocolAfter =>
+      'HTTP/2 با هر سروری کار می‌کند؛ بقیه UDP لازم دارند.';
+
+  @override
+  String get warpProtocolBefore =>
+      'HTTP/2 از TCP استفاده می‌کند و بقیه از UDP.';
+
+  @override
+  String get warpAddress => 'نشانی کلودفلر';
+
+  @override
+  String get warpAddressDesc => 'نشانی دیگری، اگر این یکی مسدود است.';
+
+  @override
+  String get warpAddressNote => 'برای نشانی معمول خالی بگذارید.';
+
+  @override
+  String get warpAddressError => 'یک نشانی IP بدون پورت وارد کنید.';
+
+  @override
+  String get warpPort => 'پورت';
+
+  @override
+  String get warpName => 'نام سرور';
+
+  @override
+  String get warpNameDesc => 'آنچه فیلتر به‌عنوان مقصد می‌بیند.';
+
+  @override
+  String get warpNameNote => 'برای نام معمول خالی بگذارید.';
+
+  @override
+  String get warpNameError => 'یک نام میزبان مثل www.example.com وارد کنید.';
+
+  @override
+  String get warpAccount => 'حساب';
+
+  @override
+  String get warpFree => 'رایگان';
+
+  @override
+  String get warpAccountDesc => 'روی همین دستگاه ساخته شده، بدون نام و ایمیل.';
+
+  @override
+  String get warpRenew => 'حساب جدید';
+
+  @override
+  String get warpRenewTitle => 'حساب WARP جدیدی ساخته شود؟';
+
+  @override
+  String get warpRenewMsg => 'جای حساب این دستگاه را می‌گیرد.';
+
+  @override
+  String get warpRenewDone => 'حساب جدید ساخته شد';
+
+  @override
+  String get warpLicense => 'کلید مجوز';
+
+  @override
+  String get warpLicenseDesc => 'برای WARP+‎، از برنامهٔ خود کلودفلر.';
+
+  @override
+  String get warpLicenseAdd => 'افزودن';
+
+  @override
+  String get warpLicenseNote => 'از برنامهٔ 1.1.1.1 کلودفلر که WARP+‎ دارید.';
+
+  @override
+  String get warpLicenseError => 'کلید به شکل xxxxxxxx-xxxxxxxx-xxxxxxxx است.';
+
+  @override
+  String warpLicenseEnds(String end) {
+    return 'کلید مجوز با پایان $end';
+  }
+
+  @override
+  String get warpLicenseRemove => 'حذف مجوز';
+
+  @override
+  String get warpLicenseRemoveTitle => 'کلید مجوز حذف شود؟';
+
+  @override
+  String get warpLicenseRemoveMsg =>
+      'WARP به حساب رایگان برمی‌گردد. کلید در جاهای دیگر کار می‌کند.';
+
+  @override
+  String get warpLicenseRemoved => 'کلید مجوز حذف شد';
+
+  @override
+  String get warpData => 'دادهٔ WARP+‎';
+
+  @override
+  String get warpDataUnlimited => 'نامحدود';
+
+  @override
+  String get warpDataNone => 'ندارد';
+
+  @override
+  String get warpDataUsed => 'مصرف‌شده';
+
+  @override
+  String get warpDevices => 'دستگاه‌ها';
+
+  @override
+  String get warpCreated => 'ساخته‌شده';
+
+  @override
+  String get warpLicenseDone => 'کلید مجوز اضافه شد';
+
+  @override
+  String get warpLicenseRefused => 'کلودفلر این کلید مجوز را نپذیرفت.';
+
+  @override
+  String get warpAccountGone =>
+      'کلودفلر دیگر این حساب را نمی‌شناسد. حساب جدیدی بسازید.';
+
+  @override
+  String get warpUnreachable =>
+      'کلودفلر در دسترس نبود. اگر VPN خاموش است، روشنش کنید و دوباره امتحان کنید.';
+
+  @override
+  String get warpTerms => 'شرایط استفاده';
+
+  @override
+  String get warpPrivacy => 'سیاست حریم خصوصی';
+
+  @override
+  String get warpOldService =>
+      'WARP به سرویس جدیدتری نیاز دارد. از تنظیمات > پیشرفته به‌روزش کنید.';
+
+  @override
+  String get warpDevice => 'این دستگاه';
+
+  @override
+  String get warpServerNode => 'سرور';
+
+  @override
+  String get warpInternet => 'اینترنت';
+
+  @override
+  String warpDefault(String value) {
+    return 'پیش‌فرض ($value)';
+  }
+
+  @override
+  String get pause => 'مکث';
+
+  @override
+  String pauseFor(String time) {
+    return 'مکث به مدت $time';
+  }
+
+  @override
+  String get resume => 'ادامه اتصال';
+
+  @override
+  String get stayOff => 'قطع بماند';
+
+  @override
+  String get homePaused => 'مکث شده';
+
+  @override
+  String pausedUntil(String time) {
+    return 'مکث تا $time';
+  }
+
+  @override
+  String get stopTitle => 'مکث یا قطع اتصال؟';
+
+  @override
+  String get stopMsg => 'در این مدت ترافیک از اتصال عادی شما می‌گذرد.';
+
+  @override
+  String get pauseFailedTap => 'مکث تمام شد. برای اتصال برنامه را باز کنید.';
+
+  @override
+  String get proxyPasswordRule =>
+      '۸ تا ۶۴ حرف انگلیسی، رقم یا نماد، به‌جز : @ /';
+
+  @override
+  String get showPassword => 'نمایش گذرواژه';
+
+  @override
+  String get hidePassword => 'پنهان کردن گذرواژه';
+
+  @override
+  String get trayModeTun => 'حالت اتصال: TUN';
+
+  @override
+  String get trayModeProxy => 'حالت اتصال: پروکسی';
+
+  @override
+  String trayProfileOf(String name) {
+    return 'پروفایل مسیریابی: $name';
+  }
+
+  @override
+  String get killSwitchWhen => 'زمان مسدودسازی';
+
+  @override
+  String get killSwitchDrops => 'اگر اتصال قطع شود';
+
+  @override
+  String get killSwitchDropsDesc => 'نه وقتی خودتان قطع کنید.';
+
+  @override
+  String get killSwitchAlways => 'هر زمان که VPN خاموش است';
+
+  @override
+  String get killSwitchAlwaysDesc => 'حتی وقتی خودتان قطع کنید.';
+
+  @override
+  String get killSwitchProxyNote => 'در حالت پروکسی کار نمی‌کند';
+
+  @override
+  String get killSwitchTileDrops => 'هنگام قطع ناگهانی';
+
+  @override
+  String get killSwitchTileAlways => 'همیشه';
+
+  @override
+  String get pillBlocked => 'اینترنت مسدود است';
+
+  @override
+  String get stopBlockedMsg =>
+      'در این مدت کلید قطع اضطراری اینترنت را مسدود می‌کند.';
+
+  @override
+  String get quitBlockedMsg =>
+      'اگر خاموشش کنید، کلید قطع اضطراری اینترنت را مسدود نگه می‌دارد.';
+
+  @override
+  String get confirmKillSwitchAlwaysMsg =>
+      'هر زمان که VPN خاموش باشد یا قطع شود، ترافیک بدون محافظت خارج می‌شود.';
+
+  @override
+  String get serviceUpdatePassword =>
+      'این نسخهٔ برنامه به آن نیاز دارد. در صورت درخواست، گذرواژه را وارد کنید.';
+
+  @override
+  String get serviceBlocking => 'تا برگشت اتصال، ترافیک مسدود است.';
 }

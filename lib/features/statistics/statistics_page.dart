@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:text_roller/text_roller.dart';
@@ -20,6 +20,10 @@ import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/prefs.dart';
 import '../connections/connections_page.dart' show openConnections;
+import '../more/tool_page.dart';
+
+/// From More or Home: a phone has no Statistics in its bottom bar.
+void openStatistics(BuildContext context, WidgetRef ref) => openTool(context, ref, Destination.statistics, const StatisticsPage());
 
 class StatisticsPage extends ConsumerStatefulWidget {
   const StatisticsPage({super.key});
@@ -55,12 +59,11 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     final live = SprRoundButton(icon: LucideIcons.activity, tooltip: l.connections, onPressed: () => openConnections(context, ref));
     return SprPageScaffold(
       title: l.statistics,
-      // A phone's top bar has a button at each end; on a wide window all of them are on the right.
-      leading: context.isCompact ? live : null,
+      leading: context.isCompact ? const ToolBack() : null,
       actions: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (!context.isCompact) live,
+          live,
           SprRoundButton(
             icon: LucideIcons.trash2,
             tooltip: l.deleteStats,
@@ -93,7 +96,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
         ),
         LayoutBuilder(builder: (context, box) {
           // Side by side the cards are narrow and the wave runs under their text: it is much fainter there.
-          final row = box.maxWidth >= 640;
+          final row = box.maxWidth >= kCardRowMin;
           final cards = [
             _TotalCard(title: l.totalDownload, icon: LucideIcons.arrowDown, tone: c.success, total: proxyDown + directDown, proxy: proxyDown, direct: directDown, shape: 0, quiet: row),
             _TotalCard(title: l.totalUpload, icon: LucideIcons.arrowUp, tone: c.warning, total: proxyUp + directUp, proxy: proxyUp, direct: directUp, shape: 1, quiet: row),
@@ -142,7 +145,7 @@ class _TotalCard extends StatelessWidget {
       shape: shape,
       quiet: quiet,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [SprIconTile(icon: icon, tone: tone), const SizedBox(width: 10), Text(title, style: AppText.bodyStrong.copyWith(color: c.inkSecondary))]),
+        Row(children: [SprIconTile(icon: icon, tone: tone), const SizedBox(width: 10), Flexible(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong.copyWith(color: c.inkSecondary)))]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
           TextRoller(p[0], style: fontStyle(28, 600, c.ink, -0.8)),
@@ -150,7 +153,7 @@ class _TotalCard extends StatelessWidget {
           TextRoller(p[1], style: AppText.body.copyWith(color: c.inkSecondary)),
         ]),
         const SizedBox(height: 14),
-        _SplitValues(l.viaServer, bytesText(proxy), l.viaDirect, bytesText(direct)),
+        _SplitValues(l.viaServer, bytesText(proxy), l.viaDirect, bytesText(direct), tight: quiet),
       ]),
     );
   }
@@ -173,7 +176,7 @@ class _PeakCard extends StatelessWidget {
       shape: shape,
       quiet: quiet,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [SprIconTile(icon: LucideIcons.gauge, tone: c.accent), const SizedBox(width: 10), Text(l.peakSpeed, style: AppText.bodyStrong.copyWith(color: c.inkSecondary))]),
+        Row(children: [SprIconTile(icon: LucideIcons.gauge, tone: c.accent), const SizedBox(width: 10), Flexible(child: Text(l.peakSpeed, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong.copyWith(color: c.inkSecondary)))]),
         const SizedBox(height: 14),
         Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
           TextRoller(d.value, style: fontStyle(28, 600, c.ink, -0.8)),
@@ -181,7 +184,7 @@ class _PeakCard extends StatelessWidget {
           TextRoller(d.unit, style: AppText.body.copyWith(color: c.inkSecondary)),
         ]),
         const SizedBox(height: 14),
-        _SplitValues(l.download, speedText(down, unit), l.upload, speedText(up, unit)),
+        _SplitValues(l.download, speedText(down, unit), l.upload, speedText(up, unit), tight: quiet),
       ]),
     );
   }
@@ -189,8 +192,11 @@ class _PeakCard extends StatelessWidget {
 
 /// Two values side by side, each a small label over its value, with a thin divider between them.
 class _SplitValues extends StatelessWidget {
-  const _SplitValues(this.labelA, this.valueA, this.labelB, this.valueB);
+  const _SplitValues(this.labelA, this.valueA, this.labelB, this.valueB, {required this.tight});
   final String labelA, valueA, labelB, valueB;
+
+  /// In a narrow card: smaller, and closer together.
+  final bool tight;
 
   @override
   Widget build(BuildContext context) {
@@ -198,15 +204,17 @@ class _SplitValues extends StatelessWidget {
     Widget cell(String label, String value) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(label, style: AppText.secondary.copyWith(color: c.inkSecondary)),
           const SizedBox(height: 2),
-          Text(value, style: AppText.bodyStrong.copyWith(color: c.ink)),
+          Text(value, textDirection: TextDirection.ltr, style: tight ? fontStyle(12, 600, c.ink) : AppText.bodyStrong.copyWith(color: c.ink)),
         ]);
-    return IntrinsicHeight(
-      child: Row(children: [
+    final values = IntrinsicHeight(
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
         cell(labelA, valueA),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: VerticalDivider(width: 1, thickness: 1, color: c.hairline)),
+        Padding(padding: EdgeInsets.symmetric(horizontal: tight ? 10 : 18), child: VerticalDivider(width: 1, thickness: 1, color: c.hairline)),
         cell(labelB, valueB),
       ]),
     );
+    // Two long speeds in the narrowest card get a little smaller.
+    return tight ? FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: values) : values;
   }
 }
 
@@ -238,7 +246,7 @@ class _StatCard extends StatelessWidget {
             ),
           ),
         ),
-        Padding(padding: const EdgeInsets.all(16), child: child),
+        Padding(padding: quiet ? const EdgeInsets.fromLTRB(12, 16, 12, 16) : const EdgeInsets.all(16), child: child),
       ]),
     );
   }

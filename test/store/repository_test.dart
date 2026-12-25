@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull;
@@ -30,6 +31,33 @@ void main() {
     for (final s in await repo.servers()) {
       expect(RegExp(r'^[a-z0-9][a-z0-9_-]{0,31}$').hasMatch(s.id), isTrue);
     }
+  });
+
+  test('test runs: the last fifty of each kind, and those of the secure store move in once', () async {
+    final file = File('${Directory.systemTemp.createTempSync('repo').path}/secrets.json')
+      ..writeAsStringSync(jsonEncode({'speed_test': '[{"at":3,"x":"new"},{"at":2}]', 'leak_test': '{"at":9}', 'proxy.password': 'p'}));
+    final secrets = Secrets(file);
+    final r = Repository(db, secrets);
+    await r.moveTestRuns();
+    await r.moveTestRuns();
+    expect(await r.testRuns('speed_test'), ['{"at":3,"x":"new"}', '{"at":2}']);
+    expect(await r.testRuns('leak_test'), ['{"at":9}']);
+    expect((secrets.tests('speed_test'), secrets.tests('leak_test'), secrets.proxyPassword), ('', '', 'p'));
+
+    for (var i = 10; i < 70; i++) {
+      await r.addTestRun('speed_test', i, '$i');
+    }
+    final kept = await r.testRuns('speed_test');
+    expect((kept.length, kept.first, kept.last), (50, '69', '20'));
+    expect(await r.testRuns('leak_test'), hasLength(1), reason: 'each kind has its own');
+    await r.addTestRun('speed_test', 5, 'clock set back');
+    expect(await r.testRuns('speed_test'), allOf(hasLength(50), contains('clock set back'), isNot(contains('20'))));
+    await r.deleteTestRuns('speed_test', at: 40);
+    await r.updateTestRun('speed_test', 40, 'gone');
+    expect(await r.testRuns('speed_test'), allOf(hasLength(49), isNot(contains('gone'))));
+    await r.deleteTestRuns('speed_test');
+    expect(await r.testRuns('speed_test'), isEmpty);
+    expect(await r.testRuns('leak_test'), hasLength(1));
   });
 
   test('removing a server sends what used it to the active one', () async {
@@ -116,7 +144,7 @@ void main() {
       await repo.ensureAutoModes(null);
       await repo.ensureAutoModes(null);
       var modes = await repo.autoModes();
-      expect(modes.length, 5);
+      expect(modes.length, 6);
       expect(modes.where((m) => m.mode.chosen).single.mode.strategy, 'sticky');
       final id = await repo.saveAutoMode(groupId: null, name: 'Mine', strategy: 'stable', activeCount: 3);
       await repo.chooseAutoMode(id);
@@ -126,7 +154,7 @@ void main() {
       expect((await repo.autoModes()).firstWhere((m) => m.mode.id == id).mode.name, 'Mine 2');
       await repo.removeAutoMode(id);
       modes = await repo.autoModes();
-      expect(modes.length, 5);
+      expect(modes.length, 6);
       expect(modes.where((m) => m.mode.chosen).single.mode.strategy, 'sticky');
     });
 
@@ -152,6 +180,23 @@ void main() {
       await repo.removeSubscription(sub.id);
       expect((await repo.autoModes()).where((m) => m.mode.subscriptionId == sub.id), isEmpty);
     });
+  });
+
+  test('a copied profile has the same rules, order, switches and default route, and is its own', () async {
+    final srv = await add('S');
+    final a = await repo.addRule(profileId: 'p1', name: 'A', source: 'custom', action: 'direct', spec: '{}');
+    final b = await repo.addRule(profileId: 'p1', name: 'B', source: 'import', action: 'tunnel', serverId: srv.id, url: 'https://x.example/l', enabled: false);
+    await repo.reorderRules('p1', [b.id, a.id]);
+    await repo.setFinalRoute('p1', 'tunnel', srv.id);
+    final (copy, ids) = await repo.copyProfile('p1', 'Default copy');
+    expect((copy.name, copy.finalAction, copy.finalServerId, copy.position), ('Default copy', 'tunnel', srv.id, 1));
+    final from = await repo.rules('p1'), to = await repo.rules(copy.id);
+    expect([for (final r in to) r.copyWith(id: '', profileId: '')], [for (final r in from) r.copyWith(id: '', profileId: '')]);
+    expect([for (final r in from) ids[r.id]], [for (final r in to) r.id]);
+    expect({for (final r in to) r.id}.intersection({for (final r in from) r.id}), isEmpty);
+    await repo.removeRule(ids[a.id]!);
+    expect(await own('p1'), hasLength(2));
+    expect((await repo.addProfile('Next')).id, isNot(copy.id));
   });
 
   test('every profile has the built-in rules once, Block IPv6 first, and its own rules after them in the order dragged', () async {

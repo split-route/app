@@ -12,23 +12,18 @@ import '../../core/widgets/basics.dart' show SprButton, SprRoundButton;
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
-import '../../domain/sync.dart' show SyncState;
 import '../../l10n/app_localizations.dart';
 import '../../link/daemon_link.dart' show LinkState;
 import '../../link/service_installer.dart' show ServiceInstaller;
 import '../../link/service_installer.dart';
+import '../../state/automation.dart' show updateTimesProvider;
 import '../../state/native_events.dart' show launchAtLoginProvider;
 import '../../state/prefs.dart';
 import '../../state/services.dart';
-import '../shared/actions.dart' show setKillSwitch;
-
-/// The row's text: what it does, and what the service says about it (armed, or why it could not change): the one safety signal.
-String _killSwitchLine(AppL10n l, bool wanted, SyncState sync) {
-  final ks = sync.status?.killSwitch;
-  if (ks != null && ks.error.isNotEmpty) return l.killSwitchError(ks.error);
-  if (ks != null && wanted) return '${l.killSwitchRowDesc} ${ks.armed ? l.killSwitchArmed : l.killSwitchNotArmed}';
-  return l.killSwitchRowDesc;
-}
+import 'auto_connect_section.dart';
+import 'backup_section.dart';
+import 'hotkeys_section.dart';
+import 'kill_switch_section.dart';
 
 class GeneralPage extends ConsumerWidget {
   const GeneralPage({super.key});
@@ -40,12 +35,10 @@ class GeneralPage extends ConsumerWidget {
     final set = ref.read(prefsProvider.notifier).set;
 
     String hours(int h) => h == 1 ? l.hour1 : (h < 48 ? l.hoursChoice(h) : l.daysChoice(h ~/ 24));
-    String when(int ms) => ms <= 0 ? l.never : DateFormat.yMMMd(Localizations.localeOf(context).toString()).add_Hm().format(DateTime.fromMillisecondsSinceEpoch(ms));
-    // The last attempt plus the interval, or "Soon" when there was none or that time has passed.
-    String next(int lastMs, int hrs) {
-      final t = lastMs + hrs * 3600 * 1000;
-      return lastMs > 0 && t > DateTime.now().millisecondsSinceEpoch ? when(t) : l.soon;
-    }
+    String when(DateTime? t) => t == null ? l.never : DateFormat.yMMMd(Localizations.localeOf(context).toString()).add_Hm().format(t);
+    // The next one of [times], "Soon" when that time has come (a failed one is tried again shortly).
+    String next(DateTime? t, bool auto) => !auto ? l.off : (t != null && !t.isAfter(DateTime.now()) ? l.soon : when(t));
+    final times = ref.watch(updateTimesProvider).value;
 
     final sync = ref.watch(syncProvider);
     final warnings = sync.status?.warnings ?? const <String>[];
@@ -110,17 +103,10 @@ class GeneralPage extends ConsumerWidget {
             ),
           ),
         ]),
+        if (isMacOS) const HotkeysSection(),
         if (up) ...[
-          SprSection(title: l.killSwitch, footer: isAndroid ? l.killSwitchNoteAndroid : l.killSwitchNote, children: [
-            SprToggleRow(
-              title: l.killSwitchRowTitle,
-              subtitle: _killSwitchLine(l, p.get(K.killSwitch), sync),
-              value: p.get(K.killSwitch),
-              onChanged: (v) => setKillSwitch(context, ref, v),
-            ),
-            SprToggleRow(title: l.killSwitchLan, subtitle: l.killSwitchLanDesc, value: p.get(K.killSwitchLan), enabled: p.get(K.killSwitch), onChanged: (v) => set(K.killSwitchLan, v)),
-            if (isAndroid) const _SystemVpnRow(),
-          ]),
+          const KillSwitchSection(),
+          if (isMacOS || isAndroid) const AutoConnectSection(),
           SprSection(title: l.connection, children: [
             // Waking, sleeping and "always on" are the desktop's: Android has its own Always-on VPN (the row above).
             if (!isAndroid) ...[
@@ -137,7 +123,8 @@ class GeneralPage extends ConsumerWidget {
             SprFormRow(
               title: l.testUrl,
               subtitle: testUrl,
-              subtitleLines: 1,
+              subtitleLines: 2,
+              beside: true,
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 SprSelect<String>(
                   options: [for (final e in testUrlPresets) e.$1, l.testUrlCustom],
@@ -166,7 +153,7 @@ class GeneralPage extends ConsumerWidget {
           ),
         ]),
         SprSection(title: l.subUpdates, children: [
-          SprToggleRow(title: l.updateAuto, value: p.get(K.subAutoUpdate), onChanged: (v) => set(K.subAutoUpdate, v)),
+          SprToggleRow(title: l.updateAuto, subtitle: isAndroid || isMacOS ? l.updateClosed : null, value: p.get(K.subAutoUpdate), onChanged: (v) => set(K.subAutoUpdate, v)),
           SprFormRow(
             title: l.updateEvery,
             trailing: SprSelect<int>(
@@ -178,8 +165,8 @@ class GeneralPage extends ConsumerWidget {
             ),
           ),
           SprToggleRow(title: l.updateOnOpen, value: p.get(K.subOnOpen), onChanged: (v) => set(K.subOnOpen, v)),
-          SprFormRow(title: l.lastAttempt, trailing: Text(when(p.get(K.subLast)), style: AppText.body.copyWith(color: c.inkSecondary))),
-          SprFormRow(title: l.nextAttempt, trailing: Text(p.get(K.subAutoUpdate) ? next(p.get(K.subLast), p.get(K.subInterval)) : l.off, style: AppText.body.copyWith(color: c.inkSecondary))),
+          SprFormRow(title: l.lastAttempt, beside: true, trailing: Text(times == null ? '' : when(times.subs.last), style: AppText.body.copyWith(color: c.inkSecondary))),
+          SprFormRow(title: l.nextAttempt, beside: true, trailing: Text(times == null ? '' : next(times.subs.next, p.get(K.subAutoUpdate)), style: AppText.body.copyWith(color: c.inkSecondary))),
         ]),
         SprSection(title: l.ruleUpdates, children: [
           SprToggleRow(title: l.updateAuto, value: p.get(K.ruleAutoUpdate), onChanged: (v) => set(K.ruleAutoUpdate, v)),
@@ -194,74 +181,11 @@ class GeneralPage extends ConsumerWidget {
             ),
           ),
           SprToggleRow(title: l.updateOnOpen, value: p.get(K.ruleOnOpen), onChanged: (v) => set(K.ruleOnOpen, v)),
-          SprFormRow(title: l.lastAttempt, trailing: Text(when(p.get(K.ruleLast)), style: AppText.body.copyWith(color: c.inkSecondary))),
-          SprFormRow(title: l.nextAttempt, trailing: Text(p.get(K.ruleAutoUpdate) ? next(p.get(K.ruleLast), p.get(K.ruleInterval)) : l.off, style: AppText.body.copyWith(color: c.inkSecondary))),
+          SprFormRow(title: l.lastAttempt, beside: true, trailing: Text(times == null ? '' : when(times.rules.last), style: AppText.body.copyWith(color: c.inkSecondary))),
+          SprFormRow(title: l.nextAttempt, beside: true, trailing: Text(times == null ? '' : next(times.rules.next, p.get(K.ruleAutoUpdate)), style: AppText.body.copyWith(color: c.inkSecondary))),
         ]),
-        SprSection(title: l.confirmations, children: [
-          SprToggleRow(title: l.confirmDisconnectRow, value: p.get(K.confirmDisconnect), onChanged: (v) => set(K.confirmDisconnect, v)),
-          SprToggleRow(title: l.confirmProfileRow, value: p.get(K.confirmProfile), onChanged: (v) => set(K.confirmProfile, v)),
-          SprToggleRow(title: l.confirmKillSwitchRow, value: p.get(K.confirmKillSwitch), onChanged: (v) => set(K.confirmKillSwitch, v)),
-          if (!isAndroid)
-          SprFormRow(
-            title: l.quitAction,
-            trailing: SprSelect<String>(
-              options: const ['ask', 'disconnect', 'keep'],
-              selected: p.get(K.quitAction),
-              label: (v) => switch (v) { 'keep' => l.quitKeep, 'disconnect' => l.quitDisconnect, _ => l.quitAsk },
-              onChanged: (v) => set(K.quitAction, v),
-            ),
-          ),
-        ]),
+        const BackupSection(),
       ],
-    );
-  }
-}
-
-/// Android: the system's own VPN switches. The app's kill switch holds a block while the app reconnects; only the system's "Block
-/// connections without VPN" keeps blocking if Android ends the app, and only the person can turn it on, here. Read again when the
-/// person comes back from the system's screen.
-class _SystemVpnRow extends StatefulWidget {
-  const _SystemVpnRow();
-
-  @override
-  State<_SystemVpnRow> createState() => _SystemVpnRowState();
-}
-
-class _SystemVpnRowState extends State<_SystemVpnRow> with WidgetsBindingObserver {
-  ({bool alwaysOn, bool lockdown})? _state;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _read();
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState s) {
-    if (s == AppLifecycleState.resumed) _read();
-  }
-
-  Future<void> _read() async {
-    final s = await ServiceInstaller.systemVpnState();
-    if (mounted) setState(() => _state = s);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppL10n.of(context);
-    final s = _state;
-    final desc = s == null || !s.alwaysOn ? l.systemVpnDescOff : (s.lockdown ? l.systemVpnDescOn : l.systemVpnDescAlwaysOnly);
-    return SprFormRow(
-      title: l.systemVpnTitle,
-      subtitle: desc,
-      trailing: SprButton(l.openSettings, compact: true, onPressed: ServiceInstaller.openSystemVpnSettings),
     );
   }
 }

@@ -2,31 +2,47 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/platform.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/swipe_pager.dart';
+import '../../core/widgets/toast.dart';
 import '../../core/widgets/window_drag_zone.dart';
 import '../../domain/deep_link.dart' show LinkImport;
+import '../../domain/subscription_alert.dart' show SubscriptionAlert;
 import '../../l10n/app_localizations.dart';
-import '../../models/models.dart' show Phase;
 import '../../state/app_state.dart';
 import '../../state/deep_links.dart';
 import '../../state/native_events.dart';
+import '../../state/opened_files.dart';
 import '../../state/prefs.dart';
+import '../../state/server_down.dart';
+import '../../state/service_install.dart' show serviceInstallProvider, serviceUpdateDueProvider;
+import '../../state/services.dart' show killAlwaysProvider;
+import '../../state/speed_test.dart' show speedTestProvider;
+import '../../state/subscription_alert.dart';
 import '../connections/connections_page.dart';
 import '../home/home_page.dart';
+import '../more/diagnosis_page.dart';
+import '../more/leak_page.dart';
 import '../more/more_page.dart';
+import '../more/speed_page.dart';
+import '../more/tool_page.dart';
+import '../more/warp_page.dart';
 import '../routing/routing_page.dart';
-import '../servers/add_flow.dart' show importFromLink;
+import '../servers/add_flow.dart' show importFromLink, importOpenedFiles, pasteAndImport, qrScreenAndImport;
 import '../servers/servers_page.dart';
 import '../servers/sign_in.dart' show showSignIn;
+import '../servers/warp_server.dart' show showWarpSetup;
 import '../settings/about_page.dart';
 import '../settings/advanced_page.dart';
 import '../settings/general_page.dart';
-import '../shared/actions.dart' show confirmKillSwitchStop;
+import '../settings/licenses_page.dart';
+import '../settings/settings_tabs.dart';
+import '../shared/actions.dart' show setProxyMode;
 import '../statistics/statistics_page.dart';
 import 'bottom_nav.dart';
 import 'sidebar.dart';
@@ -48,34 +64,14 @@ class Shell extends ConsumerWidget {
 
   Future<void> _askQuit(BuildContext context, WidgetRef ref) async {
     final l = AppL10n.of(context);
-    var c = await showQuitDialog(context, l);
-    if (c.choice == QuitChoice.turnOff && ref.read(prefsProvider).get(K.killSwitch) && !ref.read(prefsProvider).get(D.proxyMode) && context.mounted) {
-      // Turning the connection off lifts the kill switch's block: that is asked every time, and "remember" never skips it.
-      if (!await confirmKillSwitchStop(context)) c = (choice: QuitChoice.cancel, remember: false);
-    }
-    await ref.read(nativeEventsProvider.notifier).answerQuit(c.choice);
-    if (c.remember && c.choice != QuitChoice.cancel) {
-      await ref
-          .read(prefsProvider.notifier)
-          .set(
-            K.quitAction,
-            c.choice == QuitChoice.turnOff ? 'disconnect' : 'keep',
-          );
-    }
+    final c = await showQuitDialog(context, l, note: ref.read(killAlwaysProvider) ? l.quitBlockedMsg : '');
+    await ref.read(nativeEventsProvider.notifier).answerQuit(c);
   }
 
-  Future<void> _askStop(BuildContext context, WidgetRef ref) async {
-    if (!await confirmKillSwitchStop(context)) return;
-    // Still a stop? The connection may have gone off or failed while the question was open.
-    final phase = ref.read(connectionProvider).phase;
-    if (phase == Phase.on || phase == Phase.connecting) ref.read(connectionProvider.notifier).toggle();
-  }
-
-  /// A phone opens Settings as a page of its own over the app (`openSettings`); a settings page chosen here anyway (a tablet turned
-  /// to a phone's width) shows More, where Settings opens from.
+  /// A phone has the settings pages as the tabs of one.
   Widget _page(Destination d, {bool phone = false}) =>
       phone && settingsPages.contains(d)
-      ? const MorePage()
+      ? SettingsScreen(tab: d)
       : switch (d) {
           Destination.home => const HomePage(),
           Destination.servers => const ServersPage(),
@@ -86,6 +82,11 @@ class Shell extends ConsumerWidget {
           Destination.advanced => const AdvancedPage(),
           Destination.about => const AboutPage(),
           Destination.connections => const ConnectionsPage(),
+          Destination.speedTest => const SpeedPage(),
+          Destination.leakTest => const LeakPage(),
+          Destination.warp => const WarpPage(),
+          Destination.diagnosis => const DiagnosisPage(),
+          Destination.licenses => const LicensesPage(),
         };
 
   /// A page change follows the navigation that was used. With the sidebar the pages are in a column, so the new page slides in from
@@ -97,9 +98,9 @@ class Shell extends ConsumerWidget {
     required bool bottomBar,
     required bool isRtl,
   }) {
-    // On a phone a settings page shows More (see `_page`).
+    // A phone's settings pages are one page, which changes its own tabs.
     final key = bottomBar && settingsPages.contains(nav.page)
-        ? Destination.more
+        ? Destination.general
         : nav.page;
     // A swipe has already slid the page in under the finger: this change is instant (the flag is spent on the build it was for).
     final instant = _swiped.value;
@@ -118,7 +119,7 @@ class Shell extends ConsumerWidget {
       transitionBuilder: (child, anim) {
         final incoming = child.key == ValueKey(key);
         // The bottom bar slides by the bar's tab order, which differs from the sidebar's.
-        int tab(Destination d) => bottomNavPages.indexOf(settingsPages.contains(d) ? Destination.more : navOf(d));
+        int tab(Destination d) => bottomNavPages.indexOf(phoneTabOf(d));
         final forward = bottomBar ? tab(nav.page) >= tab(nav.previous) : nav.forward;
         final dir = (forward ? 1.0 : -1.0) * (isRtl ? -1.0 : 1.0);
         // The incoming page starts a step to the side it comes from; the outgoing one (its animation runs backwards) ends a step on
@@ -149,12 +150,73 @@ class Shell extends ConsumerWidget {
     if (id.isNotEmpty) showSignIn(context, id, rejected: n.rejected);
   }
 
+  /// WARP is about to be used for the first time: it gets its account, and what was asked for goes on.
+  Future<void> _askWarpSetup(BuildContext context, WidgetRef ref, void Function()? then) async {
+    final n = ref.read(warpSetupProvider.notifier);
+    if (then == null || !n.open()) return;
+    final ok = await showWarpSetup(context);
+    n.clear();
+    if (ok) then();
+  }
+
+  /// The chosen server stopped answering: Auto is offered when its group has it, else the person is told and shown the servers.
+  Future<void> _askServerDown(BuildContext context, WidgetRef ref, ServerDown? s) async {
+    if (s == null) return;
+    ref.read(serverDownProvider.notifier).clear();
+    final l = AppL10n.of(context);
+    final yes = (await showConfirm(
+      context,
+      title: l.serverDownTitle,
+      message: s.auto ? l.serverDownAuto(s.name) : l.serverDownMsg(s.name),
+      confirmLabel: s.auto ? l.serverDownSwitch : l.goToServers,
+      cancelLabel: s.auto ? null : l.close,
+    )).ok;
+    if (!yes || !context.mounted) return;
+    if (!s.auto) return ref.read(navProvider.notifier).go(Destination.servers);
+    // Not when another server, or Auto, was chosen while the question was open (the menu bar item, the tile).
+    final p = ref.read(prefsProvider);
+    if (p.get(D.selectedServer) == s.id && p.get(D.autoGroup).isEmpty) await ref.read(serversProvider.notifier).selectAuto(s.groupId);
+  }
+
+  /// Data or days running out: one subscription's own page is a tap away, where its provider named one.
+  Future<void> _showSubscriptionAlerts(BuildContext context, WidgetRef ref, List<SubscriptionAlert> alerts) async {
+    if (alerts.isEmpty) return;
+    ref.read(subscriptionAlertProvider.notifier).clear();
+    final l = AppL10n.of(context);
+    final page = alerts.length == 1 ? alerts.single.sub.webPageUrl : '';
+    final yes = (await showConfirm(
+      context,
+      title: l.subAlertTitle,
+      message: subscriptionAlertText(l, alerts),
+      confirmLabel: page.isEmpty ? l.goToServers : l.webPage,
+      cancelLabel: l.close,
+    )).ok;
+    if (!yes || !context.mounted) return;
+    page.isEmpty ? ref.read(navProvider.notifier).go(Destination.servers) : await launchUrl(Uri.parse(page), mode: LaunchMode.externalApplication);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final nav = ref.watch(navProvider);
     ref.listen(quitAskProvider, (_, _) => _askQuit(context, ref));
-    ref.listen(stopAskProvider, (_, _) => _askStop(context, ref));
+    ref.listen(serviceUpdateDueProvider, (_, due) {
+      if (due) ref.read(serviceInstallProvider.notifier).updateOnce();
+    });
+    ref.listen(modeAskProvider, (_, _) => setProxyMode(context, ref, true));
+    // Wherever the person is by then: a test goes on while another page is open.
+    ref.listen(speedTestProvider, (was, s) {
+      if ((was?.running ?? false) && !s.running && s.error != null) showErrorToast(context, AppL10n.of(context).speedFailedPlain, s.error);
+    });
+    ref.listen(importAskProvider, (_, ask) => ask.$2 == 'screen' ? qrScreenAndImport(context, ref) : pasteAndImport(context, ref));
     ref.listen(signInRequestProvider, (_, id) => _askSignIn(context, ref, id));
+    ref.listen(warpSetupProvider, (_, then) => _askWarpSetup(context, ref, then));
+    if (ref.read(warpSetupProvider) != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) _askWarpSetup(context, ref, ref.read(warpSetupProvider));
+      });
+    }
+    ref.listen(serverDownProvider, (_, s) => _askServerDown(context, ref, s));
+    ref.listen(subscriptionAlertProvider, (_, s) => _showSubscriptionAlerts(context, ref, s));
     // One asked for before there was a screen (Android: the tile's attempt, the app opened for it): asked once the first frame is up.
     if (ref.read(signInRequestProvider) != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -174,6 +236,19 @@ class Shell extends ConsumerWidget {
         if (context.mounted) openLink(ref.read(deepLinkProvider));
       });
     }
+    void openFiles(List<String> paths) {
+      if (paths.isEmpty) return;
+      ref.read(openedFilesProvider.notifier).clear();
+      importOpenedFiles(context, ref, paths);
+    }
+
+    ref.listen(openedFilesProvider, (_, paths) => openFiles(paths));
+    // The same for files the app was opened with.
+    if (ref.read(openedFilesProvider).isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) openFiles(ref.read(openedFilesProvider));
+      });
+    }
     final reduce = MediaQuery.of(context).disableAnimations;
     final mod = defaultTargetPlatformIsApple(context)
         ? LogicalKeyboardKey.meta
@@ -190,8 +265,22 @@ class Shell extends ConsumerWidget {
           ): () =>
               ref.read(navProvider.notifier).go(Destination.values[i]),
       },
-      child: Focus(
+      // A scope: focus that a field or a closed page gives up stays inside it, where the keys are heard.
+      child: FocusScope(
         autofocus: true,
+        // Paste, on the pages about servers, imports the clipboard. A text field keeps its own paste, and an open dialog is not under here.
+        onKeyEvent: (_, event) {
+          if (toolPages.contains(nav.page) && isEscape(event)) {
+            escape(() => leaveTool(ref));
+            return KeyEventResult.handled;
+          }
+          final paste = SingleActivator(LogicalKeyboardKey.keyV, meta: mod == LogicalKeyboardKey.meta, control: mod == LogicalKeyboardKey.control, includeRepeats: false);
+          if (!paste.accepts(event, HardwareKeyboard.instance)) return KeyEventResult.ignored;
+          if (nav.page != Destination.home && nav.page != Destination.servers) return KeyEventResult.ignored;
+          if (primaryFocus?.context?.findAncestorWidgetOfExactType<EditableText>() != null) return KeyEventResult.ignored;
+          pasteAndImport(context, ref);
+          return KeyEventResult.handled;
+        },
         child: Scaffold(
           backgroundColor: context.c.ground,
           body: switch (context.sizeClass) {
@@ -210,7 +299,7 @@ class Shell extends ConsumerWidget {
                       Expanded(
                         child: SprSwipePager<Destination>(
                           pages: bottomNavPages,
-                          current: nav.page,
+                          current: settingsPages.contains(nav.page) ? Destination.general : nav.page,
                           handedOver: _swiped,
                           onGo: (d) => ref.read(navProvider.notifier).go(d),
                           pageOf: (d) => _page(d, phone: true),

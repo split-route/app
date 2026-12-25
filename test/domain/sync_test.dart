@@ -14,6 +14,7 @@ class FakeService implements ServiceApi {
   Exception? failApply;
   final applied = <pb.Snapshot>[];
   Completer<void>? hold;
+  void Function(pb.Snapshot)? onApply;
 
   @override
   Future<pb.StatusResponse?> status() async => down ? null : pb.StatusResponse(bootId: bootId, apiRev: apiRev);
@@ -25,6 +26,7 @@ class FakeService implements ServiceApi {
   Future<void> apply(pb.Snapshot s) async {
     if (hold != null) await hold!.future;
     if (failApply != null) throw failApply!;
+    onApply?.call(s);
     applied.add(s);
   }
 }
@@ -117,6 +119,20 @@ void main() {
     svc.hold!.complete();
     await Future<void>.delayed(const Duration(milliseconds: 60));
     expect(svc.applied.length, 3);
+  });
+
+  test('off and on again within one push: the service is told of the off first', () async {
+    await sync.poll();
+    sync.retry(['*']);
+    sync.turnedOff();
+    sync.markDirty();
+    expect(sync.offDue, isTrue);
+    final sent = <bool>[];
+    svc.onApply = (s) => sent.add(s.vpn);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(sent, [false, true]);
+    expect(retries.last, {'*'}, reason: 'the retry goes with the on');
+    expect(sync.offDue, isFalse);
   });
 
   test('a burst of changes is one push', () async {

@@ -6,6 +6,7 @@ import 'package:splitroute/store/secrets.dart';
 
 void main() {
   test('port: 1024 to 65535, plain digits only', () {
+    expect((httpPortBeside(7890, 7891), httpPortBeside(7891, 7891), httpPortBeside(65535, 65535)), (7891, 7892, 65534));
     for (final ok in ['1024', '7890', '65535']) {
       expect(validProxyPort(ok), isTrue, reason: ok);
     }
@@ -19,6 +20,13 @@ void main() {
     expect(validProxyUser('a' * 64), isTrue);
     for (final bad in ['', 'a' * 65, 'a b', 'a:b', 'a@b', 'a/b', 'a\n']) {
       expect(validProxyUser(bad), isFalse, reason: bad);
+    }
+  });
+
+  test('a password of one\'s own: at least 8, and what an address can hold', () {
+    expect(validProxyPassword('p4ss-w0rd!'), isTrue);
+    for (final bad in ['', 'short77', 'a' * 65, 'with space', 'pass:word', 'pass@word', 'pass/word', 'pässword1']) {
+      expect(validProxyPassword(bad), isFalse, reason: bad);
     }
   });
 

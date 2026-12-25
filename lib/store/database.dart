@@ -45,7 +45,7 @@ class Subscriptions extends Table {
 /// name there. `options` is the sing-box options JSON (or the OpenVPN profile text for `protocol == 'openvpn'`): it holds keys
 /// and passwords, so the database file is created 0600.
 class Servers extends Table {
-  /// `t<counter>` from [Meta]: the service turns it into a tag and a file name, and never expects one to come back.
+  /// `t<counter>` from [Meta] (WARP's is `warp`): the service turns it into a tag and a file name, and never expects one to come back.
   TextColumn get id => text().customConstraint(
     "NOT NULL CHECK (length(id) BETWEEN 1 AND 32 AND id GLOB '[a-z0-9]*' AND id NOT GLOB '*[^a-z0-9_-]*')",
   )();
@@ -166,6 +166,19 @@ class TrafficBuckets extends Table {
   Set<Column> get primaryKey => {bucket};
 }
 
+/// A finished speed or leak test, as JSON (`SpeedRun`, `LeakState`). The person's own address is
+/// masked in it.
+class TestRuns extends Table {
+  /// speed_test | leak_test
+  TextColumn get kind => text()();
+
+  /// When it finished, in milliseconds.
+  IntColumn get at => integer()();
+  TextColumn get result => text()();
+  @override
+  Set<Column> get primaryKey => {kind, at};
+}
+
 /// A way auto select works on one group of servers (a subscription, or null: the servers with none). The built-in ones are rows too
 /// (made when a group first needs them, `builtin`), so the person's choice among them is stored the same way; they are read-only in
 /// the UI. `chosen` marks the mode the group's Auto row uses; at most one per group (the repository keeps it so).
@@ -177,8 +190,8 @@ class AutoModes extends Table {
   BoolColumn get builtin => boolean().withDefault(const Constant(false))();
   BoolColumn get chosen => boolean().withDefault(const Constant(false))();
 
-  /// fastest | stable | first_alive | gaming, or per connection: round_robin | sticky (the core's `AutoSpec.strategy`).
-  TextColumn get strategy => text().customConstraint("NOT NULL CHECK (strategy IN ('fastest','stable','first_alive','gaming','round_robin','sticky'))")();
+  /// fastest | stable | first_alive | gaming | speed, or per connection: round_robin | sticky (the core's `AutoSpec.strategy`).
+  TextColumn get strategy => text().customConstraint("NOT NULL CHECK (strategy IN ('fastest','stable','first_alive','gaming','speed','round_robin','sticky'))")();
 
   /// The core's `AutoSpec` numbers; 0 where the core has a default (interval: the strategy's own).
   IntColumn get activeCount => integer().customConstraint('NOT NULL DEFAULT 5 CHECK (active_count BETWEEN 1 AND 16)')();
@@ -209,10 +222,11 @@ class AutoModeServers extends Table {
 }
 
 @DriftDatabase(
-  tables: [Subscriptions, Servers, Profiles, Rules, TrafficBuckets, Meta, AutoModes, AutoModeServers],
+  tables: [Subscriptions, Servers, Profiles, Rules, TrafficBuckets, Meta, AutoModes, AutoModeServers, TestRuns],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
+  static const version = 15;
 
   /// The database in [file], created 0600: it holds what a server needs that is not a secret (its keys and passwords are in
   /// `Secrets`), and the person's rules. Opening is lazy: the first query opens it and runs any migration ([AppUpgrader] does that
@@ -227,7 +241,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => version;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -464,6 +478,30 @@ class AppDatabase extends _$AppDatabase {
       // database from before has a setting to copy; a new one starts with the rule off.
       await customStatement("INSERT OR REPLACE INTO meta (key, value) VALUES ('ipv6_from_setting', 1)");
     }
+    if (from < 13) {
+      // Auto's Highest Speed: the CHECK on `strategy` is rebuilt with it, and a group that has its built-in modes gets it after them. The
+      // choices and the subsets stay.
+      await m.alterTable(TableMigration(autoModes));
+      await _autoModeIndexes();
+      // OR IGNORE: a group holding both names already keeps its own and goes without the built-in, rather than a database that can't open.
+      await customStatement("""
+        UPDATE OR IGNORE auto_modes SET name = substr(name, 1, 50) || ' (custom)'
+        WHERE builtin = 0 AND lower(name) = 'highest speed'
+          AND EXISTS (SELECT 1 FROM auto_modes b WHERE b.builtin = 1 AND b.subscription_id IS auto_modes.subscription_id)
+      """);
+      const groups = 'SELECT subscription_id, MAX(position) AS last FROM auto_modes WHERE builtin = 1 GROUP BY subscription_id';
+      await customStatement('''
+        UPDATE auto_modes SET position = position + 1 WHERE builtin = 0
+          AND EXISTS (SELECT 1 FROM auto_modes b WHERE b.builtin = 1 AND b.subscription_id IS auto_modes.subscription_id)
+      ''');
+      await customStatement("""
+        INSERT OR IGNORE INTO auto_modes (id, subscription_id, name, builtin, chosen, strategy, position)
+        SELECT 'm' || lower(hex(randomblob(8))), g.subscription_id, 'Highest Speed', 1, 0, 'speed', g.last + 1 FROM ($groups) g
+      """);
+      // OpenConnect servers were never marked as signing in, so a saved sign-in was not sent.
+      await customStatement("UPDATE servers SET needs_auth = 1 WHERE protocol = 'openconnect' AND instr(options, 'client_certificate') = 0");
+    }
+    if (from < 14 && !await _hasTable('test_runs')) await m.createTable(testRuns);
     if (from < 3) {
       // Names are counted in bytes by the service: one too long for it makes it refuse the whole snapshot. Cut the rows already stored.
       for (final table in ['servers', 'rules']) {
@@ -475,5 +513,6 @@ class AppDatabase extends _$AppDatabase {
         }
       }
     }
+    // Version 15 changed nothing: a development build moved databases to it, and an older version can't open those.
   }
 }

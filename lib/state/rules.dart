@@ -468,6 +468,15 @@ class RulesNotifier extends Notifier<RulesState> {
     }
   }
 
+  /// Copies profile [from] with its rules and their lists as [name], and makes the copy the one in use, as a new one is.
+  Future<void> copyProfile(String from, String name) async {
+    final (p, copies) = await _repo.copyProfile(from, name);
+    for (final e in copies.entries) {
+      await ref.read(listFilesProvider).copy(e.key, e.value);
+    }
+    await _prefs.set(D.profile, p.id);
+  }
+
   Future<void> renameProfile(String id, String name) => _repo.renameProfile(id, name);
 
   Future<void> removeProfile(String id) async {

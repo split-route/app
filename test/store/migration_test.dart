@@ -24,7 +24,7 @@ void main() {
     final profiles = await db.select(db.profiles).get();
     expect(profiles.single.id, 'p1');
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 12);
+    expect(version.read<int>('user_version'), 15);
   });
 
   test('an upgrade from version 7 adds the auto mode tables and keeps its rows', () async {
@@ -101,7 +101,7 @@ void main() {
     await db.into(db.autoModes).insert(AutoModesCompanion.insert(id: 'm4', name: 'Sticky', strategy: 'sticky', stickyTtlS: const Value(300), position: 3));
     await expectLater(db.into(db.autoModes).insert(AutoModesCompanion.insert(id: 'm5', name: 'Bad', strategy: 'random', position: 4)), throwsA(anything));
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 12);
+    expect(version.read<int>('user_version'), 15);
     expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
   });
 
@@ -160,11 +160,11 @@ void main() {
     db = AppDatabase(NativeDatabase(file, setup: (d) => d.execute('PRAGMA foreign_keys = ON')));
     addTearDown(db.close);
     final modes = await (db.select(db.autoModes)..orderBy([(m) => OrderingTerm.asc(m.position)])).get();
-    expect([for (final m in modes) m.strategy], ['sticky', 'round_robin', 'fastest', 'first_alive', 'gaming', 'sticky', 'round_robin']);
+    expect([for (final m in modes) m.strategy], ['sticky', 'round_robin', 'fastest', 'first_alive', 'gaming', 'speed', 'sticky', 'round_robin']);
     expect(modes.where((m) => m.chosen).map((m) => m.strategy), ['fastest'], reason: 'a chosen Stable moves to Fastest');
-    expect(modes[5].name, 'Hash');
+    expect(modes[6].name, 'Hash');
     expect(modes.last.name, 'Round Robin (custom)', reason: 'a custom name that a built-in needs is renamed');
-    expect(modes.where((m) => m.builtin).length, 5);
+    expect(modes.where((m) => m.builtin).length, 6);
     expect((await db.select(db.autoModeServers).get()).map((x) => x.serverId), ['t1'], reason: 'the rebuild must not cascade away the subset');
   });
 
@@ -250,7 +250,64 @@ void main() {
       db.into(db.autoModes).insert(AutoModesCompanion.insert(id: 'm2', subscriptionId: const Value('s1'), name: 'Two', chosen: const Value(true), strategy: 'gaming', position: 1)),
       throwsA(anything),
     );
-    expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), 12);
+    expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), 15);
+  });
+
+  test('an upgrade from version 13 adds the test runs, again when a build already made the table', () async {
+    final dir = Directory.systemTemp.createTempSync('mig');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/v13.db');
+    var db = AppDatabase(NativeDatabase(file));
+    await db.select(db.profiles).get();
+    await db.close();
+    for (final had in [false, true]) {
+      final r = raw.sqlite3.open(file.path);
+      if (!had) r.execute('DROP TABLE test_runs');
+      r.execute('PRAGMA user_version = 13');
+      r.close();
+      db = AppDatabase(NativeDatabase(file));
+      expect((await db.select(db.testRuns).get()).length, had ? 1 : 0);
+      await db.into(db.testRuns).insertOnConflictUpdate(TestRunsCompanion.insert(kind: 'speed_test', at: 1, result: '{}'));
+      expect((await db.select(db.profiles).get()).single.id, 'p1');
+      expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), 15);
+      await db.close();
+    }
+  });
+
+  test('an upgrade from version 12 gives every group with built-in modes Highest Speed, and marks OpenConnect servers as signing in', () async {
+    final dir = Directory.systemTemp.createTempSync('mig');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/v12.db');
+    var db = AppDatabase(NativeDatabase(file));
+    await db.select(db.profiles).get();
+    await db.close();
+    final r = raw.sqlite3.open(file.path);
+    // Version 12's CHECK, which refuses the new strategy.
+    final sql = r.select("SELECT sql FROM sqlite_master WHERE name = 'auto_modes'").single['sql'] as String;
+    r.execute('DROP TABLE auto_modes');
+    r.execute(sql.replaceFirst("'speed',", ''));
+    r.execute("INSERT INTO subscriptions (id, name) VALUES ('s1', 'Sub'), ('s2', 'Bare')");
+    r.execute("""INSERT INTO auto_modes (id, subscription_id, name, builtin, chosen, strategy, position) VALUES
+      ('m1', NULL, 'Fastest', 1, 0, 'fastest', 0), ('m2', NULL, 'Gaming', 1, 0, 'gaming', 1), ('m3', NULL, 'highest speed', 0, 1, 'sticky', 2),
+      ('m4', 's1', 'Fastest', 1, 1, 'fastest', 0), ('m5', 's1', 'Highest Speed', 0, 0, 'sticky', 1), ('m6', 's1', 'Highest Speed (custom)', 0, 0, 'sticky', 2),
+      ('m7', 's2', 'Mine', 0, 0, 'fastest', 0)""");
+    r.execute("""INSERT INTO servers (id, name, protocol, options, position) VALUES ('t1', 'A', 'vless', '{}', 0),
+      ('t2', 'B', 'openconnect', '{"server":"a.b"}', 1), ('t3', 'C', 'openconnect', '{"tls":{"client_certificate":["x"]}}', 2)""");
+    r.execute("INSERT INTO auto_mode_servers (mode_id, server_id) VALUES ('m3', 't1')");
+    expect(() => r.execute("UPDATE auto_modes SET strategy = 'speed'"), throwsA(anything), reason: 'the old CHECK is in place');
+    r.execute('PRAGMA user_version = 12');
+    r.close();
+    db = AppDatabase(NativeDatabase(file, setup: (d) => d.execute('PRAGMA foreign_keys = ON')));
+    addTearDown(db.close);
+    Future<List<String>> group(String? id) async => [
+          for (final m in await (db.select(db.autoModes)..where((m) => id == null ? m.subscriptionId.isNull() : m.subscriptionId.equals(id))..orderBy([(m) => OrderingTerm.asc(m.position)])).get())
+            '${m.name}${m.builtin ? '' : '*'}${m.chosen ? '!' : ''}'
+        ];
+    expect(await group(null), ['Fastest', 'Gaming', 'Highest Speed', 'highest speed (custom)*!']);
+    expect(await group('s1'), ['Fastest!', 'Highest Speed*', 'Highest Speed (custom)*'], reason: 'both names are taken: the database still opens');
+    expect(await group('s2'), ['Mine*'], reason: 'a group with no built-ins gets them when it needs them');
+    expect((await db.select(db.autoModeServers).get()).single.modeId, 'm3');
+    expect({for (final x in await db.select(db.servers).get()) x.id: x.needsAuth}, {'t1': false, 't2': true, 't3': false});
   });
 
   test('an upgrade that fails halfway leaves the database as it was, at its old version', () async {

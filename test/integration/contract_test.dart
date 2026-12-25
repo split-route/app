@@ -10,6 +10,7 @@ import 'package:splitroute/domain/names.dart';
 import 'package:splitroute/domain/server_form.dart' as form;
 import 'package:splitroute/domain/snapshot_builder.dart';
 import 'package:splitroute/domain/sync.dart';
+import 'package:splitroute/domain/warp.dart';
 import 'package:splitroute/link/daemon_link.dart';
 import 'package:splitroute/store/database.dart';
 import 'package:splitroute/wire/splitroute/v1/supervisor.pb.dart' as pb;
@@ -89,6 +90,30 @@ void main() {
 
   const vless =
       '{"type":"vless","server":"example.com","server_port":443,"uuid":"b0e80a62-8a51-47f0-91f1-f0f7faf8d9d4"}';
+
+  // WARP_LIVE is a file with a WARP account's ID and Token, whose keys this replaces. It asks Cloudflare.
+  final live = Platform.environment['WARP_LIVE'];
+  test('a WARP account gets keys from Cloudflare that the service takes', () async {
+    final a = jsonDecode(File(live!).readAsStringSync()) as Map<String, dynamic>;
+    final id = a['ID'] as String, token = a['Token'] as String;
+    Future<int> refused(Future<Object> call) => call.then((_) => -1, onError: (Object e) => (e as GrpcError).code);
+    expect(await refused(api.warpAccount(id: id, token: token, tunnel: 'masque', license: 'aaaaaaaa-aaaaaaaa-aaaaaaaa')), StatusCode.invalidArgument);
+    expect(await refused(api.warpAccount(id: id, token: 'wrong', tunnel: 'masque')), StatusCode.notFound);
+    for (final protocol in ['h2', 'wireguard']) {
+      final r = await api.warpAccount(id: id, token: token, tunnel: warpTunnel(protocol));
+      expect((r.id, r.type), (id, 'free'));
+      final account = WarpAccount(id: r.id, token: r.token, type: r.type, tunnel: warpTunnel(protocol), keys: r.keys);
+      for (final position in ['after', 'before']) {
+        final spec = warpSpec(position: position, protocol: protocol, account: account, server: '162.159.193.1', port: 500, serverName: 'www.example.com');
+        await api.apply(buildSnapshot(SnapshotInput(vpn: true, servers: [server('t1', 'One', vless)], rules: const [], selectedId: 't1', serviceRev: warpRev, warp: spec)).snapshot);
+        await until((s) => s.running);
+      }
+      await api.apply(pb.Snapshot());
+      await until((s) => !s.running);
+    }
+    final none = warpSpec(position: 'after', protocol: 'h2', account: null);
+    expect(await refused(api.apply(pb.Snapshot(vpn: true, warp: none)).then((_) => 0)), StatusCode.invalidArgument, reason: 'never on without the WARP that was asked for');
+  }, skip: skip ?? (live == null ? 'needs WARP_LIVE' : null));
 
   test('the service speaks the API revision the app needs', () async {
     final s = await api.status();
@@ -288,6 +313,11 @@ void main() {
       },
       'socks': {'type': 'socks', 'server': 'a.example', 'server_port': 1080},
       'http': {'type': 'http', 'server': 'a.example', 'server_port': 8080},
+      'naive': form.blank('naive')
+        ..['server'] = 'a.example'
+        ..['username'] = 'u'
+        ..['password'] = 'p',
+      'masque': form.blank('masque')..['server'] = 'a.example',
     };
     for (final e in cases.entries) {
       final n = await api.parseLinks(form.wrapped(form.normalized(e.value)));

@@ -41,8 +41,8 @@ class ConnectTile : TileService() {
     private fun toggle() {
         val s = CoreService.instance
         if (s?.isForeground == true) {
-            // Asked first when the app's button would ask (StopConfirmActivity), over whatever is on screen; else at once.
-            if (s.stopQuestion?.title.isNullOrEmpty()) return Engine.tile(this, "disconnect")
+            // Asked first (StopConfirmActivity), over whatever is on screen; at once while the app has not said how to ask.
+            if (s.stopQuestion == null) return Engine.tile(this, "disconnect")
             return launch(Intent(this, StopConfirmActivity::class.java), 1)
         }
         // No VPN permission (never given, or taken back): only the app can ask, so the app opens and connects.
@@ -79,7 +79,7 @@ class ConnectTile : TileService() {
         // The tile while the panel shows it. Main thread only.
         private var listening: ConnectTile? = null
 
-        /** The notification [openApp] falls back on; the app removes it when it comes to the front. */
+        /** The notification [openApp] falls back on, and [alert]'s; the app removes it when it comes to the front. */
         const val SIGN_IN_NOTIFICATION = 2
 
         /**
@@ -90,20 +90,30 @@ class ConnectTile : TileService() {
         fun openApp(ctx: Context, title: String, text: String) {
             val i = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
             listening?.let { return it.launch(i, 2) }
+            post(ctx, title, text, CoreService.CHANNEL, R.string.notif_channel, NotificationManager.IMPORTANCE_LOW)
+        }
+
+        /** A notification that opens the app, with a sound: the person is not looking at it. */
+        fun alert(ctx: Context, title: String, text: String) =
+            post(ctx, title, text, "alerts", R.string.alert_channel, NotificationManager.IMPORTANCE_DEFAULT)
+
+        private fun post(ctx: Context, title: String, text: String, channel: String, channelName: Int, importance: Int) {
+            val i = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val nm = ctx.getSystemService(NotificationManager::class.java)
             val open = PendingIntent.getActivity(
                 ctx, 3, i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                nm.createNotificationChannel(NotificationChannel(CoreService.CHANNEL, ctx.getString(R.string.notif_channel), NotificationManager.IMPORTANCE_LOW))
-                Notification.Builder(ctx, CoreService.CHANNEL)
+                nm.createNotificationChannel(NotificationChannel(channel, ctx.getString(channelName), importance))
+                Notification.Builder(ctx, channel)
             } else {
                 @Suppress("DEPRECATION")
                 Notification.Builder(ctx)
             }
             nm.notify(
                 SIGN_IN_NOTIFICATION,
-                builder.setSmallIcon(R.drawable.ic_stat_vpn).setContentTitle(title).setContentText(text).setContentIntent(open).setAutoCancel(true).build(),
+                builder.setSmallIcon(R.drawable.ic_stat_vpn).setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
+                    .setContentIntent(open).setAutoCancel(true).build(),
             )
         }
 

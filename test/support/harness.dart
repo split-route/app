@@ -10,6 +10,8 @@ import 'package:fixnum/fixnum.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:splitroute/domain/auto_connect.dart' show NetworkNow;
+import 'package:splitroute/domain/hotkey.dart';
 import 'package:splitroute/domain/sync.dart';
 import 'package:splitroute/link/daemon_link.dart';
 import 'package:splitroute/link/service_installer.dart';
@@ -33,7 +35,8 @@ class FakeService implements ServiceApi {
 
   /// Every snapshot that arrived, oldest first.
   final history = <pb.Snapshot>[];
-  final _bootId = 'fake-boot';
+  String _bootId = 'fake-boot';
+  String version = 'fake';
   int connectedSince = 0;
   final _rnd = Random(3);
   double _down = 3e6, _up = 3e5;
@@ -47,8 +50,16 @@ class FakeService implements ServiceApi {
   /// Set: Auto select has moved the route to this tunnel (the others, loaded, read as disconnected like the real service's).
   String? autoCurrent;
 
+  /// What status reports as the last measurement of the default server.
+  pb.LatencyStatus? measured;
+
+  /// What status says of WARP; `down` until there is another account than the one named in [warpGone].
+  pb.WarpStatus? warpState;
+  String? warpGone;
+
   /// A server's time in ms for `test`; null in the map is a miss, an absent key is the random default.
   final latency = <String, int?>{};
+  GrpcError? testError;
 
   /// What status reports as each server's exit, and what serverCountries answers (after [countriesGate], when one is set).
   final exits = <String, pb.ExitInfo>{};
@@ -61,8 +72,10 @@ class FakeService implements ServiceApi {
   Future<pb.StatusResponse?> status() async {
     if (down) return null;
     final s = applied;
-    final r = pb.StatusResponse(version: 'fake', apiRev: apiRev, bootId: _bootId, running: s?.vpn ?? false);
+    final r = pb.StatusResponse(version: version, apiRev: apiRev, bootId: _bootId, running: s?.vpn ?? false, killSwitch: pb.KillSwitchStatus(armed: s != null && s.killSwitch && (s.vpn || s.killSwitchAlways)));
     r.exits.addAll(exits);
+    if (measured != null) r.latency = measured!;
+    if (warpState != null) r.warp = warpState!;
     if (s != null && s.vpn) {
       for (final t in s.tunnels) {
         final state = autoCurrent != null ? (t.id == autoCurrent ? 'connected' : 'disconnected') : t.id == s.selected ? (t.needsAuth && t.password.isEmpty ? 'needs_auth' : 'connected') : 'ready';
@@ -85,7 +98,7 @@ class FakeService implements ServiceApi {
   }
 
   @override
-  Future<pb.TestResponse> test(List<String> ids, {String method = '', String url = '', int timeoutMs = 0}) async => pb.TestResponse(results: [
+  Future<pb.TestResponse> test(List<String> ids, {String method = '', String url = '', int timeoutMs = 0}) async => testError != null ? throw testError! : pb.TestResponse(results: [
         for (final id in ids) MapEntry(id, latency.containsKey(id) ? (latency[id] == null ? pb.TestResult(error: 'Timeout') : pb.TestResult(ms: latency[id]!)) : _rnd.nextInt(10) == 0 ? pb.TestResult(error: 'Timeout') : pb.TestResult(ms: 40 + _rnd.nextInt(500))),
       ]);
 
@@ -107,7 +120,42 @@ class FakeService implements ServiceApi {
   }
 
   @override
-  Future<pb.ExitIpResponse> exitIp() async => pb.ExitIpResponse(ip: '185.1.2.3', country: 'DE');
+  Future<pb.ExitIpResponse> exitIp() async => pb.ExitIpResponse(ip: '185.1.2.3', country: 'DE', provider: 'hetzner');
+  @override
+  Future<pb.ExitIpResponse> directIp() async => pb.ExitIpResponse(ip: '198.51.100.7', country: 'FI', asn: 64500);
+
+  /// What [warpAccount] was asked, and the error it gives.
+  final warpAsked = <String>[];
+  GrpcError? warpError, warpLicenseError;
+  Completer<void>? warpGate;
+  @override
+  Future<pb.WarpAccountResponse> warpAccount({String id = '', String token = '', required String tunnel, String license = ''}) async {
+    warpAsked.add('$id/$token/$tunnel/$license');
+    await warpGate?.future;
+    if (warpError case final e?) throw e;
+    if (warpLicenseError case final e? when license.isNotEmpty) throw e;
+    return pb.WarpAccountResponse(id: id.isEmpty ? 'dev${warpAsked.length}' : id, token: 'tok', type: license.isEmpty ? 'free' : 'unlimited', keys: [1, 2, 3]);
+  }
+
+  pb.WarpInfoResponse warpSays = pb.WarpInfoResponse(type: 'free', devices: 1, createdMs: Int64(1798100000000));
+  final warpRemoved = <String>[];
+  @override
+  Future<pb.WarpInfoResponse> warpInfo(String id, String token) async => id == warpGone ? throw const GrpcError.notFound('gone') : warpError == null ? warpSays : throw warpError!;
+  @override
+  Future<void> warpRemove(String id, String token) async => warpRemoved.add('$id/$token');
+
+  /// What [warpScan] gives, and what [checkNetwork] finds.
+  Stream<pb.WarpScanEvent> Function()? scan;
+  pb.CheckNetworkResponse network = pb.CheckNetworkResponse(network: true, internet: true, dns: true);
+  @override
+  Stream<pb.WarpScanEvent> warpScan(List<int> keys, {String serverName = ''}) => scan?.call() ?? const Stream.empty();
+  @override
+  Future<pb.CheckNetworkResponse> checkNetwork() async => network;
+
+  /// What [speedTest] gives; null never answers.
+  Stream<pb.SpeedTestEvent> Function()? speed;
+  @override
+  Stream<pb.SpeedTestEvent> speedTest() => speed?.call() ?? const Stream.empty();
   int latencyRuns = 0;
   @override
   Future<void> runLatency() async => latencyRuns++;
@@ -215,6 +263,7 @@ Future<void> seed(Repository repo, AppDatabase db) async {
           position: 100 + j++, // after the built-in rules every profile has
         ));
   }
+  await db.into(db.meta).insertOnConflictUpdate(MetaCompanion.insert(key: 'rule_id', value: 100)); // past the ids above
 }
 
 String _country(String flag) {
@@ -232,7 +281,7 @@ class Harness {
 }
 
 /// Everything the app needs, in memory. [prefsValues] seeds the preferences.
-Future<Harness> harness({Map<String, Object> prefsValues = const {}, bool seeded = true, NativeApi? native, Fetcher? fetcher}) async {
+Future<Harness> harness({Map<String, Object> prefsValues = const {}, bool seeded = true, NativeApi? native, Fetcher? fetcher, bool warp = false}) async {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true; // every test has its own in-memory database
   SharedPreferences.setMockInitialValues({K.onboarded.name: true, ...prefsValues});
   final prefs = await SharedPreferences.getInstance();
@@ -240,6 +289,7 @@ Future<Harness> harness({Map<String, Object> prefsValues = const {}, bool seeded
   final tmp = Directory.systemTemp.createTempSync('sr');
   final secrets = Secrets(File('${tmp.path}/secrets.json'));
   final repo = Repository(db, secrets);
+  if (warp) await repo.addWarp();
   if (seeded) await seed(repo, db);
   final service = FakeService();
   return Harness(db, service, [
@@ -297,6 +347,12 @@ class FakeNative implements NativeApi {
   @override
   Future<void> showWindow() async => windowShown++;
   @override
+  Future<void> setBackgroundUpdates(bool on) async => backgroundUpdates = on;
+  bool? backgroundUpdates;
+  @override
+  Future<void> endBackground() async => backgroundEnds++;
+  var backgroundEnds = 0;
+  @override
   Future<void> replyQuit(bool allow) async => quitReplies.add(allow);
   var terminateCalls = 0;
   @override
@@ -304,6 +360,14 @@ class FakeNative implements NativeApi {
     terminateCalls++;
     quits.add(null); // the system asks back, as it does for the real thing
   }
+  NetworkHere? here = (router: 'a4:91:b1:00:11:22', ssid: '', bssid: '');
+  @override
+  Future<NetworkHere?> currentNetwork() async => here;
+  NetworkNow now = (kind: '', key: '', name: '', id: '');
+  @override
+  Future<NetworkNow> networkNow() async => now;
+  @override
+  Future<void> watchChanged() async {}
   @override
   Future<bool> launchAtLogin() async => false;
   @override
@@ -320,6 +384,21 @@ class FakeNative implements NativeApi {
   Future<List<String>?> readQr({String? path}) async {
     qrReads.add(path);
     return qr;
+  }
+
+  /// What [readScreenQr] answers; [screenDenied] makes it fail for want of the permission.
+  List<String>? screenQr;
+  var screenDenied = false;
+  @override
+  Future<List<String>?> readScreenQr() async => screenDenied ? throw const ScreenCaptureDenied() : screenQr;
+
+  /// The shortcuts registered now, and the actions the system refuses one for.
+  Map<String, Hotkey> hotkeys = const {};
+  Set<String> hotkeysTaken = const {};
+  @override
+  Future<Set<String>> setHotkeys(Map<String, Hotkey> keys) async {
+    hotkeys = keys;
+    return hotkeysTaken.intersection(keys.keys.toSet());
   }
 }
 
@@ -338,10 +417,27 @@ class FakeInstaller implements ServiceInstaller {
   final FakeService service;
   var installs = 0;
 
+  /// The person at the password prompt: answered with null, or with why nothing is installed. Null asks nobody.
+  Completer<String?>? prompt;
+
+  /// The new service on its way up, after the old one stopped.
+  Completer<void>? starting;
+
+  @override
+  Future<String?> version() async => 'fake';
+
   @override
   Future<String?> install() async {
     installs++;
-    service.down = false;
+    if (await prompt?.future case final why?) return why;
+    if (starting case final s?) {
+      service.down = true;
+      await s.future;
+    }
+    service
+      ..down = false
+      ..version = 'fake'
+      .._bootId = 'boot-$installs';
     return null;
   }
 

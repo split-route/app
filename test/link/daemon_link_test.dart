@@ -10,6 +10,21 @@ import 'package:splitroute/link/watch_client.dart';
 import 'package:splitroute/wire/splitroute/v1/supervisor.pbgrpc.dart';
 
 class FakeSupervisor extends SupervisorServiceBase {
+  @override
+  Future<ExitIpResponse> directIp(ServiceCall call, DirectIpRequest request) async => throw GrpcError.unimplemented();
+  @override
+  Future<WarpAccountResponse> warpAccount(ServiceCall call, WarpAccountRequest request) async => throw GrpcError.unimplemented();
+  @override
+  Future<WarpInfoResponse> warpInfo(ServiceCall call, WarpInfoRequest request) async => throw GrpcError.unimplemented();
+  @override
+  Future<WarpRemoveResponse> warpRemove(ServiceCall call, WarpRemoveRequest request) async => throw GrpcError.unimplemented();
+  @override
+  Stream<WarpScanEvent> warpScan(ServiceCall call, WarpScanRequest request) => throw GrpcError.unimplemented();
+  @override
+  Future<CheckNetworkResponse> checkNetwork(ServiceCall call, CheckNetworkRequest request) async => throw GrpcError.unimplemented();
+  @override
+  Stream<SpeedTestEvent> speedTest(ServiceCall call, SpeedTestRequest request) => throw GrpcError.unimplemented();
+
   int apiRev = requiredApiRev;
   ApplyRequest? applied;
 

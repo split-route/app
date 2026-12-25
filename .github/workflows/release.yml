@@ -28,7 +28,7 @@ env:
 
 jobs:
   release:
-    # Apple silicon, macOS 27 with Xcode 27; the build is universal (release_macos.sh checks every binary has both architectures).
+    # Apple silicon, macOS 27 with Xcode 27; the build is universal, then split by kind of Mac (release_macos.sh checks every binary has both architectures).
     runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
@@ -114,7 +114,8 @@ jobs:
           cat > notes.md <<'NOTES'
           ## Install
 
-          Download the DMG below and drag Split Route to Applications. The app is not notarized: the first time, open it from
+          Download the DMG for your Mac (`apple_silicon` for M1 and later, `intel` for the others: see Apple menu > About This Mac) and
+          drag Split Route to Applications. The app is not notarized: the first time, open it from
           System Settings > Privacy & Security > "Open Anyway", and allow the service under General > Login Items.
           Needs macOS 14 or later.
 
@@ -144,10 +145,6 @@ jobs:
           repository: split-route/core
           ref: ${{ env.CORE_REF }}
           path: core
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: core/go.mod
-          cache-dependency-path: core/go.sum
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -211,6 +208,12 @@ jobs:
             /usr/local/lib/android/sdk/ndk/28.2.13676358
             /usr/local/lib/android/sdk/cmake/3.22.1
           key: android-ndk-28.2.13676358-cmake-3.22.1
+      # Go is needed only to build the core, and its cache is large to restore.
+      - uses: actions/setup-go@v5
+        if: steps.aar.outputs.cache-hit != 'true'
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
       - name: Build the core
         if: steps.aar.outputs.cache-hit != 'true'
         env:

@@ -2,6 +2,11 @@
 <resources>
     <string name="app_name">Split Route</string>
     <string name="notif_channel">VPN status</string>
+    <string name="alert_channel">Alerts</string>
+    <string name="watch_channel">Automatic connection</string>
+    <string name="watch_title">Watching for network changes</string>
     <string name="notif_title">Split Route</string>
     <string name="notif_text">The VPN is on</string>
+    <string name="pause_title">Paused until %1$s</string>
+    <string name="pause_resume">Resume now</string>
 </resources>

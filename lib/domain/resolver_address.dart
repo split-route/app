@@ -60,7 +60,7 @@ String? _v6(String s) {
 class ResolverEndpoint {
   const ResolverEndpoint({required this.type, required this.host, required this.port, required this.path, required this.text});
 
-  /// udp, tcp, tls, https or quic (never empty).
+  /// udp, tcp, tls, https, h3 or quic (never empty).
   final String type;
 
   /// An IP address in its canonical text, or a lower-case name.
@@ -69,7 +69,7 @@ class ResolverEndpoint {
   /// 0 is the protocol's own port.
   final int port;
 
-  /// The DoH path; empty is /dns-query, and only https has one.
+  /// The DoH path; empty is /dns-query, and only https and h3 have one.
   final String path;
 
   /// What is stored: the bare address when the port and path are the defaults and the host is an address (the shape of the presets),
@@ -77,7 +77,7 @@ class ResolverEndpoint {
   final String text;
 }
 
-const _resolverSchemes = {'udp': 53, 'tcp': 53, 'tls': 853, 'https': 443, 'quic': 853};
+const _resolverSchemes = {'udp': 53, 'tcp': 53, 'tls': 853, 'https': 443, 'quic': 853, 'h3': 443};
 final _resolverName = RegExp(r'^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$');
 final _resolverPath = RegExp(r'^/[A-Za-z0-9/_.~%-]{0,127}$');
 
@@ -92,7 +92,7 @@ String? _resolverHost(String s) {
 }
 
 /// Reads what a person typed as a resolver: an address (asked with [type]) or `scheme://host[:port][/path]` with a scheme of udp, tcp,
-/// tls, https or quic, a host that is an address or a name, and a path for https only. Null when it is none of those.
+/// tls, https, h3 or quic, a host that is an address or a name, and a path for https and h3 only. Null when it is none of those.
 ResolverEndpoint? parseResolverEndpoint(String input, {String type = 'udp'}) {
   final s = input.trim();
   if (s.isEmpty || s.contains(RegExp(r'[\s?#@\\]'))) return null;
@@ -137,7 +137,7 @@ ResolverEndpoint? parseResolverEndpoint(String input, {String type = 'udp'}) {
     if (p < 1 || p > 65535 || portText.startsWith('0')) return null;
     port = p == own ? 0 : p;
   }
-  if (scheme == 'https' ? (path == '/dns-query' ? false : (path.isNotEmpty && !_resolverPath.hasMatch(path))) : path.isNotEmpty) return null;
+  if (scheme == 'https' || scheme == 'h3' ? (path == '/dns-query' ? false : (path.isNotEmpty && !_resolverPath.hasMatch(path))) : path.isNotEmpty) return null;
   if (path == '/dns-query') path = '';
   final isIp = canonicalResolver(h) != null;
   if (isIp && port == 0 && path.isEmpty) return ResolverEndpoint(type: scheme, host: h, port: 0, path: '', text: h);

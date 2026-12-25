@@ -160,10 +160,10 @@ class _PowerButtonState extends State<PowerButton> {
   }
 }
 
-/// HH:MM:SS since the connection came up, ticking each second.
+/// HH:MM:SS since the connection came up, or left until [until], ticking each second.
 class SessionClock extends StatefulWidget {
-  const SessionClock({super.key, required this.since});
-  final DateTime? since;
+  const SessionClock({super.key, required this.since, this.until});
+  final DateTime? since, until;
 
   @override
   State<SessionClock> createState() => _SessionClockState();
@@ -186,8 +186,9 @@ class _SessionClockState extends State<SessionClock> {
 
   @override
   Widget build(BuildContext context) {
-    final d = widget.since == null ? Duration.zero : DateTime.now().difference(widget.since!);
-    return Text(uptime(d), style: AppText.mono(16, 600).copyWith(color: context.c.ink));
+    final now = DateTime.now();
+    final d = widget.until?.difference(now) ?? (widget.since == null ? Duration.zero : now.difference(widget.since!));
+    return Text(uptime(d.isNegative ? Duration.zero : d), style: AppText.mono(16, 600).copyWith(color: context.c.ink));
   }
 }
 
@@ -486,12 +487,15 @@ class LatencyBadge extends ConsumerWidget {
 
 /// A card that only leads to another page: an icon, a title, and a chevron (or a note while there is no page yet, [onTap] null).
 class NavTile extends StatelessWidget {
-  const NavTile({super.key, required this.title, required this.icon, required this.tone, this.onTap, this.note});
+  const NavTile({super.key, required this.title, required this.icon, required this.tone, this.onTap, this.note, this.noteIcon});
   final String title;
   final IconData icon;
   final Color tone;
   final VoidCallback? onTap;
   final String? note;
+
+  /// Before the note.
+  final IconData? noteIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -521,10 +525,15 @@ class NavTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(title, style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(title, style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 2, overflow: TextOverflow.ellipsis),
                       if (note != null) ...[
                         const SizedBox(height: 4),
-                        Text(note!, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Row(
+                          children: [
+                            if (noteIcon != null) ...[Icon(noteIcon, size: 13, color: c.inkSecondary), const SizedBox(width: 5)],
+                            Flexible(child: Text(note!, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                          ],
+                        ),
                       ],
                     ],
                   ),

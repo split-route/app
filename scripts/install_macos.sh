@@ -23,7 +23,7 @@ DST=/Applications/Splitroute.app
 BUNDLE_ID=io.splitroute.app
 OLD_BUNDLE_ID=io.github.aliraghebi.splitroute.app # before 0.7
 OLD_LABEL=io.github.aliraghebi.splitroute
-TAGS=with_gvisor,with_quic,with_utls,with_wireguard,with_openvpn,with_openconnect
+TAGS=with_gvisor,with_quic,with_utls,with_wireguard,with_openvpn,with_openconnect,with_sstp,with_ikev2,with_naive_outbound,with_dhcp
 VERSION=${VERSION:-$(git describe --tags --always --dirty 2>/dev/null || echo dev)}
 
 security find-identity -p codesigning 2>/dev/null | grep -q "$ID" || { echo "error: no signing identity $ID in your keychains (import CI's .p12: the SIGNING_P12_BASE64 secret)" >&2; exit 1; }
@@ -59,9 +59,11 @@ fi
 [ "${DRY:-}" = 1 ] && { echo "DRY=1: built and signed $APP; nothing was replaced"; exit 0; }
 
 echo "==> quitting the app"
-for b in "$BUNDLE_ID" "$OLD_BUNDLE_ID"; do osascript -e "tell application id \"$b\" to quit" >/dev/null 2>&1 || true; done
-for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -x Splitroute >/dev/null || break; sleep 1; done
+# A signal, not a quit: while connected a quit asks the person. The connection stays with the service.
 pkill -x Splitroute 2>/dev/null || true
+osascript -e "tell application id \"$OLD_BUNDLE_ID\" to quit" >/dev/null 2>&1 || true
+for _ in 1 2 3 4 5 6 7 8 9 10; do pgrep -x Splitroute >/dev/null || break; sleep 1; done
+pkill -9 -x Splitroute 2>/dev/null || true
 
 echo "==> stopping the old service"
 # The old kill switch rules first (its program is in the app that is about to go), then the service itself.

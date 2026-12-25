@@ -20,22 +20,21 @@ abstract final class K {
   static const tlsFragment = PrefKey<bool>('tlsFragment', false);
   static const tlsRecordFragment = PrefKey<bool>('tlsRecordFragment', false);
   static const killSwitch = PrefKey<bool>('killSwitch', false);
+  static const killSwitchAlways = PrefKey<bool>('killSwitchAlways', false); // block while the VPN is switched off too, not only when it drops
   static const killSwitchLan = PrefKey<bool>('killSwitchLan', true);
   static const alwaysOn = PrefKey<bool>('alwaysOn', false);
+  static const autoConnect = PrefKey<bool>('autoConnect', false); // by the network the device is on (Android's WatchService reads it too)
+  static const autoConnectMobile = PrefKey<bool>('autoConnectMobile', true); // on mobile data as well
+  static const trustedNetworks = PrefKey<String>('trustedNetworks', ''); // see parseTrusted
   static const disconnectOnSleep = PrefKey<bool>('disconnectOnSleep', false);
   static const launchAtLogin = PrefKey<bool>('launchAtLogin', false);
   static const subAutoUpdate = PrefKey<bool>('subAutoUpdate', true);
-  static const subInterval = PrefKey<int>('subInterval', 24);
+  static const subInterval = PrefKey<int>('subInterval', 6);
   static const subOnOpen = PrefKey<bool>('subOnOpen', false);
   static const ruleAutoUpdate = PrefKey<bool>('ruleAutoUpdate', true);
-  static const ruleInterval = PrefKey<int>('ruleInterval', 24);
+  static const ruleInterval = PrefKey<int>('ruleInterval', 48);
   static const ruleOnOpen = PrefKey<bool>('ruleOnOpen', false);
-  static const subLast = PrefKey<int>('subLast', 0); // when subscriptions were last tried (ms since 1970), success or not
-  static const ruleLast = PrefKey<int>('ruleLast', 0);
-  static const confirmDisconnect = PrefKey<bool>('confirmDisconnect', true);
-  static const confirmKillSwitch = PrefKey<bool>('confirmKillSwitch', true);
-  static const confirmProfile = PrefKey<bool>('confirmProfile', true);
-  static const quitAction = PrefKey<String>('quitAction', 'ask'); // ask | keep | disconnect
+  static const subLast = PrefKey<int>('subLast', 0); // when a subscription was last tried (ms since 1970), by itself or by hand, success or not
   static const blockStun = PrefKey<bool>('blockStun', false);
   static const blockQuic = PrefKey<bool>('blockQuic', false);
   static const tlsFingerprint = PrefKey<String>('tlsFingerprint', '');
@@ -53,6 +52,23 @@ abstract final class K {
   static const preferServerDns = PrefKey<bool>('preferServerDns', true); // OpenVPN: ask the resolvers the server pushes
   static const tunStack = PrefKey<String>('tunStack', ''); // '' is the service's default, or 'gvisor'
   static const tunMtu = PrefKey<int>('tunMtu', 0);
+  static const tunExclude = PrefKey<String>('tunExclude', ''); // networks the tunnel leaves out, as typed (see parseTunExclude)
+  static const dnsHosts = PrefKey<String>('dnsHosts', ''); // names with fixed addresses (see parseDnsHosts)
+  static const mdns = PrefKey<bool>('mdns', false); // ask the local network for .local names
+  static const dnsCache = PrefKey<bool>('dnsCache', true);
+  static const dnsCacheSize = PrefKey<int>('dnsCacheSize', 0); // 0 is the service's default
+  static const dnsStale = PrefKey<bool>('dnsStale', false); // answer from an expired entry, and refresh it
+  static const udpTimeout = PrefKey<int>('udpTimeout', 0); // seconds; 0 is the service's default
+  static const udpMapping = PrefKey<String>('udpMapping', '');
+  static const udpFiltering = PrefKey<String>('udpFiltering', '');
+  static const udpNatMax = PrefKey<int>('udpNatMax', 0);
+  static const warp = PrefKey<String>('warp', ''); // Cloudflare WARP: '' is off, 'after' or 'before' the server (see warpSpec)
+  static const warpProtocol = PrefKey<String>('warpProtocol', 'h2');
+  static const warpMtu = PrefKey<int>('warpMtu', 0); // 0 is the service's default
+  static const warpServer = PrefKey<String>('warpServer', ''); // these three: before the server only; empty is Cloudflare's own
+  static const warpPort = PrefKey<int>('warpPort', 0);
+  static const warpName = PrefKey<String>('warpName', '');
+  static const hotkeys = PrefKey<String>('hotkeys', ''); // the system-wide shortcuts (macOS; see Hotkey)
   static const testUrl = PrefKey<String>('testUrl', 'http://captive.apple.com/hotspot-detect.html');
   static const testCustomUrl = PrefKey<String>('testCustomUrl', ''); // the address behind the "Custom" choice
   static const autoUpdateCheck = PrefKey<bool>('autoUpdateCheck', true);
@@ -70,7 +86,8 @@ class Prefs {
 
   T get<T>(PrefKey<T> k) {
     final v = _store.get(k.name);
-    return v is T ? v : k.def;
+    // Where a String? is wanted T is that, and an unset key would pass as one.
+    return v is T && v != null ? v : k.def;
   }
 }
 
@@ -101,9 +118,12 @@ extension PrefsRef on WidgetRef {
   void setPref<T>(PrefKey<T> k, T v) => read(prefsProvider.notifier).set(k, v);
 }
 
-/// How long each try of a server test waits for an answer. Fixed: a CDN-fronted server can take several seconds for a first handshake,
-/// and a name with several addresses may spend sing-box's 5s connect timeout on one that is blocked before it dials the next.
-const testTimeoutSec = 10;
+/// How long the first try of a server test waits for an answer (the service gives the second one less). Fixed: a server that needs
+/// longer than this to answer is no use, and a lost first packet has been sent again by then.
+const testTimeoutSec = 5;
+
+/// The same for the service's own checks (Auto, the chosen server's latency), which decide to leave a server: a busy line gets longer.
+const checkTimeoutSec = 10;
 
 /// Ready-made test addresses, the most used first (every one of them answers with an empty or tiny body; the first group are the
 /// endpoints phones and browsers themselves ask). The names are unique: a site that answers both on http and https is listed twice.
@@ -131,12 +151,18 @@ const testUrlPresets = <(String, String)>[
 abstract final class D {
   static const vpnOn = PrefKey<bool>('vpnOn', false);
 
+  /// The stay on a network auto-connect last acted on (see `networkStay`): it acts once on each.
+  static const autoNetwork = PrefKey<String>('autoNetwork', '');
+
   /// The speeds beside the menu bar icon while connected (macOS, like Shadowrocket's speed view).
   static const traySpeed = PrefKey<bool>('traySpeed', false);
 
   /// The time connected beside the menu bar icon while connected (macOS).
   static const trayTime = PrefKey<bool>('trayTime', false);
   static const selectedServer = PrefKey<String>('selectedServer', '');
+
+  /// The servers chosen last, newest first, comma separated (the menu bar's Recent).
+  static const recentServers = PrefKey<String>('recentServers', '');
 
   /// The group whose Auto row is selected: '' none, '-' the servers with no subscription, else the subscription id. Auto stays on until
   /// another server is chosen. The mode is the group's chosen one (`AutoModes.chosen`).
@@ -145,13 +171,24 @@ abstract final class D {
 
   /// Proxy mode: a local SOCKS and HTTP proxy instead of the VPN. The password is a secret and is kept in `Secrets`.
   static const proxyMode = PrefKey<bool>('proxyMode', false);
-  static const proxyPort = PrefKey<int>('proxyPort', 7890);
-  static const proxyLan = PrefKey<bool>('proxyLan', false); // listen on every address (needs the login)
-  static const proxyAuth = PrefKey<bool>('proxyAuth', true); // the login of a loopback proxy; always on when shared
+  static const proxyPort = PrefKey<int>('proxyPort', 7890); // SOCKS (and HTTP, for who used it before HTTP had its own)
+  static const proxyHttpPort = PrefKey<int>('proxyHttpPort', 7891); // read through httpPortBeside
+  static const proxyLan = PrefKey<bool>('proxyLan', false); // listen on every address in proxy mode
+  static const proxyShare = PrefKey<bool>('proxyShare', false); // the proxy beside the VPN, for other devices
+  static const proxyAuth = PrefKey<bool>('proxyAuth', true); // the proxy asks for a login
   static const proxyUser = PrefKey<String>('proxyUser', 'splitroute');
 
   /// The Swift app's data was brought over, or the person said no: the app does not ask again.
   static const legacyHandled = PrefKey<bool>('legacyHandled', false);
+
+  /// The stage of data and time each subscription's person was last told of (see `subscriptionAlerts`), as JSON.
+  static const subAlerts = PrefKey<String>('subAlerts', '{}');
+
+  /// When a paused connection comes back (ms since 1970); 0: no pause. Android's WatchService reads it too.
+  static const pausedUntil = PrefKey<int>('pausedUntil', 0);
+
+  /// When a subscription is next due (ms since 1970): what the system's hourly look reads before it starts the app for an update.
+  static const subDue = PrefKey<int>('subDue', 0);
 
   /// The first bucket Statistics may pull from the service: after a reset, the service's older log is not pulled back.
   static const statsFrom = PrefKey<int>('statsFrom', 0);

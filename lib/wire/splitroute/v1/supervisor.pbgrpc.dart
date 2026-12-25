@@ -149,6 +149,69 @@ class SupervisorClient extends $grpc.Client {
         options: options);
   }
 
+  /// SpeedTest (API rev 44) measures the line through the default tunnel, or without one while the VPN is off. Every event has all
+  /// that is known so far; the last one's phase is done. Cancelling the call ends the test. One runs at a time.
+  $grpc.ResponseStream<$0.SpeedTestEvent> speedTest(
+    $0.SpeedTestRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createStreamingCall(
+        _$speedTest, $async.Stream.fromIterable([request]),
+        options: options);
+  }
+
+  /// DirectIp (API rev 44) is the address the internet sees outside the VPN: what a leak would show.
+  $grpc.ResponseFuture<$0.ExitIpResponse> directIp(
+    $0.DirectIpRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$directIp, request, options: options);
+  }
+
+  /// WarpAccount (API rev 48) makes a Cloudflare WARP account, or gives one new keys (for the other tunnel) or a license key. The service
+  /// keeps nothing of it. A refused license is INVALID_ARGUMENT, an account Cloudflare no longer knows NOT_FOUND.
+  $grpc.ResponseFuture<$0.WarpAccountResponse> warpAccount(
+    $0.WarpAccountRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$warpAccount, request, options: options);
+  }
+
+  /// WarpInfo (API rev 48) is what Cloudflare says of an account, WarpRemove (API rev 48) takes this device off it, which frees a place on a
+  /// license key. An account Cloudflare no longer knows is NOT_FOUND for the first, and done for the second.
+  $grpc.ResponseFuture<$0.WarpInfoResponse> warpInfo(
+    $0.WarpInfoRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$warpInfo, request, options: options);
+  }
+
+  $grpc.ResponseFuture<$0.WarpRemoveResponse> warpRemove(
+    $0.WarpRemoveRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$warpRemove, request, options: options);
+  }
+
+  /// WarpScan (API rev 48) tries the places WARP answers at, for the tunnel the keys are for, and streams each as it is known. Only while the
+  /// VPN is off; turning it on ends the search.
+  $grpc.ResponseStream<$0.WarpScanEvent> warpScan(
+    $0.WarpScanRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createStreamingCall(
+        _$warpScan, $async.Stream.fromIterable([request]),
+        options: options);
+  }
+
+  /// CheckNetwork (API rev 48) is what works around the VPN.
+  $grpc.ResponseFuture<$0.CheckNetworkResponse> checkNetwork(
+    $0.CheckNetworkRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$checkNetwork, request, options: options);
+  }
+
   // method descriptors
 
   static final _$status =
@@ -222,6 +285,41 @@ class SupervisorClient extends $grpc.Client {
           '/splitroute.v1.Supervisor/TestStream',
           ($0.TestStreamRequest value) => value.writeToBuffer(),
           $0.TestEvent.fromBuffer);
+  static final _$speedTest =
+      $grpc.ClientMethod<$0.SpeedTestRequest, $0.SpeedTestEvent>(
+          '/splitroute.v1.Supervisor/SpeedTest',
+          ($0.SpeedTestRequest value) => value.writeToBuffer(),
+          $0.SpeedTestEvent.fromBuffer);
+  static final _$directIp =
+      $grpc.ClientMethod<$0.DirectIpRequest, $0.ExitIpResponse>(
+          '/splitroute.v1.Supervisor/DirectIp',
+          ($0.DirectIpRequest value) => value.writeToBuffer(),
+          $0.ExitIpResponse.fromBuffer);
+  static final _$warpAccount =
+      $grpc.ClientMethod<$0.WarpAccountRequest, $0.WarpAccountResponse>(
+          '/splitroute.v1.Supervisor/WarpAccount',
+          ($0.WarpAccountRequest value) => value.writeToBuffer(),
+          $0.WarpAccountResponse.fromBuffer);
+  static final _$warpInfo =
+      $grpc.ClientMethod<$0.WarpInfoRequest, $0.WarpInfoResponse>(
+          '/splitroute.v1.Supervisor/WarpInfo',
+          ($0.WarpInfoRequest value) => value.writeToBuffer(),
+          $0.WarpInfoResponse.fromBuffer);
+  static final _$warpRemove =
+      $grpc.ClientMethod<$0.WarpRemoveRequest, $0.WarpRemoveResponse>(
+          '/splitroute.v1.Supervisor/WarpRemove',
+          ($0.WarpRemoveRequest value) => value.writeToBuffer(),
+          $0.WarpRemoveResponse.fromBuffer);
+  static final _$warpScan =
+      $grpc.ClientMethod<$0.WarpScanRequest, $0.WarpScanEvent>(
+          '/splitroute.v1.Supervisor/WarpScan',
+          ($0.WarpScanRequest value) => value.writeToBuffer(),
+          $0.WarpScanEvent.fromBuffer);
+  static final _$checkNetwork =
+      $grpc.ClientMethod<$0.CheckNetworkRequest, $0.CheckNetworkResponse>(
+          '/splitroute.v1.Supervisor/CheckNetwork',
+          ($0.CheckNetworkRequest value) => value.writeToBuffer(),
+          $0.CheckNetworkResponse.fromBuffer);
 }
 
 @$pb.GrpcServiceName('splitroute.v1.Supervisor')
@@ -340,6 +438,59 @@ abstract class SupervisorServiceBase extends $grpc.Service {
         true,
         ($core.List<$core.int> value) => $0.TestStreamRequest.fromBuffer(value),
         ($0.TestEvent value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.SpeedTestRequest, $0.SpeedTestEvent>(
+        'SpeedTest',
+        speedTest_Pre,
+        false,
+        true,
+        ($core.List<$core.int> value) => $0.SpeedTestRequest.fromBuffer(value),
+        ($0.SpeedTestEvent value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.DirectIpRequest, $0.ExitIpResponse>(
+        'DirectIp',
+        directIp_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.DirectIpRequest.fromBuffer(value),
+        ($0.ExitIpResponse value) => value.writeToBuffer()));
+    $addMethod(
+        $grpc.ServiceMethod<$0.WarpAccountRequest, $0.WarpAccountResponse>(
+            'WarpAccount',
+            warpAccount_Pre,
+            false,
+            false,
+            ($core.List<$core.int> value) =>
+                $0.WarpAccountRequest.fromBuffer(value),
+            ($0.WarpAccountResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.WarpInfoRequest, $0.WarpInfoResponse>(
+        'WarpInfo',
+        warpInfo_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.WarpInfoRequest.fromBuffer(value),
+        ($0.WarpInfoResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.WarpRemoveRequest, $0.WarpRemoveResponse>(
+        'WarpRemove',
+        warpRemove_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.WarpRemoveRequest.fromBuffer(value),
+        ($0.WarpRemoveResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.WarpScanRequest, $0.WarpScanEvent>(
+        'WarpScan',
+        warpScan_Pre,
+        false,
+        true,
+        ($core.List<$core.int> value) => $0.WarpScanRequest.fromBuffer(value),
+        ($0.WarpScanEvent value) => value.writeToBuffer()));
+    $addMethod(
+        $grpc.ServiceMethod<$0.CheckNetworkRequest, $0.CheckNetworkResponse>(
+            'CheckNetwork',
+            checkNetwork_Pre,
+            false,
+            false,
+            ($core.List<$core.int> value) =>
+                $0.CheckNetworkRequest.fromBuffer(value),
+            ($0.CheckNetworkResponse value) => value.writeToBuffer()));
   }
 
   $async.Future<$0.StatusResponse> status_Pre(
@@ -463,6 +614,63 @@ abstract class SupervisorServiceBase extends $grpc.Service {
 
   $async.Stream<$0.TestEvent> testStream(
       $grpc.ServiceCall call, $0.TestStreamRequest request);
+
+  $async.Stream<$0.SpeedTestEvent> speedTest_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.SpeedTestRequest> $request) async* {
+    yield* speedTest($call, await $request);
+  }
+
+  $async.Stream<$0.SpeedTestEvent> speedTest(
+      $grpc.ServiceCall call, $0.SpeedTestRequest request);
+
+  $async.Future<$0.ExitIpResponse> directIp_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.DirectIpRequest> $request) async {
+    return directIp($call, await $request);
+  }
+
+  $async.Future<$0.ExitIpResponse> directIp(
+      $grpc.ServiceCall call, $0.DirectIpRequest request);
+
+  $async.Future<$0.WarpAccountResponse> warpAccount_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.WarpAccountRequest> $request) async {
+    return warpAccount($call, await $request);
+  }
+
+  $async.Future<$0.WarpAccountResponse> warpAccount(
+      $grpc.ServiceCall call, $0.WarpAccountRequest request);
+
+  $async.Future<$0.WarpInfoResponse> warpInfo_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.WarpInfoRequest> $request) async {
+    return warpInfo($call, await $request);
+  }
+
+  $async.Future<$0.WarpInfoResponse> warpInfo(
+      $grpc.ServiceCall call, $0.WarpInfoRequest request);
+
+  $async.Future<$0.WarpRemoveResponse> warpRemove_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.WarpRemoveRequest> $request) async {
+    return warpRemove($call, await $request);
+  }
+
+  $async.Future<$0.WarpRemoveResponse> warpRemove(
+      $grpc.ServiceCall call, $0.WarpRemoveRequest request);
+
+  $async.Stream<$0.WarpScanEvent> warpScan_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.WarpScanRequest> $request) async* {
+    yield* warpScan($call, await $request);
+  }
+
+  $async.Stream<$0.WarpScanEvent> warpScan(
+      $grpc.ServiceCall call, $0.WarpScanRequest request);
+
+  $async.Future<$0.CheckNetworkResponse> checkNetwork_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.CheckNetworkRequest> $request) async {
+    return checkNetwork($call, await $request);
+  }
+
+  $async.Future<$0.CheckNetworkResponse> checkNetwork(
+      $grpc.ServiceCall call, $0.CheckNetworkRequest request);
 }
 
 /// Tools are stateless: the parsers live in the core, so the app asks. They need no engine.

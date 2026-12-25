@@ -5,6 +5,18 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <!-- Rules by Wi-Fi name and trusted networks: Android tells the name only to an app that may use the location, also with its screen closed. Asked for when
+         such a rule is made or a network is trusted, never before. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION"/>
+    <!-- A device with no location hardware can still run the app. -->
+    <uses-feature android:name="android.hardware.location" android:required="false"/>
+    <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
+    <uses-feature android:name="android.hardware.wifi" android:required="false"/>
+    <!-- Keeps the hourly look for due subscriptions (UpdateJob) and auto-connect (WatchService) over a restart of the phone. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <!-- Installs the app's own updates, downloaded from its GitHub releases; the system asks the person each time. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <application
@@ -57,12 +69,49 @@
                 <data android:scheme="clashmeta"/>
                 <data android:scheme="sing-box"/>
             </intent-filter>
+            <!-- OpenVPN and WireGuard files from a file manager ("Open with"). Android has no type for .ovpn, so most apps hand it over as
+                 octet-stream; where the address has the name, the extension is enough. The app asks before it adds anything. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content"/>
+                <data android:mimeType="application/x-openvpn-profile"/>
+                <data android:mimeType="application/octet-stream"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content" android:host="*" android:mimeType="*/*"/>
+                <data android:pathPattern=".*\\.ovpn"/>
+                <data android:pathPattern=".*\\.conf"/>
+            </intent-filter>
+            <!-- Several files at once: Android can only share them. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <action android:name="android.intent.action.SEND_MULTIPLE"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="application/x-openvpn-profile"/>
+                <data android:mimeType="application/octet-stream"/>
+            </intent-filter>
             <!-- The link goes to our own handler (splitroute/links), not to Flutter's navigator as an initial route. -->
             <meta-data
                 android:name="flutter_deeplinking_enabled"
                 android:value="false"/>
         </activity>
         <receiver android:name=".InstallResult" android:exported="false"/>
+        <!-- Auto-connect: notices another network with the app closed (only while the setting is on). A pause: brings the VPN back when it ends. -->
+        <service android:name=".WatchService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="connects the VPN when the phone joins a network the person does not trust, or when a pause the person chose ends"/>
+        </service>
+        <receiver android:name=".WatchService$Boot" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+            </intent-filter>
+        </receiver>
+        <service android:name=".UpdateJob" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
         <!-- The notification's Disconnect question: a dialog over whatever is on screen, in a task of its own so the app stays closed. -->
         <activity
             android:name=".StopConfirmActivity"

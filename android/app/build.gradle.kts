@@ -58,6 +58,9 @@ android {
 androidComponents {
     onVariants(selector().withBuildType("release")) { variant ->
         variant.packaging.jniLibs.excludes.addAll("**/armeabi-v7a/**", "**/x86/**", "**/x86_64/**")
+        // Compressed in the APK: people download it, also over slow and filtered networks, and it is half the size. The phone unpacks the
+        // libraries when it installs, so the installed app takes more room than with them stored as they are.
+        variant.packaging.jniLibs.useLegacyPackaging.set(true)
     }
 }
 

@@ -5,11 +5,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/automation.dart';
 import '../link/daemon_link.dart';
 import 'app_state.dart';
+import 'auto_connect.dart';
+import 'background.dart';
 import 'prefs.dart';
 import 'services.dart';
+import 'subscription_alert.dart';
 
 /// What the app does by itself while it runs, driven by a one-minute tick: subscription and list updates when they are due, and
-/// "always on". Nothing runs after the app quits. The connection never depends on it.
+/// "always on". With the app closed the system looks every hour whether a subscription is due, and starts the app out of sight for it
+/// ([update]). The connection never depends on it.
 class AutomationNotifier extends Notifier<void> {
   Timer? _timer;
   final _attempt = <String, DateTime>{};
@@ -27,16 +31,50 @@ class AutomationNotifier extends Notifier<void> {
     });
   }
 
-  Future<void> tick() async {
+  Future<void>? _running;
+
+  /// One at a time: a second call waits for the one that runs.
+  Future<void> tick() => _running ??= _tick().whenComplete(() => _running = null);
+
+  /// The update the system started the app for (or woke it for): once the service answers, then the app may go again.
+  Future<void> update() async {
+    for (var i = 0; i < 120 && ref.read(syncProvider).link != LinkState.up; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+    }
+    try {
+      if (ref.read(syncProvider).link == LinkState.up) await tick();
+    } finally {
+      await ref.read(nativeProvider).endBackground();
+    }
+  }
+
+  /// Tells the system whether to look while the app is closed, and leaves it the time of the next update.
+  Future<void> _planClosed(Prefs p) async {
+    final subs = await ref.read(repoProvider).subscriptions();
+    final on = p.get(K.subAutoUpdate) && subs.isNotEmpty;
+    if (on) {
+      final due = nextSubscriptionUpdate(subs, DateTime.now(), intervalHours: p.get(K.subInterval)).millisecondsSinceEpoch;
+      // Written only when it moved: this runs every minute.
+      if ((due - p.get(D.subDue)).abs() > 5 * 60000) await ref.read(prefsProvider.notifier).set(D.subDue, due);
+    }
+    if (on == _planned) return;
+    await ref.read(nativeProvider).setBackgroundUpdates(on);
+    _planned = on;
+  }
+
+  bool? _planned;
+
+  Future<void> _tick() async {
+    final closed = ref.read(backgroundProvider);
     final p = ref.read(prefsProvider);
     final repo = ref.read(repoProvider);
     final now = DateTime.now();
     final up = ref.read(syncProvider).link == LinkState.up;
 
     // Always on: connect when the app opens, if the switch is off. Never adds a retry: a failed server stays failed.
-    if (up && !_connectedOnOpen) {
+    if (up && !closed && !_connectedOnOpen) {
       _connectedOnOpen = true;
-      if (p.get(K.alwaysOn) && !p.get(D.vpnOn) && p.get(D.selectedServer).isNotEmpty) await ref.read(prefsProvider.notifier).set(D.vpnOn, true);
+      if (p.get(K.alwaysOn) && !p.get(D.vpnOn) && p.get(D.pausedUntil) == 0 && p.get(D.selectedServer).isNotEmpty && !await ref.read(autoConnectProvider.notifier).keepsOff()) await ref.read(prefsProvider.notifier).set(D.vpnOn, true);
     }
 
     if (p.get(K.subAutoUpdate)) {
@@ -44,21 +82,21 @@ class AutomationNotifier extends Notifier<void> {
         await repo.subscriptions(),
         now,
         intervalHours: p.get(K.subInterval),
-        onOpen: p.get(K.subOnOpen) && !_opened,
+        onOpen: p.get(K.subOnOpen) && !_opened && !closed,
         lastAttempt: (id) => _attempt[id],
       );
-      if (due.isNotEmpty) await ref.read(prefsProvider.notifier).set(K.subLast, now.millisecondsSinceEpoch);
       for (final id in due) {
         _attempt[id] = now;
         await ref.read(serversProvider.notifier).updateSubscription(id);
       }
     }
-    _opened = true;
+    if (!closed) _opened = true;
+    await ref.read(subscriptionAlertProvider.notifier).check();
+    await _planClosed(p);
 
-    if (p.get(K.ruleAutoUpdate)) {
+    if (p.get(K.ruleAutoUpdate) && !closed) {
       final rules = await repo.rules(p.get(D.profile));
       final due = dueRules(rules, now, defaultHours: p.get(K.ruleInterval), onOpen: p.get(K.ruleOnOpen) && !_rulesOpened);
-      if (due.isNotEmpty) await ref.read(prefsProvider.notifier).set(K.ruleLast, now.millisecondsSinceEpoch);
       for (final id in due) {
         await ref.read(rulesProvider.notifier).download(id);
       }
@@ -66,5 +104,26 @@ class AutomationNotifier extends Notifier<void> {
     }
   }
 }
+
+/// When the subscriptions and the routing rules were last tried and are next due, for Settings: from their own rows, so an update by hand
+/// counts too. No last: never tried; no next: there is nothing to update.
+typedef UpdateTimes = ({DateTime? last, DateTime? next});
+
+final updateTimesProvider = FutureProvider.autoDispose<({UpdateTimes subs, UpdateTimes rules})>((ref) async {
+  ref.watch(serversProvider.select((s) => s.subscriptions));
+  ref.watch(rulesProvider.select((s) => s.rules));
+  final p = ref.watch(prefsProvider);
+  final repo = ref.watch(repoProvider);
+  final subs = await repo.subscriptions(), rules = await repo.rules(p.get(D.profile));
+  DateTime? latest(Iterable<DateTime?> times) => times.nonNulls.fold(null, (a, b) => a == null || b.isAfter(a) ? b : a);
+  final tried = p.get(K.subLast);
+  return (
+    subs: (
+      last: latest([if (tried > 0) DateTime.fromMillisecondsSinceEpoch(tried), for (final s in subs) s.updatedAt]),
+      next: subscriptionsDue(subs, intervalHours: p.get(K.subInterval)),
+    ),
+    rules: (last: latest([for (final r in rules) if (r.url != null) r.checkedAt]), next: rulesDue(rules, defaultHours: p.get(K.ruleInterval))),
+  );
+});
 
 final automationProvider = NotifierProvider<AutomationNotifier, void>(AutomationNotifier.new);

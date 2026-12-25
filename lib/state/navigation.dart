@@ -5,10 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // ───────────────────────── Navigation
 
-enum Destination { home, servers, routing, statistics, more, general, advanced, about, connections }
+enum Destination { home, servers, routing, statistics, more, general, advanced, about, connections, speedTest, leakTest, warp, diagnosis, licenses }
 
 const mainPages = [Destination.home, Destination.servers, Destination.routing, Destination.statistics, Destination.more];
-/// `connections` is in neither list: it opens from More, which is chosen in the navigation meanwhile, and from Statistics.
+/// The rest, the tools, are in neither list: they open from More (the licenses from About), which is chosen in the
+/// navigation meanwhile.
+const toolPages = [Destination.connections, Destination.speedTest, Destination.leakTest, Destination.warp, Destination.diagnosis, Destination.licenses];
+
 const settingsPages = [Destination.general, Destination.advanced, Destination.about];
 
 /// The open page, and the one before it (the page change slides toward the new one, in the sidebar's order).
@@ -28,7 +31,10 @@ class NavNotifier extends Notifier<Nav> {
 final navProvider = NotifierProvider<NavNotifier, Nav>(NavNotifier.new);
 
 /// The navigation's button for a page: its own, or More's for the pages that open from there.
-Destination navOf(Destination d) => d == Destination.connections ? Destination.more : d;
+Destination navOf(Destination d) => d == Destination.licenses ? Destination.about : toolPages.contains(d) ? Destination.more : d;
+
+/// The same for a phone's bottom bar, which has one button for all of Settings and none for Statistics (it opens from More).
+Destination phoneTabOf(Destination d) => settingsPages.contains(navOf(d)) ? Destination.general : (d == Destination.statistics ? Destination.more : navOf(d));
 
 /// Bumped when the open page's button is pressed again: the page scrolls to its top.
 class ScrollTopNotifier extends Notifier<int> {

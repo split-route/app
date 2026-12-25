@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'server_form.dart' show endpointKinds, kindOf;
+
 /// A server's sing-box options written out the way other apps import them: a share link, a wg-quick file, a sing-box JSON.
 ///
 /// A link is the inverse of the core's parser (`importers/links`) and carries only what that parser reads, so a link made here
@@ -12,7 +14,7 @@ typedef Json = Map<String, dynamic>;
 List<String> _strs(Object? v) => v is List ? [for (final x in v) '$x'] : (v is String && v.isNotEmpty ? [v] : const []);
 
 /// The protocols that have a share link.
-const linkProtocols = {'vless', 'vmess', 'trojan', 'shadowsocks', 'hysteria2', 'tuic', 'anytls'};
+const linkProtocols = {'vless', 'vmess', 'trojan', 'shadowsocks', 'hysteria2', 'tuic', 'anytls', 'naive'};
 
 /// The share link of a server named [name] with options [o], or null when [o] can't be said as one.
 String? shareLink(String name, Json o) {
@@ -92,6 +94,13 @@ String? shareLink(String name, Json o) {
       final tls = _tls(o, 'insecure');
       if (tls == null || s(o['password']).isEmpty) return null;
       return link('anytls', enc(s(o['password'])), {...tls..remove('security')});
+    case 'naive':
+      final t = o['tls'], h = o['extra_headers'];
+      if (t is! Map || t['certificate'] != null || t['ech'] != null) return null;
+      return link(o['quic'] == true ? 'naive+quic' : 'naive+https', '${enc(s(o['username']))}:${enc(s(o['password']))}', {
+        'sni': s(t['server_name']),
+        if (h is Map) 'extra-headers': [for (final e in h.entries) for (final v in _strs(e.value)) '${e.key}: $v'].join('\r\n'),
+      });
   }
   return null;
 }
@@ -177,7 +186,7 @@ String? wireGuardConf(Json o) {
 
 /// A sing-box configuration holding only this server, tagged with its name: what the app's own import reads back.
 String singBoxJson(String name, Json o) {
-  final endpoint = o['type'] == 'wireguard' || o['type'] == 'openconnect';
+  final endpoint = endpointKinds.contains(kindOf('${o['type']}'));
   return const JsonEncoder.withIndent('  ').convert({
     endpoint ? 'endpoints' : 'outbounds': [
       {'tag': name, ...o},

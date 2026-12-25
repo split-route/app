@@ -6,10 +6,12 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
 
+import '../core/app_version.dart' show failureText;
 import '../domain/describe.dart';
 import '../domain/server_form.dart' as form;
-import '../domain/snapshot_builder.dart' show Secret;
+import '../domain/snapshot_builder.dart' show Secret, autoMembers;
 import '../domain/subscription_sync.dart';
+import '../domain/warp.dart' show shownWarp, warpServer;
 import '../link/daemon_link.dart' show streamApiRev;
 import '../models/models.dart';
 import '../net/http.dart';
@@ -205,7 +207,7 @@ class ServersNotifier extends Notifier<ServersState> {
           Server(
             id: r.id,
             // A provider's name that starts with a flag says the country itself: it is shown without the flag, and the flag is used as is.
-            name: leadingFlag(r.name)?.name ?? r.name,
+            name: r.id == warpServer ? shownWarp(r.name) : leadingFlag(r.name)?.name ?? r.name,
             protocol: describeProtocol(r.protocol, r.options),
             kind: r.protocol,
             // The country kept for the server (the flag in its name, the address's, then where its traffic left from after a test), until
@@ -231,7 +233,7 @@ class ServersNotifier extends Notifier<ServersState> {
           ),
       ],
       // While Auto is on, the server in use is the one it moved to.
-      selectedId: autoCurrent.isNotEmpty ? autoCurrent : (selected.isEmpty && rows.isNotEmpty ? rows.first.id : selected),
+      selectedId: autoCurrent.isNotEmpty ? autoCurrent : (selected.isEmpty ? firstServer([for (final r in rows) r.id]) : selected),
       testing: _testing,
       pings: _pings,
       sortPings: _sortPings,
@@ -270,24 +272,36 @@ class ServersNotifier extends Notifier<ServersState> {
 
   Repository get _repo => ref.read(repoProvider);
 
-  /// With servers present one is always selected: when none is (or the selected one is gone), the first becomes the active server.
+  /// With servers present one is always selected: when none is (or the selected one is gone, or is a WARP nobody set up), the first becomes
+  /// the active server.
   Future<void> _ensureSelected() async {
     final rows = await _repo.servers();
     final active = ref.read(prefsProvider).get(D.selectedServer);
-    if (rows.isNotEmpty && !rows.any((x) => x.id == active)) await select(rows.first.id);
+    final first = firstServer([for (final r in rows) r.id]);
+    if (first == null || first == active) return;
+    if (!rows.any((x) => x.id == active) || ref.read(warpSetupProvider.notifier).needed(active)) await select(first);
   }
 
   /// Chooses a server. This is the only way out of Auto: its row is left when another server is chosen.
   Future<void> select(String id) async {
+    // While connected it would be used at once; off, connecting asks.
+    if (ref.read(prefsProvider).get(D.vpnOn) && ref.read(warpSetupProvider.notifier).ask(id, () => unawaited(select(id)))) return;
     final prefs = ref.read(prefsProvider.notifier);
     if (ref.read(prefsProvider).get(D.autoGroup).isNotEmpty) await prefs.set(D.autoGroup, '');
     await prefs.set(D.selectedServer, id);
+    final recent = ref.read(prefsProvider).get(D.recentServers).split(',').where((x) => x.isNotEmpty && x != id);
+    await prefs.set(D.recentServers, [id, ...recent.take(4)].join(','));
   }
 
   /// Selects a group's Auto row: the group's chosen mode moves the default route from now on.
   Future<void> selectAuto(String? groupId) async {
     final repo = ref.read(repoProvider);
     await repo.ensureAutoModes(groupId);
+    // Auto never uses WARP, and it starts from the selected server.
+    if (ref.read(prefsProvider).get(D.selectedServer) == warpServer) {
+      final first = autoMembers(await repo.servers(), groupId).firstOrNull;
+      if (first != null) await ref.read(prefsProvider.notifier).set(D.selectedServer, first.id);
+    }
     await ref.read(prefsProvider.notifier).set(D.autoGroup, groupId ?? '-');
   }
   void setQuery(String q) {
@@ -365,6 +379,10 @@ class ServersNotifier extends Notifier<ServersState> {
   Future<void> test({String? groupId, bool all = false, String? serverId, List<String>? ids, bool connect = true}) async {
     if (_testing.isNotEmpty) return;
     if (!connect && ref.read(connectionProvider).phase != Phase.on) return;
+    final setup = ref.read(warpSetupProvider.notifier);
+    // One of WARP asks for its account; so does one that has to connect to it first.
+    final off = ref.read(connectionProvider).phase != Phase.on && ref.read(prefsProvider).get(D.autoGroup).isEmpty;
+    if (setup.ask(serverId ?? (off ? state.selectedId ?? '' : ''), () => unawaited(test(groupId: groupId, all: all, serverId: serverId, ids: ids)))) return;
     // One server added or edited: its own row shows the progress. Several (a subscription update): only their groups do.
     final keys = all
         ? {'*'}
@@ -374,7 +392,7 @@ class ServersNotifier extends Notifier<ServersState> {
                 ? {ids.first}
                 : {for (final s in state.servers) if (ids.contains(s.id)) s.groupId ?? ''};
     final single = serverId != null || ids?.length == 1;
-    final targets = ids ?? [for (final s in state.servers) if (serverId != null ? s.id == serverId : (all || s.groupId == groupId)) s.id];
+    final targets = ids ?? [for (final s in state.servers) if (serverId != null ? s.id == serverId : (all || s.groupId == groupId) && _testable(s.id)) s.id];
     if (targets.isEmpty) return;
     final stop = _stop;
     bool stopped() => stop.isCompleted;
@@ -458,9 +476,13 @@ class ServersNotifier extends Notifier<ServersState> {
       }
     }
 
-    await Future.wait([for (var i = 0; i < 8; i++) worker()]);
+    await Future.wait([for (var i = 0; i < 10; i++) worker()]);
     if (!stopped()) _set(testing: {..._testing}..removeAll(keys));
   }
+
+  /// Not a WARP with no account, or one that is in use around another server.
+  bool _testable(String id) =>
+      id != warpServer || !ref.read(warpSetupProvider.notifier).needed(id) && (ref.read(prefsProvider).get(K.warp).isEmpty || state.selectedId == id);
 
   Future<bool> _connected(Completer<void> stop) async {
     final conn = ref.read(connectionProvider.notifier);
@@ -480,13 +502,15 @@ class ServersNotifier extends Notifier<ServersState> {
 
   /// Adds the servers in pasted text (share links, a sing-box or WireGuard configuration). Returns how many were added and
   /// why others were skipped.
-  Future<({int added, List<String> skipped})> addFromText(String text, {String? subscriptionId}) async {
+  /// [wireGuardName] names a WireGuard configuration, which has no name of its own (its file's name). Without [test] the caller tests
+  /// the servers itself ([testAfterSync]), several imports at once.
+  Future<({int added, List<String> ids, List<String> skipped})> addFromText(String text, {String? subscriptionId, String? wireGuardName, bool test = true}) async {
     final nodes = await ref.read(apiProvider).parseLinks(text);
     var added = 0;
     final ids = <String>[];
     for (final n in nodes.nodes) {
       final row = await _repo.addServer(
-        name: n.name,
+        name: nodes.nodes.length == 1 && n.protocol == 'wireguard' ? wireGuardName ?? n.name : n.name,
         protocol: n.protocol,
         options: utf8.decode(n.options),
         subscriptionId: subscriptionId,
@@ -497,13 +521,13 @@ class ServersNotifier extends Notifier<ServersState> {
       added++;
     }
     if (added > 0) await _ensureSelected();
-    unawaited(testAfterSync(ids));
-    return (added: added, skipped: [for (final s in nodes.skipped) '${s.label}: ${s.reason}']);
+    if (test) unawaited(testAfterSync(ids));
+    return (added: added, ids: ids, skipped: [for (final s in nodes.skipped) '${s.label}: ${s.reason}']);
   }
 
-  /// Adds an OpenVPN profile after the core has checked it.
-  /// Adds an OpenVPN profile. [signIn], when it has anything, is saved with it; without one it is asked for when the server connects.
-  Future<void> addOpenVpn(String name, String profile, {Secret? signIn}) async {
+  /// Adds an OpenVPN profile after the core has checked it, and returns its ID. [signIn], when it has anything, is saved with it; without
+  /// one it is asked for when the server connects. [test] as in [addFromText].
+  Future<String> addOpenVpn(String name, String profile, {Secret? signIn, bool test = true}) async {
     final check = await ref.read(apiProvider).checkProfile(profile);
     if (check.refused.isNotEmpty) throw StoreError(check.refused);
     final s = await _repo.addServer(
@@ -516,7 +540,8 @@ class ServersNotifier extends Notifier<ServersState> {
     );
     if (signIn != null && (signIn.hasSignIn || signIn.keyPassword.isNotEmpty)) await ref.read(secretsProvider).saveServer(s.id, signIn);
     if (ref.read(prefsProvider).get(D.selectedServer).isEmpty) await select(s.id);
-    unawaited(testAfterSync([s.id]));
+    if (test) unawaited(testAfterSync([s.id]));
+    return s.id;
   }
 
   /// Writes the country a test found for each server into its row (the exit's country wins over the guess made from the address).
@@ -597,18 +622,18 @@ class ServersNotifier extends Notifier<ServersState> {
     final ({FetchResult res, pb.Nodes parsed}) first;
     try {
       final res = await ref.read(fetcherProvider).get(uri, userAgent: userAgent.isEmpty ? null : userAgent, allowHttp: true);
-      if (res.status != 200) throw StoreError('${uri.host} answered HTTP ${res.status}.');
+      if (res.status != 200) throw FetchError('${uri.host} answered HTTP ${res.status}.');
       final parsed = await ref.read(apiProvider).parseLinks(res.text);
       if (parsed.nodes.isEmpty) throw const StoreError('No servers in the answer.');
       first = (res: res, parsed: parsed);
     } on FetchError catch (e) {
-      _set(message: e.message);
+      _set(message: failureText('Could not read the subscription.', e.message));
       return null;
     } on StoreError catch (e) {
       _set(message: e.message);
       return null;
     } catch (e) {
-      _set(message: e is GrpcError ? e.message ?? 'The service refused it.' : 'Could not read the subscription.');
+      _set(message: failureText('Could not read the subscription.', e is GrpcError ? e.message : '$e'));
       return null;
     }
     final row = await _repo.addSubscription(typed.isEmpty ? fallback : typed);
@@ -619,19 +644,21 @@ class ServersNotifier extends Notifier<ServersState> {
     // shown, and the caller keeps the address.
     if (!(await _repo.servers()).any((x) => x.subscriptionId == row.id)) {
       final saved = (await _repo.subscriptions()).where((x) => x.id == row.id).firstOrNull;
-      final why = saved == null || saved.lastError.isEmpty ? 'No server could be added from this subscription.' : saved.lastError;
+      final why = saved == null || saved.lastError.isEmpty ? null : saved.lastError;
       await removeSubscription(row.id);
-      _set(message: why);
+      _set(message: failureText('No server could be added from this subscription.', why));
       return null;
     }
     return Subscription(id: row.id, name: row.name);
   }
 
-  /// [first] is the answer a new subscription was checked with, so the first fill does not ask the provider twice.
-  Future<void> updateSubscription(String id, {bool nameFromHeaders = false, ({FetchResult res, pb.Nodes parsed})? first}) async {
-    if (_updating.contains(id)) return;
+  /// Null when it went through (or is already on its way), else why not. [first] is the answer a new subscription was checked with, so the
+  /// first fill does not ask the provider twice.
+  Future<String?> updateSubscription(String id, {bool nameFromHeaders = false, ({FetchResult res, pb.Nodes parsed})? first}) async {
+    if (_updating.contains(id)) return null;
     _set(updating: {..._updating, id});
     try {
+      await ref.read(prefsProvider.notifier).set(K.subLast, DateTime.now().millisecondsSinceEpoch);
       final url = ref.read(secretsProvider).subscriptionUrl(id);
       final sub = (await _repo.subscriptions()).firstWhere((s) => s.id == id);
       if (url == null) throw const StoreError('This subscription has no saved address.');
@@ -686,16 +713,20 @@ class ServersNotifier extends Notifier<ServersState> {
           supportUrl: Value(providerLink(res.headers, 'support-url')),
         ),
       );
+      return null;
     } on FetchError catch (e) {
       await _repo.updateSubscription(id, SubscriptionsCompanion(lastError: Value(e.message)));
       _set(message: e.message);
+      return e.message;
     } on StoreError catch (e) {
       await _repo.updateSubscription(id, SubscriptionsCompanion(lastError: Value(e.message)));
       _set(message: e.message);
+      return e.message;
     } catch (e) {
       final why = e is GrpcError ? e.message ?? 'The service refused it.' : 'Could not update the subscription.';
       await _repo.updateSubscription(id, SubscriptionsCompanion(lastError: Value(why)));
       _set(message: why);
+      return why;
     } finally {
       _set(updating: {..._updating}..remove(id));
     }

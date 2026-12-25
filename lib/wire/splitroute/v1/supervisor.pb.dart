@@ -146,6 +146,8 @@ class Snapshot extends $pb.GeneratedMessage {
     LatencySpec? latency,
     $core.bool? ordered,
     $core.Iterable<$core.String>? excludeApps,
+    WarpSpec? warp,
+    $core.bool? killSwitchAlways,
   }) {
     final result = Snapshot._();
     if (vpn != null) result.vpn = vpn;
@@ -172,6 +174,8 @@ class Snapshot extends $pb.GeneratedMessage {
     if (latency != null) result.latency = latency;
     if (ordered != null) result.ordered = ordered;
     if (excludeApps != null) result.excludeApps.addAll(excludeApps);
+    if (warp != null) result.warp = warp;
+    if (killSwitchAlways != null) result.killSwitchAlways = killSwitchAlways;
     return result;
   }
 
@@ -220,6 +224,9 @@ class Snapshot extends $pb.GeneratedMessage {
         subBuilder: LatencySpec.$_createMessage)
     ..aOB(24, _omitFieldNames ? '' : 'ordered')
     ..pPS(25, _omitFieldNames ? '' : 'excludeApps')
+    ..aOM<WarpSpec>(26, _omitFieldNames ? '' : 'warp',
+        subBuilder: WarpSpec.$_createMessage)
+    ..aOB(27, _omitFieldNames ? '' : 'killSwitchAlways')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -445,6 +452,26 @@ class Snapshot extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(25)
   $pb.PbList<$core.String> get excludeApps => $_getList(23);
+
+  @$pb.TagNumber(26)
+  WarpSpec get warp => $_getN(24);
+  @$pb.TagNumber(26)
+  set warp(WarpSpec value) => $_setField(26, value);
+  @$pb.TagNumber(26)
+  $core.bool hasWarp() => $_has(24);
+  @$pb.TagNumber(26)
+  void clearWarp() => $_clearField(26);
+  @$pb.TagNumber(26)
+  WarpSpec ensureWarp() => $_ensure(24);
+
+  @$pb.TagNumber(27)
+  $core.bool get killSwitchAlways => $_getBF(25);
+  @$pb.TagNumber(27)
+  set killSwitchAlways($core.bool value) => $_setBool(25, value);
+  @$pb.TagNumber(27)
+  $core.bool hasKillSwitchAlways() => $_has(25);
+  @$pb.TagNumber(27)
+  void clearKillSwitchAlways() => $_clearField(27);
 }
 
 class FinalSpec extends $pb.GeneratedMessage {
@@ -524,6 +551,11 @@ class DnsSpec extends $pb.GeneratedMessage {
     $core.String? path,
     $core.Iterable<DnsResolver>? fallback,
     $core.Iterable<DnsResolver>? direct,
+    $core.Iterable<DnsHost>? hosts,
+    $core.bool? mdns,
+    $core.bool? noCache,
+    $core.int? cacheSize,
+    $core.bool? stale,
   }) {
     final result = DnsSpec._();
     if (type != null) result.type = type;
@@ -534,6 +566,11 @@ class DnsSpec extends $pb.GeneratedMessage {
     if (path != null) result.path = path;
     if (fallback != null) result.fallback.addAll(fallback);
     if (direct != null) result.direct.addAll(direct);
+    if (hosts != null) result.hosts.addAll(hosts);
+    if (mdns != null) result.mdns = mdns;
+    if (noCache != null) result.noCache = noCache;
+    if (cacheSize != null) result.cacheSize = cacheSize;
+    if (stale != null) result.stale = stale;
     return result;
   }
 
@@ -560,6 +597,12 @@ class DnsSpec extends $pb.GeneratedMessage {
         subBuilder: DnsResolver.$_createMessage)
     ..pPM<DnsResolver>(8, _omitFieldNames ? '' : 'direct',
         subBuilder: DnsResolver.$_createMessage)
+    ..pPM<DnsHost>(9, _omitFieldNames ? '' : 'hosts',
+        subBuilder: DnsHost.$_createMessage)
+    ..aOB(10, _omitFieldNames ? '' : 'mdns')
+    ..aOB(11, _omitFieldNames ? '' : 'noCache')
+    ..aI(12, _omitFieldNames ? '' : 'cacheSize')
+    ..aOB(13, _omitFieldNames ? '' : 'stale')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -641,10 +684,112 @@ class DnsSpec extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(8)
   $pb.PbList<DnsResolver> get direct => $_getList(7);
+
+  /// API rev 47: names answered with fixed addresses, .local names asked of the local network (multicast DNS), and the cache: none at
+  /// all, how many answers it keeps (0: 1024), and whether an expired one is given at once and refreshed behind.
+  @$pb.TagNumber(9)
+  $pb.PbList<DnsHost> get hosts => $_getList(8);
+
+  @$pb.TagNumber(10)
+  $core.bool get mdns => $_getBF(9);
+  @$pb.TagNumber(10)
+  set mdns($core.bool value) => $_setBool(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasMdns() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearMdns() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.bool get noCache => $_getBF(10);
+  @$pb.TagNumber(11)
+  set noCache($core.bool value) => $_setBool(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasNoCache() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearNoCache() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $core.int get cacheSize => $_getIZ(11);
+  @$pb.TagNumber(12)
+  set cacheSize($core.int value) => $_setSignedInt32(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasCacheSize() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearCacheSize() => $_clearField(12);
+
+  @$pb.TagNumber(13)
+  $core.bool get stale => $_getBF(12);
+  @$pb.TagNumber(13)
+  set stale($core.bool value) => $_setBool(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasStale() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearStale() => $_clearField(13);
+}
+
+class DnsHost extends $pb.GeneratedMessage {
+  factory DnsHost({
+    $core.String? name,
+    $core.Iterable<$core.String>? addresses,
+  }) {
+    final result = DnsHost._();
+    if (name != null) result.name = name;
+    if (addresses != null) result.addresses.addAll(addresses);
+    return result;
+  }
+
+  DnsHost._();
+
+  factory DnsHost.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DnsHost()..mergeFromBuffer(data, registry);
+  factory DnsHost.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DnsHost()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DnsHost',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: DnsHost.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'name')
+    ..pPS(2, _omitFieldNames ? '' : 'addresses')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DnsHost clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DnsHost copyWith(void Function(DnsHost) updates) =>
+      super.copyWith((message) => updates(message as DnsHost)) as DnsHost;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use DnsHost() / DnsHost.new instead')
+  static DnsHost create() => DnsHost._();
+  static $pb.GeneratedMessage $_createMessage() => DnsHost._();
+  @$core.override
+  DnsHost createEmptyInstance() => DnsHost._();
+  @$core.pragma('dart2js:noInline')
+  static DnsHost getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<DnsHost>(DnsHost.$_createMessage);
+  static DnsHost? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get name => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set name($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasName() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearName() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get addresses => $_getList(1);
 }
 
 /// One DNS resolver of a list. type is "" (UDP), tcp, tls, https or quic; in a direct list also "system" (the servers set on the
-/// physical interface, then the system resolver), which has no server, port or path.
+/// physical interface, then the system resolver) and "dhcp" (the servers the network's DHCP names; API rev 47), which have no server, port or path.
 class DnsResolver extends $pb.GeneratedMessage {
   factory DnsResolver({
     $core.String? type,
@@ -928,12 +1073,16 @@ class ProxySpec extends $pb.GeneratedMessage {
     $core.bool? lan,
     $core.String? user,
     $core.String? pass,
+    $core.bool? tun,
+    $core.int? httpPort,
   }) {
     final result = ProxySpec._();
     if (port != null) result.port = port;
     if (lan != null) result.lan = lan;
     if (user != null) result.user = user;
     if (pass != null) result.pass = pass;
+    if (tun != null) result.tun = tun;
+    if (httpPort != null) result.httpPort = httpPort;
     return result;
   }
 
@@ -954,6 +1103,8 @@ class ProxySpec extends $pb.GeneratedMessage {
     ..aOB(2, _omitFieldNames ? '' : 'lan')
     ..aOS(3, _omitFieldNames ? '' : 'user')
     ..aOS(4, _omitFieldNames ? '' : 'pass')
+    ..aOB(5, _omitFieldNames ? '' : 'tun')
+    ..aI(6, _omitFieldNames ? '' : 'httpPort')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1011,16 +1162,957 @@ class ProxySpec extends $pb.GeneratedMessage {
   $core.bool hasPass() => $_has(3);
   @$pb.TagNumber(4)
   void clearPass() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.bool get tun => $_getBF(4);
+  @$pb.TagNumber(5)
+  set tun($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasTun() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearTun() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.int get httpPort => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set httpPort($core.int value) => $_setSignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasHttpPort() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearHttpPort() => $_clearField(6);
+}
+
+class WarpSpec extends $pb.GeneratedMessage {
+  factory WarpSpec({
+    $core.bool? after,
+    $core.String? protocol,
+    $core.List<$core.int>? keys,
+    $core.int? mtu,
+    $core.String? server,
+    $core.int? port,
+    $core.String? serverName,
+  }) {
+    final result = WarpSpec._();
+    if (after != null) result.after = after;
+    if (protocol != null) result.protocol = protocol;
+    if (keys != null) result.keys = keys;
+    if (mtu != null) result.mtu = mtu;
+    if (server != null) result.server = server;
+    if (port != null) result.port = port;
+    if (serverName != null) result.serverName = serverName;
+    return result;
+  }
+
+  WarpSpec._();
+
+  factory WarpSpec.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpSpec()..mergeFromBuffer(data, registry);
+  factory WarpSpec.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpSpec()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'WarpSpec',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: WarpSpec.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'after')
+    ..aOS(2, _omitFieldNames ? '' : 'protocol')
+    ..a<$core.List<$core.int>>(
+        3, _omitFieldNames ? '' : 'keys', $pb.PbFieldType.OY)
+    ..aI(4, _omitFieldNames ? '' : 'mtu')
+    ..aOS(5, _omitFieldNames ? '' : 'server')
+    ..aI(6, _omitFieldNames ? '' : 'port', fieldType: $pb.PbFieldType.OU3)
+    ..aOS(7, _omitFieldNames ? '' : 'serverName')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpSpec clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpSpec copyWith(void Function(WarpSpec) updates) =>
+      super.copyWith((message) => updates(message as WarpSpec)) as WarpSpec;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use WarpSpec() / WarpSpec.new instead')
+  static WarpSpec create() => WarpSpec._();
+  static $pb.GeneratedMessage $_createMessage() => WarpSpec._();
+  @$core.override
+  WarpSpec createEmptyInstance() => WarpSpec._();
+  @$core.pragma('dart2js:noInline')
+  static WarpSpec getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<WarpSpec>(WarpSpec.$_createMessage);
+  static WarpSpec? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get after => $_getBF(0);
+  @$pb.TagNumber(1)
+  set after($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasAfter() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearAfter() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get protocol => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set protocol($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasProtocol() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearProtocol() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.List<$core.int> get keys => $_getN(2);
+  @$pb.TagNumber(3)
+  set keys($core.List<$core.int> value) => $_setBytes(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasKeys() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearKeys() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get mtu => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set mtu($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasMtu() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearMtu() => $_clearField(4);
+
+  /// Where WARP is reached and the server name its TLS shows (MASQUE); empty and 0 are Cloudflare's own.
+  @$pb.TagNumber(5)
+  $core.String get server => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set server($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasServer() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearServer() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.int get port => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set port($core.int value) => $_setUnsignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasPort() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearPort() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get serverName => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set serverName($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasServerName() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearServerName() => $_clearField(7);
+}
+
+class WarpAccountRequest extends $pb.GeneratedMessage {
+  factory WarpAccountRequest({
+    $core.String? id,
+    $core.String? token,
+    $core.String? tunnel,
+    $core.String? license,
+  }) {
+    final result = WarpAccountRequest._();
+    if (id != null) result.id = id;
+    if (token != null) result.token = token;
+    if (tunnel != null) result.tunnel = tunnel;
+    if (license != null) result.license = license;
+    return result;
+  }
+
+  WarpAccountRequest._();
+
+  factory WarpAccountRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpAccountRequest()..mergeFromBuffer(data, registry);
+  factory WarpAccountRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpAccountRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'WarpAccountRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: WarpAccountRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'token')
+    ..aOS(3, _omitFieldNames ? '' : 'tunnel')
+    ..aOS(4, _omitFieldNames ? '' : 'license')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpAccountRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpAccountRequest copyWith(void Function(WarpAccountRequest) updates) =>
+      super.copyWith((message) => updates(message as WarpAccountRequest))
+          as WarpAccountRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use WarpAccountRequest() / WarpAccountRequest.new instead')
+  static WarpAccountRequest create() => WarpAccountRequest._();
+  static $pb.GeneratedMessage $_createMessage() => WarpAccountRequest._();
+  @$core.override
+  WarpAccountRequest createEmptyInstance() => WarpAccountRequest._();
+  @$core.pragma('dart2js:noInline')
+  static WarpAccountRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<WarpAccountRequest>(
+          WarpAccountRequest.$_createMessage);
+  static WarpAccountRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get token => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set token($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasToken() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearToken() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get tunnel => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set tunnel($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTunnel() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTunnel() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get license => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set license($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasLicense() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearLicense() => $_clearField(4);
+}
+
+class WarpAccountResponse extends $pb.GeneratedMessage {
+  factory WarpAccountResponse({
+    $core.String? id,
+    $core.String? token,
+    $core.String? type,
+    $core.List<$core.int>? keys,
+  }) {
+    final result = WarpAccountResponse._();
+    if (id != null) result.id = id;
+    if (token != null) result.token = token;
+    if (type != null) result.type = type;
+    if (keys != null) result.keys = keys;
+    return result;
+  }
+
+  WarpAccountResponse._();
+
+  factory WarpAccountResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpAccountResponse()..mergeFromBuffer(data, registry);
+  factory WarpAccountResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpAccountResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'WarpAccountResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: WarpAccountResponse.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'token')
+    ..aOS(3, _omitFieldNames ? '' : 'type')
+    ..a<$core.List<$core.int>>(
+        4, _omitFieldNames ? '' : 'keys', $pb.PbFieldType.OY)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpAccountResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpAccountResponse copyWith(void Function(WarpAccountResponse) updates) =>
+      super.copyWith((message) => updates(message as WarpAccountResponse))
+          as WarpAccountResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use WarpAccountResponse() / WarpAccountResponse.new instead')
+  static WarpAccountResponse create() => WarpAccountResponse._();
+  static $pb.GeneratedMessage $_createMessage() => WarpAccountResponse._();
+  @$core.override
+  WarpAccountResponse createEmptyInstance() => WarpAccountResponse._();
+  @$core.pragma('dart2js:noInline')
+  static WarpAccountResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<WarpAccountResponse>(
+          WarpAccountResponse.$_createMessage);
+  static WarpAccountResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get token => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set token($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasToken() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearToken() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get type => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set type($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasType() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearType() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.List<$core.int> get keys => $_getN(3);
+  @$pb.TagNumber(4)
+  set keys($core.List<$core.int> value) => $_setBytes(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasKeys() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearKeys() => $_clearField(4);
+}
+
+class WarpInfoRequest extends $pb.GeneratedMessage {
+  factory WarpInfoRequest({
+    $core.String? id,
+    $core.String? token,
+  }) {
+    final result = WarpInfoRequest._();
+    if (id != null) result.id = id;
+    if (token != null) result.token = token;
+    return result;
+  }
+
+  WarpInfoRequest._();
+
+  factory WarpInfoRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpInfoRequest()..mergeFromBuffer(data, registry);
+  factory WarpInfoRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpInfoRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'WarpInfoRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: WarpInfoRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'token')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpInfoRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpInfoRequest copyWith(void Function(WarpInfoRequest) updates) =>
+      super.copyWith((message) => updates(message as WarpInfoRequest))
+          as WarpInfoRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use WarpInfoRequest() / WarpInfoRequest.new instead')
+  static WarpInfoRequest create() => WarpInfoRequest._();
+  static $pb.GeneratedMessage $_createMessage() => WarpInfoRequest._();
+  @$core.override
+  WarpInfoRequest createEmptyInstance() => WarpInfoRequest._();
+  @$core.pragma('dart2js:noInline')
+  static WarpInfoRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<WarpInfoRequest>(
+          WarpInfoRequest.$_createMessage);
+  static WarpInfoRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get token => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set token($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasToken() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearToken() => $_clearField(2);
+}
+
+class WarpInfoResponse extends $pb.GeneratedMessage {
+  factory WarpInfoResponse({
+    $core.String? type,
+    $fixnum.Int64? quota,
+    $fixnum.Int64? used,
+    $core.int? devices,
+    $fixnum.Int64? createdMs,
+  }) {
+    final result = WarpInfoResponse._();
+    if (type != null) result.type = type;
+    if (quota != null) result.quota = quota;
+    if (used != null) result.used = used;
+    if (devices != null) result.devices = devices;
+    if (createdMs != null) result.createdMs = createdMs;
+    return result;
+  }
+
+  WarpInfoResponse._();
+
+  factory WarpInfoResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpInfoResponse()..mergeFromBuffer(data, registry);
+  factory WarpInfoResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpInfoResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'WarpInfoResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: WarpInfoResponse.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'type')
+    ..aInt64(2, _omitFieldNames ? '' : 'quota')
+    ..aInt64(3, _omitFieldNames ? '' : 'used')
+    ..aI(4, _omitFieldNames ? '' : 'devices')
+    ..aInt64(5, _omitFieldNames ? '' : 'createdMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpInfoResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpInfoResponse copyWith(void Function(WarpInfoResponse) updates) =>
+      super.copyWith((message) => updates(message as WarpInfoResponse))
+          as WarpInfoResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use WarpInfoResponse() / WarpInfoResponse.new instead')
+  static WarpInfoResponse create() => WarpInfoResponse._();
+  static $pb.GeneratedMessage $_createMessage() => WarpInfoResponse._();
+  @$core.override
+  WarpInfoResponse createEmptyInstance() => WarpInfoResponse._();
+  @$core.pragma('dart2js:noInline')
+  static WarpInfoResponse getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<WarpInfoResponse>(
+          WarpInfoResponse.$_createMessage);
+  static WarpInfoResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get type => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set type($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasType() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearType() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $fixnum.Int64 get quota => $_getI64(1);
+  @$pb.TagNumber(2)
+  set quota($fixnum.Int64 value) => $_setInt64(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasQuota() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearQuota() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $fixnum.Int64 get used => $_getI64(2);
+  @$pb.TagNumber(3)
+  set used($fixnum.Int64 value) => $_setInt64(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasUsed() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearUsed() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get devices => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set devices($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasDevices() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearDevices() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get createdMs => $_getI64(4);
+  @$pb.TagNumber(5)
+  set createdMs($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasCreatedMs() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearCreatedMs() => $_clearField(5);
+}
+
+class WarpRemoveRequest extends $pb.GeneratedMessage {
+  factory WarpRemoveRequest({
+    $core.String? id,
+    $core.String? token,
+  }) {
+    final result = WarpRemoveRequest._();
+    if (id != null) result.id = id;
+    if (token != null) result.token = token;
+    return result;
+  }
+
+  WarpRemoveRequest._();
+
+  factory WarpRemoveRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpRemoveRequest()..mergeFromBuffer(data, registry);
+  factory WarpRemoveRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpRemoveRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'WarpRemoveRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: WarpRemoveRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'token')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpRemoveRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpRemoveRequest copyWith(void Function(WarpRemoveRequest) updates) =>
+      super.copyWith((message) => updates(message as WarpRemoveRequest))
+          as WarpRemoveRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use WarpRemoveRequest() / WarpRemoveRequest.new instead')
+  static WarpRemoveRequest create() => WarpRemoveRequest._();
+  static $pb.GeneratedMessage $_createMessage() => WarpRemoveRequest._();
+  @$core.override
+  WarpRemoveRequest createEmptyInstance() => WarpRemoveRequest._();
+  @$core.pragma('dart2js:noInline')
+  static WarpRemoveRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<WarpRemoveRequest>(
+          WarpRemoveRequest.$_createMessage);
+  static WarpRemoveRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get token => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set token($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasToken() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearToken() => $_clearField(2);
+}
+
+class WarpRemoveResponse extends $pb.GeneratedMessage {
+  factory WarpRemoveResponse() => WarpRemoveResponse._();
+
+  WarpRemoveResponse._();
+
+  factory WarpRemoveResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpRemoveResponse()..mergeFromBuffer(data, registry);
+  factory WarpRemoveResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpRemoveResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'WarpRemoveResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: WarpRemoveResponse.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpRemoveResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpRemoveResponse copyWith(void Function(WarpRemoveResponse) updates) =>
+      super.copyWith((message) => updates(message as WarpRemoveResponse))
+          as WarpRemoveResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use WarpRemoveResponse() / WarpRemoveResponse.new instead')
+  static WarpRemoveResponse create() => WarpRemoveResponse._();
+  static $pb.GeneratedMessage $_createMessage() => WarpRemoveResponse._();
+  @$core.override
+  WarpRemoveResponse createEmptyInstance() => WarpRemoveResponse._();
+  @$core.pragma('dart2js:noInline')
+  static WarpRemoveResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<WarpRemoveResponse>(
+          WarpRemoveResponse.$_createMessage);
+  static WarpRemoveResponse? _defaultInstance;
+}
+
+class WarpScanRequest extends $pb.GeneratedMessage {
+  factory WarpScanRequest({
+    $core.List<$core.int>? keys,
+    $core.String? serverName,
+  }) {
+    final result = WarpScanRequest._();
+    if (keys != null) result.keys = keys;
+    if (serverName != null) result.serverName = serverName;
+    return result;
+  }
+
+  WarpScanRequest._();
+
+  factory WarpScanRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpScanRequest()..mergeFromBuffer(data, registry);
+  factory WarpScanRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpScanRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'WarpScanRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: WarpScanRequest.$_createMessage)
+    ..a<$core.List<$core.int>>(
+        1, _omitFieldNames ? '' : 'keys', $pb.PbFieldType.OY)
+    ..aOS(2, _omitFieldNames ? '' : 'serverName')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpScanRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpScanRequest copyWith(void Function(WarpScanRequest) updates) =>
+      super.copyWith((message) => updates(message as WarpScanRequest))
+          as WarpScanRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use WarpScanRequest() / WarpScanRequest.new instead')
+  static WarpScanRequest create() => WarpScanRequest._();
+  static $pb.GeneratedMessage $_createMessage() => WarpScanRequest._();
+  @$core.override
+  WarpScanRequest createEmptyInstance() => WarpScanRequest._();
+  @$core.pragma('dart2js:noInline')
+  static WarpScanRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<WarpScanRequest>(
+          WarpScanRequest.$_createMessage);
+  static WarpScanRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.List<$core.int> get keys => $_getN(0);
+  @$pb.TagNumber(1)
+  set keys($core.List<$core.int> value) => $_setBytes(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasKeys() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearKeys() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get serverName => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set serverName($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasServerName() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearServerName() => $_clearField(2);
+}
+
+class WarpScanEvent extends $pb.GeneratedMessage {
+  factory WarpScanEvent({
+    $core.int? done,
+    $core.int? total,
+    $core.String? protocol,
+    $core.String? server,
+    $core.int? port,
+    $core.int? ms,
+  }) {
+    final result = WarpScanEvent._();
+    if (done != null) result.done = done;
+    if (total != null) result.total = total;
+    if (protocol != null) result.protocol = protocol;
+    if (server != null) result.server = server;
+    if (port != null) result.port = port;
+    if (ms != null) result.ms = ms;
+    return result;
+  }
+
+  WarpScanEvent._();
+
+  factory WarpScanEvent.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpScanEvent()..mergeFromBuffer(data, registry);
+  factory WarpScanEvent.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpScanEvent()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'WarpScanEvent',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: WarpScanEvent.$_createMessage)
+    ..aI(1, _omitFieldNames ? '' : 'done')
+    ..aI(2, _omitFieldNames ? '' : 'total')
+    ..aOS(3, _omitFieldNames ? '' : 'protocol')
+    ..aOS(4, _omitFieldNames ? '' : 'server')
+    ..aI(5, _omitFieldNames ? '' : 'port', fieldType: $pb.PbFieldType.OU3)
+    ..aI(6, _omitFieldNames ? '' : 'ms')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpScanEvent clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpScanEvent copyWith(void Function(WarpScanEvent) updates) =>
+      super.copyWith((message) => updates(message as WarpScanEvent))
+          as WarpScanEvent;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use WarpScanEvent() / WarpScanEvent.new instead')
+  static WarpScanEvent create() => WarpScanEvent._();
+  static $pb.GeneratedMessage $_createMessage() => WarpScanEvent._();
+  @$core.override
+  WarpScanEvent createEmptyInstance() => WarpScanEvent._();
+  @$core.pragma('dart2js:noInline')
+  static WarpScanEvent getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<WarpScanEvent>(
+          WarpScanEvent.$_createMessage);
+  static WarpScanEvent? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.int get done => $_getIZ(0);
+  @$pb.TagNumber(1)
+  set done($core.int value) => $_setSignedInt32(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasDone() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearDone() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.int get total => $_getIZ(1);
+  @$pb.TagNumber(2)
+  set total($core.int value) => $_setSignedInt32(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasTotal() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearTotal() => $_clearField(2);
+
+  /// What WarpSpec takes.
+  @$pb.TagNumber(3)
+  $core.String get protocol => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set protocol($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasProtocol() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearProtocol() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get server => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set server($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasServer() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearServer() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.int get port => $_getIZ(4);
+  @$pb.TagNumber(5)
+  set port($core.int value) => $_setUnsignedInt32(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasPort() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearPort() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.int get ms => $_getIZ(5);
+  @$pb.TagNumber(6)
+  set ms($core.int value) => $_setSignedInt32(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasMs() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearMs() => $_clearField(6);
+}
+
+class CheckNetworkRequest extends $pb.GeneratedMessage {
+  factory CheckNetworkRequest() => CheckNetworkRequest._();
+
+  CheckNetworkRequest._();
+
+  factory CheckNetworkRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CheckNetworkRequest()..mergeFromBuffer(data, registry);
+  factory CheckNetworkRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CheckNetworkRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'CheckNetworkRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: CheckNetworkRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CheckNetworkRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CheckNetworkRequest copyWith(void Function(CheckNetworkRequest) updates) =>
+      super.copyWith((message) => updates(message as CheckNetworkRequest))
+          as CheckNetworkRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core
+      .Deprecated('Use CheckNetworkRequest() / CheckNetworkRequest.new instead')
+  static CheckNetworkRequest create() => CheckNetworkRequest._();
+  static $pb.GeneratedMessage $_createMessage() => CheckNetworkRequest._();
+  @$core.override
+  CheckNetworkRequest createEmptyInstance() => CheckNetworkRequest._();
+  @$core.pragma('dart2js:noInline')
+  static CheckNetworkRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<CheckNetworkRequest>(
+          CheckNetworkRequest.$_createMessage);
+  static CheckNetworkRequest? _defaultInstance;
+}
+
+class CheckNetworkResponse extends $pb.GeneratedMessage {
+  factory CheckNetworkResponse({
+    $core.bool? network,
+    $core.bool? internet,
+    $core.bool? dns,
+  }) {
+    final result = CheckNetworkResponse._();
+    if (network != null) result.network = network;
+    if (internet != null) result.internet = internet;
+    if (dns != null) result.dns = dns;
+    return result;
+  }
+
+  CheckNetworkResponse._();
+
+  factory CheckNetworkResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CheckNetworkResponse()..mergeFromBuffer(data, registry);
+  factory CheckNetworkResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      CheckNetworkResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'CheckNetworkResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: CheckNetworkResponse.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'network')
+    ..aOB(2, _omitFieldNames ? '' : 'internet')
+    ..aOB(3, _omitFieldNames ? '' : 'dns')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CheckNetworkResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  CheckNetworkResponse copyWith(void Function(CheckNetworkResponse) updates) =>
+      super.copyWith((message) => updates(message as CheckNetworkResponse))
+          as CheckNetworkResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use CheckNetworkResponse() / CheckNetworkResponse.new instead')
+  static CheckNetworkResponse create() => CheckNetworkResponse._();
+  static $pb.GeneratedMessage $_createMessage() => CheckNetworkResponse._();
+  @$core.override
+  CheckNetworkResponse createEmptyInstance() => CheckNetworkResponse._();
+  @$core.pragma('dart2js:noInline')
+  static CheckNetworkResponse getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<CheckNetworkResponse>(
+          CheckNetworkResponse.$_createMessage);
+  static CheckNetworkResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get network => $_getBF(0);
+  @$pb.TagNumber(1)
+  set network($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasNetwork() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearNetwork() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.bool get internet => $_getBF(1);
+  @$pb.TagNumber(2)
+  set internet($core.bool value) => $_setBool(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasInternet() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearInternet() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.bool get dns => $_getBF(2);
+  @$pb.TagNumber(3)
+  set dns($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasDns() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearDns() => $_clearField(3);
 }
 
 class TunSpec extends $pb.GeneratedMessage {
   factory TunSpec({
     $core.String? stack,
     $core.int? mtu,
+    $core.Iterable<$core.String>? exclude,
+    $core.int? udpTimeout,
+    $core.String? udpMapping,
+    $core.String? udpFiltering,
+    $core.int? udpNatMax,
   }) {
     final result = TunSpec._();
     if (stack != null) result.stack = stack;
     if (mtu != null) result.mtu = mtu;
+    if (exclude != null) result.exclude.addAll(exclude);
+    if (udpTimeout != null) result.udpTimeout = udpTimeout;
+    if (udpMapping != null) result.udpMapping = udpMapping;
+    if (udpFiltering != null) result.udpFiltering = udpFiltering;
+    if (udpNatMax != null) result.udpNatMax = udpNatMax;
     return result;
   }
 
@@ -1039,6 +2131,11 @@ class TunSpec extends $pb.GeneratedMessage {
       createEmptyInstance: TunSpec.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'stack')
     ..aI(2, _omitFieldNames ? '' : 'mtu')
+    ..pPS(3, _omitFieldNames ? '' : 'exclude')
+    ..aI(4, _omitFieldNames ? '' : 'udpTimeout')
+    ..aOS(5, _omitFieldNames ? '' : 'udpMapping')
+    ..aOS(6, _omitFieldNames ? '' : 'udpFiltering')
+    ..aI(7, _omitFieldNames ? '' : 'udpNatMax')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1078,6 +2175,46 @@ class TunSpec extends $pb.GeneratedMessage {
   $core.bool hasMtu() => $_has(1);
   @$pb.TagNumber(2)
   void clearMtu() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $pb.PbList<$core.String> get exclude => $_getList(2);
+
+  /// API rev 47: how UDP flows are kept. The two behaviors are "" (endpoint independent), address_dependent or address_and_port_dependent.
+  @$pb.TagNumber(4)
+  $core.int get udpTimeout => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set udpTimeout($core.int value) => $_setSignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasUdpTimeout() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearUdpTimeout() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get udpMapping => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set udpMapping($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasUdpMapping() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearUdpMapping() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get udpFiltering => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set udpFiltering($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasUdpFiltering() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearUdpFiltering() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.int get udpNatMax => $_getIZ(6);
+  @$pb.TagNumber(7)
+  set udpNatMax($core.int value) => $_setSignedInt32(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasUdpNatMax() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearUdpNatMax() => $_clearField(7);
 }
 
 class TunnelSpec extends $pb.GeneratedMessage {
@@ -1093,6 +2230,7 @@ class TunnelSpec extends $pb.GeneratedMessage {
     $core.String? via,
     $core.String? keyPassword,
     $core.bool? noServerDns,
+    WarpSpec? warp,
   }) {
     final result = TunnelSpec._();
     if (id != null) result.id = id;
@@ -1106,6 +2244,7 @@ class TunnelSpec extends $pb.GeneratedMessage {
     if (via != null) result.via = via;
     if (keyPassword != null) result.keyPassword = keyPassword;
     if (noServerDns != null) result.noServerDns = noServerDns;
+    if (warp != null) result.warp = warp;
     return result;
   }
 
@@ -1134,6 +2273,8 @@ class TunnelSpec extends $pb.GeneratedMessage {
     ..aOS(9, _omitFieldNames ? '' : 'via')
     ..aOS(10, _omitFieldNames ? '' : 'keyPassword')
     ..aOB(11, _omitFieldNames ? '' : 'noServerDns')
+    ..aOM<WarpSpec>(12, _omitFieldNames ? '' : 'warp',
+        subBuilder: WarpSpec.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1254,6 +2395,17 @@ class TunnelSpec extends $pb.GeneratedMessage {
   $core.bool hasNoServerDns() => $_has(10);
   @$pb.TagNumber(11)
   void clearNoServerDns() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  WarpSpec get warp => $_getN(11);
+  @$pb.TagNumber(12)
+  set warp(WarpSpec value) => $_setField(12, value);
+  @$pb.TagNumber(12)
+  $core.bool hasWarp() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearWarp() => $_clearField(12);
+  @$pb.TagNumber(12)
+  WarpSpec ensureWarp() => $_ensure(11);
 }
 
 class ListSpec extends $pb.GeneratedMessage {
@@ -1413,6 +2565,10 @@ class RuleSpec extends $pb.GeneratedMessage {
     $core.Iterable<$core.String>? client,
     $core.int? ipVersion,
     $core.Iterable<$core.List<$core.int>>? ruleSets,
+    $core.Iterable<$core.String>? networkType,
+    $core.Iterable<$core.String>? wifiSsid,
+    $core.Iterable<$core.String>? wifiBssid,
+    $core.Iterable<$core.String>? gatewayMacAddress,
   }) {
     final result = RuleSpec._();
     if (mode != null) result.mode = mode;
@@ -1434,6 +2590,11 @@ class RuleSpec extends $pb.GeneratedMessage {
     if (client != null) result.client.addAll(client);
     if (ipVersion != null) result.ipVersion = ipVersion;
     if (ruleSets != null) result.ruleSets.addAll(ruleSets);
+    if (networkType != null) result.networkType.addAll(networkType);
+    if (wifiSsid != null) result.wifiSsid.addAll(wifiSsid);
+    if (wifiBssid != null) result.wifiBssid.addAll(wifiBssid);
+    if (gatewayMacAddress != null)
+      result.gatewayMacAddress.addAll(gatewayMacAddress);
     return result;
   }
 
@@ -1469,6 +2630,10 @@ class RuleSpec extends $pb.GeneratedMessage {
     ..aI(17, _omitFieldNames ? '' : 'ipVersion')
     ..p<$core.List<$core.int>>(
         18, _omitFieldNames ? '' : 'ruleSets', $pb.PbFieldType.PY)
+    ..pPS(19, _omitFieldNames ? '' : 'networkType')
+    ..pPS(20, _omitFieldNames ? '' : 'wifiSsid')
+    ..pPS(21, _omitFieldNames ? '' : 'wifiBssid')
+    ..pPS(22, _omitFieldNames ? '' : 'gatewayMacAddress')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1562,6 +2727,19 @@ class RuleSpec extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(18)
   $pb.PbList<$core.List<$core.int>> get ruleSets => $_getList(17);
+
+  /// API rev 47: the network this device is on.
+  @$pb.TagNumber(19)
+  $pb.PbList<$core.String> get networkType => $_getList(18);
+
+  @$pb.TagNumber(20)
+  $pb.PbList<$core.String> get wifiSsid => $_getList(19);
+
+  @$pb.TagNumber(21)
+  $pb.PbList<$core.String> get wifiBssid => $_getList(20);
+
+  @$pb.TagNumber(22)
+  $pb.PbList<$core.String> get gatewayMacAddress => $_getList(21);
 }
 
 class StatusRequest extends $pb.GeneratedMessage {
@@ -1625,6 +2803,8 @@ class StatusResponse extends $pb.GeneratedMessage {
     $core.Iterable<$core.MapEntry<$core.String, TestRecord>>? tested,
     ExitStatus? exit,
     $core.Iterable<$core.MapEntry<$core.String, ExitInfo>>? exits,
+    $core.String? proxyError,
+    WarpStatus? warp,
   }) {
     final result = StatusResponse._();
     if (version != null) result.version = version;
@@ -1645,6 +2825,8 @@ class StatusResponse extends $pb.GeneratedMessage {
     if (tested != null) result.tested.addEntries(tested);
     if (exit != null) result.exit = exit;
     if (exits != null) result.exits.addEntries(exits);
+    if (proxyError != null) result.proxyError = proxyError;
+    if (warp != null) result.warp = warp;
     return result;
   }
 
@@ -1703,6 +2885,9 @@ class StatusResponse extends $pb.GeneratedMessage {
         valueCreator: ExitInfo.$_createMessage,
         valueDefaultOrMaker: ExitInfo.getDefault,
         packageName: const $pb.PackageName('splitroute.v1'))
+    ..aOS(19, _omitFieldNames ? '' : 'proxyError')
+    ..aOM<WarpStatus>(20, _omitFieldNames ? '' : 'warp',
+        subBuilder: WarpStatus.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1870,6 +3055,94 @@ class StatusResponse extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(18)
   $pb.PbMap<$core.String, ExitInfo> get exits => $_getMap(17);
+
+  @$pb.TagNumber(19)
+  $core.String get proxyError => $_getSZ(18);
+  @$pb.TagNumber(19)
+  set proxyError($core.String value) => $_setString(18, value);
+  @$pb.TagNumber(19)
+  $core.bool hasProxyError() => $_has(18);
+  @$pb.TagNumber(19)
+  void clearProxyError() => $_clearField(19);
+
+  @$pb.TagNumber(20)
+  WarpStatus get warp => $_getN(19);
+  @$pb.TagNumber(20)
+  set warp(WarpStatus value) => $_setField(20, value);
+  @$pb.TagNumber(20)
+  $core.bool hasWarp() => $_has(19);
+  @$pb.TagNumber(20)
+  void clearWarp() => $_clearField(20);
+  @$pb.TagNumber(20)
+  WarpStatus ensureWarp() => $_ensure(19);
+}
+
+class WarpStatus extends $pb.GeneratedMessage {
+  factory WarpStatus({
+    $core.String? state,
+    $core.String? error,
+  }) {
+    final result = WarpStatus._();
+    if (state != null) result.state = state;
+    if (error != null) result.error = error;
+    return result;
+  }
+
+  WarpStatus._();
+
+  factory WarpStatus.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpStatus()..mergeFromBuffer(data, registry);
+  factory WarpStatus.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      WarpStatus()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'WarpStatus',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: WarpStatus.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'state')
+    ..aOS(2, _omitFieldNames ? '' : 'error')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpStatus clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  WarpStatus copyWith(void Function(WarpStatus) updates) =>
+      super.copyWith((message) => updates(message as WarpStatus)) as WarpStatus;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use WarpStatus() / WarpStatus.new instead')
+  static WarpStatus create() => WarpStatus._();
+  static $pb.GeneratedMessage $_createMessage() => WarpStatus._();
+  @$core.override
+  WarpStatus createEmptyInstance() => WarpStatus._();
+  @$core.pragma('dart2js:noInline')
+  static WarpStatus getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<WarpStatus>(WarpStatus.$_createMessage);
+  static WarpStatus? _defaultInstance;
+
+  /// connecting, up, down (nothing gets through WARP, and error says why) or unknown (the server or the network fails, not WARP).
+  @$pb.TagNumber(1)
+  $core.String get state => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set state($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasState() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearState() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get error => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set error($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasError() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearError() => $_clearField(2);
 }
 
 class ExitInfo extends $pb.GeneratedMessage {
@@ -2284,6 +3557,7 @@ class LatencyStatus extends $pb.GeneratedMessage {
     $core.int? lossPct,
     $core.int? sent,
     $core.bool? running,
+    $core.bool? down,
   }) {
     final result = LatencyStatus._();
     if (tunnel != null) result.tunnel = tunnel;
@@ -2293,6 +3567,7 @@ class LatencyStatus extends $pb.GeneratedMessage {
     if (lossPct != null) result.lossPct = lossPct;
     if (sent != null) result.sent = sent;
     if (running != null) result.running = running;
+    if (down != null) result.down = down;
     return result;
   }
 
@@ -2316,6 +3591,7 @@ class LatencyStatus extends $pb.GeneratedMessage {
     ..aI(5, _omitFieldNames ? '' : 'lossPct')
     ..aI(6, _omitFieldNames ? '' : 'sent')
     ..aOB(7, _omitFieldNames ? '' : 'running')
+    ..aOB(8, _omitFieldNames ? '' : 'down')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2402,6 +3678,15 @@ class LatencyStatus extends $pb.GeneratedMessage {
   $core.bool hasRunning() => $_has(6);
   @$pb.TagNumber(7)
   void clearRunning() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.bool get down => $_getBF(7);
+  @$pb.TagNumber(8)
+  set down($core.bool value) => $_setBool(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasDown() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearDown() => $_clearField(8);
 }
 
 class RunLatencyRequest extends $pb.GeneratedMessage {
@@ -2498,6 +3783,7 @@ class AutoStatus extends $pb.GeneratedMessage {
     $core.String? switchReason,
     $fixnum.Int64? switchAtMs,
     $core.bool? pooled,
+    $core.Iterable<$core.MapEntry<$core.String, $core.int>>? speeds,
   }) {
     final result = AutoStatus._();
     if (current != null) result.current = current;
@@ -2510,6 +3796,7 @@ class AutoStatus extends $pb.GeneratedMessage {
     if (switchReason != null) result.switchReason = switchReason;
     if (switchAtMs != null) result.switchAtMs = switchAtMs;
     if (pooled != null) result.pooled = pooled;
+    if (speeds != null) result.speeds.addEntries(speeds);
     return result;
   }
 
@@ -2540,6 +3827,11 @@ class AutoStatus extends $pb.GeneratedMessage {
     ..aOS(8, _omitFieldNames ? '' : 'switchReason')
     ..aInt64(9, _omitFieldNames ? '' : 'switchAtMs')
     ..aOB(10, _omitFieldNames ? '' : 'pooled')
+    ..m<$core.String, $core.int>(11, _omitFieldNames ? '' : 'speeds',
+        entryClassName: 'AutoStatus.SpeedsEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.O3,
+        packageName: const $pb.PackageName('splitroute.v1'))
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2639,6 +3931,9 @@ class AutoStatus extends $pb.GeneratedMessage {
   $core.bool hasPooled() => $_has(9);
   @$pb.TagNumber(10)
   void clearPooled() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $pb.PbMap<$core.String, $core.int> get speeds => $_getMap(10);
 }
 
 class TunnelStatus extends $pb.GeneratedMessage {
@@ -4817,11 +6112,13 @@ class ExitIpResponse extends $pb.GeneratedMessage {
     $core.String? ip,
     $core.String? country,
     $core.String? provider,
+    $core.int? asn,
   }) {
     final result = ExitIpResponse._();
     if (ip != null) result.ip = ip;
     if (country != null) result.country = country;
     if (provider != null) result.provider = provider;
+    if (asn != null) result.asn = asn;
     return result;
   }
 
@@ -4841,6 +6138,7 @@ class ExitIpResponse extends $pb.GeneratedMessage {
     ..aOS(1, _omitFieldNames ? '' : 'ip')
     ..aOS(2, _omitFieldNames ? '' : 'country')
     ..aOS(3, _omitFieldNames ? '' : 'provider')
+    ..aI(4, _omitFieldNames ? '' : 'asn', fieldType: $pb.PbFieldType.OU3)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -4891,6 +6189,310 @@ class ExitIpResponse extends $pb.GeneratedMessage {
   $core.bool hasProvider() => $_has(2);
   @$pb.TagNumber(3)
   void clearProvider() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.int get asn => $_getIZ(3);
+  @$pb.TagNumber(4)
+  set asn($core.int value) => $_setUnsignedInt32(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasAsn() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearAsn() => $_clearField(4);
+}
+
+class DirectIpRequest extends $pb.GeneratedMessage {
+  factory DirectIpRequest() => DirectIpRequest._();
+
+  DirectIpRequest._();
+
+  factory DirectIpRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DirectIpRequest()..mergeFromBuffer(data, registry);
+  factory DirectIpRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      DirectIpRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'DirectIpRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: DirectIpRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DirectIpRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  DirectIpRequest copyWith(void Function(DirectIpRequest) updates) =>
+      super.copyWith((message) => updates(message as DirectIpRequest))
+          as DirectIpRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use DirectIpRequest() / DirectIpRequest.new instead')
+  static DirectIpRequest create() => DirectIpRequest._();
+  static $pb.GeneratedMessage $_createMessage() => DirectIpRequest._();
+  @$core.override
+  DirectIpRequest createEmptyInstance() => DirectIpRequest._();
+  @$core.pragma('dart2js:noInline')
+  static DirectIpRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<DirectIpRequest>(
+          DirectIpRequest.$_createMessage);
+  static DirectIpRequest? _defaultInstance;
+}
+
+class SpeedTestRequest extends $pb.GeneratedMessage {
+  factory SpeedTestRequest() => SpeedTestRequest._();
+
+  SpeedTestRequest._();
+
+  factory SpeedTestRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SpeedTestRequest()..mergeFromBuffer(data, registry);
+  factory SpeedTestRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SpeedTestRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SpeedTestRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: SpeedTestRequest.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SpeedTestRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SpeedTestRequest copyWith(void Function(SpeedTestRequest) updates) =>
+      super.copyWith((message) => updates(message as SpeedTestRequest))
+          as SpeedTestRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use SpeedTestRequest() / SpeedTestRequest.new instead')
+  static SpeedTestRequest create() => SpeedTestRequest._();
+  static $pb.GeneratedMessage $_createMessage() => SpeedTestRequest._();
+  @$core.override
+  SpeedTestRequest createEmptyInstance() => SpeedTestRequest._();
+  @$core.pragma('dart2js:noInline')
+  static SpeedTestRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<SpeedTestRequest>(
+          SpeedTestRequest.$_createMessage);
+  static SpeedTestRequest? _defaultInstance;
+}
+
+class SpeedTestEvent extends $pb.GeneratedMessage {
+  factory SpeedTestEvent({
+    $core.String? phase,
+    $core.double? progress,
+    $core.double? pingMs,
+    $core.double? jitterMs,
+    $core.double? down,
+    $core.double? up,
+    $fixnum.Int64? used,
+    $core.String? place,
+    $core.String? tunnel,
+    $core.bool? direct,
+    $core.double? lossPercent,
+    $core.String? provider,
+    $core.double? downPingMs,
+    $core.double? upPingMs,
+  }) {
+    final result = SpeedTestEvent._();
+    if (phase != null) result.phase = phase;
+    if (progress != null) result.progress = progress;
+    if (pingMs != null) result.pingMs = pingMs;
+    if (jitterMs != null) result.jitterMs = jitterMs;
+    if (down != null) result.down = down;
+    if (up != null) result.up = up;
+    if (used != null) result.used = used;
+    if (place != null) result.place = place;
+    if (tunnel != null) result.tunnel = tunnel;
+    if (direct != null) result.direct = direct;
+    if (lossPercent != null) result.lossPercent = lossPercent;
+    if (provider != null) result.provider = provider;
+    if (downPingMs != null) result.downPingMs = downPingMs;
+    if (upPingMs != null) result.upPingMs = upPingMs;
+    return result;
+  }
+
+  SpeedTestEvent._();
+
+  factory SpeedTestEvent.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SpeedTestEvent()..mergeFromBuffer(data, registry);
+  factory SpeedTestEvent.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SpeedTestEvent()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SpeedTestEvent',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: SpeedTestEvent.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'phase')
+    ..aD(2, _omitFieldNames ? '' : 'progress')
+    ..aD(3, _omitFieldNames ? '' : 'pingMs')
+    ..aD(4, _omitFieldNames ? '' : 'jitterMs')
+    ..aD(5, _omitFieldNames ? '' : 'down')
+    ..aD(6, _omitFieldNames ? '' : 'up')
+    ..aInt64(7, _omitFieldNames ? '' : 'used')
+    ..aOS(8, _omitFieldNames ? '' : 'place')
+    ..aOS(9, _omitFieldNames ? '' : 'tunnel')
+    ..aOB(10, _omitFieldNames ? '' : 'direct')
+    ..aD(11, _omitFieldNames ? '' : 'lossPercent')
+    ..aOS(12, _omitFieldNames ? '' : 'provider')
+    ..aD(13, _omitFieldNames ? '' : 'downPingMs')
+    ..aD(14, _omitFieldNames ? '' : 'upPingMs')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SpeedTestEvent clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SpeedTestEvent copyWith(void Function(SpeedTestEvent) updates) =>
+      super.copyWith((message) => updates(message as SpeedTestEvent))
+          as SpeedTestEvent;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use SpeedTestEvent() / SpeedTestEvent.new instead')
+  static SpeedTestEvent create() => SpeedTestEvent._();
+  static $pb.GeneratedMessage $_createMessage() => SpeedTestEvent._();
+  @$core.override
+  SpeedTestEvent createEmptyInstance() => SpeedTestEvent._();
+  @$core.pragma('dart2js:noInline')
+  static SpeedTestEvent getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<SpeedTestEvent>(
+          SpeedTestEvent.$_createMessage);
+  static SpeedTestEvent? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get phase => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set phase($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasPhase() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearPhase() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.double get progress => $_getN(1);
+  @$pb.TagNumber(2)
+  set progress($core.double value) => $_setDouble(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasProgress() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearProgress() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.double get pingMs => $_getN(2);
+  @$pb.TagNumber(3)
+  set pingMs($core.double value) => $_setDouble(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasPingMs() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearPingMs() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.double get jitterMs => $_getN(3);
+  @$pb.TagNumber(4)
+  set jitterMs($core.double value) => $_setDouble(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasJitterMs() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearJitterMs() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.double get down => $_getN(4);
+  @$pb.TagNumber(5)
+  set down($core.double value) => $_setDouble(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasDown() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearDown() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.double get up => $_getN(5);
+  @$pb.TagNumber(6)
+  set up($core.double value) => $_setDouble(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasUp() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearUp() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $fixnum.Int64 get used => $_getI64(6);
+  @$pb.TagNumber(7)
+  set used($fixnum.Int64 value) => $_setInt64(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasUsed() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearUsed() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.String get place => $_getSZ(7);
+  @$pb.TagNumber(8)
+  set place($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasPlace() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearPlace() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.String get tunnel => $_getSZ(8);
+  @$pb.TagNumber(9)
+  set tunnel($core.String value) => $_setString(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasTunnel() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearTunnel() => $_clearField(9);
+
+  @$pb.TagNumber(10)
+  $core.bool get direct => $_getBF(9);
+  @$pb.TagNumber(10)
+  set direct($core.bool value) => $_setBool(9, value);
+  @$pb.TagNumber(10)
+  $core.bool hasDirect() => $_has(9);
+  @$pb.TagNumber(10)
+  void clearDirect() => $_clearField(10);
+
+  @$pb.TagNumber(11)
+  $core.double get lossPercent => $_getN(10);
+  @$pb.TagNumber(11)
+  set lossPercent($core.double value) => $_setDouble(10, value);
+  @$pb.TagNumber(11)
+  $core.bool hasLossPercent() => $_has(10);
+  @$pb.TagNumber(11)
+  void clearLossPercent() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $core.String get provider => $_getSZ(11);
+  @$pb.TagNumber(12)
+  set provider($core.String value) => $_setString(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasProvider() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearProvider() => $_clearField(12);
+
+  @$pb.TagNumber(13)
+  $core.double get downPingMs => $_getN(12);
+  @$pb.TagNumber(13)
+  set downPingMs($core.double value) => $_setDouble(12, value);
+  @$pb.TagNumber(13)
+  $core.bool hasDownPingMs() => $_has(12);
+  @$pb.TagNumber(13)
+  void clearDownPingMs() => $_clearField(13);
+
+  @$pb.TagNumber(14)
+  $core.double get upPingMs => $_getN(13);
+  @$pb.TagNumber(14)
+  set upPingMs($core.double value) => $_setDouble(13, value);
+  @$pb.TagNumber(14)
+  $core.bool hasUpPingMs() => $_has(13);
+  @$pb.TagNumber(14)
+  void clearUpPingMs() => $_clearField(14);
 }
 
 class RestartRequest extends $pb.GeneratedMessage {

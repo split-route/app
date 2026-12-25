@@ -1,6 +1,7 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
@@ -12,7 +13,7 @@ import '../../domain/resolver_address.dart';
 import '../../l10n/app_localizations.dart';
 
 const _providers = [('Cloudflare', '1.1.1.1'), ('Google', '8.8.8.8'), ('Quad9', '9.9.9.9'), ('AdGuard', '94.140.14.14'), ('AliDNS', '223.5.5.5')];
-const _protocols = [('udp', 'UDP', 'UDP'), ('tcp', 'TCP', 'TCP'), ('tls', 'TLS (DoT)', 'DoT'), ('https', 'HTTPS (DoH)', 'DoH'), ('quic', 'QUIC (DoQ)', 'DoQ')];
+const _protocols = [('udp', 'UDP', 'UDP'), ('tcp', 'TCP', 'TCP'), ('tls', 'TLS (DoT)', 'DoT'), ('https', 'HTTPS (DoH)', 'DoH'), ('h3', 'HTTP/3 (DoH3)', 'DoH3'), ('quic', 'QUIC (DoQ)', 'DoQ')];
 
 String _short(String type) => _protocols.firstWhere((p) => p.$1 == type, orElse: () => (type, type, type)).$3;
 
@@ -22,12 +23,12 @@ String _address(DnsEntry e) {
   if (ep == null) return '';
   if (e.text.contains('://')) return e.text;
   final host = ep.host.contains(':') ? '[${ep.host}]' : ep.host;
-  return switch (ep.type) { 'tcp' => 'tcp://$host', 'tls' => 'tls://$host', 'https' => 'https://$host/dns-query', 'quic' => 'quic://$host', _ => ep.host };
+  return switch (ep.type) { 'tcp' => 'tcp://$host', 'tls' => 'tls://$host', 'https' => 'https://$host/dns-query', 'h3' => 'h3://$host/dns-query', 'quic' => 'quic://$host', _ => ep.host };
 }
 
 /// How a resolver is named: a preset by its provider and protocol, anything else by what was typed.
 String dnsEntryLabel(AppL10n l, DnsEntry e) {
-  if (e.isSystem) return l.dnsSystem;
+  if (e.isNetwork) return e.isSystem ? l.dnsSystem : l.dnsDhcp;
   for (final (name, ip) in _providers) {
     if (e.text == ip) return '$name ${_short(e.type)}';
   }
@@ -73,7 +74,7 @@ Future<List<DnsEntry>?> showDnsListDialog(BuildContext context, {required String
     (ctx) => StatefulBuilder(builder: (ctx, setState) {
       final c = ctx.c;
       final catalog = <DnsEntry>[for (final (t, _, _) in _protocols) for (final (_, ip) in _providers) DnsEntry(t, ip)];
-      final custom = [for (final e in picked) if (!e.isSystem && !catalog.contains(e)) e];
+      final custom = [for (final e in picked) if (!e.isNetwork && !catalog.contains(e)) e];
 
       void toggle(DnsEntry e) {
         setState(() {
@@ -135,6 +136,8 @@ Future<List<DnsEntry>?> showDnsListDialog(BuildContext context, {required String
         ],
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           if (allowSystem) row(DnsEntry.system, sub: l.dnsSystemDesc),
+          // Android gives no application the port DHCP answers on.
+          if (allowSystem && (!isAndroid || picked.contains(DnsEntry.dhcp))) row(DnsEntry.dhcp, sub: l.dnsDhcpDesc),
           for (final e in custom) row(e),
           SprPressable(
             onTap: add,

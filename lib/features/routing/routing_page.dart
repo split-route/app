@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sealed_countries/sealed_countries.dart';
 
+import '../../core/app_version.dart' show failureText;
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -20,6 +21,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/prefs.dart';
+import '../servers/warp_server.dart' show canBeNamed;
 import 'rule_dialogs.dart';
 
 String actionLabel(AppL10n l, RuleAction a) => switch (a) { RuleAction.direct => l.actionDirect, RuleAction.block => l.actionBlock, RuleAction.tunnel => l.actionTunnel };
@@ -485,7 +487,7 @@ class _RuleRow extends ConsumerWidget {
                 Padding(
                   padding: EdgeInsetsDirectional.only(top: 8, start: handles ? 72 : 50),
                   child: Row(children: [
-                    Expanded(child: Text(rule.problem!, style: AppText.secondary.copyWith(color: c.danger))),
+                    Expanded(child: Text(failureText(l.downloadFailed, rule.problem), style: AppText.secondary.copyWith(color: c.danger))),
                     SprButton(l.retry, compact: true, onPressed: () => n.retryDownload(rule.id)),
                   ]),
                 ),
@@ -562,7 +564,7 @@ class RuleActionMenu extends ConsumerWidget {
         SprMenuOption('active', active, icon: actionIcon(RuleAction.tunnel), tone: c.success, selected: action == RuleAction.tunnel && serverId == null),
         for (final g in groupServers(servers, subscriptions)) ...[
           SprMenuHeader(g.title ?? l.addedServers),
-          for (final s in g.servers) SprMenuOption('s:${s.id}', s.name, leading: SprFlagIcon(s.flag, size: 18, cdn: s.cdn), selected: action == RuleAction.tunnel && serverId == s.id),
+          for (final s in g.servers) if (canBeNamed(ref, s) || serverId == s.id) SprMenuOption('s:${s.id}', s.name, leading: SprFlagIcon(s.flag, size: 18, cdn: s.cdn), selected: action == RuleAction.tunnel && serverId == s.id),
         ],
       ],
       builder: (context, open, hover) => Container(

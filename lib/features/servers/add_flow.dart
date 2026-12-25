@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,27 +9,37 @@ import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/platform.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/toast.dart';
-import '../../domain/deep_link.dart' show LinkImport, asciiHostOf, isSubscriptionLink;
+import '../../domain/deep_link.dart' show LinkImport, asciiHostOf, cleanLinkName, isSubscriptionLink;
 import '../../l10n/app_localizations.dart';
+import '../../native/native_api.dart' show ScreenCaptureDenied;
 import '../../state/app_state.dart';
 import '../../state/services.dart' show nativeProvider;
 import '../../store/repository.dart' show StoreError;
 import 'ovpn_import.dart';
 import 'server_dialogs.dart' show showAddManually, showAddSubscription;
 
-enum _How { clipboard, qr, qrImage, file, subscription, manual }
+enum _How { clipboard, file, subscription, manual }
 
 /// Scanning with the camera: phones and Macs (mobile_scanner has no Windows or Linux camera).
 final bool canScanQr = Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
 
-/// A Mac also reads QR codes in an image (a file, or a ⌘⌃⇧4 screenshot on the clipboard), with Vision: no camera, no permission.
-final bool canReadQrImage = Platform.isMacOS;
+/// QR codes in an image file: Vision on a Mac, the scanner's own reader on Android. No camera, no permission.
+final bool canReadQrImage = isMacOS || isAndroid;
+
+/// QR codes in the clipboard's image (a ⌘⌃⇧4 screenshot, an image copied in Finder or a browser) and on the screen: a Mac only.
+final bool canReadQrClipboard = isMacOS;
+final bool canReadQrScreen = isMacOS;
+
+/// Whether there is any way to add from a QR code here (the QR button).
+final bool canAddFromQr = canScanQr || canReadQrImage;
 
 /// Where an import that could not finish lands: the dialog for that kind of thing, with what was read already in it.
 class _Next {
@@ -44,10 +55,6 @@ Future<void> showAddServers(BuildContext context, WidgetRef ref) async {
   switch (r) {
     case _Next(:final how, :final text):
       await (how == _How.subscription ? showAddSubscription(context, url: text) : showAddManually(context, text: text));
-    case _How.qr:
-      await scanQrAndImport(context, ref);
-    case _How.qrImage:
-      await qrImageAndImport(context, ref);
     case _How.file:
       await _importFile(context, ref);
     case _How.subscription:
@@ -57,6 +64,34 @@ Future<void> showAddServers(BuildContext context, WidgetRef ref) async {
     default:
       break; // the clipboard was imported
   }
+}
+
+/// The QR button: asks where the code is, then reads it. With one way only (an iPhone's camera) there is nothing to ask.
+Future<void> showAddFromQr(BuildContext context, WidgetRef ref) async {
+  final l = AppL10n.of(context);
+  final ways = <(IconData, String, Future<void> Function(BuildContext, WidgetRef))>[
+    if (canScanQr) (LucideIcons.scanLine, l.addQrCamera, scanQrAndImport),
+    if (canReadQrImage) (LucideIcons.qrCode, l.addQrImage, qrImageAndImport),
+    if (canReadQrScreen) (LucideIcons.scanQrCode, l.addQrScreen, qrScreenAndImport),
+  ];
+  final go = ways.length == 1
+      ? ways.single.$3
+      : await showAppDialog<Future<void> Function(BuildContext, WidgetRef)>(
+          context,
+          (ctx) => SprDialog(
+            title: l.addScanQr,
+            width: 420,
+            scrollable: false,
+            // As in the Add dialog: the icons line up with the title.
+            bodyPadding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
+            actions: [SprButton(l.cancel, onPressed: () => Navigator.pop(ctx))],
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [for (final (icon, label, way) in ways) HowRow(icon: icon, label: label, onTap: () => Navigator.pop(ctx, way))],
+            ),
+          ),
+        );
+  if (go != null && context.mounted) await go(context, ref);
 }
 
 /// A link that asks to add something (see `parseDeepLink`): says what it asks, adds nothing until the person agrees, then imports it
@@ -106,47 +141,105 @@ Future<void> qrImageAndImport(BuildContext context, WidgetRef ref) async {
   await _importQrImage(context, ref, path);
 }
 
-/// What the QR codes in the image at [path] (null: the clipboard's) hold, one per line (a page of codes is a list). [image] is false
-/// when there is no image to read; [text] is null when there is nothing to import, which a toast has said (except for no image on the
-/// clipboard, which its caller says).
-Future<({bool image, String? text})> _readQr(BuildContext context, WidgetRef ref, String? path) async {
-  final codes = await ref.read(nativeProvider).readQr(path: path);
-  if (!context.mounted) return (image: codes != null, text: null);
+/// The person selects a part of the screen, and what the QR codes in it hold is imported like pasted text.
+Future<void> qrScreenAndImport(BuildContext context, WidgetRef ref) async {
   final l = AppL10n.of(context);
-  if (codes == null) {
-    if (path != null) showToast(context, l.qrImageUnreadable);
-    return (image: false, text: null);
+  final List<String>? codes;
+  try {
+    codes = await ref.read(nativeProvider).readScreenQr();
+  } on ScreenCaptureDenied {
+    if (!context.mounted) return;
+    final r = await showConfirm(context, title: l.qrScreenDeniedTitle, message: l.qrScreenDeniedMsg, confirmLabel: l.openSystemSettings);
+    if (r.ok) await launchUrl(Uri.parse('x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture'));
+    return;
+  } on PlatformException catch (e) {
+    debugPrint('qr.screen: $e');
+    if (context.mounted) showErrorToast(context, l.qrScreenFailed, e.message ?? e.code);
+    return;
   }
-  if (codes.isEmpty) showToast(context, l.qrNotFound);
-  return (image: true, text: codes.isEmpty ? null : codes.join('\n'));
+  if (codes == null || !context.mounted) return; // cancelled
+  if (codes.isEmpty) return showToast(context, l.qrNotFound);
+  await _importScanned(context, ref, codes.join('\n'));
 }
 
+/// The text of every QR code in the image file at [path]: null when it can not be read as an image.
+Future<List<String>?> _qrOfFile(WidgetRef ref, String path) async {
+  if (!isAndroid) return ref.read(nativeProvider).readQr(path: path);
+  final scanner = MobileScannerController(autoStart: false);
+  try {
+    final found = await scanner.analyzeImage(path, formats: const [BarcodeFormat.qrCode]);
+    return [for (final b in found?.barcodes ?? const <Barcode>[]) ?b.rawValue];
+  } on MobileScannerBarcodeException {
+    return null;
+  } finally {
+    await scanner.dispose();
+  }
+}
+
+/// Imports what the QR codes in an image hold, one per line (a page of codes is a list). A toast says when there is none.
 Future<void> _importQrImage(BuildContext context, WidgetRef ref, String path) async {
-  final text = (await _readQr(context, ref, path)).text;
-  if (text != null && context.mounted) await _importScanned(context, ref, text);
+  final codes = await _qrOfFile(ref, path);
+  if (!context.mounted) return;
+  final l = AppL10n.of(context);
+  if (codes == null || codes.isEmpty) return showToast(context, codes == null ? l.qrImageUnreadable : l.qrNotFound);
+  await _importScanned(context, ref, codes.join('\n'));
 }
 
+/// [_tryText] with a toast that stays until it ends (fetching a subscription can take a while), then one that says it was added.
+/// [qr]: the text came from a QR code.
+Future<_Next?> _tryTextShown(BuildContext context, WidgetRef ref, String text, {required bool qr, required String done}) async {
+  final l = AppL10n.of(context);
+  final work = _tryText(ref, text);
+  final sub = isSubscriptionLink(text.trim());
+  showToast(context, qr ? (sub ? l.qrFetching : l.qrAdding) : (sub ? l.pasteFetching : l.pasteAdding), until: work);
+  final next = await work;
+  if (next == null && context.mounted) showToast(context, done);
+  return next;
+}
+
+/// Imports what a QR code held.
 Future<void> _importScanned(BuildContext context, WidgetRef ref, String text) async {
-  final next = await _tryText(ref, text);
+  final next = await _tryTextShown(context, ref, text, qr: true, done: AppL10n.of(context).qrImported);
+  if (context.mounted) await _handOver(context, next);
+}
+
+Future<void> _handOver(BuildContext context, _Next? next) async {
   if (next != null && context.mounted) await (next.how == _How.subscription ? showAddSubscription(context, url: next.text) : showAddManually(context, text: next.text));
 }
 
 /// Reads the clipboard and imports it: true when done, a [_Next] when the person has to take over, null when it was empty.
+///
+/// An image with a QR code wins over the text beside it: an image copied in Finder comes with its file's name as the text, one copied in
+/// a browser may come with its address.
 Future<Object?> _fromClipboard(BuildContext context, WidgetRef ref) async {
-  final d = await Clipboard.getData(Clipboard.kTextPlain);
+  final done = AppL10n.of(context).pasteImported;
+  final codes = canReadQrClipboard ? await ref.read(nativeProvider).readQr() : null;
   if (!context.mounted) return null;
-  final text = d?.text?.trim() ?? '';
-  if (text.isEmpty) {
-    // No text: a screenshot of a QR code (⌘⌃⇧4) is read where that can be done.
-    if (canReadQrImage) {
-      final qr = await _readQr(context, ref, null);
-      if (qr.text != null) return await _tryText(ref, qr.text!) ?? true;
-      if (qr.image || !context.mounted) return null; // an image without a code: said by a toast
-    }
-    showToast(context, AppL10n.of(context).clipboardEmpty);
-    return null;
+  if (codes != null && codes.isNotEmpty) return await _tryTextShown(context, ref, codes.join('\n'), qr: true, done: done) ?? true;
+  final text = (await Clipboard.getData(Clipboard.kTextPlain))?.text?.trim() ?? '';
+  if (!context.mounted) return null;
+  final next = text.isEmpty ? null : await _tryTextShown(context, ref, text, qr: false, done: done);
+  if (text.isNotEmpty && next == null) return true;
+  // An image without a code, and no text that is worth a dialog.
+  final noCode = codes != null && next?.how != _How.subscription;
+  if (next != null && !noCode) return next;
+  if (context.mounted) showToast(context, noCode ? AppL10n.of(context).qrNotFound : AppL10n.of(context).clipboardEmpty);
+  return null;
+}
+
+var _pasting = false;
+
+/// Paste (⌘V, Ctrl+V) with no text field in focus: imports the clipboard, as the Add dialog's first choice does.
+Future<void> pasteAndImport(BuildContext context, WidgetRef ref) async {
+  if (_pasting) return;
+  _pasting = true;
+  try {
+    final r = await _fromClipboard(context, ref);
+    if (!context.mounted || r == null) return;
+    if (r is _Next) await _handOver(context, r);
+  } finally {
+    _pasting = false;
   }
-  return await _tryText(ref, text) ?? true;
 }
 
 class _AddHowDialog extends StatefulWidget {
@@ -177,13 +270,11 @@ class _AddHowDialogState extends State<_AddHowDialog> {
     final l = AppL10n.of(context);
     final options = <(_How, IconData, String)>[
       (_How.clipboard, LucideIcons.clipboardPaste, l.addFromClipboard),
-      if (canScanQr) (_How.qr, LucideIcons.scanLine, l.addScanQr),
-      if (canReadQrImage) (_How.qrImage, LucideIcons.qrCode, l.addQrImage),
       (_How.subscription, LucideIcons.link, l.addSubscription),
       (_How.file, LucideIcons.fileDown, l.addImportFile),
       (_How.manual, LucideIcons.pencil, l.addManually),
     ];
-    return SprDialog(
+    final dialog = SprDialog(
       title: l.addHow,
       width: 420,
       scrollable: false,
@@ -202,6 +293,15 @@ class _AddHowDialogState extends State<_AddHowDialog> {
             ),
         ],
       ),
+    );
+    // Paste is the first choice's shortcut.
+    void paste() {
+      if (!_busy) _clipboard();
+    }
+
+    return CallbackShortcuts(
+      bindings: {SingleActivator(LogicalKeyboardKey.keyV, meta: isApple, control: !isApple, includeRepeats: false): paste},
+      child: Focus(autofocus: true, child: dialog),
     );
   }
 }
@@ -331,24 +431,114 @@ Future<_Next?> _tryText(WidgetRef ref, String text) async {
 }
 
 Future<void> _importFile(BuildContext context, WidgetRef ref) async {
-  final r = await FilePicker.pickFiles(type: FileType.any);
-  final path = r.firstOrNull?.path;
-  if (path == null || !context.mounted) return;
-  // An OpenVPN profile has its own dialog: what it is, a name, and the sign-in (optional), before anything is saved.
-  if (path.toLowerCase().endsWith('.ovpn')) return showOpenVpnImport(context, path);
-  // An image is read for its QR codes where that can be done.
-  if (canReadQrImage && RegExp(r'\.(png|jpe?g|heic|gif|tiff?|bmp|webp)$', caseSensitive: false).hasMatch(path)) {
-    await _importQrImage(context, ref, path);
+  final paths = [for (final f in await FilePicker.pickFiles(type: FileType.any)) ?f.path];
+  if (paths.isNotEmpty && context.mounted) await importFiles(context, ref, paths);
+}
+
+const _maxFileBytes = 8 << 20;
+final _imageFile = RegExp(r'\.(png|jpe?g|heic|gif|tiff?|bmp|webp)$', caseSensitive: false);
+final _extension = RegExp(r'\.[^.]*$');
+String _fileName(String path) => path.split(RegExp(r'[\\/]')).last;
+
+/// An OpenVPN profile, by its name or, for a `.conf` (WireGuard's extension, and OpenVPN's on Linux), by what is in it.
+bool _isOpenVpn(String path, String text) =>
+    path.toLowerCase().endsWith('.ovpn') ||
+    (RegExp(r'^\s*remote\s+\S', multiLine: true).hasMatch(text) && !RegExp(r'^\s*\[Interface\]', multiLine: true, caseSensitive: false).hasMatch(text));
+
+Future<String> _readText(String path) async {
+  final f = File(path);
+  if (await f.length() > _maxFileBytes) throw const StoreError('The file is larger than 8 MB.');
+  return utf8.decode(await f.readAsBytes(), allowMalformed: true);
+}
+
+/// Files the system asked the app to open. Another app can send them too, so nothing is added before the person agrees: an OpenVPN
+/// profile by itself has its own dialog for that, anything else is asked here.
+Future<void> importOpenedFiles(BuildContext context, WidgetRef ref, List<String> paths) async {
+  try {
+    ref.read(navProvider.notifier).go(Destination.servers);
+    if (paths.length > 1 || !paths.single.toLowerCase().endsWith('.ovpn')) {
+      final l = AppL10n.of(context);
+      const shown = 8;
+      final names = [for (final p in paths.take(shown)) cleanLinkName(_fileName(p)), if (paths.length > shown) '…'].join('\n');
+      final r = await showConfirm(context, title: l.openFilesTitle(paths.length), message: '${l.openFilesMsg}\n\n$names', confirmLabel: l.importBtn);
+      if (!r.ok || !context.mounted) return;
+    }
+    await importFiles(context, ref, paths);
+  } finally {
+    if (isAndroid) await _deleteCopies(paths);
+  }
+}
+
+/// Android's copies of opened files hold keys: they go once read, each with the folder made for it.
+Future<void> _deleteCopies(List<String> paths) async {
+  for (final p in paths) {
+    try {
+      await File(p).parent.delete(recursive: true);
+    } on FileSystemException catch (e) {
+      debugPrint('deleting an opened file: $e');
+    }
+  }
+}
+
+/// Imports the files at [paths]. One OpenVPN profile has its own dialog: what it is, a name, and the sign-in (optional), before anything
+/// is saved. Of several files every valid one is added with no dialog (a sign-in is asked for when the server connects), and what could
+/// not be is listed at the end.
+Future<void> importFiles(BuildContext context, WidgetRef ref, List<String> paths) async {
+  if (paths.length == 1) {
+    final path = paths.single;
+    if (canReadQrImage && _imageFile.hasMatch(path)) return _importQrImage(context, ref, path);
+    var openVpn = false;
+    await _run(context, () async {
+      openVpn = _isOpenVpn(path, await _readText(path));
+      if (!openVpn) await _addFile(ref, path);
+    });
+    if (openVpn && context.mounted) await showOpenVpnImport(context, path);
     return;
   }
-  await _run(context, () async {
-    final f = File(path);
-    if (await f.length() > 8 << 20) throw const StoreError('The file is larger than 8 MB.');
-    final text = utf8.decode(await f.readAsBytes(), allowMalformed: true);
-    // Everything but an OpenVPN profile (share links, a WireGuard file, sing-box JSON) is read like pasted text.
-    final res = await ref.read(serversProvider.notifier).addFromText(text);
-    if (res.added == 0) throw StoreError(res.skipped.isEmpty ? 'No server found in the file.' : res.skipped.join('\n'));
-  });
+  final ids = <String>[];
+  final failed = <String>[];
+  for (final path in paths) {
+    try {
+      ids.addAll(await _addFile(ref, path, test: false));
+    } on StoreError catch (e) {
+      failed.add('${_fileName(path)}: ${e.message}');
+    } on GrpcError catch (e) {
+      failed.add('${_fileName(path)}: ${e.message ?? 'The service refused it.'}');
+    } on FileSystemException catch (e) {
+      failed.add('${_fileName(path)}: ${e.message}');
+    }
+  }
+  unawaited(ref.read(serversProvider.notifier).testAfterSync(ids));
+  if (!context.mounted) return;
+  final l = AppL10n.of(context);
+  if (failed.isEmpty) return showToast(context, l.filesImported(ids.length));
+  await showAppDialog<void>(
+    context,
+    (ctx) => SprDialog(
+      title: l.filesImported(ids.length),
+      subtitle: l.filesNotImported(failed.length),
+      width: 460,
+      actions: [SprButton(l.close, onPressed: () => Navigator.pop(ctx))],
+      child: Text(failed.join('\n\n'), style: AppText.body.copyWith(color: ctx.c.inkSecondary)),
+    ),
+  );
+}
+
+/// Adds the servers of one file and returns their IDs; throws when there is none.
+Future<List<String>> _addFile(WidgetRef ref, String path, {bool test = true}) async {
+  final n = ref.read(serversProvider.notifier);
+  final String text;
+  if (canReadQrImage && _imageFile.hasMatch(path)) {
+    text = (await _qrOfFile(ref, path) ?? const []).join('\n');
+  } else {
+    text = await _readText(path);
+  }
+  final name = _fileName(path).replaceFirst(_extension, '');
+  if (_isOpenVpn(path, text)) return [await n.addOpenVpn(name, text, test: test)];
+  // Share links, a WireGuard file, sing-box JSON: read like pasted text.
+  final r = await n.addFromText(text, wireGuardName: name.isEmpty ? null : name, test: test);
+  if (r.added == 0) throw StoreError(r.skipped.isEmpty ? 'No server found in the file.' : r.skipped.join('\n'));
+  return r.ids;
 }
 
 /// Runs an import; what goes wrong is said in a dialog.

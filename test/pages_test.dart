@@ -3,20 +3,30 @@ import 'dart:io';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
+import 'package:splitroute/core/responsive.dart' show kCardRowMin, kCompactMax, kMediumMax;
+import 'package:splitroute/core/widgets/basics.dart' show SprSwitch;
 import 'package:splitroute/core/widgets/controls.dart' show SprSearchField;
+import 'package:splitroute/domain/snapshot_builder.dart' show killAlwaysRev;
+import 'package:splitroute/features/home/home_widgets.dart' show NavTile, SpeedCard;
 import 'package:splitroute/features/servers/add_flow.dart' show canScanQr;
 import 'package:splitroute/features/settings/advanced_page.dart';
 import 'package:splitroute/features/settings/general_page.dart';
+import 'package:splitroute/features/settings/kill_switch_section.dart' show KillSwitchSection;
+import 'package:splitroute/features/settings/proxy_section.dart' show ConnectionModeDialog;
 import 'package:splitroute/features/settings/settings_tabs.dart';
+import 'package:splitroute/features/shell/bottom_nav.dart';
 import 'package:splitroute/features/shell/shell.dart';
+import 'package:splitroute/features/statistics/statistics_page.dart';
 import 'package:splitroute/models/models.dart' show StatBucket, StatsRange;
 import 'package:splitroute/state/app_state.dart';
-import 'package:splitroute/state/prefs.dart' show K, prefsProvider;
+import 'package:splitroute/state/prefs.dart' show D, K, prefsProvider;
 import 'support/harness.dart';
 
 /// Every page renders in both themes and both languages without a layout error, at the window's default and smallest sizes.
@@ -60,7 +70,7 @@ void main() {
   for (final theme in ['light', 'dark']) {
     for (final locale in ['en', 'fa']) {
       // The desktop default, a narrow window (icon rail), and a phone's width at its tallest and at a short window.
-      for (final size in [const Size(950, 640), const Size(760, 560), const Size(393, 852), const Size(393, 520)]) {
+      for (final size in [const Size(950, 640), const Size(kMediumMax, 640), const Size(kCardRowMin + 148, 560), const Size(393, 852), const Size(393, 520)]) {
         testWidgets('every page: $theme $locale ${size.width.toInt()}x${size.height.toInt()}', (t) async {
           final c = await _pump(t, theme: theme, locale: locale, size: size);
           addTearDown(() => t.view.resetPhysicalSize());
@@ -76,7 +86,7 @@ void main() {
     }
   }
 
-  testWidgets('a phone opens Settings from More as a page of its own; a swipe changes its tab, and back closes it', (t) async {
+  testWidgets("a phone has Settings in its bottom bar, with a swipe between its tabs; Statistics opens from More's first card", (t) async {
     final c = await _pump(t, size: const Size(393, 852));
     addTearDown(() => t.view.resetPhysicalSize());
     Future<void> settle() async {
@@ -85,38 +95,35 @@ void main() {
       }
     }
 
-    c.read(navProvider.notifier).go(Destination.more);
+    final bar = find.byType(BottomNav);
+    expect(find.descendant(of: bar, matching: find.bySemanticsLabel('Statistics')), findsNothing);
+    await t.tap(find.descendant(of: bar, matching: find.byIcon(LucideIcons.settings)));
     await settle();
-    await t.tap(find.byTooltip('Settings'));
-    await settle();
-    expect(find.byType(SettingsScreen), findsOneWidget);
-    expect(c.read(navProvider).page, Destination.more, reason: 'the page under it stays');
+    expect(find.byType(GeneralPage), findsOneWidget);
+    expect(find.byTooltip('Back'), findsNothing);
 
-    // A swipe toward the start, away from the screen's edge, shows the next tab.
-    expect(find.byType(AdvancedPage), findsNothing);
+    // A swipe over the tabs' content changes the tab, not the page of the bar.
     await t.dragFrom(const Offset(300, 500), const Offset(-250, 0));
     await settle();
     expect(find.byType(AdvancedPage), findsOneWidget);
     expect(find.byType(GeneralPage), findsNothing);
+    expect(c.read(navProvider).page, Destination.advanced);
+    expect(find.descendant(of: bar, matching: find.text('Settings')), findsOneWidget);
 
-    await t.tap(find.byTooltip('Back'));
+    await t.tap(find.descendant(of: bar, matching: find.byIcon(LucideIcons.layoutGrid)));
     await settle();
     expect(find.byType(SettingsScreen), findsNothing);
-
-    // The system's back (Android) closes it too.
-    await t.tap(find.byTooltip('Settings'));
+    await t.tap(find.text("Today's usage"));
     await settle();
-    await t.binding.handlePopRoute();
+    expect(find.byType(StatisticsPage), findsOneWidget);
+    expect(t.getCenter(find.text('Statistics').last).dx, closeTo(393 / 2, 1), reason: 'one button on its left, two on its right');
+    // What is drawn of an icon starts at the content's edge, 16 in: a chevron has 8 of its 24 empty at each side, a bin 2.
+    expect(t.getRect(find.byIcon(LucideIcons.chevronLeft).last).left + 8, 16);
+    expect(393 - t.getRect(find.byIcon(LucideIcons.trash2).last).right + 2, 16);
+    await t.sendKeyEvent(LogicalKeyboardKey.escape);
     await settle();
-    expect(find.byType(SettingsScreen), findsNothing);
-
-    // A drag from the screen's edge is the system's (iOS's swipe back): the tabs do not take it.
-    await t.tap(find.byTooltip('Settings'));
-    await settle();
-    await t.dragFrom(const Offset(390, 500), const Offset(-250, 0));
-    await settle();
-    expect(find.byType(GeneralPage), findsOneWidget);
-    expect(find.byType(AdvancedPage), findsNothing);
+    expect(find.byType(StatisticsPage), findsNothing);
+    expect(c.read(navProvider).page, Destination.more);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(milliseconds: 10));
   });
@@ -276,6 +283,139 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(milliseconds: 10)); // drift closes its streams on a zero-length timer
   });
+
+  testWidgets('the three totals share a row while their titles fit, then take one each', (t) async {
+    final h = await t.runAsync(() => harness(prefsValues: {'locale': 'en', 'theme': 'dark'})) as Harness;
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    t.view.physicalSize = const Size(kCardRowMin + 148, 640);
+    final now = DateTime.now();
+    final day = [
+      StatBucket(start: now.subtract(const Duration(hours: 1)), end: now, proxyDown: 883 << 20, directDown: 487 << 20, proxyUp: 579 << 20, directUp: 261 << 20, avgDown: 1000, peakDown: 5725000, avgUp: 500, peakUp: 5112500),
+    ];
+    await t.pumpWidget(ProviderScope(overrides: [...h.overrides, statsRowsProvider.overrideWith((_, _) async => const []), statsProvider.overrideWith((_, _) => day)], child: const SplitrouteApp()));
+    Future<void> settle() async {
+      for (var i = 0; i < 12; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await settle();
+    ProviderScope.containerOf(t.element(find.byType(SplitrouteApp))).read(navProvider.notifier).go(Destination.statistics);
+    await settle();
+    double top(String s) => t.getTopLeft(find.text(s)).dy;
+    expect([top('Total upload'), top('Peak speed')], everyElement(top('Total download')));
+    expect(t.getSize(find.text('Total download')).width, greaterThanOrEqualTo(t.renderObject<RenderParagraph>(find.text('Total download')).getMaxIntrinsicWidth(double.infinity)), reason: 'not cut');
+    expect(find.text('45.8 Mbps'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    final dir = Platform.environment['SHOTS'];
+    if (dir != null) await expectLater(find.byType(SplitrouteApp), matchesGoldenFile(Uri.file('$dir/stat_small.png')));
+    t.view.physicalSize = const Size(kMediumMax, 640); // the smallest with the full sidebar
+    await settle();
+    expect(top('Total upload'), top('Total download'));
+    t.view.physicalSize = const Size(kCompactMax, 640);
+    await settle();
+    expect(top('Total upload'), greaterThan(top('Total download')));
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(minutes: 1));
+  });
+
+  for (final locale in ['en', 'fa']) {
+    testWidgets('The mode and WARP stay beside the speeds down to a small window ($locale)', (t) async {
+      final h = await t.runAsync(() => harness(prefsValues: {'locale': locale, 'theme': 'dark', 'selectedServer': 's1', 'vpnOn': true})) as Harness;
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      t.view.physicalSize = const Size(kCardRowMin + 148, 640);
+      await t.pumpWidget(ProviderScope(overrides: h.overrides, child: const SplitrouteApp()));
+      Future<void> settle() async {
+        for (var i = 0; i < 25; i++) {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+          await t.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      await settle();
+      Rect tile(int i) => t.getRect(find.byType(NavTile).at(i));
+      Rect speed() => t.getRect(find.byType(SpeedCard).last);
+      expect(tile(0).left, tile(1).left);
+      expect((tile(0).top, tile(1).bottom), (speed().top, speed().bottom));
+      expect(t.takeException(), isNull);
+      final dir = Platform.environment['SHOTS'];
+      if (dir != null) await expectLater(find.byType(SplitrouteApp), matchesGoldenFile(Uri.file('$dir/home_small_$locale.png')));
+
+      t.view.physicalSize = const Size(kCompactMax, 640);
+      await settle();
+      expect(tile(0).top, greaterThan(speed().bottom));
+      expect(t.takeException(), isNull);
+      if (dir != null) await expectLater(find.byType(SplitrouteApp), matchesGoldenFile(Uri.file('$dir/home_phone_$locale.png')));
+
+      h.service.apiRev = killAlwaysRev;
+      // The first tile changes the mode and shares; the second has the kill switch.
+      t.view.physicalSize = const Size(1000, 900);
+      final c = ProviderScope.containerOf(t.element(find.byType(SplitrouteApp)));
+      final prefs = c.read(prefsProvider.notifier);
+      await t.runAsync(() async {
+        await prefs.set(K.killSwitch, true);
+        await prefs.set(K.killSwitchAlways, true);
+      });
+      await settle();
+      final fa = locale == 'fa';
+      await t.tap(find.widgetWithText(NavTile, fa ? 'همیشه' : 'Always'));
+      await settle();
+      if (dir != null) await expectLater(find.byType(SplitrouteApp), matchesGoldenFile(Uri.file('$dir/kill_$locale.png')));
+      expect(h.service.applied!.killSwitchAlways, isTrue);
+      final kill = find.descendant(of: find.byType(KillSwitchSection), matching: find.byType(SprSwitch)).first;
+      await t.tap(kill);
+      await settle();
+      expect(c.read(prefsProvider).get(K.killSwitch), isTrue, reason: 'turning it off asks first');
+      await t.tap(find.text(fa ? 'انصراف' : 'Cancel').last);
+      await settle();
+      await t.tap(find.text(fa ? 'بستن' : 'Close').last);
+      await settle();
+      await t.tap(find.byType(NavTile).first);
+      await settle();
+      if (dir != null) await expectLater(find.byType(SplitrouteApp), matchesGoldenFile(Uri.file('$dir/mode_tun_$locale.png')));
+      final proxyTab = find.descendant(of: find.byType(ConnectionModeDialog), matching: find.text(fa ? 'حالت پروکسی' : 'Proxy mode'));
+      await t.tap(proxyTab);
+      await settle();
+      expect(c.read(prefsProvider).get(D.proxyMode), isFalse, reason: 'the kill switch holds: asked first');
+      await t.tap(find.text(fa ? 'تغییر' : 'Switch').last);
+      await settle();
+      expect(c.read(prefsProvider).get(D.proxyMode), isTrue);
+      await t.tap(find.descendant(of: find.byType(ConnectionModeDialog), matching: find.byType(SprSwitch)).first);
+      await settle();
+      final p = h.service.applied!.proxy;
+      expect(find.text('splitroute'), findsOneWidget);
+      expect([p.port, p.httpPort, p.lan, p.tun, p.pass.isNotEmpty], [7890, 7891, true, false, true]);
+      if (dir != null) await expectLater(find.byType(SplitrouteApp), matchesGoldenFile(Uri.file('$dir/mode_proxy_$locale.png')));
+      // The password is shown on request, and one of the person's own reaches the service.
+      expect(find.text(p.pass), findsNothing);
+      await t.ensureVisible(find.byTooltip(fa ? 'نمایش گذرواژه' : 'Show password'));
+      await t.tap(find.byTooltip(fa ? 'نمایش گذرواژه' : 'Show password'));
+      await settle();
+      expect(find.text(p.pass), findsOneWidget);
+      if (dir != null) await expectLater(find.byType(SplitrouteApp), matchesGoldenFile(Uri.file('$dir/mode_password_$locale.png')));
+      await t.tap(find.byTooltip(fa ? 'ویرایش' : 'Edit').last);
+      await settle();
+      await t.enterText(find.byType(EditableText).last, 'my-own-pass');
+      await t.runAsync(() async {
+        await t.tap(find.text(fa ? 'ذخیره' : 'Save').last);
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await settle();
+      expect(find.text('my-own-pass'), findsOneWidget);
+      expect(h.service.applied!.proxy.pass, 'my-own-pass');
+      await t.tap(find.text(fa ? 'بستن' : 'Close'));
+      await settle();
+      expect(find.widgetWithText(NavTile, fa ? 'اشتراکی' : 'Shared'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      if (dir != null) await expectLater(find.byType(SplitrouteApp), matchesGoldenFile(Uri.file('$dir/home_shared_$locale.png')));
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(minutes: 1));
+    });
+  }
 }
 
 Object? tester(WidgetTester t) => t.takeException();

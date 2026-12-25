@@ -3,6 +3,10 @@ import 'dart:io' show Platform;
 /// A build made without a release version: `flutter run` and local builds. Developer details (raw errors) show only here.
 const kDevelopBuild = !bool.hasEnvironment('APP_VERSION');
 
+/// What a failure says: a sentence, and in a development build what went wrong after it.
+// ponytail: a release drops the detail; it goes to the logs once the app keeps some.
+String failureText(String sentence, String? detail, {bool develop = kDevelopBuild}) => develop && detail != null && detail.isNotEmpty ? '$sentence\n$detail' : sentence;
+
 /// The release passes the version it is built as (`--dart-define=APP_VERSION=`); a development build says 0.14.0.
 const kAppVersion = String.fromEnvironment('APP_VERSION', defaultValue: '0.14.0');
 

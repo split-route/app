@@ -1,19 +1,18 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/theme/colors.dart';
+import '../../core/theme/text_styles.dart';
+import '../../core/widgets/basics.dart' show SprButton;
 import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/page_scaffold.dart' show SprFormRow, SprSection;
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
+import '../../state/pause.dart';
 import '../../state/prefs.dart';
-
-/// The question before a stop while the kill switch is on: stopping also lifts the kill switch's block until the next connection. It
-/// is not a preference: unlike "Before disconnecting", no setting skips it, because it says something the person may not expect.
-Future<bool> confirmKillSwitchStop(BuildContext context) async {
-  final l = AppL10n.of(context);
-  final r = await showConfirm(context, title: l.killSwitchStopTitle, message: l.killSwitchStopMsg, confirmLabel: l.disconnect, destructive: true);
-  return r.ok;
-}
+import '../../state/services.dart' show killAlwaysProvider;
 
 /// The connection switch, with the usual question before it goes off (Home, Servers).
 Future<void> toggleConnection(BuildContext context, WidgetRef ref) async {
@@ -25,13 +24,17 @@ Future<void> toggleConnection(BuildContext context, WidgetRef ref) async {
     return;
   }
   final stopping = phase == Phase.on || phase == Phase.connecting;
-  if (stopping && ref.read(prefsProvider).get(K.killSwitch) && !ref.read(prefsProvider).get(D.proxyMode)) {
-    // This question says more than the usual one, so it replaces it: one question, never two.
-    if (!await confirmKillSwitchStop(context)) return;
-  } else if (stopping && ref.read(prefsProvider).get(K.confirmDisconnect)) {
-    final r = await showConfirm(context, title: l.confirmDisconnectTitle, message: l.confirmDisconnectMsg, confirmLabel: l.disconnect, offerDontAsk: true);
-    if (!r.ok || !context.mounted) return;
-    if (r.dontAskAgain) await ref.read(prefsProvider.notifier).set(K.confirmDisconnect, false);
+  var pause = Duration.zero;
+  if (stopping) {
+    final blocks = ref.read(killAlwaysProvider);
+    if (phase == Phase.on) {
+      final choice = await showAppDialog<Duration>(context, (_) => StopDialog(blocks: blocks));
+      if (choice == null) return;
+      pause = choice;
+    } else if (!(await showConfirm(context, title: l.confirmDisconnectTitle, message: blocks ? l.stopBlockedMsg : l.confirmDisconnectMsg, confirmLabel: l.disconnect)).ok) {
+      return;
+    }
+    if (!context.mounted) return;
   }
   // The connection may have changed while the question was open: only a stop that is still one goes on (a toggle on an "off" one
   // would turn the connection back on).
@@ -39,18 +42,71 @@ Future<void> toggleConnection(BuildContext context, WidgetRef ref) async {
     final now = ref.read(connectionProvider).phase;
     if (now != Phase.on && now != Phase.connecting) return;
   }
+  if (pause > Duration.zero) return ref.read(pauseProvider.notifier).pause(pause);
   ref.read(connectionProvider.notifier).toggle();
 }
 
-/// Turns the kill switch on or off. Turning it off first asks (unless the person said not to), as the setting does.
-Future<void> setKillSwitch(BuildContext context, WidgetRef ref, bool v) async {
-  final p = ref.read(prefsProvider);
-  final prefs = ref.read(prefsProvider.notifier);
-  if (!v && p.get(K.confirmKillSwitch)) {
+/// What a stop is: a pause of some length, or, last, the end of the connection ([Duration.zero]).
+class StopDialog extends StatelessWidget {
+  const StopDialog({super.key, required this.blocks});
+
+  /// The kill switch holds with the VPN off too: there is no internet meanwhile, which is said.
+  final bool blocks;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
     final l = AppL10n.of(context);
-    final r = await showConfirm(context, title: l.confirmKillSwitchTitle, message: l.confirmKillSwitchMsg, confirmLabel: l.turnOff, destructive: true, offerDontAsk: true);
-    if (!r.ok) return;
-    if (r.dontAskAgain) await prefs.set(K.confirmKillSwitch, false);
+    return SprDialog(
+      title: l.stopTitle,
+      width: 400,
+      actions: [SprButton(l.cancel, onPressed: () => Navigator.pop(context))],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(blocks ? l.stopBlockedMsg : l.stopMsg, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+          const SizedBox(height: 14),
+          SprSection(gap: 0, children: [
+            for (final m in pauseChoices)
+              SprFormRow(
+                // The clock's hand is where that many minutes end.
+                icon: Icon(switch (m) { 5 => LucideIcons.clock1, 15 => LucideIcons.clock3, 30 => LucideIcons.clock6, _ => LucideIcons.clock12 }, size: 17, color: c.inkSecondary),
+                title: l.pauseFor(m == 60 ? l.hour1 : l.minutesN(m)),
+                onTap: () => Navigator.pop(context, Duration(minutes: m)),
+              ),
+            SprFormRow(icon: Icon(LucideIcons.power, size: 17, color: c.danger), title: l.disconnect, onTap: () => Navigator.pop(context, Duration.zero)),
+          ]),
+        ],
+      ),
+    );
   }
-  await prefs.set(K.killSwitch, v);
+}
+
+/// Turns the kill switch on or off. Turning it off always asks.
+Future<void> setKillSwitch(BuildContext context, WidgetRef ref, bool v) async {
+  if (!v) {
+    final l = AppL10n.of(context);
+    final r = await showConfirm(
+      context,
+      title: l.confirmKillSwitchTitle,
+      message: ref.read(killAlwaysProvider) ? l.confirmKillSwitchAlwaysMsg : l.confirmKillSwitchMsg,
+      confirmLabel: l.turnOff,
+      destructive: true,
+    );
+    if (!r.ok) return;
+  }
+  await ref.read(prefsProvider.notifier).set(K.killSwitch, v);
+}
+
+/// Between the VPN (the tun) and the local proxy in its place. The kill switch guards only the first, so leaving it while it holds is asked.
+Future<void> setProxyMode(BuildContext context, WidgetRef ref, bool proxy) async {
+  final p = ref.read(prefsProvider);
+  if (proxy == p.get(D.proxyMode)) return;
+  if (proxy && p.get(K.killSwitch) && (p.get(D.vpnOn) || ref.read(killAlwaysProvider))) {
+    final l = AppL10n.of(context);
+    final r = await showConfirm(context, title: l.modeKillTitle, message: l.modeKillMsg, confirmLabel: l.modeKillConfirm, destructive: true);
+    if (!r.ok) return;
+  }
+  await ref.read(prefsProvider.notifier).set(D.proxyMode, proxy);
 }

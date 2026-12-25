@@ -7,6 +7,7 @@ import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_version.dart' show failureText;
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -17,6 +18,7 @@ import '../../core/widgets/flag_icon.dart';
 import '../../domain/describe.dart';
 import '../../domain/server_form.dart' as form;
 import '../../domain/snapshot_builder.dart' show Secret, overrideRemote;
+import '../../domain/warp.dart' show warpServer;
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
@@ -26,12 +28,13 @@ import '../../store/database.dart' as db;
 import '../../store/repository.dart' show StoreError;
 import 'server_dialogs.dart' show Labeled;
 import 'server_form_view.dart';
+import 'warp_server.dart' show showWarpServer;
 
 /// Edits a server: its name, its type, and every setting the engine has for it, in the macOS app's tabs (Connection, Transport,
 /// Security) and as the JSON itself. What the form doesn't show is kept as it was. Saving checks the options through the core's
 /// own importer, which applies every refusal (a key that reads a file, a detour).
 Future<void> showEditServer(BuildContext context, Server s) =>
-    showAppDialog<void>(context, (_) => _ServerEditor(server: s));
+    s.kind == warpServer ? showWarpServer(context) : showAppDialog<void>(context, (_) => _ServerEditor(server: s));
 
 class _ServerEditor extends ConsumerStatefulWidget {
   const _ServerEditor({required this.server});
@@ -54,6 +57,9 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
   String? _result, _error;
 
   bool get _openvpn => _kind == 'openvpn';
+
+  /// Whether the server signs in with a user name and a password (kept apart from its options).
+  bool get _signsIn => _openvpn || _fc != null && needsSignIn(_fc!.kind, jsonEncode(_opts));
   form.Options get _opts => _fc?.opts ?? const {};
 
   @override
@@ -75,7 +81,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
           try {
             o = Map<String, dynamic>.from(jsonDecode(ref.read(secretsProvider).withCredentials(r.id, r.protocol, r.options)) as Map);
           } catch (_) {
-            o = {'type': _kind};
+            o = {'type': form.typeOf(_kind)};
           }
           _fc = ServerFormController(_kind, o);
           _original = form.prettyJson(o);
@@ -96,6 +102,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
   // ───────────── actions
 
   Future<void> _test() async {
+    final l = AppL10n.of(context);
     final p = ref.read(prefsProvider);
     setState(() {
       _testing = true;
@@ -113,9 +120,9 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
       final t = r.results[widget.server.id];
       text = t != null && t.error.isEmpty && t.ms > 0
           ? '${t.ms} ms'
-          : (t?.error.isNotEmpty ?? false ? t!.error : 'Timeout');
+          : (t == null || t.error.isEmpty || t.error == 'Timeout' ? l.timeout : failureText(l.testFailed, t.detail.isEmpty ? t.error : '${t.error}: ${t.detail}'));
     } on GrpcError catch (e) {
-      text = e.message ?? 'The service could not test it.';
+      text = failureText(l.testFailed, e.message);
     }
     if (mounted) {
       setState(() {
@@ -141,7 +148,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
       if (_name.text.trim().isNotEmpty && _name.text.trim() != r.name) {
         await repo.renameServer(r.id, _name.text);
       }
-      if (_openvpn) {
+      if (_signsIn) {
         // The sign-in: a new user name or password replaces the saved one; an empty password keeps it.
         final saved = ref.read(secretsProvider).serverSecret(r.id);
         if (_user.text != (saved?.username ?? '') || _pass.text.isNotEmpty) {
@@ -154,6 +161,8 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
           );
           changed = true;
         }
+      }
+      if (_openvpn) {
         final o = _override.text.trim();
         if (o != r.remoteOverride) {
           if (o.isNotEmpty) overrideRemote(r.options, o);
@@ -269,11 +278,6 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
                 hint: 'vpn.example.com:443',
               ),
             ),
-            Labeled(l.signInUser, SprTextField(controller: _user, hint: l.optional)),
-            Labeled(
-              l.signInPassword,
-              SprTextField(controller: _pass, obscure: true, hint: l.passwordKeepHint),
-            ),
           ] else if (_fc != null) ...[
             ServerFormView(controller: _fc!),
             if (const {
@@ -295,6 +299,16 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
                 ),
               ),
           ],
+          // Follows the form: another type, or a certificate or a shared key typed in, changes whether there is a sign-in.
+          ListenableBuilder(
+            listenable: _fc ?? _user,
+            builder: (_, _) => !_signsIn
+                ? const SizedBox.shrink()
+                : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Labeled(l.signInUser, SprTextField(controller: _user, hint: l.optional)),
+                    Labeled(l.signInPassword, SprTextField(controller: _pass, obscure: true, hint: l.passwordKeepHint)),
+                  ]),
+          ),
           const SizedBox(height: 4),
           Row(
             children: [

@@ -1,10 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/responsive.dart';
-import '../../core/theme/colors.dart';
-import '../../core/widgets/basics.dart' show SprRoundButton;
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../core/widgets/swipe_pager.dart';
@@ -15,24 +12,19 @@ import 'about_page.dart';
 import 'advanced_page.dart';
 import 'general_page.dart';
 
-/// Opens Settings. A phone: a page of its own pushed over the app, which goes back with its button, the system's back, or iOS's
-/// swipe from the edge. A wider screen: General, which the sidebar lists with the other settings pages.
-void openSettings(BuildContext context, WidgetRef ref) {
-  if (!context.isCompact) return ref.read(navProvider.notifier).go(Destination.general);
-  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
-}
-
-/// A phone's Settings: a back button and the title, General, Advanced and About as tabs, and the chosen tab's content, which slides
-/// left or right when the tab changes (without fading, like the bottom bar's pages) and follows a swipe to the next tab.
-class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+/// A phone's Settings, a page of the bottom bar: General, Advanced and About as tabs, and the chosen tab's content, which slides left or
+/// right when the tab changes (without fading, like the bottom bar's pages) and follows a swipe to the next tab. A wider screen lists
+/// the three in the sidebar instead; the navigation knows which is open either way.
+class SettingsScreen extends ConsumerStatefulWidget {
+  const SettingsScreen({super.key, required this.tab});
+  final Destination tab;
 
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
-  var _tab = Destination.general;
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  Destination get _tab => widget.tab;
   var _forward = true;
 
   /// Set by a swipe, which has slid the new tab in already: that change is instant.
@@ -42,16 +34,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _progress = ValueNotifier<double?>(null);
 
   @override
+  void didUpdateWidget(SettingsScreen old) {
+    super.didUpdateWidget(old);
+    if (old.tab != widget.tab) _forward = settingsPages.indexOf(widget.tab) >= settingsPages.indexOf(old.tab);
+  }
+
+  @override
   void dispose() {
     _swiped.dispose();
     _progress.dispose();
     super.dispose();
   }
 
-  void _go(Destination d) => setState(() {
-    _forward = settingsPages.indexOf(d) >= settingsPages.indexOf(_tab);
-    _tab = d;
-  });
+  void _go(Destination d) => ref.read(navProvider.notifier).go(d);
 
   static Widget _page(Destination d) => SprSettingsEmbed(
     child: switch (d) {
@@ -69,17 +64,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (instant) WidgetsBinding.instance.addPostFrameCallback((_) => _swiped.value = false);
     final duration = reduce || instant ? Duration.zero : const Duration(milliseconds: 200);
     final rtl = context.isRtl;
-    return Scaffold(
-      backgroundColor: context.c.ground,
-      body: SafeArea(
-        bottom: false,
-        child: SprPageScaffold(
+    return SprPageScaffold(
           title: l.settingsGroup,
-          leading: SprRoundButton(
-            icon: rtl ? LucideIcons.chevronRight : LucideIcons.chevronLeft,
-            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            onPressed: () => Navigator.maybePop(context),
-          ),
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 16, top: 4),
@@ -130,8 +116,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ],
-        ),
-      ),
     );
   }
 }

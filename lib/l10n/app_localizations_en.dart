@@ -85,9 +85,6 @@ class AppL10nEn extends AppL10n {
   String get name => 'Name';
 
   @override
-  String get dontAskAgain => 'Don\'t ask again';
-
-  @override
   String sidebarConnected(String name) {
     return 'Connected · $name';
   }
@@ -105,6 +102,12 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get homeNotConnected => 'Not connected';
+
+  @override
+  String get homeWarpDown => 'WARP isn\'t answering.';
+
+  @override
+  String get homeWarpSettings => 'WARP settings';
 
   @override
   String get homeConnecting => 'Connecting…';
@@ -256,7 +259,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get addFirstServerMsg =>
-      'Paste a share link or a subscription address, or import an OpenVPN profile. Then connect.';
+      'Paste a link or import a file, then connect.';
 
   @override
   String get noServersMatch => 'No servers match.';
@@ -419,7 +422,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get deleteAllMsg =>
-      'The servers you added yourself are deleted with their saved settings. Servers that come from subscriptions are not affected.';
+      'Deletes the servers you added yourself. Subscriptions stay.';
 
   @override
   String get deleteSubscriptionTitle => 'Delete this subscription?';
@@ -444,6 +447,9 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get addScanQr => 'Scan QR code';
+
+  @override
+  String get addQrCamera => 'With the camera';
 
   @override
   String get addImportFile => 'Import file';
@@ -472,6 +478,77 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get qrImageUnreadable => 'The image could not be opened.';
+
+  @override
+  String get addQrScreen => 'QR code on the screen';
+
+  @override
+  String get qrScreenDeniedTitle => 'Allow screen recording';
+
+  @override
+  String get qrScreenDeniedMsg =>
+      'Turn on Screen Recording for Split Route in System Settings, then reopen the app. Only the part you select is read.';
+
+  @override
+  String get qrScreenFailed => 'The screen could not be read.';
+
+  @override
+  String get openSystemSettings => 'Open System Settings';
+
+  @override
+  String get qrFetching => 'QR code read. Fetching the subscription…';
+
+  @override
+  String get qrAdding => 'QR code read. Adding the servers…';
+
+  @override
+  String get qrImported => 'Added from the QR code.';
+
+  @override
+  String get pasteFetching => 'Fetching the subscription…';
+
+  @override
+  String get pasteAdding => 'Adding the servers…';
+
+  @override
+  String get pasteImported => 'Imported from the clipboard.';
+
+  @override
+  String openFilesTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Import $count files?',
+      one: 'Import this file?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get openFilesMsg => 'Only import files from a source you trust.';
+
+  @override
+  String filesImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count servers added',
+      one: '1 server added',
+      zero: 'No server added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String filesNotImported(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count files could not be imported',
+      one: '1 file could not be imported',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get nothingToImport =>
@@ -638,31 +715,28 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
-  String get routeTestOff =>
-      'The VPN is off, so the name was not looked up and rules with IP addresses were not checked.';
+  String get routeTestOff => 'The VPN is off, so IP rules were not checked.';
 
   @override
   String get routeTestNoAddress =>
-      'This name has no IP address in DNS, so there is nothing to connect to. Check the spelling, or try a subdomain.';
+      'This name has no IP address. Check the spelling.';
 
   @override
   String get routeTestLookupFailed =>
-      'DNS did not answer for this name, so rules with IP addresses were not checked.';
+      'DNS did not answer, so IP rules were not checked.';
 
   @override
-  String routeTestDecided(String rule, String action) {
-    return 'Decided by “$rule”: $action';
+  String routeTestDecided(String rule) {
+    return 'Rule “$rule”';
   }
 
   @override
   String routeTestBypass(String server) {
-    return 'Direct: the profile of “$server” sends this address around the VPN';
+    return 'The profile of “$server” sends this address around the VPN';
   }
 
   @override
-  String routeTestNoMatch(String action) {
-    return 'No rule matches. The default route applies: $action';
-  }
+  String get routeTestNoMatch => 'No rule matched, the default route applies';
 
   @override
   String get ruleUrlField => 'List address';
@@ -787,9 +861,6 @@ class AppL10nEn extends AppL10n {
   String get killSwitch => 'Kill switch';
 
   @override
-  String get killSwitchDesc => 'Blocks all traffic when the connection drops';
-
-  @override
   String get killSwitchLan => 'Allow the local network';
 
   @override
@@ -865,30 +936,6 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get ruleUpdates => 'Routing rule updates';
-
-  @override
-  String get confirmations => 'Confirmations';
-
-  @override
-  String get confirmDisconnectRow => 'Before disconnecting';
-
-  @override
-  String get confirmKillSwitchRow => 'Before turning the kill switch off';
-
-  @override
-  String get confirmProfileRow => 'Before changing the routing profile';
-
-  @override
-  String get quitAction => 'When quitting while connected';
-
-  @override
-  String get quitAsk => 'Ask';
-
-  @override
-  String get quitKeep => 'Keep connected';
-
-  @override
-  String get quitDisconnect => 'Disconnect';
 
   @override
   String get confirmDisconnectTitle => 'Disconnect?';
@@ -1065,7 +1112,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get serverOptionsNote =>
-      'The server\'s settings as the engine reads them. The service refuses anything that reads a file.';
+      'The server\'s settings as the engine reads them.';
 
   @override
   String get serverOverride => 'Server address';
@@ -1090,7 +1137,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get ovpnImportSignInNote =>
-      'Fill these in and they are saved in this device\'s secure store. Leave them empty and you are asked each time the server connects.';
+      'Saved securely on this device. Leave empty to be asked each time.';
 
   @override
   String get signInTitle => 'Sign in';
@@ -1115,8 +1162,7 @@ class AppL10nEn extends AppL10n {
   String get signInRemember => 'Remember on this computer';
 
   @override
-  String get signInNote =>
-      'Used to connect. Never shown again, and never sent anywhere but the service.';
+  String get signInNote => 'Used only to connect. Never shown again.';
 
   @override
   String get signInRejected =>
@@ -1176,36 +1222,20 @@ class AppL10nEn extends AppL10n {
   String get warnings => 'Warnings';
 
   @override
-  String get killSwitchRowTitle => 'Block traffic if the connection drops';
+  String get killSwitchRowTitle => 'Block traffic outside the VPN';
 
   @override
-  String get killSwitchRowDesc =>
-      'Blocks the network if the server drops, instead of using your normal connection.';
+  String get killSwitchRowDesc => 'Never falls back to your normal connection.';
 
   @override
-  String get killSwitchLanDesc => 'Keep printers and your router reachable.';
-
-  @override
-  String get killSwitchNote =>
-      'Stays on after a restart until you connect. Programs running as root can bypass it.';
-
-  @override
-  String get killSwitchStopTitle => 'Disconnect and lift the kill switch?';
-
-  @override
-  String get killSwitchStopMsg =>
-      'The kill switch is on. Disconnecting also lifts its block until you connect again, so your traffic will use your normal connection.';
-
-  @override
-  String get killSwitchNoteAndroid =>
-      'Blocks traffic while the app reconnects. If Android ends the app, only the system’s Always-on VPN with “Block connections without VPN” keeps blocking.';
+  String get killSwitchLanDesc => 'Keeps printers and your router reachable.';
 
   @override
   String get systemVpnTitle => 'System VPN settings';
 
   @override
   String get systemVpnDescOff =>
-      'Turn on Always-on VPN and “Block connections without VPN”, so the block holds even if Android ends the app.';
+      'Turn on “Block connections without VPN” to always block.';
 
   @override
   String get systemVpnDescOn =>
@@ -1223,35 +1253,71 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get tlsFragmentDesc =>
-      'Splits the first TLS packets so a filter reading the server name misses it. For vless, vmess and trojan.';
+      'Splits the first TLS packets to get past filters. For vless, vmess and trojan.';
 
   @override
   String get tlsRecordFragment => 'Fragment TLS records';
 
   @override
   String get tlsRecordFragmentDesc =>
-      'Splits the handshake into several TLS records. Try it with the option above, or on its own.';
+      'Splits the handshake into TLS records. Replaces the option above.';
 
   @override
-  String get proxySection => 'Proxy mode';
+  String get modeTitle => 'Connection mode';
+
+  @override
+  String get modeTun => 'TUN mode';
+
+  @override
+  String get modeProxy => 'Proxy mode';
+
+  @override
+  String get modeTunNote => 'Whole device';
+
+  @override
+  String get modeProxyNote => 'Apps using the proxy';
+
+  @override
+  String get modeShared => 'Shared';
+
+  @override
+  String get modeTunDesc => 'Carries the traffic of the whole device.';
+
+  @override
+  String get modeProxyDesc =>
+      'Only apps you point at the proxy use the connection.';
+
+  @override
+  String get modeKillTitle => 'Switch to proxy mode?';
+
+  @override
+  String get modeKillMsg =>
+      'The kill switch doesn\'t work in proxy mode, so other apps go online without the VPN.';
+
+  @override
+  String get modeKillConfirm => 'Switch';
+
+  @override
+  String get proxyPortTaken => 'The other proxy uses this port.';
+
+  @override
+  String proxyPortOf(String kind) {
+    return '$kind port';
+  }
+
+  @override
+  String get proxySection => 'Proxy';
 
   @override
   String get proxyMode => 'Local proxy instead of the VPN';
 
   @override
-  String get proxyModeDesc =>
-      'Runs a SOCKS and HTTP proxy on this device instead of the VPN. Point an app at it to use the server.';
-
-  @override
-  String get proxyAddress => 'Address';
+  String get proxyModeDesc => 'A SOCKS and HTTP proxy instead of the VPN.';
 
   @override
   String proxyAddressLan(int port) {
     return 'All addresses, port $port';
   }
-
-  @override
-  String get proxyPort => 'Port';
 
   @override
   String get proxyPortError => 'Enter a port from 1024 to 65535.';
@@ -1261,7 +1327,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get proxyLanDesc =>
-      'Other devices on this network can use the proxy. They need the login.';
+      'Other devices on this network can use your connection through this proxy.';
 
   @override
   String get proxyAuth => 'Require a login';
@@ -1287,14 +1353,14 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get batteryWarnDesc =>
-      'Android may end the app in the background. Choose “All apps”, find Split Route, select “Don’t optimize”.';
+      'Android may stop the app. Choose “All apps”, Split Route, “Don’t optimize”.';
 
   @override
   String get linkAddSubscriptionTitle => 'Add this subscription?';
 
   @override
   String linkAddSubscriptionMsg(String host) {
-    return 'A link asks to add a subscription from $host. Only add it if you trust where the link came from.';
+    return 'From $host. Only add it if you trust the link.';
   }
 
   @override
@@ -1306,8 +1372,7 @@ class AppL10nEn extends AppL10n {
   String get linkAddServersTitle => 'Add servers from this link?';
 
   @override
-  String get linkAddServersMsg =>
-      'A link asks to add servers. Only add them if you trust where the link came from.';
+  String get linkAddServersMsg => 'Only add them if you trust the link.';
 
   @override
   String get checkEveryDesc =>
@@ -1366,12 +1431,11 @@ class AppL10nEn extends AppL10n {
   String get fpAutomatic => 'Automatic';
 
   @override
-  String get dnsDesc =>
-      'What the tunnel asks to look up names. Several are tried in order: the next when one fails or is slow.';
+  String get dnsDesc => 'Looks up names in the tunnel. Tried in order.';
 
   @override
   String get dnsValueNote =>
-      'An IP address, or a URL like https://dns.example.com/dns-query (udp, tcp, tls, https or quic). TLS, HTTPS and QUIC need a certificate for it.';
+      'An IP address, or a URL like https://dns.example.com/dns-query (udp, tcp, tls, https or quic).';
 
   @override
   String get dnsValueError =>
@@ -1419,16 +1483,13 @@ class AppL10nEn extends AppL10n {
   String get serviceUpdateTitle => 'Update service';
 
   @override
-  String serviceUpdateDesc(String app, String service) {
-    return 'Service $service, app $app.';
-  }
+  String get serviceUpdateDesc => 'A newer version came with the app.';
 
   @override
   String get serviceRestartTitle => 'Restart service';
 
   @override
-  String get serviceRestartDesc =>
-      'The connection comes back by itself. To turn the service off, use Uninstall.';
+  String get serviceRestartDesc => 'The connection comes back by itself.';
 
   @override
   String get serviceUninstallTitle => 'Uninstall service';
@@ -1438,7 +1499,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get serviceUnavailableNote =>
-      'The Splitroute service is not running, so connecting and routing are off. Install it below.';
+      'The service is not running. Install it in Advanced.';
 
   @override
   String hoursChoice(int n) {
@@ -1462,7 +1523,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get ruleActionsNote =>
-      'No Action keeps a rule without applying it. Direct skips every server. Block drops the traffic. Active Server sends it through the server you\'re connected with. Changes apply right away.';
+      'Direct skips the VPN. Block drops the traffic. Active Server uses the one you\'re connected to. No Action turns the rule off.';
 
   @override
   String get noFileChosen => 'No file chosen';
@@ -1472,7 +1533,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get ruleFileNote =>
-      'A text file of names and addresses, or a sing-box rule-set (.srs or its JSON). Up to 16 MB.';
+      'A list of names and addresses, or a sing-box rule-set. Up to 16 MB.';
 
   @override
   String get ruleFileTooBig =>
@@ -1523,7 +1584,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get ruleProgramNote =>
-      'The engine looks up which program each connection comes from, which costs a little per connection. It only does so while a rule names programs.';
+      'Looking up programs costs a little per connection.';
 
   @override
   String get ruleOneValuePerLine =>
@@ -1531,7 +1592,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get ruleTrafficNote =>
-      'These look at the traffic, not where it goes, so the engine reads the start of each connection to decide. A rule with only these has no list file.';
+      'Matches by what the traffic is, not where it goes.';
 
   @override
   String get fDomain => 'Domain';
@@ -1598,8 +1659,7 @@ class AppL10nEn extends AppL10n {
   String get fApplications => 'Applications';
 
   @override
-  String get fApplicationsHint =>
-      'Everything these programs send, whatever the address. Full paths, one per line.';
+  String get fApplicationsHint => 'Full paths of programs, one per line.';
 
   @override
   String get fNetwork => 'Network';
@@ -1651,6 +1711,9 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get renameProfile => 'Rename profile…';
+
+  @override
+  String get copyProfile => 'Copy profile';
 
   @override
   String get deleteProfileTitle => 'Delete this profile?';
@@ -1712,11 +1775,10 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
-  String get killSwitchArmed =>
-      'Armed: traffic outside the connection is blocked.';
+  String get killSwitchArmed => 'Active';
 
   @override
-  String get killSwitchNotArmed => 'Not armed.';
+  String get killSwitchNotArmed => 'Starts when you connect';
 
   @override
   String killSwitchError(String reason) {
@@ -1781,7 +1843,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get subForcedNote =>
-      'Forced on every server at each update, where its protocol has the setting. Default leaves what the provider sent. Allowing insecure certificates lets anyone on the path read the traffic.';
+      'Applied to every server at each update. Allowing insecure certificates lets others read your traffic.';
 
   @override
   String get addApplications => 'Add applications…';
@@ -1797,7 +1859,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get preferServerDnsDesc =>
-      'OpenVPN profiles use the DNS servers their server pushes. Off: always use the DNS servers above.';
+      'OpenVPN servers use their own DNS servers.';
 
   @override
   String get fakeIpRange => 'Fake IP range';
@@ -1809,31 +1871,21 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get fakeIpRangeNote =>
-      'An IPv4 range like 198.18.0.0/15 (prefix /8 to /16) that none of your networks uses.';
+      'An unused IPv4 range, /8 to /16, like 198.18.0.0/15.';
 
   @override
   String get fakeIpRangeError =>
-      'Not a range the service accepts (an IPv4 CIDR from /8 to /16, with no host bits, outside private ranges).';
+      'Enter a non-private IPv4 range from /8 to /16, like 198.18.0.0/15.';
 
   @override
   String get fakeIp => 'Fake IP';
 
   @override
   String get fakeIpDesc =>
-      'Answers tunnel names with fake addresses at once, so connections start faster. While a rule has IP addresses, as the country rule does, names that no rule lists are still looked up first.';
+      'Connections start faster. Rules with IP addresses still look names up.';
 
   @override
   String get latencyJustNow => 'Just now';
-
-  @override
-  String latencyMinutesAgo(int n) {
-    return '$n min. ago';
-  }
-
-  @override
-  String latencyHoursAgo(int n) {
-    return '$n h ago';
-  }
 
   @override
   String get autoName => 'Auto';
@@ -1846,7 +1898,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get autoInfoBody =>
-      'Auto chooses the server for you. It tests the servers of this group, keeps the best few as its active set, and sends your traffic through the best one.\n\nIt tests again on a schedule, even while the app is closed, and moves you only when another server is clearly better or the current one stops answering. Small differences don\'t move you, so connections aren\'t dropped for nothing.\n\nThe servers marked with a sparkle are in its active set. Choose any server from the list to leave Auto.';
+      'Auto tests the servers of this group and uses the best one.\n\nIt keeps testing, even with the app closed, and moves you only when another server is clearly better or yours stops answering.\n\nA sparkle marks the servers it keeps ready. Choose any server to leave Auto.';
 
   @override
   String get autoActiveTip => 'In Auto\'s active set';
@@ -1893,7 +1945,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get autoModeFirstAliveDesc =>
-      'The first server of your list that answers; the next one takes over when it stops.';
+      'The first server of your list that answers.';
 
   @override
   String get autoModeNew => 'New mode…';
@@ -1968,7 +2020,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get autoModeRisk =>
-      'Frequent tests use more data and battery, and can get a provider to limit you.';
+      'Frequent tests use data and battery, and a provider may limit you.';
 
   @override
   String autoModeSecondsN(int n) {
@@ -1991,7 +2043,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get autoModeStickyDesc =>
-      'Spreads sites over the best servers. A site keeps the server it was given, even when another one fails or the set changes, and goes back to its first choice after it has been idle for a while.';
+      'Spreads sites over the best servers. Each site keeps its server.';
 
   @override
   String get autoModeStickyShort => 'Spreads sites over the best servers';
@@ -2024,57 +2076,20 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get autoModePerConnectionNote =>
-      'This mode spreads connections over several servers at once. A site may see a different address than before, and a login can be asked to confirm again when its server changes.';
+      'Uses several servers at once, so sites see changing addresses and may ask you to sign in again.';
 
   @override
   String get toolSpeedTest => 'Speed test';
 
   @override
-  String get toolSpeedTestDesc =>
-      'Measure download and upload speed with Speedtest.';
-
-  @override
-  String get toolDnsLeak => 'DNS leak test';
-
-  @override
-  String get toolDnsLeakDesc =>
-      'See which DNS servers your browser asks, to check that they are not your provider\'s.';
-
-  @override
-  String get toolWebrtcLeak => 'WebRTC leak test';
-
-  @override
-  String get toolWebrtcLeakDesc =>
-      'See whether your browser reveals your real address through WebRTC.';
-
-  @override
-  String get toolIpCheck => 'IP address';
-
-  @override
-  String get toolIpCheckDesc =>
-      'See the address and location websites see for you.';
-
-  @override
-  String get toolRouteTestDesc =>
-      'See which rule a site or address matches, and whether it goes through the VPN.';
-
-  @override
-  String get toolIpv6Leak => 'IPv6 leak test';
-
-  @override
-  String get toolIpv6LeakDesc =>
-      'See whether websites can reach you over IPv6, and with which address.';
-
-  @override
   String get toolsNote =>
-      'Tools with an arrow open a website in your browser. Your routing rules apply to these sites too, so one that goes direct shows your real address. In proxy mode the browser only goes through the VPN if it uses the proxy.';
+      'Your routing rules apply here too: a site that goes direct shows your real address.';
 
   @override
   String get directDns => 'Direct DNS';
 
   @override
-  String get directDnsDesc =>
-      'Looks up names that go direct. System asks your network\'s DNS servers. Several are tried in order.';
+  String get directDnsDesc => 'Looks up names that go direct. Tried in order.';
 
   @override
   String get dnsSystem => 'System';
@@ -2089,7 +2104,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get dnsListOrder =>
-      'Asked in the order of the numbers; the next when one fails or is slow. Tick again to move one last.';
+      'Asked in this order. Tick again to move one last.';
 
   @override
   String get dnsListAdd => 'Add a resolver…';
@@ -2112,15 +2127,53 @@ class AppL10nEn extends AppL10n {
   String get upgradeTitle => 'Updating Split Route…';
 
   @override
-  String get upgradeBody =>
-      'This may take a moment, depending on how much data you have. Please keep the app open until it finishes.';
+  String get upgradeBody => 'Just a moment. Keep the app open.';
 
   @override
   String get upgradeFailedTitle => 'The update could not finish';
 
   @override
   String get upgradeFailedBody =>
-      'Nothing was lost. Try again; if it keeps failing, copy the details and send them to us.';
+      'Nothing was lost. Try again, or send us the details.';
+
+  @override
+  String get serviceUpdate => 'Update';
+
+  @override
+  String get serviceInstalling => 'Installing the service';
+
+  @override
+  String get serviceUpdating => 'Updating the service';
+
+  @override
+  String get servicePassword => 'Enter your password if asked.';
+
+  @override
+  String get serviceStarting => 'Almost there.';
+
+  @override
+  String get serviceReconnecting => 'Bringing your connection back.';
+
+  @override
+  String get serviceReady => 'Ready';
+
+  @override
+  String get serviceReadyBody => 'You\'re all set.';
+
+  @override
+  String get serviceStepInstall => 'Install';
+
+  @override
+  String get serviceStepStart => 'Start';
+
+  @override
+  String get serviceStepConnect => 'Connect';
+
+  @override
+  String get serviceInstallFailedTitle => 'The service could not be installed';
+
+  @override
+  String get serviceInstallFailedBody => 'Try again in a moment.';
 
   @override
   String get upgradeRetry => 'Try again';
@@ -2142,23 +2195,20 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get builtinIpv6Desc =>
-      'Refuses IPv6 everywhere, before any rule, so no site is reached around the VPN over IPv6. The local network\'s own IPv6 stays local.';
+      'Blocks IPv6, so nothing leaves around the VPN over it.';
 
   @override
-  String get builtinLanDesc =>
-      'Your local network: private, link-local, loopback and multicast addresses, IPv4 and IPv6.';
+  String get builtinLanDesc => 'Your local network\'s addresses.';
 
   @override
   String get builtinAppleDesc =>
-      'Apple\'s own services: iCloud, the App Store, push notifications, software updates and Maps.';
+      'iCloud, the App Store, notifications, updates and Maps.';
 
   @override
-  String get builtinAdsDesc =>
-      'Ad networks, trackers, malware and phishing sites, from ready-made lists that update by themselves.';
+  String get builtinAdsDesc => 'Ads, trackers, malware and phishing.';
 
   @override
-  String get builtinCountryDesc =>
-      'The country\'s websites and its address ranges, from ready-made lists that update by themselves.';
+  String get builtinCountryDesc => 'A country\'s websites and addresses.';
 
   @override
   String get country => 'Country';
@@ -2187,14 +2237,13 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get ruleSetUrlsHint =>
-      'One address per line, each a sing-box rule-set (.srs or JSON). Together they are one field: a connection any of them matches.';
+      'One sing-box rule-set address per line. Any of them matches.';
 
   @override
   String get onboardingTitle => 'Welcome to Split Route';
 
   @override
-  String get onboardingSubtitle =>
-      'Choose your language, look and region. You can change them later in Settings.';
+  String get onboardingSubtitle => 'You can change these later in Settings.';
 
   @override
   String get region => 'Region';
@@ -2331,10 +2380,6 @@ class AppL10nEn extends AppL10n {
   String get connections => 'Live connections';
 
   @override
-  String get toolConnectionsDesc =>
-      'See which sites and apps are connected now, by which rule, and through which server.';
-
-  @override
   String connOpenTab(int count) {
     return 'Active ($count)';
   }
@@ -2424,7 +2469,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get connOldService =>
-      'The Split Route service on this device is older than the app and can\'t list connections. Update it, then come back.';
+      'The service is too old to list connections. Update it in Advanced settings.';
 
   @override
   String get connRuleDefault => 'Default route';
@@ -2440,6 +2485,12 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get connKind => 'Type';
+
+  @override
+  String get connPing => 'Ping';
+
+  @override
+  String get connPingApp => 'Unknown for pings';
 
   @override
   String get connApp => 'App';
@@ -2492,15 +2543,14 @@ class AppL10nEn extends AppL10n {
 
   @override
   String ruleGoesBefore(String rule) {
-    return 'It goes right above “$rule”, which decides this now. The first rule that matches wins.';
+    return 'Goes above “$rule”, which decides this now.';
   }
 
   @override
   String get tunStack => 'TUN stack';
 
   @override
-  String get tunStackDesc =>
-      'What handles the VPN\'s traffic. Try gVisor if the VPN connects but nothing loads. It uses more CPU.';
+  String get tunStackDesc => 'Try gVisor if nothing loads. It uses more CPU.';
 
   @override
   String get tunStackSystem => 'System';
@@ -2530,4 +2580,1256 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get connLastTry => 'Last blocked';
+
+  @override
+  String get autoModeSpeed => 'Highest Speed';
+
+  @override
+  String get autoModeSpeedDesc =>
+      'Uses the fastest of the 5 lowest-delay servers. Downloads up to 48 MB an hour while in use.';
+
+  @override
+  String get autoModeSpeedShort => 'Fastest download, uses data';
+
+  @override
+  String get tunExclude => 'Networks outside the VPN';
+
+  @override
+  String get tunExcludeDesc => 'Addresses that never use the VPN.';
+
+  @override
+  String get tunExcludeNote =>
+      'One per line. They skip rules and the kill switch.';
+
+  @override
+  String get tunExcludeNone => 'None';
+
+  @override
+  String tunExcludeCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n networks',
+      one: '1 network',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String tunExcludeInvalid(String entry) {
+    return '\"$entry\" is not an address or a network.';
+  }
+
+  @override
+  String tunExcludeTooWide(String entry) {
+    return '\"$entry\" is too wide: at least /8 for IPv4 and /16 for IPv6.';
+  }
+
+  @override
+  String tunExcludeOwn(String entry) {
+    return '\"$entry\" covers addresses the VPN itself uses.';
+  }
+
+  @override
+  String tunExcludeTooMany(int n) {
+    return 'At most $n networks.';
+  }
+
+  @override
+  String get tunExcludeOldService =>
+      'Not in effect: the installed service is too old. Update it below.';
+
+  @override
+  String get trayRecent => 'Recent';
+
+  @override
+  String get trayTest => 'Test Servers';
+
+  @override
+  String get trayImportClipboard => 'Import from Clipboard';
+
+  @override
+  String get trayImportScreen => 'Scan QR Code on Screen';
+
+  @override
+  String get hotkeys => 'Keyboard shortcuts';
+
+  @override
+  String get hotkeysNote => 'They work in every app while Split Route runs.';
+
+  @override
+  String get hotkeyToggle => 'Connect or disconnect';
+
+  @override
+  String get hotkeyNextProfile => 'Next routing profile';
+
+  @override
+  String get hotkeySet => 'Set…';
+
+  @override
+  String get hotkeyPress => 'Press the keys.';
+
+  @override
+  String get hotkeyNeedsModifier =>
+      'Use a letter, a digit or an arrow with ⌘, ⌥ or ⌃, or a function key.';
+
+  @override
+  String hotkeyUsed(String action) {
+    return 'Already used for \"$action\".';
+  }
+
+  @override
+  String get hotkeyRefused =>
+      'macOS refused these keys: another app uses them.';
+
+  @override
+  String get proxyAuthLanDesc =>
+      'Not encrypted. Share only on a network you trust.';
+
+  @override
+  String get proxyAuthLanOff =>
+      'Off: anyone on this network can use your server and its data.';
+
+  @override
+  String proxyShareFailed(String why) {
+    return 'Not shared: $why';
+  }
+
+  @override
+  String get routeTestAsk => 'Test';
+
+  @override
+  String get leakTest => 'Leak test';
+
+  @override
+  String get speedStart => 'Start';
+
+  @override
+  String get speedAgain => 'Test again';
+
+  @override
+  String get speedStop => 'Stop';
+
+  @override
+  String get speedDown => 'Download';
+
+  @override
+  String get speedUp => 'Upload';
+
+  @override
+  String get speedBusyPing => 'Busy ping';
+
+  @override
+  String get speedPing => 'Ping';
+
+  @override
+  String get speedJitter => 'Jitter';
+
+  @override
+  String get speedNoVpn => 'Without the VPN';
+
+  @override
+  String get speedNever => 'Not measured yet';
+
+  @override
+  String get speedFailedPlain => 'The test stopped before it finished.';
+
+  @override
+  String get subscriptionUpdateFailed =>
+      'The subscription could not be updated.';
+
+  @override
+  String get toolOldService =>
+      'The service is too old for this test. Update it in Advanced settings.';
+
+  @override
+  String get leakStart => 'Check for leaks';
+
+  @override
+  String get leakAgain => 'Check again';
+
+  @override
+  String get leakRunning => 'Checking…';
+
+  @override
+  String get leakSafe => 'No leaks found';
+
+  @override
+  String get leakFound => 'Your own connection is visible';
+
+  @override
+  String get leakByRule => 'Visible only where your rules allow it';
+
+  @override
+  String get leakUnknown => 'Some checks gave no clear answer';
+
+  @override
+  String get leakOwn => 'Your own address';
+
+  @override
+  String get leakNotKnown => 'Not known';
+
+  @override
+  String get leakAddress => 'IP address';
+
+  @override
+  String get leakDns => 'DNS';
+
+  @override
+  String get leakWebrtc => 'WebRTC';
+
+  @override
+  String get testHistory => 'History';
+
+  @override
+  String get testHistoryClear => 'Clear history';
+
+  @override
+  String get testHistoryClearMsg => 'Every result in this list is deleted.';
+
+  @override
+  String get leakAbout => 'About this test';
+
+  @override
+  String get testHistoryDelete => 'Delete this result?';
+
+  @override
+  String get testHistoryDeleteMsg => 'It is removed from the history.';
+
+  @override
+  String minutesAgo(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n minutes ago',
+      one: '$n minute ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String hoursAgo(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n hours ago',
+      one: '$n hour ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get leakIpv4 => 'IPv4';
+
+  @override
+  String get leakIpv6 => 'IPv6';
+
+  @override
+  String get leakAddressLeak => 'Sites see your own address.';
+
+  @override
+  String get leakDnsLeak =>
+      'Your internet provider sees the names of the sites you open.';
+
+  @override
+  String get leakWebrtcLeak =>
+      'Browser calls can show your address. Turn on Block STUN in Advanced.';
+
+  @override
+  String get leakIpv6Leak =>
+      'Sites see your own IPv6 address. Turn on Block IPv6 in Routing.';
+
+  @override
+  String get leakCheckUnknown => 'No clear answer. Try again in a moment.';
+
+  @override
+  String leakRule(String rule) {
+    return 'The test\'s site goes outside the VPN because of “$rule”.';
+  }
+
+  @override
+  String get leakRuleDefault =>
+      'The test\'s site goes outside the VPN because your default route is direct.';
+
+  @override
+  String get leakNeedsVpn =>
+      'Turn on the VPN first. Without it, every site sees your own address.';
+
+  @override
+  String get leakProxyMode =>
+      'Only programs using the proxy are covered. Test that browser below.';
+
+  @override
+  String get leakNote =>
+      'Asks ipify.org, bash.ws and a Cloudflare or Google STUN server through the VPN, and one address service outside it. A browser with its own DNS may differ.';
+
+  @override
+  String get moreRouteTitle => 'Where does a site go?';
+
+  @override
+  String get moreWarpHint => 'Cloudflare\'s network';
+
+  @override
+  String get moreWhyHint => 'Finds the problem';
+
+  @override
+  String get moreLiveHint => 'What\'s open now';
+
+  @override
+  String get moreRouteHint => 'VPN, direct or blocked';
+
+  @override
+  String get moreBrowserHint => 'Speed and leak test sites';
+
+  @override
+  String get moreInBrowser => 'Test in your browser';
+
+  @override
+  String get speedLoss => 'Packet loss';
+
+  @override
+  String get speedNoLoss =>
+      'Packet loss could not be measured: no UDP answer came back this way.';
+
+  @override
+  String get todayUsage => 'Today\'s usage';
+
+  @override
+  String get speedProvider => 'Provider';
+
+  @override
+  String get speedServer => 'Test server';
+
+  @override
+  String get speedData => 'Data used';
+
+  @override
+  String get leakNever => 'Not checked yet';
+
+  @override
+  String get leakSeen => 'Seen from outside';
+
+  @override
+  String get leakNotSeen => 'Not visible';
+
+  @override
+  String get leakOwnProvider => 'Your provider';
+
+  @override
+  String get speedTesting => 'Testing…';
+
+  @override
+  String get license => 'License';
+
+  @override
+  String get licenseDesc =>
+      'Copyright (C) 2026 Split Route. Free software: you may share and change it under this license. It comes with no warranty.';
+
+  @override
+  String get licenses => 'Licenses';
+
+  @override
+  String get searchPackages => 'Search packages…';
+
+  @override
+  String get noPackages => 'No package has this name.';
+
+  @override
+  String get sourceCode => 'Source code';
+
+  @override
+  String get listComma => ', ';
+
+  @override
+  String get subAlertTitle => 'Subscription running out';
+
+  @override
+  String subAlertData(String amount) {
+    return '$amount of data left';
+  }
+
+  @override
+  String get updateClosed => 'Updates run with the app closed too';
+
+  @override
+  String get serverDownTitle => 'Server isn\'t working';
+
+  @override
+  String serverDownAuto(String server) {
+    return '“$server” stopped answering. Switch to Auto to use one that works?';
+  }
+
+  @override
+  String serverDownMsg(String server) {
+    return '“$server” stopped answering. Choose another server.';
+  }
+
+  @override
+  String get serverDownSwitch => 'Switch to Auto';
+
+  @override
+  String serverDownNoticeAuto(String server) {
+    return '“$server” stopped answering. Open the app to switch to Auto.';
+  }
+
+  @override
+  String serverDownNotice(String server) {
+    return '“$server” stopped answering. Open the app to choose another server.';
+  }
+
+  @override
+  String get ruleGroupNetwork => 'Network you are on';
+
+  @override
+  String get fNetworkType => 'Kind of network';
+
+  @override
+  String get fNetworkTypeHint => 'How this device reaches the internet.';
+
+  @override
+  String get netWifi => 'Wi-Fi';
+
+  @override
+  String get netEthernet => 'Ethernet';
+
+  @override
+  String get netCellular => 'Mobile data';
+
+  @override
+  String get fRouter => 'Router';
+
+  @override
+  String get fRouterHint => 'Stands for the network: macOS hides Wi-Fi names.';
+
+  @override
+  String get fWifiSsid => 'Wi-Fi name';
+
+  @override
+  String get fWifiSsidHint => 'Exactly as your phone shows it, capitals too.';
+
+  @override
+  String get fWifiBssid => 'Access point';
+
+  @override
+  String get fWifiBssidHint =>
+      'The BSSID of one access point, if the name is not enough.';
+
+  @override
+  String get useCurrentNetwork => 'Use the current network';
+
+  @override
+  String get ruleNetworkNote =>
+      'To match a site only on this network, set the logic to AND.';
+
+  @override
+  String get wifiAccessNote =>
+      'Android needs location allowed all the time to tell the Wi-Fi\'s name. Used only for these rules and trusted networks.';
+
+  @override
+  String get wifiNoAccess =>
+      'Wi-Fi rules won\'t apply until location is allowed all the time.';
+
+  @override
+  String get networkNotFound => 'Could not read the current network.';
+
+  @override
+  String get networkOldService =>
+      'The service is too old for these settings. Update it.';
+
+  @override
+  String get dnsDhcp => 'DHCP';
+
+  @override
+  String get dnsDhcpDesc => 'The DNS servers your router hands out';
+
+  @override
+  String get dnsSection => 'DNS';
+
+  @override
+  String get tunSection => 'Tunnel';
+
+  @override
+  String get dnsHosts => 'Hosts';
+
+  @override
+  String get dnsHostsDesc => 'Names you give an address yourself.';
+
+  @override
+  String get dnsHostsNote => 'One per line: an address, then its names.';
+
+  @override
+  String dnsHostsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n names',
+      one: '1 name',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dnsHostsError(String entry) {
+    return '\"$entry\" is not an address and its names.';
+  }
+
+  @override
+  String get mdns => 'Local devices (.local)';
+
+  @override
+  String get mdnsDesc =>
+      'Asks devices on your network for names ending in .local.';
+
+  @override
+  String get dnsCache => 'DNS cache';
+
+  @override
+  String get dnsCacheDesc => 'Keeps answers so names are looked up less often.';
+
+  @override
+  String get dnsCacheSize => 'Cache size';
+
+  @override
+  String dnsCacheNames(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n names',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dnsStale => 'Use expired answers';
+
+  @override
+  String get dnsStaleDesc =>
+      'Faster answers. A site that just moved may fail once.';
+
+  @override
+  String get udpTimeout => 'UDP timeout';
+
+  @override
+  String get udpTimeoutDesc => 'How long a quiet UDP connection is kept.';
+
+  @override
+  String get udpMapping => 'UDP mapping';
+
+  @override
+  String get udpMappingDesc =>
+      'When an app gets a new connection. Any address suits games and calls.';
+
+  @override
+  String get udpFiltering => 'UDP filtering';
+
+  @override
+  String get udpFilteringDesc => 'Who may send packets back to an app.';
+
+  @override
+  String get udpAny => 'Any address';
+
+  @override
+  String get udpPerAddress => 'Same address';
+
+  @override
+  String get udpPerPort => 'Same address and port';
+
+  @override
+  String get udpNatMax => 'UDP connections';
+
+  @override
+  String get udpNatMaxDesc => 'The most kept at once.';
+
+  @override
+  String get autoConnect => 'Automatic connection';
+
+  @override
+  String get autoConnectRow => 'Connect on networks you don\'t trust';
+
+  @override
+  String get autoConnectDesc =>
+      'Turns the VPN on when you join other Wi-Fi, and off on a trusted network.';
+
+  @override
+  String get autoConnectDescKill =>
+      'Connects on other Wi-Fi. The kill switch keeps it on in trusted networks too.';
+
+  @override
+  String get autoConnectMobile => 'Also on mobile data';
+
+  @override
+  String get autoConnectNote =>
+      'Works while the app is running. A network is known by its router\'s address, which can be faked.';
+
+  @override
+  String get autoConnectNoteAndroid =>
+      'Works with the app closed. Trusted Wi-Fi needs location allowed all the time, and can be faked.';
+
+  @override
+  String get autoConnectNoAccess =>
+      'Allow location all the time to trust a Wi-Fi.';
+
+  @override
+  String get autoConnectFailed => 'Split Route couldn\'t connect by itself';
+
+  @override
+  String get autoConnectFailedTap =>
+      'You are on a network you don\'t trust. Open the app to connect.';
+
+  @override
+  String get autoConnectOff => 'Disconnected';
+
+  @override
+  String get autoConnectOffDesc => 'You are on a trusted network.';
+
+  @override
+  String get trustedNetworks => 'Trusted networks';
+
+  @override
+  String get trustedNetworksDesc => 'The VPN stays off on these.';
+
+  @override
+  String get trustedAdd => 'Add this network';
+
+  @override
+  String get trustedAlready => 'This network is trusted already.';
+
+  @override
+  String get trustedName => 'Name this network';
+
+  @override
+  String get trustedNameHint => 'Home';
+
+  @override
+  String get trustedNameNote => 'Only for you to recognize it in the list.';
+
+  @override
+  String get trustedNameEmpty => 'Enter a name.';
+
+  @override
+  String get trustedRemoveTitle => 'Stop trusting this network?';
+
+  @override
+  String trustedRemoveMsg(String name) {
+    return 'The VPN will turn on when you join $name.';
+  }
+
+  @override
+  String trustedPoints(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n access points',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get warpSetupTitle => 'Set up WARP';
+
+  @override
+  String get warpSetupTap => 'Tap to set it up';
+
+  @override
+  String get warpSetupFree => 'Free account';
+
+  @override
+  String get warpSetupFreeDesc => 'Made now, with no name or email.';
+
+  @override
+  String get warpSetupTerms =>
+      'By continuing you agree to Cloudflare\'s terms.';
+
+  @override
+  String get warpSetupGo => 'Agree and continue';
+
+  @override
+  String get warpWelcomeTitle => 'Connect with Cloudflare WARP';
+
+  @override
+  String get warpWelcomeDesc =>
+      'Free and encrypted, with or without your own server.';
+
+  @override
+  String get warpUseAlone => 'On its own';
+
+  @override
+  String get warpUseAloneDesc => 'No other server needed.';
+
+  @override
+  String get warpUseAfterDesc => 'Sites see Cloudflare, not your server.';
+
+  @override
+  String get warpUseBeforeDesc => 'For networks that block your server.';
+
+  @override
+  String get warpWelcomeFree => 'Create free account';
+
+  @override
+  String get warpWelcomeLicense => 'Use a license key';
+
+  @override
+  String get warpReady => 'WARP is ready. It\'s in your servers too.';
+
+  @override
+  String get warpNotListed => 'Not in your servers';
+
+  @override
+  String get backup => 'Backup';
+
+  @override
+  String get backupSave => 'Back up';
+
+  @override
+  String get backupSaveDesc =>
+      'Servers, rules, settings and statistics in one file.';
+
+  @override
+  String get backupSaveGo => 'Back up';
+
+  @override
+  String get backupRestore => 'Restore a backup';
+
+  @override
+  String get backupRestoreDesc => 'Replaces everything in the app.';
+
+  @override
+  String get backupChoose => 'Choose file';
+
+  @override
+  String get backupRestoreGo => 'Restore';
+
+  @override
+  String get backupSaveNote =>
+      'The file holds your server passwords and keys, so it is encrypted. A lost password can\'t be recovered. WARP\'s license key is included, its account isn\'t.';
+
+  @override
+  String get backupRestoreNote =>
+      'This replaces your servers, rules, settings and statistics, and disconnects you.';
+
+  @override
+  String get backupAgain => 'Repeat password';
+
+  @override
+  String get backupShort => 'Use at least 8 characters.';
+
+  @override
+  String get backupDiffer => 'The passwords don\'t match.';
+
+  @override
+  String get backupWrong => 'Wrong password, or a damaged file.';
+
+  @override
+  String get backupNewer =>
+      'This backup is from a newer version. Update the app first.';
+
+  @override
+  String get backupNotOne => 'This isn\'t a Split Route backup.';
+
+  @override
+  String get backupFailed => 'That didn\'t work. Try again.';
+
+  @override
+  String get whyTitle => 'Why isn\'t it working?';
+
+  @override
+  String get whyAgain => 'Check again';
+
+  @override
+  String get whyChecking => 'Checking';
+
+  @override
+  String get whyCheckingDesc => 'This takes a few seconds.';
+
+  @override
+  String get whyFound => 'Found the problem';
+
+  @override
+  String get whyMaybe => 'Worth a look';
+
+  @override
+  String get whyFine => 'Everything works';
+
+  @override
+  String get whyFineDesc =>
+      'If one site still fails, the problem is likely the site.';
+
+  @override
+  String get whyReport => 'Report';
+
+  @override
+  String get whyReportDesc =>
+      'No addresses, names or keys. Read it before you send it.';
+
+  @override
+  String get whyOk => 'OK';
+
+  @override
+  String get whyLook => 'Check this';
+
+  @override
+  String get whyProblem => 'Problem';
+
+  @override
+  String get whySkipped => 'Not checked';
+
+  @override
+  String get whyStepService => 'Background service';
+
+  @override
+  String get whyStepInternet => 'Internet';
+
+  @override
+  String get whyStepServer => 'Server';
+
+  @override
+  String get whyStepSignIn => 'Sign-in';
+
+  @override
+  String get whyStepConnection => 'Connection';
+
+  @override
+  String get whyStepWebsites => 'Websites';
+
+  @override
+  String get whyStepRules => 'Routing rules';
+
+  @override
+  String get whySignIn => 'Sign in';
+
+  @override
+  String get whyOpenServers => 'Open Servers';
+
+  @override
+  String get whyOpenWarp => 'Open WARP';
+
+  @override
+  String get whyOpenAdvanced => 'Open Advanced';
+
+  @override
+  String get whyOpenRouting => 'Open Routing';
+
+  @override
+  String get whyServiceDown => 'The background service isn\'t running.';
+
+  @override
+  String get whyServiceOld => 'The background service needs an update.';
+
+  @override
+  String get whyServiceError =>
+      'The background service didn\'t answer. Check again.';
+
+  @override
+  String get whyBlocked =>
+      'The kill switch blocks the internet until you connect.';
+
+  @override
+  String get whyNoNetwork => 'This device isn\'t on any network.';
+
+  @override
+  String get whyOffline => 'Your network has no internet.';
+
+  @override
+  String get whyFiltered =>
+      'Your network blocks common addresses, but your server works.';
+
+  @override
+  String get whyDns => 'Your network can\'t look up site names.';
+
+  @override
+  String get whyUnknown => 'Your network couldn\'t be checked.';
+
+  @override
+  String get whyNoServer => 'No server is chosen.';
+
+  @override
+  String get whyWarpSetup => 'WARP isn\'t set up yet.';
+
+  @override
+  String get whyServerSettings => 'This server\'s settings don\'t work.';
+
+  @override
+  String get whyNeedsAuth => 'This server needs you to sign in.';
+
+  @override
+  String get whyAuthRefused => 'The server refused your sign-in.';
+
+  @override
+  String get whyNoAnswer => 'Your server isn\'t answering. Try another one.';
+
+  @override
+  String get whyFailed =>
+      'The server answers, but the connection failed. Try another one.';
+
+  @override
+  String get whyOff => 'Everything looks fine, but you\'re disconnected.';
+
+  @override
+  String get whyWarpWaiting => 'WARP is still connecting.';
+
+  @override
+  String get whyWebsites =>
+      'You\'re connected, but nothing gets through. Try another server.';
+
+  @override
+  String get whyWebsitesDns =>
+      'You\'re connected, but site names can\'t be looked up. Check your DNS settings.';
+
+  @override
+  String get whyProxy => 'Only apps set to use the proxy go through the VPN.';
+
+  @override
+  String get whyRulesBlock =>
+      'Your routing profile blocks everything no rule matches.';
+
+  @override
+  String get whyRulesDirect =>
+      'Your routing profile sends everything no rule matches outside the VPN.';
+
+  @override
+  String get warpFind => 'Find a working address';
+
+  @override
+  String get warpFindDesc => 'For networks that block WARP.';
+
+  @override
+  String get warpFindGo => 'Find';
+
+  @override
+  String get warpFindTitle => 'Find a WARP address';
+
+  @override
+  String get warpFindOffTitle => 'Disconnect to search?';
+
+  @override
+  String get warpFindOffMsg =>
+      'The search works only while you\'re disconnected. You\'ll be reconnected when it\'s done.';
+
+  @override
+  String get warpFindOff => 'Disconnect and search';
+
+  @override
+  String get warpFindStarting => 'Starting';
+
+  @override
+  String warpFindProgress(int done, int total) {
+    return 'Tried $done of $total';
+  }
+
+  @override
+  String get warpFindFailed => 'The search stopped. Try again.';
+
+  @override
+  String get warpFindNone =>
+      'None answered. Try the other protocol, or use WARP after a server.';
+
+  @override
+  String warpFindCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count work',
+      one: '1 works',
+    );
+    return '$_temp0, fastest first.';
+  }
+
+  @override
+  String get warpFindUse => 'Use';
+
+  @override
+  String get warpFindDone => 'WARP uses the new address.';
+
+  @override
+  String get warpRestoredFree =>
+      'Your WARP license key wasn\'t accepted. WARP uses a free account.';
+
+  @override
+  String get warpWithout => 'Without WARP';
+
+  @override
+  String get warpNoAccount => 'No account yet';
+
+  @override
+  String get warpNoAccountDesc => 'Free, or with a license key.';
+
+  @override
+  String get warpSetUp => 'Set up';
+
+  @override
+  String get warpIsServer => 'Not used while WARP is your server.';
+
+  @override
+  String get warpAfter => 'After server';
+
+  @override
+  String get warpBefore => 'Before server';
+
+  @override
+  String get warpOffDesc => 'Sites see your server\'s address.';
+
+  @override
+  String get warpAfterDesc =>
+      'Sites see Cloudflare\'s address, and your server sees only WARP.';
+
+  @override
+  String get warpBeforeDesc =>
+      'Your network sees only WARP. It can help when your server is blocked.';
+
+  @override
+  String get warpConnection => 'Connection';
+
+  @override
+  String get warpAfterNote =>
+      'Rules that name a server skip WARP. Expect some extra delay.';
+
+  @override
+  String get warpBeforeNote =>
+      'If it doesn\'t connect, try another protocol, port or server name.';
+
+  @override
+  String get protocol => 'Protocol';
+
+  @override
+  String get warpProtocolAfter =>
+      'HTTP/2 works through every server; the others need UDP.';
+
+  @override
+  String get warpProtocolBefore => 'HTTP/2 uses TCP, the others UDP.';
+
+  @override
+  String get warpAddress => 'Cloudflare address';
+
+  @override
+  String get warpAddressDesc => 'Another one, if this is blocked.';
+
+  @override
+  String get warpAddressNote => 'Leave empty for the usual address.';
+
+  @override
+  String get warpAddressError => 'Enter an IP address, without a port.';
+
+  @override
+  String get warpPort => 'Port';
+
+  @override
+  String get warpName => 'Server name';
+
+  @override
+  String get warpNameDesc => 'What a filter sees you connect to.';
+
+  @override
+  String get warpNameNote => 'Leave empty for the usual name.';
+
+  @override
+  String get warpNameError => 'Enter a host name, such as www.example.com.';
+
+  @override
+  String get warpAccount => 'Account';
+
+  @override
+  String get warpFree => 'Free';
+
+  @override
+  String get warpAccountDesc => 'Made on this device, with no name or email.';
+
+  @override
+  String get warpRenew => 'New account';
+
+  @override
+  String get warpRenewTitle => 'Make a new WARP account?';
+
+  @override
+  String get warpRenewMsg => 'It replaces the one on this device.';
+
+  @override
+  String get warpRenewDone => 'New account made';
+
+  @override
+  String get warpLicense => 'License key';
+
+  @override
+  String get warpLicenseDesc => 'For WARP+, from Cloudflare\'s own app.';
+
+  @override
+  String get warpLicenseAdd => 'Add';
+
+  @override
+  String get warpLicenseNote =>
+      'From Cloudflare\'s 1.1.1.1 app, where you have WARP+.';
+
+  @override
+  String get warpLicenseError => 'A key looks like xxxxxxxx-xxxxxxxx-xxxxxxxx.';
+
+  @override
+  String warpLicenseEnds(String end) {
+    return 'License key ending in $end';
+  }
+
+  @override
+  String get warpLicenseRemove => 'Remove license';
+
+  @override
+  String get warpLicenseRemoveTitle => 'Remove the license key?';
+
+  @override
+  String get warpLicenseRemoveMsg =>
+      'WARP goes back to a free account. The key still works elsewhere.';
+
+  @override
+  String get warpLicenseRemoved => 'License key removed';
+
+  @override
+  String get warpData => 'WARP+ data';
+
+  @override
+  String get warpDataUnlimited => 'Unlimited';
+
+  @override
+  String get warpDataNone => 'None';
+
+  @override
+  String get warpDataUsed => 'Used';
+
+  @override
+  String get warpDevices => 'Devices';
+
+  @override
+  String get warpCreated => 'Created';
+
+  @override
+  String get warpLicenseDone => 'License key added';
+
+  @override
+  String get warpLicenseRefused => 'Cloudflare refused this license key.';
+
+  @override
+  String get warpAccountGone =>
+      'Cloudflare no longer knows this account. Make a new one.';
+
+  @override
+  String get warpUnreachable =>
+      'Couldn\'t reach Cloudflare. If the VPN is off, turn it on and try again.';
+
+  @override
+  String get warpTerms => 'Terms of Service';
+
+  @override
+  String get warpPrivacy => 'Privacy Policy';
+
+  @override
+  String get warpOldService =>
+      'WARP needs a newer service. Update it in Settings > Advanced.';
+
+  @override
+  String get warpDevice => 'This device';
+
+  @override
+  String get warpServerNode => 'Server';
+
+  @override
+  String get warpInternet => 'Internet';
+
+  @override
+  String warpDefault(String value) {
+    return 'Default ($value)';
+  }
+
+  @override
+  String get pause => 'Pause';
+
+  @override
+  String pauseFor(String time) {
+    return 'Pause for $time';
+  }
+
+  @override
+  String get resume => 'Resume now';
+
+  @override
+  String get stayOff => 'Stay disconnected';
+
+  @override
+  String get homePaused => 'Paused';
+
+  @override
+  String pausedUntil(String time) {
+    return 'Paused until $time';
+  }
+
+  @override
+  String get stopTitle => 'Pause or disconnect?';
+
+  @override
+  String get stopMsg => 'Traffic uses your normal connection meanwhile.';
+
+  @override
+  String get pauseFailedTap => 'The pause is over. Open the app to connect.';
+
+  @override
+  String get proxyPasswordRule =>
+      'Use 8 to 64 English letters, digits or symbols, except : @ /';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get trayModeTun => 'Connection mode: TUN';
+
+  @override
+  String get trayModeProxy => 'Connection mode: Proxy';
+
+  @override
+  String trayProfileOf(String name) {
+    return 'Routing profile: $name';
+  }
+
+  @override
+  String get killSwitchWhen => 'When to block';
+
+  @override
+  String get killSwitchDrops => 'If the connection drops';
+
+  @override
+  String get killSwitchDropsDesc => 'Not when you disconnect.';
+
+  @override
+  String get killSwitchAlways => 'Any time the VPN is off';
+
+  @override
+  String get killSwitchAlwaysDesc => 'Even when you disconnect.';
+
+  @override
+  String get killSwitchProxyNote => 'Not in proxy mode';
+
+  @override
+  String get killSwitchTileDrops => 'If it drops';
+
+  @override
+  String get killSwitchTileAlways => 'Always';
+
+  @override
+  String get pillBlocked => 'Internet blocked';
+
+  @override
+  String get stopBlockedMsg => 'The kill switch blocks the internet meanwhile.';
+
+  @override
+  String get quitBlockedMsg =>
+      'If you turn it off, the kill switch keeps the internet blocked.';
+
+  @override
+  String get confirmKillSwitchAlwaysMsg =>
+      'Traffic will leave unprotected whenever the VPN is off or drops.';
+
+  @override
+  String get serviceUpdatePassword =>
+      'This version of the app needs it. Enter your password if asked.';
+
+  @override
+  String get serviceBlocking =>
+      'Traffic is blocked until your connection is back.';
 }

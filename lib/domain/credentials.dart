@@ -15,6 +15,12 @@ const credentialKeys = {
   'private_key_passphrase',
   'pre_shared_key',
   'client_key',
+  'client_key_password',
+  'mca_key',
+  'mca_key_password',
+  'token', // a Hysteria2 realm's (OpenConnect's is an object: its secret and PIN are below)
+  'secret',
+  'pin',
 };
 
 /// OpenVPN inline blocks that hold keys or a login.

@@ -51,6 +51,8 @@ void _endpointTests() {
     expect((c.port, c.text), (0, 'quic://dns.example.com'));
     final d = p('https://dns.example.com/dns-query')!;
     expect((d.path, d.text), ('', 'https://dns.example.com'));
+    final h3 = p('h3://dns.example.com:443/q')!;
+    expect((h3.type, h3.port, h3.path, h3.text), ('h3', 0, '/q', 'h3://dns.example.com/q'));
   });
 
   test('an address in a URL with the defaults is stored as the bare address, like a preset', () {

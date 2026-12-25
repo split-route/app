@@ -25,7 +25,6 @@
   "close": "Close",
   "rename": "Rename",
   "name": "Name",
-  "dontAskAgain": "Don't ask again",
   "sidebarConnected": "Connected · {name}",
   "@sidebarConnected": {
     "placeholders": {
@@ -45,6 +44,8 @@
   },
   "pageSoon": "Coming with the logic layer",
   "homeNotConnected": "Not connected",
+  "homeWarpDown": "WARP isn't answering.",
+  "homeWarpSettings": "WARP settings",
   "homeConnecting": "Connecting…",
   "homeConnected": "Connected",
   "pillProtected": "Protected",
@@ -94,7 +95,7 @@
   "testServers": "Latency test",
   "testThisServer": "Latency test",
   "addFirstServer": "Add your first server",
-  "addFirstServerMsg": "Paste a share link or a subscription address, or import an OpenVPN profile. Then connect.",
+  "addFirstServerMsg": "Paste a link or import a file, then connect.",
   "noServersMatch": "No servers match.",
   "connection": "Connection",
   "disconnected": "Disconnected",
@@ -176,7 +177,7 @@
   "deleteAll": "Delete all",
   "deleteSubscription": "Delete subscription",
   "deleteAllTitle": "Delete all added servers?",
-  "deleteAllMsg": "The servers you added yourself are deleted with their saved settings. Servers that come from subscriptions are not affected.",
+  "deleteAllMsg": "Deletes the servers you added yourself. Subscriptions stay.",
   "deleteSubscriptionTitle": "Delete this subscription?",
   "deleteSubscriptionMsg": "It is deleted with all of its servers.",
   "tabPaste": "Paste",
@@ -185,6 +186,7 @@
   "addHow": "How do you want to add?",
   "addFromClipboard": "Import from clipboard",
   "addScanQr": "Scan QR code",
+  "addQrCamera": "With the camera",
   "addImportFile": "Import file",
   "addSubscription": "Add subscription",
   "addManually": "Add manually",
@@ -194,6 +196,42 @@
   "addQrImage": "QR code from an image",
   "qrNotFound": "No QR code was found in the image.",
   "qrImageUnreadable": "The image could not be opened.",
+  "addQrScreen": "QR code on the screen",
+  "qrScreenDeniedTitle": "Allow screen recording",
+  "qrScreenDeniedMsg": "Turn on Screen Recording for Split Route in System Settings, then reopen the app. Only the part you select is read.",
+  "qrScreenFailed": "The screen could not be read.",
+  "openSystemSettings": "Open System Settings",
+  "qrFetching": "QR code read. Fetching the subscription…",
+  "qrAdding": "QR code read. Adding the servers…",
+  "qrImported": "Added from the QR code.",
+  "pasteFetching": "Fetching the subscription…",
+  "pasteAdding": "Adding the servers…",
+  "pasteImported": "Imported from the clipboard.",
+  "openFilesTitle": "{count, plural, =1{Import this file?} other{Import {count} files?}}",
+  "@openFilesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "openFilesMsg": "Only import files from a source you trust.",
+  "filesImported": "{count, plural, =0{No server added} =1{1 server added} other{{count} servers added}}",
+  "@filesImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filesNotImported": "{count, plural, =1{1 file could not be imported} other{{count} files could not be imported}}",
+  "@filesNotImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "nothingToImport": "Nothing here looks like a server, a configuration or a subscription link.",
   "pasteHint": "Paste share links, or a sing-box or WireGuard configuration",
   "subscriptionName": "Name (optional)",
@@ -257,21 +295,18 @@
       }
     }
   },
-  "routeTestOff": "The VPN is off, so the name was not looked up and rules with IP addresses were not checked.",
-  "routeTestNoAddress": "This name has no IP address in DNS, so there is nothing to connect to. Check the spelling, or try a subdomain.",
-  "routeTestLookupFailed": "DNS did not answer for this name, so rules with IP addresses were not checked.",
-  "routeTestDecided": "Decided by “{rule}”: {action}",
+  "routeTestOff": "The VPN is off, so IP rules were not checked.",
+  "routeTestNoAddress": "This name has no IP address. Check the spelling.",
+  "routeTestLookupFailed": "DNS did not answer, so IP rules were not checked.",
+  "routeTestDecided": "Rule “{rule}”",
   "@routeTestDecided": {
     "placeholders": {
       "rule": {
         "type": "String"
-      },
-      "action": {
-        "type": "String"
       }
     }
   },
-  "routeTestBypass": "Direct: the profile of “{server}” sends this address around the VPN",
+  "routeTestBypass": "The profile of “{server}” sends this address around the VPN",
   "@routeTestBypass": {
     "placeholders": {
       "server": {
@@ -279,14 +314,7 @@
       }
     }
   },
-  "routeTestNoMatch": "No rule matches. The default route applies: {action}",
-  "@routeTestNoMatch": {
-    "placeholders": {
-      "action": {
-        "type": "String"
-      }
-    }
-  },
+  "routeTestNoMatch": "No rule matched, the default route applies",
   "ruleUrlField": "List address",
   "ruleDomains": "Domains",
   "ruleSuffixes": "Domain suffixes",
@@ -340,7 +368,6 @@
   "unitBytes": "Bytes (MB/s)",
   "language": "Language",
   "killSwitch": "Kill switch",
-  "killSwitchDesc": "Blocks all traffic when the connection drops",
   "killSwitchLan": "Allow the local network",
   "alwaysOn": "Always on",
   "alwaysOnDesc": "Connects when the app opens and when the computer wakes",
@@ -391,14 +418,6 @@
   "updateEvery": "Update every",
   "updateOnOpen": "Update when the app opens",
   "ruleUpdates": "Routing rule updates",
-  "confirmations": "Confirmations",
-  "confirmDisconnectRow": "Before disconnecting",
-  "confirmKillSwitchRow": "Before turning the kill switch off",
-  "confirmProfileRow": "Before changing the routing profile",
-  "quitAction": "When quitting while connected",
-  "quitAsk": "Ask",
-  "quitKeep": "Keep connected",
-  "quitDisconnect": "Disconnect",
   "confirmDisconnectTitle": "Disconnect?",
   "confirmDisconnectMsg": "Traffic goes back to your normal connection.",
   "confirmKillSwitchTitle": "Turn the kill switch off?",
@@ -473,7 +492,7 @@
     }
   },
   "serverOptions": "Options (JSON)",
-  "serverOptionsNote": "The server's settings as the engine reads them. The service refuses anything that reads a file.",
+  "serverOptionsNote": "The server's settings as the engine reads them.",
   "serverOverride": "Server address",
   "serverOverrideNote": "Replaces the profile's remote lines. Host, host:port or [v6]:port.",
   "ovpnImportTitle": "Import an OpenVPN profile",
@@ -487,7 +506,7 @@
   },
   "ovpnChooseAnother": "Choose another…",
   "optional": "Optional",
-  "ovpnImportSignInNote": "Fill these in and they are saved in this device's secure store. Leave them empty and you are asked each time the server connects.",
+  "ovpnImportSignInNote": "Saved securely on this device. Leave empty to be asked each time.",
   "signInTitle": "Sign in",
   "signInUser": "User name",
   "signInPassword": "Password",
@@ -495,7 +514,7 @@
   "passwordTooLong": "OpenVPN accepts a user name or password of at most 128 bytes.",
   "signInKeyPassword": "Key password",
   "signInRemember": "Remember on this computer",
-  "signInNote": "Used to connect. Never shown again, and never sent anywhere but the service.",
+  "signInNote": "Used only to connect. Never shown again.",
   "signInRejected": "Authentication failed. Enter the correct user name and password.",
   "signInRejectedTap": "Tap to sign in again.",
   "connectThrough": "Connect through",
@@ -540,26 +559,41 @@
   },
   "latencyConnectToTest": "Connect to test",
   "warnings": "Warnings",
-  "killSwitchRowTitle": "Block traffic if the connection drops",
-  "killSwitchRowDesc": "Blocks the network if the server drops, instead of using your normal connection.",
-  "killSwitchLanDesc": "Keep printers and your router reachable.",
-  "killSwitchNote": "Stays on after a restart until you connect. Programs running as root can bypass it.",
-  "killSwitchStopTitle": "Disconnect and lift the kill switch?",
-  "killSwitchStopMsg": "The kill switch is on. Disconnecting also lifts its block until you connect again, so your traffic will use your normal connection.",
-  "killSwitchNoteAndroid": "Blocks traffic while the app reconnects. If Android ends the app, only the system’s Always-on VPN with “Block connections without VPN” keeps blocking.",
+  "killSwitchRowTitle": "Block traffic outside the VPN",
+  "killSwitchRowDesc": "Never falls back to your normal connection.",
+  "killSwitchLanDesc": "Keeps printers and your router reachable.",
   "systemVpnTitle": "System VPN settings",
-  "systemVpnDescOff": "Turn on Always-on VPN and “Block connections without VPN”, so the block holds even if Android ends the app.",
+  "systemVpnDescOff": "Turn on “Block connections without VPN” to always block.",
   "systemVpnDescOn": "Always-on VPN and “Block connections without VPN” are on.",
   "systemVpnDescAlwaysOnly": "Always-on VPN is on. Turn on “Block connections without VPN” too.",
   "openSettings": "Open",
   "tlsFragment": "Fragment the TLS handshake",
-  "tlsFragmentDesc": "Splits the first TLS packets so a filter reading the server name misses it. For vless, vmess and trojan.",
+  "tlsFragmentDesc": "Splits the first TLS packets to get past filters. For vless, vmess and trojan.",
   "tlsRecordFragment": "Fragment TLS records",
-  "tlsRecordFragmentDesc": "Splits the handshake into several TLS records. Try it with the option above, or on its own.",
-  "proxySection": "Proxy mode",
+  "tlsRecordFragmentDesc": "Splits the handshake into TLS records. Replaces the option above.",
+  "modeTitle": "Connection mode",
+  "modeTun": "TUN mode",
+  "modeProxy": "Proxy mode",
+  "modeTunNote": "Whole device",
+  "modeProxyNote": "Apps using the proxy",
+  "modeShared": "Shared",
+  "modeTunDesc": "Carries the traffic of the whole device.",
+  "modeProxyDesc": "Only apps you point at the proxy use the connection.",
+  "modeKillTitle": "Switch to proxy mode?",
+  "modeKillMsg": "The kill switch doesn't work in proxy mode, so other apps go online without the VPN.",
+  "modeKillConfirm": "Switch",
+  "proxyPortTaken": "The other proxy uses this port.",
+  "proxyPortOf": "{kind} port",
+  "@proxyPortOf": {
+    "placeholders": {
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "proxySection": "Proxy",
   "proxyMode": "Local proxy instead of the VPN",
-  "proxyModeDesc": "Runs a SOCKS and HTTP proxy on this device instead of the VPN. Point an app at it to use the server.",
-  "proxyAddress": "Address",
+  "proxyModeDesc": "A SOCKS and HTTP proxy instead of the VPN.",
   "proxyAddressLan": "All addresses, port {port}",
   "@proxyAddressLan": {
     "placeholders": {
@@ -568,10 +602,9 @@
       }
     }
   },
-  "proxyPort": "Port",
   "proxyPortError": "Enter a port from 1024 to 65535.",
   "proxyLan": "Share on the local network",
-  "proxyLanDesc": "Other devices on this network can use the proxy. They need the login.",
+  "proxyLanDesc": "Other devices on this network can use your connection through this proxy.",
   "proxyAuth": "Require a login",
   "proxyAuthDesc": "Without one, any app on this device can use the proxy.",
   "proxyUser": "User name",
@@ -579,9 +612,9 @@
   "proxyPassword": "Password",
   "proxyRegenerate": "New password",
   "batteryWarnTitle": "Battery optimization may stop the VPN",
-  "batteryWarnDesc": "Android may end the app in the background. Choose “All apps”, find Split Route, select “Don’t optimize”.",
+  "batteryWarnDesc": "Android may stop the app. Choose “All apps”, Split Route, “Don’t optimize”.",
   "linkAddSubscriptionTitle": "Add this subscription?",
-  "linkAddSubscriptionMsg": "A link asks to add a subscription from {host}. Only add it if you trust where the link came from.",
+  "linkAddSubscriptionMsg": "From {host}. Only add it if you trust the link.",
   "@linkAddSubscriptionMsg": {
     "placeholders": {
       "host": {
@@ -598,7 +631,7 @@
     }
   },
   "linkAddServersTitle": "Add servers from this link?",
-  "linkAddServersMsg": "A link asks to add servers. Only add them if you trust where the link came from.",
+  "linkAddServersMsg": "Only add them if you trust the link.",
   "checkEveryDesc": "Compare the servers and use the best. Also runs when you turn it on.",
   "healthTitle": "Check the active server",
   "healthDesc": "One request through it. Three misses in a row switch to the best server.",
@@ -623,8 +656,8 @@
     }
   },
   "fpAutomatic": "Automatic",
-  "dnsDesc": "What the tunnel asks to look up names. Several are tried in order: the next when one fails or is slow.",
-  "dnsValueNote": "An IP address, or a URL like https://dns.example.com/dns-query (udp, tcp, tls, https or quic). TLS, HTTPS and QUIC need a certificate for it.",
+  "dnsDesc": "Looks up names in the tunnel. Tried in order.",
+  "dnsValueNote": "An IP address, or a URL like https://dns.example.com/dns-query (udp, tcp, tls, https or quic).",
   "dnsValueError": "Enter an address like 1.1.1.1, or a URL like https://dns.example.com/dns-query.",
   "mtuChoice": "MTU: {value}",
   "@mtuChoice": {
@@ -645,22 +678,12 @@
   "testUrlEdit": "Edit the test URL",
   "testUrlError": "Enter an http or https address, like http://example.com/generate_204.",
   "serviceUpdateTitle": "Update service",
-  "serviceUpdateDesc": "Service {service}, app {app}.",
-  "@serviceUpdateDesc": {
-    "placeholders": {
-      "app": {
-        "type": "String"
-      },
-      "service": {
-        "type": "String"
-      }
-    }
-  },
+  "serviceUpdateDesc": "A newer version came with the app.",
   "serviceRestartTitle": "Restart service",
-  "serviceRestartDesc": "The connection comes back by itself. To turn the service off, use Uninstall.",
+  "serviceRestartDesc": "The connection comes back by itself.",
   "serviceUninstallTitle": "Uninstall service",
   "serviceUninstallDesc": "Stops the service. Settings are kept.",
-  "serviceUnavailableNote": "The Splitroute service is not running, so connecting and routing are off. Install it below.",
+  "serviceUnavailableNote": "The service is not running. Install it in Advanced.",
   "hoursChoice": "{n} hours",
   "@hoursChoice": {
     "placeholders": {
@@ -680,10 +703,10 @@
   },
   "readyUnreachable": "Can't reach the server to see which ready-made rules it has.",
   "readyAllAdded": "Every ready-made rule is added.",
-  "ruleActionsNote": "No Action keeps a rule without applying it. Direct skips every server. Block drops the traffic. Active Server sends it through the server you're connected with. Changes apply right away.",
+  "ruleActionsNote": "Direct skips the VPN. Block drops the traffic. Active Server uses the one you're connected to. No Action turns the rule off.",
   "noFileChosen": "No file chosen",
   "importBtn": "Import",
-  "ruleFileNote": "A text file of names and addresses, or a sing-box rule-set (.srs or its JSON). Up to 16 MB.",
+  "ruleFileNote": "A list of names and addresses, or a sing-box rule-set. Up to 16 MB.",
   "ruleFileTooBig": "This file is larger than 16 MB. Put it online and use From URL instead.",
   "ruleFileNotText": "This isn't a text file (UTF-8) or a sing-box rule-set (.srs).",
   "ruleNameTaken": "Another rule already has this name.",
@@ -698,9 +721,9 @@
   "ruleGroupAddress": "Address and port",
   "ruleGroupProgram": "Program",
   "ruleGroupTraffic": "Traffic",
-  "ruleProgramNote": "The engine looks up which program each connection comes from, which costs a little per connection. It only does so while a rule names programs.",
+  "ruleProgramNote": "Looking up programs costs a little per connection.",
   "ruleOneValuePerLine": "One value per line. The service checks every value when you save.",
-  "ruleTrafficNote": "These look at the traffic, not where it goes, so the engine reads the start of each connection to decide. A rule with only these has no list file.",
+  "ruleTrafficNote": "Matches by what the traffic is, not where it goes.",
   "fDomain": "Domain",
   "fDomainHint": "Exactly this name.",
   "fDomainSuffix": "Domain Suffix",
@@ -722,7 +745,7 @@
   "fProcessPathRegex": "Process Path Regex",
   "fProcessPathRegexHint": "A pattern for the path.",
   "fApplications": "Applications",
-  "fApplicationsHint": "Everything these programs send, whatever the address. Full paths, one per line.",
+  "fApplicationsHint": "Full paths of programs, one per line.",
   "fNetwork": "Network",
   "fNetworkHint": "The transport: tcp, udp or icmp",
   "fProtocol": "Protocol",
@@ -739,6 +762,7 @@
   "trayServer": "Server",
   "rulesAction": "Action",
   "renameProfile": "Rename profile…",
+  "copyProfile": "Copy profile",
   "deleteProfileTitle": "Delete this profile?",
   "deleteProfileMsg": "Its rules are deleted with it.",
   "trayProfile": "Routing profile",
@@ -780,8 +804,8 @@
       }
     }
   },
-  "killSwitchArmed": "Armed: traffic outside the connection is blocked.",
-  "killSwitchNotArmed": "Not armed.",
+  "killSwitchArmed": "Active",
+  "killSwitchNotArmed": "Starts when you connect",
   "killSwitchError": "The kill switch could not change: {reason}",
   "@killSwitchError": {
     "placeholders": {
@@ -815,12 +839,12 @@
   "forcedDefault": "Default",
   "forcedOn": "On",
   "forcedOff": "Off",
-  "subForcedNote": "Forced on every server at each update, where its protocol has the setting. Default leaves what the provider sent. Allowing insecure certificates lets anyone on the path read the traffic.",
+  "subForcedNote": "Applied to every server at each update. Allowing insecure certificates lets others read your traffic.",
   "addApplications": "Add applications…",
   "latencyNotTested": "Not tested yet",
   "jsonNotValid": "The JSON is not valid.",
   "preferServerDns": "Prefer server DNS",
-  "preferServerDnsDesc": "OpenVPN profiles use the DNS servers their server pushes. Off: always use the DNS servers above.",
+  "preferServerDnsDesc": "OpenVPN servers use their own DNS servers.",
   "fakeIpRange": "Fake IP range",
   "fakeIpRangeDefault": "{range} (default)",
   "@fakeIpRangeDefault": {
@@ -830,31 +854,15 @@
       }
     }
   },
-  "fakeIpRangeNote": "An IPv4 range like 198.18.0.0/15 (prefix /8 to /16) that none of your networks uses.",
-  "fakeIpRangeError": "Not a range the service accepts (an IPv4 CIDR from /8 to /16, with no host bits, outside private ranges).",
+  "fakeIpRangeNote": "An unused IPv4 range, /8 to /16, like 198.18.0.0/15.",
+  "fakeIpRangeError": "Enter a non-private IPv4 range from /8 to /16, like 198.18.0.0/15.",
   "fakeIp": "Fake IP",
-  "fakeIpDesc": "Answers tunnel names with fake addresses at once, so connections start faster. While a rule has IP addresses, as the country rule does, names that no rule lists are still looked up first.",
+  "fakeIpDesc": "Connections start faster. Rules with IP addresses still look names up.",
   "latencyJustNow": "Just now",
-  "latencyMinutesAgo": "{n} min. ago",
-  "@latencyMinutesAgo": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
-  "latencyHoursAgo": "{n} h ago",
-  "@latencyHoursAgo": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "autoName": "Auto",
   "autoInfoTip": "How Auto works",
   "autoInfoTitle": "How Auto works",
-  "autoInfoBody": "Auto chooses the server for you. It tests the servers of this group, keeps the best few as its active set, and sends your traffic through the best one.\n\nIt tests again on a schedule, even while the app is closed, and moves you only when another server is clearly better or the current one stops answering. Small differences don't move you, so connections aren't dropped for nothing.\n\nThe servers marked with a sparkle are in its active set. Choose any server from the list to leave Auto.",
+  "autoInfoBody": "Auto tests the servers of this group and uses the best one.\n\nIt keeps testing, even with the app closed, and moves you only when another server is clearly better or yours stops answering.\n\nA sparkle marks the servers it keeps ready. Choose any server to leave Auto.",
   "autoActiveTip": "In Auto's active set",
   "autoTesting": "Testing servers…",
   "autoUsing": "Using {name}",
@@ -881,7 +889,7 @@
   "autoModeGaming": "Gaming",
   "autoModeGamingDesc": "Low delay and steady. Tests every minute and counts jitter.",
   "autoModeFirstAlive": "Failover",
-  "autoModeFirstAliveDesc": "The first server of your list that answers; the next one takes over when it stops.",
+  "autoModeFirstAliveDesc": "The first server of your list that answers.",
   "autoModeNew": "New mode…",
   "autoModeEdit": "Edit this mode",
   "autoModeDuplicate": "Duplicate this mode",
@@ -918,7 +926,7 @@
   "autoModeServers": "Servers",
   "autoModeWhole": "The whole group",
   "autoModeSubset": "Only the servers I choose",
-  "autoModeRisk": "Frequent tests use more data and battery, and can get a provider to limit you.",
+  "autoModeRisk": "Frequent tests use data and battery, and a provider may limit you.",
   "autoModeSecondsN": "{n} s",
   "@autoModeSecondsN": {
     "placeholders": {
@@ -931,7 +939,7 @@
   "autoModeRoundRobin": "Round Robin",
   "autoModeRoundRobinDesc": "Spreads connections over the best servers, one after another.",
   "autoModeSticky": "Auto Balanced",
-  "autoModeStickyDesc": "Spreads sites over the best servers. A site keeps the server it was given, even when another one fails or the set changes, and goes back to its first choice after it has been idle for a while.",
+  "autoModeStickyDesc": "Spreads sites over the best servers. Each site keeps its server.",
   "autoModeStickyShort": "Spreads sites over the best servers",
   "autoModeRoundRobinShort": "Next server for each connection",
   "autoModeFastestShort": "The lowest delay",
@@ -946,21 +954,11 @@
       }
     }
   },
-  "autoModePerConnectionNote": "This mode spreads connections over several servers at once. A site may see a different address than before, and a login can be asked to confirm again when its server changes.",
+  "autoModePerConnectionNote": "Uses several servers at once, so sites see changing addresses and may ask you to sign in again.",
   "toolSpeedTest": "Speed test",
-  "toolSpeedTestDesc": "Measure download and upload speed with Speedtest.",
-  "toolDnsLeak": "DNS leak test",
-  "toolDnsLeakDesc": "See which DNS servers your browser asks, to check that they are not your provider's.",
-  "toolWebrtcLeak": "WebRTC leak test",
-  "toolWebrtcLeakDesc": "See whether your browser reveals your real address through WebRTC.",
-  "toolIpCheck": "IP address",
-  "toolIpCheckDesc": "See the address and location websites see for you.",
-  "toolRouteTestDesc": "See which rule a site or address matches, and whether it goes through the VPN.",
-  "toolIpv6Leak": "IPv6 leak test",
-  "toolIpv6LeakDesc": "See whether websites can reach you over IPv6, and with which address.",
-  "toolsNote": "Tools with an arrow open a website in your browser. Your routing rules apply to these sites too, so one that goes direct shows your real address. In proxy mode the browser only goes through the VPN if it uses the proxy.",
+  "toolsNote": "Your routing rules apply here too: a site that goes direct shows your real address.",
   "directDns": "Direct DNS",
-  "directDnsDesc": "Looks up names that go direct. System asks your network's DNS servers. Several are tried in order.",
+  "directDnsDesc": "Looks up names that go direct. Tried in order.",
   "dnsSystem": "System",
   "dnsSystemDesc": "The DNS servers set on your network",
   "dnsListSummary": "{first} +{count}",
@@ -974,7 +972,7 @@
       }
     }
   },
-  "dnsListOrder": "Asked in the order of the numbers; the next when one fails or is slow. Tick again to move one last.",
+  "dnsListOrder": "Asked in this order. Tick again to move one last.",
   "dnsListAdd": "Add a resolver…",
   "dnsListNeedOne": "Choose at least one resolver.",
   "dnsListFull": "At most {max} resolvers.",
@@ -988,20 +986,33 @@
   "dnsServers": "DNS servers",
   "addNewServer": "Add new server",
   "upgradeTitle": "Updating Split Route…",
-  "upgradeBody": "This may take a moment, depending on how much data you have. Please keep the app open until it finishes.",
+  "upgradeBody": "Just a moment. Keep the app open.",
   "upgradeFailedTitle": "The update could not finish",
-  "upgradeFailedBody": "Nothing was lost. Try again; if it keeps failing, copy the details and send them to us.",
+  "upgradeFailedBody": "Nothing was lost. Try again, or send us the details.",
+  "serviceUpdate": "Update",
+  "serviceInstalling": "Installing the service",
+  "serviceUpdating": "Updating the service",
+  "servicePassword": "Enter your password if asked.",
+  "serviceStarting": "Almost there.",
+  "serviceReconnecting": "Bringing your connection back.",
+  "serviceReady": "Ready",
+  "serviceReadyBody": "You're all set.",
+  "serviceStepInstall": "Install",
+  "serviceStepStart": "Start",
+  "serviceStepConnect": "Connect",
+  "serviceInstallFailedTitle": "The service could not be installed",
+  "serviceInstallFailedBody": "Try again in a moment.",
   "upgradeRetry": "Try again",
   "upgradeCopyDetails": "Copy details",
   "builtinLan": "Bypass LAN",
   "builtinApple": "Apple services",
   "builtinAds": "Ads and malware",
   "builtinCountry": "Sites in a country",
-  "builtinIpv6Desc": "Refuses IPv6 everywhere, before any rule, so no site is reached around the VPN over IPv6. The local network's own IPv6 stays local.",
-  "builtinLanDesc": "Your local network: private, link-local, loopback and multicast addresses, IPv4 and IPv6.",
-  "builtinAppleDesc": "Apple's own services: iCloud, the App Store, push notifications, software updates and Maps.",
-  "builtinAdsDesc": "Ad networks, trackers, malware and phishing sites, from ready-made lists that update by themselves.",
-  "builtinCountryDesc": "The country's websites and its address ranges, from ready-made lists that update by themselves.",
+  "builtinIpv6Desc": "Blocks IPv6, so nothing leaves around the VPN over it.",
+  "builtinLanDesc": "Your local network's addresses.",
+  "builtinAppleDesc": "iCloud, the App Store, notifications, updates and Maps.",
+  "builtinAdsDesc": "Ads, trackers, malware and phishing.",
+  "builtinCountryDesc": "A country's websites and addresses.",
   "country": "Country",
   "editRules": "Edit rules",
   "hideDisabledRules": "Hide disabled rules",
@@ -1010,9 +1021,9 @@
   "finalRoute": "Final route",
   "finalRouteSub": "Everything no rule matches",
   "ruleSetUrls": "Rule-set URLs",
-  "ruleSetUrlsHint": "One address per line, each a sing-box rule-set (.srs or JSON). Together they are one field: a connection any of them matches.",
+  "ruleSetUrlsHint": "One sing-box rule-set address per line. Any of them matches.",
   "onboardingTitle": "Welcome to Split Route",
-  "onboardingSubtitle": "Choose your language, look and region. You can change them later in Settings.",
+  "onboardingSubtitle": "You can change these later in Settings.",
   "region": "Region",
   "regionNote": "Sites in this country skip the proxy.",
   "getStarted": "Get started",
@@ -1064,16 +1075,33 @@
   "shareAndExport": "Share & export",
   "saveImage": "Save image",
   "connections": "Live connections",
-  "toolConnectionsDesc": "See which sites and apps are connected now, by which rule, and through which server.",
   "connOpenTab": "Active ({count})",
-  "@connOpenTab": {"placeholders": {"count": {"type": "int"}}},
+  "@connOpenTab": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "connClosedTab": "Closed ({count})",
-  "@connClosedTab": {"placeholders": {"count": {"type": "int"}}},
+  "@connClosedTab": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "connPause": "Pause updates",
   "connResume": "Resume updates",
   "connCloseAll": "Terminate listed connections",
   "connCloseAllMsg": "{count, plural, =1{1 connection} other{{count} connections}} will be terminated. Apps usually reconnect at once, by the current rules.",
-  "@connCloseAllMsg": {"placeholders": {"count": {"type": "int"}}},
+  "@connCloseAllMsg": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "connClose": "Terminate",
   "connCloseTitle": "Terminate connection?",
   "connCloseFailed": "The connection could not be terminated.",
@@ -1093,12 +1121,14 @@
   "connOff": "The VPN is off",
   "connOffMsg": "Connect to see what goes through it.",
   "connOldServiceTitle": "The service needs an update",
-  "connOldService": "The Split Route service on this device is older than the app and can't list connections. Update it, then come back.",
+  "connOldService": "The service is too old to list connections. Update it in Advanced settings.",
   "connRuleDefault": "Default route",
   "connRuleBypass": "Server's own bypass",
   "connAddress": "Address",
   "connPort": "Port",
   "connKind": "Type",
+  "connPing": "Ping",
+  "connPingApp": "Unknown for pings",
   "connApp": "App",
   "connSource": "From",
   "connRule": "Rule",
@@ -1111,23 +1141,588 @@
   "connRuleWhat": "What should the rule match?",
   "connRuleSite": "This site",
   "connRuleSiteHelp": "{site} and everything under it, from any app.",
-  "@connRuleSiteHelp": {"placeholders": {"site": {"type": "String"}}},
+  "@connRuleSiteHelp": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
   "connRuleAddress": "This address",
   "connRuleApp": "This app",
   "connRuleAppHelp": "Everything {app} sends, whatever the site.",
-  "@connRuleAppHelp": {"placeholders": {"app": {"type": "String"}}},
-  "ruleGoesBefore": "It goes right above “{rule}”, which decides this now. The first rule that matches wins.",
-  "@ruleGoesBefore": {"placeholders": {"rule": {"type": "String"}}},
+  "@connRuleAppHelp": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleGoesBefore": "Goes above “{rule}”, which decides this now.",
+  "@ruleGoesBefore": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
   "tunStack": "TUN stack",
-  "tunStackDesc": "What handles the VPN's traffic. Try gVisor if the VPN connects but nothing loads. It uses more CPU.",
+  "tunStackDesc": "Try gVisor if nothing loads. It uses more CPU.",
   "tunStackSystem": "System",
   "connBlocked": "Blocked",
   "connBlockedTab": "Blocked ({count})",
-  "@connBlockedTab": {"placeholders": {"count": {"type": "int"}}},
+  "@connBlockedTab": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "connSortAttempts": "Most attempts",
   "connNoneBlocked": "Nothing was blocked",
   "connNoneBlockedMsg": "Blocked requests show up here.",
   "connAttempts": "Attempts",
   "connFirstTry": "First blocked",
-  "connLastTry": "Last blocked"
+  "connLastTry": "Last blocked",
+  "autoModeSpeed": "Highest Speed",
+  "autoModeSpeedDesc": "Uses the fastest of the 5 lowest-delay servers. Downloads up to 48 MB an hour while in use.",
+  "autoModeSpeedShort": "Fastest download, uses data",
+  "tunExclude": "Networks outside the VPN",
+  "tunExcludeDesc": "Addresses that never use the VPN.",
+  "tunExcludeNote": "One per line. They skip rules and the kill switch.",
+  "tunExcludeNone": "None",
+  "tunExcludeCount": "{n, plural, =1{1 network} other{{n} networks}}",
+  "@tunExcludeCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tunExcludeInvalid": "\"{entry}\" is not an address or a network.",
+  "@tunExcludeInvalid": {
+    "placeholders": {
+      "entry": {
+        "type": "String"
+      }
+    }
+  },
+  "tunExcludeTooWide": "\"{entry}\" is too wide: at least /8 for IPv4 and /16 for IPv6.",
+  "@tunExcludeTooWide": {
+    "placeholders": {
+      "entry": {
+        "type": "String"
+      }
+    }
+  },
+  "tunExcludeOwn": "\"{entry}\" covers addresses the VPN itself uses.",
+  "@tunExcludeOwn": {
+    "placeholders": {
+      "entry": {
+        "type": "String"
+      }
+    }
+  },
+  "tunExcludeTooMany": "At most {n} networks.",
+  "@tunExcludeTooMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tunExcludeOldService": "Not in effect: the installed service is too old. Update it below.",
+  "trayRecent": "Recent",
+  "trayTest": "Test Servers",
+  "trayImportClipboard": "Import from Clipboard",
+  "trayImportScreen": "Scan QR Code on Screen",
+  "hotkeys": "Keyboard shortcuts",
+  "hotkeysNote": "They work in every app while Split Route runs.",
+  "hotkeyToggle": "Connect or disconnect",
+  "hotkeyNextProfile": "Next routing profile",
+  "hotkeySet": "Set…",
+  "hotkeyPress": "Press the keys.",
+  "hotkeyNeedsModifier": "Use a letter, a digit or an arrow with ⌘, ⌥ or ⌃, or a function key.",
+  "hotkeyUsed": "Already used for \"{action}\".",
+  "@hotkeyUsed": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      }
+    }
+  },
+  "hotkeyRefused": "macOS refused these keys: another app uses them.",
+  "proxyAuthLanDesc": "Not encrypted. Share only on a network you trust.",
+  "proxyAuthLanOff": "Off: anyone on this network can use your server and its data.",
+  "proxyShareFailed": "Not shared: {why}",
+  "@proxyShareFailed": {
+    "placeholders": {
+      "why": {
+        "type": "String"
+      }
+    }
+  },
+  "routeTestAsk": "Test",
+  "leakTest": "Leak test",
+  "speedStart": "Start",
+  "speedAgain": "Test again",
+  "speedStop": "Stop",
+  "speedDown": "Download",
+  "speedUp": "Upload",
+  "speedBusyPing": "Busy ping",
+  "speedPing": "Ping",
+  "speedJitter": "Jitter",
+  "speedNoVpn": "Without the VPN",
+  "speedNever": "Not measured yet",
+  "speedFailedPlain": "The test stopped before it finished.",
+  "subscriptionUpdateFailed": "The subscription could not be updated.",
+  "toolOldService": "The service is too old for this test. Update it in Advanced settings.",
+  "leakStart": "Check for leaks",
+  "leakAgain": "Check again",
+  "leakRunning": "Checking…",
+  "leakSafe": "No leaks found",
+  "leakFound": "Your own connection is visible",
+  "leakByRule": "Visible only where your rules allow it",
+  "leakUnknown": "Some checks gave no clear answer",
+  "leakOwn": "Your own address",
+  "leakNotKnown": "Not known",
+  "leakAddress": "IP address",
+  "leakDns": "DNS",
+  "leakWebrtc": "WebRTC",
+  "testHistory": "History",
+  "testHistoryClear": "Clear history",
+  "testHistoryClearMsg": "Every result in this list is deleted.",
+  "leakAbout": "About this test",
+  "testHistoryDelete": "Delete this result?",
+  "testHistoryDeleteMsg": "It is removed from the history.",
+  "minutesAgo": "{n, plural, one{{n} minute ago} other{{n} minutes ago}}",
+  "@minutesAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{n, plural, one{{n} hour ago} other{{n} hours ago}}",
+  "@hoursAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "leakIpv4": "IPv4",
+  "leakIpv6": "IPv6",
+  "leakAddressLeak": "Sites see your own address.",
+  "leakDnsLeak": "Your internet provider sees the names of the sites you open.",
+  "leakWebrtcLeak": "Browser calls can show your address. Turn on Block STUN in Advanced.",
+  "leakIpv6Leak": "Sites see your own IPv6 address. Turn on Block IPv6 in Routing.",
+  "leakCheckUnknown": "No clear answer. Try again in a moment.",
+  "leakRule": "The test's site goes outside the VPN because of “{rule}”.",
+  "@leakRule": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "leakRuleDefault": "The test's site goes outside the VPN because your default route is direct.",
+  "leakNeedsVpn": "Turn on the VPN first. Without it, every site sees your own address.",
+  "leakProxyMode": "Only programs using the proxy are covered. Test that browser below.",
+  "leakNote": "Asks ipify.org, bash.ws and a Cloudflare or Google STUN server through the VPN, and one address service outside it. A browser with its own DNS may differ.",
+  "moreRouteTitle": "Where does a site go?",
+  "moreWarpHint": "Cloudflare's network",
+  "moreWhyHint": "Finds the problem",
+  "moreLiveHint": "What's open now",
+  "moreRouteHint": "VPN, direct or blocked",
+  "moreBrowserHint": "Speed and leak test sites",
+  "moreInBrowser": "Test in your browser",
+  "speedLoss": "Packet loss",
+  "speedNoLoss": "Packet loss could not be measured: no UDP answer came back this way.",
+  "todayUsage": "Today's usage",
+  "speedProvider": "Provider",
+  "speedServer": "Test server",
+  "speedData": "Data used",
+  "leakNever": "Not checked yet",
+  "leakSeen": "Seen from outside",
+  "leakNotSeen": "Not visible",
+  "leakOwnProvider": "Your provider",
+  "speedTesting": "Testing…",
+  "license": "License",
+  "licenseDesc": "Copyright (C) 2026 Split Route. Free software: you may share and change it under this license. It comes with no warranty.",
+  "licenses": "Licenses",
+  "searchPackages": "Search packages…",
+  "noPackages": "No package has this name.",
+  "sourceCode": "Source code",
+  "listComma": ", ",
+  "subAlertTitle": "Subscription running out",
+  "subAlertData": "{amount} of data left",
+  "@subAlertData": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "updateClosed": "Updates run with the app closed too",
+  "serverDownTitle": "Server isn't working",
+  "serverDownAuto": "“{server}” stopped answering. Switch to Auto to use one that works?",
+  "@serverDownAuto": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "serverDownMsg": "“{server}” stopped answering. Choose another server.",
+  "@serverDownMsg": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "serverDownSwitch": "Switch to Auto",
+  "serverDownNoticeAuto": "“{server}” stopped answering. Open the app to switch to Auto.",
+  "@serverDownNoticeAuto": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "serverDownNotice": "“{server}” stopped answering. Open the app to choose another server.",
+  "@serverDownNotice": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleGroupNetwork": "Network you are on",
+  "fNetworkType": "Kind of network",
+  "fNetworkTypeHint": "How this device reaches the internet.",
+  "netWifi": "Wi-Fi",
+  "netEthernet": "Ethernet",
+  "netCellular": "Mobile data",
+  "fRouter": "Router",
+  "fRouterHint": "Stands for the network: macOS hides Wi-Fi names.",
+  "fWifiSsid": "Wi-Fi name",
+  "fWifiSsidHint": "Exactly as your phone shows it, capitals too.",
+  "fWifiBssid": "Access point",
+  "fWifiBssidHint": "The BSSID of one access point, if the name is not enough.",
+  "useCurrentNetwork": "Use the current network",
+  "ruleNetworkNote": "To match a site only on this network, set the logic to AND.",
+  "wifiAccessNote": "Android needs location allowed all the time to tell the Wi-Fi's name. Used only for these rules and trusted networks.",
+  "wifiNoAccess": "Wi-Fi rules won't apply until location is allowed all the time.",
+  "networkNotFound": "Could not read the current network.",
+  "networkOldService": "The service is too old for these settings. Update it.",
+  "dnsDhcp": "DHCP",
+  "dnsDhcpDesc": "The DNS servers your router hands out",
+  "dnsSection": "DNS",
+  "tunSection": "Tunnel",
+  "dnsHosts": "Hosts",
+  "dnsHostsDesc": "Names you give an address yourself.",
+  "dnsHostsNote": "One per line: an address, then its names.",
+  "dnsHostsCount": "{n, plural, =1{1 name} other{{n} names}}",
+  "@dnsHostsCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "dnsHostsError": "\"{entry}\" is not an address and its names.",
+  "@dnsHostsError": {
+    "placeholders": {
+      "entry": {
+        "type": "String"
+      }
+    }
+  },
+  "mdns": "Local devices (.local)",
+  "mdnsDesc": "Asks devices on your network for names ending in .local.",
+  "dnsCache": "DNS cache",
+  "dnsCacheDesc": "Keeps answers so names are looked up less often.",
+  "dnsCacheSize": "Cache size",
+  "dnsCacheNames": "{n, plural, other{{n} names}}",
+  "@dnsCacheNames": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "dnsStale": "Use expired answers",
+  "dnsStaleDesc": "Faster answers. A site that just moved may fail once.",
+  "udpTimeout": "UDP timeout",
+  "udpTimeoutDesc": "How long a quiet UDP connection is kept.",
+  "udpMapping": "UDP mapping",
+  "udpMappingDesc": "When an app gets a new connection. Any address suits games and calls.",
+  "udpFiltering": "UDP filtering",
+  "udpFilteringDesc": "Who may send packets back to an app.",
+  "udpAny": "Any address",
+  "udpPerAddress": "Same address",
+  "udpPerPort": "Same address and port",
+  "udpNatMax": "UDP connections",
+  "udpNatMaxDesc": "The most kept at once.",
+  "autoConnect": "Automatic connection",
+  "autoConnectRow": "Connect on networks you don't trust",
+  "autoConnectDesc": "Turns the VPN on when you join other Wi-Fi, and off on a trusted network.",
+  "autoConnectDescKill": "Connects on other Wi-Fi. The kill switch keeps it on in trusted networks too.",
+  "autoConnectMobile": "Also on mobile data",
+  "autoConnectNote": "Works while the app is running. A network is known by its router's address, which can be faked.",
+  "autoConnectNoteAndroid": "Works with the app closed. Trusted Wi-Fi needs location allowed all the time, and can be faked.",
+  "autoConnectNoAccess": "Allow location all the time to trust a Wi-Fi.",
+  "autoConnectFailed": "Split Route couldn't connect by itself",
+  "autoConnectFailedTap": "You are on a network you don't trust. Open the app to connect.",
+  "autoConnectOff": "Disconnected",
+  "autoConnectOffDesc": "You are on a trusted network.",
+  "trustedNetworks": "Trusted networks",
+  "trustedNetworksDesc": "The VPN stays off on these.",
+  "trustedAdd": "Add this network",
+  "trustedAlready": "This network is trusted already.",
+  "trustedName": "Name this network",
+  "trustedNameHint": "Home",
+  "trustedNameNote": "Only for you to recognize it in the list.",
+  "trustedNameEmpty": "Enter a name.",
+  "trustedRemoveTitle": "Stop trusting this network?",
+  "trustedRemoveMsg": "The VPN will turn on when you join {name}.",
+  "@trustedRemoveMsg": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trustedPoints": "{n, plural, other{{n} access points}}",
+  "@trustedPoints": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "warpSetupTitle": "Set up WARP",
+  "warpSetupTap": "Tap to set it up",
+  "warpSetupFree": "Free account",
+  "warpSetupFreeDesc": "Made now, with no name or email.",
+  "warpSetupTerms": "By continuing you agree to Cloudflare's terms.",
+  "warpSetupGo": "Agree and continue",
+  "warpWelcomeTitle": "Connect with Cloudflare WARP",
+  "warpWelcomeDesc": "Free and encrypted, with or without your own server.",
+  "warpUseAlone": "On its own",
+  "warpUseAloneDesc": "No other server needed.",
+  "warpUseAfterDesc": "Sites see Cloudflare, not your server.",
+  "warpUseBeforeDesc": "For networks that block your server.",
+  "warpWelcomeFree": "Create free account",
+  "warpWelcomeLicense": "Use a license key",
+  "warpReady": "WARP is ready. It's in your servers too.",
+  "warpNotListed": "Not in your servers",
+  "backup": "Backup",
+  "backupSave": "Back up",
+  "backupSaveDesc": "Servers, rules, settings and statistics in one file.",
+  "backupSaveGo": "Back up",
+  "backupRestore": "Restore a backup",
+  "backupRestoreDesc": "Replaces everything in the app.",
+  "backupChoose": "Choose file",
+  "backupRestoreGo": "Restore",
+  "backupSaveNote": "The file holds your server passwords and keys, so it is encrypted. A lost password can't be recovered. WARP's license key is included, its account isn't.",
+  "backupRestoreNote": "This replaces your servers, rules, settings and statistics, and disconnects you.",
+  "backupAgain": "Repeat password",
+  "backupShort": "Use at least 8 characters.",
+  "backupDiffer": "The passwords don't match.",
+  "backupWrong": "Wrong password, or a damaged file.",
+  "backupNewer": "This backup is from a newer version. Update the app first.",
+  "backupNotOne": "This isn't a Split Route backup.",
+  "backupFailed": "That didn't work. Try again.",
+  "whyTitle": "Why isn't it working?",
+  "whyAgain": "Check again",
+  "whyChecking": "Checking",
+  "whyCheckingDesc": "This takes a few seconds.",
+  "whyFound": "Found the problem",
+  "whyMaybe": "Worth a look",
+  "whyFine": "Everything works",
+  "whyFineDesc": "If one site still fails, the problem is likely the site.",
+  "whyReport": "Report",
+  "whyReportDesc": "No addresses, names or keys. Read it before you send it.",
+  "whyOk": "OK",
+  "whyLook": "Check this",
+  "whyProblem": "Problem",
+  "whySkipped": "Not checked",
+  "whyStepService": "Background service",
+  "whyStepInternet": "Internet",
+  "whyStepServer": "Server",
+  "whyStepSignIn": "Sign-in",
+  "whyStepConnection": "Connection",
+  "whyStepWebsites": "Websites",
+  "whyStepRules": "Routing rules",
+  "whySignIn": "Sign in",
+  "whyOpenServers": "Open Servers",
+  "whyOpenWarp": "Open WARP",
+  "whyOpenAdvanced": "Open Advanced",
+  "whyOpenRouting": "Open Routing",
+  "whyServiceDown": "The background service isn't running.",
+  "whyServiceOld": "The background service needs an update.",
+  "whyServiceError": "The background service didn't answer. Check again.",
+  "whyBlocked": "The kill switch blocks the internet until you connect.",
+  "whyNoNetwork": "This device isn't on any network.",
+  "whyOffline": "Your network has no internet.",
+  "whyFiltered": "Your network blocks common addresses, but your server works.",
+  "whyDns": "Your network can't look up site names.",
+  "whyUnknown": "Your network couldn't be checked.",
+  "whyNoServer": "No server is chosen.",
+  "whyWarpSetup": "WARP isn't set up yet.",
+  "whyServerSettings": "This server's settings don't work.",
+  "whyNeedsAuth": "This server needs you to sign in.",
+  "whyAuthRefused": "The server refused your sign-in.",
+  "whyNoAnswer": "Your server isn't answering. Try another one.",
+  "whyFailed": "The server answers, but the connection failed. Try another one.",
+  "whyOff": "Everything looks fine, but you're disconnected.",
+  "whyWarpWaiting": "WARP is still connecting.",
+  "whyWebsites": "You're connected, but nothing gets through. Try another server.",
+  "whyWebsitesDns": "You're connected, but site names can't be looked up. Check your DNS settings.",
+  "whyProxy": "Only apps set to use the proxy go through the VPN.",
+  "whyRulesBlock": "Your routing profile blocks everything no rule matches.",
+  "whyRulesDirect": "Your routing profile sends everything no rule matches outside the VPN.",
+  "warpFind": "Find a working address",
+  "warpFindDesc": "For networks that block WARP.",
+  "warpFindGo": "Find",
+  "warpFindTitle": "Find a WARP address",
+  "warpFindOffTitle": "Disconnect to search?",
+  "warpFindOffMsg": "The search works only while you're disconnected. You'll be reconnected when it's done.",
+  "warpFindOff": "Disconnect and search",
+  "warpFindStarting": "Starting",
+  "warpFindProgress": "Tried {done} of {total}",
+  "@warpFindProgress": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "warpFindFailed": "The search stopped. Try again.",
+  "warpFindNone": "None answered. Try the other protocol, or use WARP after a server.",
+  "warpFindCount": "{count, plural, one{1 works} other{{count} work}}, fastest first.",
+  "@warpFindCount": {"placeholders": {"count": {"type": "int"}}},
+  "warpFindUse": "Use",
+  "warpFindDone": "WARP uses the new address.",
+  "warpRestoredFree": "Your WARP license key wasn't accepted. WARP uses a free account.",
+  "warpWithout": "Without WARP",
+  "warpNoAccount": "No account yet",
+  "warpNoAccountDesc": "Free, or with a license key.",
+  "warpSetUp": "Set up",
+  "warpIsServer": "Not used while WARP is your server.",
+  "warpAfter": "After server",
+  "warpBefore": "Before server",
+  "warpOffDesc": "Sites see your server's address.",
+  "warpAfterDesc": "Sites see Cloudflare's address, and your server sees only WARP.",
+  "warpBeforeDesc": "Your network sees only WARP. It can help when your server is blocked.",
+  "warpConnection": "Connection",
+  "warpAfterNote": "Rules that name a server skip WARP. Expect some extra delay.",
+  "warpBeforeNote": "If it doesn't connect, try another protocol, port or server name.",
+  "protocol": "Protocol",
+  "warpProtocolAfter": "HTTP/2 works through every server; the others need UDP.",
+  "warpProtocolBefore": "HTTP/2 uses TCP, the others UDP.",
+  "warpAddress": "Cloudflare address",
+  "warpAddressDesc": "Another one, if this is blocked.",
+  "warpAddressNote": "Leave empty for the usual address.",
+  "warpAddressError": "Enter an IP address, without a port.",
+  "warpPort": "Port",
+  "warpName": "Server name",
+  "warpNameDesc": "What a filter sees you connect to.",
+  "warpNameNote": "Leave empty for the usual name.",
+  "warpNameError": "Enter a host name, such as www.example.com.",
+  "warpAccount": "Account",
+  "warpFree": "Free",
+  "warpAccountDesc": "Made on this device, with no name or email.",
+  "warpRenew": "New account",
+  "warpRenewTitle": "Make a new WARP account?",
+  "warpRenewMsg": "It replaces the one on this device.",
+  "warpRenewDone": "New account made",
+  "warpLicense": "License key",
+  "warpLicenseDesc": "For WARP+, from Cloudflare's own app.",
+  "warpLicenseAdd": "Add",
+  "warpLicenseNote": "From Cloudflare's 1.1.1.1 app, where you have WARP+.",
+  "warpLicenseError": "A key looks like xxxxxxxx-xxxxxxxx-xxxxxxxx.",
+  "warpLicenseEnds": "License key ending in {end}",
+  "@warpLicenseEnds": {
+    "placeholders": {
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "warpLicenseRemove": "Remove license",
+  "warpLicenseRemoveTitle": "Remove the license key?",
+  "warpLicenseRemoveMsg": "WARP goes back to a free account. The key still works elsewhere.",
+  "warpLicenseRemoved": "License key removed",
+  "warpData": "WARP+ data",
+  "warpDataUnlimited": "Unlimited",
+  "warpDataNone": "None",
+  "warpDataUsed": "Used",
+  "warpDevices": "Devices",
+  "warpCreated": "Created",
+  "warpLicenseDone": "License key added",
+  "warpLicenseRefused": "Cloudflare refused this license key.",
+  "warpAccountGone": "Cloudflare no longer knows this account. Make a new one.",
+  "warpUnreachable": "Couldn't reach Cloudflare. If the VPN is off, turn it on and try again.",
+  "warpTerms": "Terms of Service",
+  "warpPrivacy": "Privacy Policy",
+  "warpOldService": "WARP needs a newer service. Update it in Settings > Advanced.",
+  "warpDevice": "This device",
+  "warpServerNode": "Server",
+  "warpInternet": "Internet",
+  "warpDefault": "Default ({value})",
+  "@warpDefault": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "pause": "Pause",
+  "pauseFor": "Pause for {time}",
+  "@pauseFor": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "resume": "Resume now",
+  "stayOff": "Stay disconnected",
+  "homePaused": "Paused",
+  "pausedUntil": "Paused until {time}",
+  "@pausedUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stopTitle": "Pause or disconnect?",
+  "stopMsg": "Traffic uses your normal connection meanwhile.",
+  "pauseFailedTap": "The pause is over. Open the app to connect.",
+  "proxyPasswordRule": "Use 8 to 64 English letters, digits or symbols, except : @ /",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "trayModeTun": "Connection mode: TUN",
+  "trayModeProxy": "Connection mode: Proxy",
+  "trayProfileOf": "Routing profile: {name}",
+  "@trayProfileOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "killSwitchWhen": "When to block",
+  "killSwitchDrops": "If the connection drops",
+  "killSwitchDropsDesc": "Not when you disconnect.",
+  "killSwitchAlways": "Any time the VPN is off",
+  "killSwitchAlwaysDesc": "Even when you disconnect.",
+  "killSwitchProxyNote": "Not in proxy mode",
+  "killSwitchTileDrops": "If it drops",
+  "killSwitchTileAlways": "Always",
+  "pillBlocked": "Internet blocked",
+  "stopBlockedMsg": "The kill switch blocks the internet meanwhile.",
+  "quitBlockedMsg": "If you turn it off, the kill switch keeps the internet blocked.",
+  "confirmKillSwitchAlwaysMsg": "Traffic will leave unprotected whenever the VPN is off or drops.",
+  "serviceUpdatePassword": "This version of the app needs it. Enter your password if asked.",
+  "serviceBlocking": "Traffic is blocked until your connection is back."
 }

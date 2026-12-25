@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -13,6 +14,7 @@ import '../../domain/snapshot_builder.dart' show autoDefaultIntervalS, autoDefau
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart' show Phase;
 import '../../state/app_state.dart' show connectionProvider;
+import '../../state/prefs.dart';
 import '../../state/servers.dart';
 import '../../state/services.dart';
 import '../../store/database.dart' as db;
@@ -33,6 +35,7 @@ String _modeName(AppL10n l, db.AutoMode m) => !m.builtin
     : switch (m.strategy) {
         'stable' => l.autoModeStable,
         'gaming' => l.autoModeGaming,
+        'speed' => l.autoModeSpeed,
         'first_alive' => l.autoModeFirstAlive,
         'round_robin' => l.autoModeRoundRobin,
         'sticky' => l.autoModeSticky,
@@ -42,6 +45,7 @@ String _modeName(AppL10n l, db.AutoMode m) => !m.builtin
 String _strategyName(AppL10n l, String s) => switch (s) {
       'stable' => l.autoModeStable,
       'gaming' => l.autoModeGaming,
+      'speed' => l.autoModeSpeed,
       'first_alive' => l.autoModeFirstAlive,
       'round_robin' => l.autoModeRoundRobin,
       'sticky' => l.autoModeSticky,
@@ -51,6 +55,7 @@ String _strategyName(AppL10n l, String s) => switch (s) {
 String _strategyDesc(AppL10n l, String s) => switch (s) {
       'stable' => l.autoModeStableDesc,
       'gaming' => l.autoModeGamingDesc,
+      'speed' => l.autoModeSpeedDesc,
       'first_alive' => l.autoModeFirstAliveDesc,
       'round_robin' => l.autoModeRoundRobinDesc,
       'sticky' => l.autoModeStickyDesc,
@@ -63,6 +68,7 @@ String _strategyShort(AppL10n l, String s) => switch (s) {
       'round_robin' => l.autoModeRoundRobinShort,
       'first_alive' => l.autoModeFirstAliveShort,
       'gaming' => l.autoModeGamingShort,
+      'speed' => l.autoModeSpeedShort,
       'stable' => l.autoModeStableDesc,
       _ => l.autoModeFastestShort,
     };
@@ -72,12 +78,13 @@ IconData _strategyIcon(String s) => switch (s) {
       'round_robin' => LucideIcons.repeat,
       'first_alive' => LucideIcons.lifeBuoy,
       'gaming' => LucideIcons.gamepad2,
+      'speed' => LucideIcons.gauge,
       'stable' => LucideIcons.anchor,
       _ => LucideIcons.zap,
     };
 
 /// What Auto offers, the first being the default. A custom mode made before 'stable' left the list still works and keeps its name.
-const _strategies = ['sticky', 'round_robin', 'fastest', 'first_alive', 'gaming'];
+const _strategies = ['sticky', 'round_robin', 'fastest', 'first_alive', 'gaming', 'speed'];
 bool _perConnection(String s) => s == 'round_robin' || s == 'sticky';
 
 /// Whether a group has enough servers Auto can use to show its row.
@@ -106,6 +113,8 @@ class AutoRow extends ConsumerWidget {
     final current = !on ? '' : ref.watch(syncProvider.select((s) => s.status?.hasAuto() == true ? s.status!.auto.current : ''));
     final servers = ref.watch(serversProvider.select((s) => s.servers));
     final ms = ref.watch(serversProvider.select((s) => s.pings[current]));
+    final kbps = !on ? 0 : ref.watch(syncProvider.select((s) => s.status?.hasAuto() == true ? s.status!.auto.speeds[current] ?? 0 : 0));
+    final unit = ref.pref(K.speedUnit) == 'bytes' ? SpeedUnit.bytes : SpeedUnit.bits;
     final pooled = ref.watch(syncProvider.select((s) => s.status?.hasAuto() == true && s.status!.auto.pooled));
     final spread = ref.watch(serversProvider.select((s) => s.autoActive.length));
     final none = ref.watch(syncProvider.select((s) => s.status?.hasAuto() == true && s.status!.auto.note == 'none_answered'));
@@ -128,7 +137,7 @@ class AutoRow extends ConsumerWidget {
                     ? l.autoTesting
                     : pooled && spread > 1
                         ? l.autoSpreading(spread)
-                        : '${l.autoUsing(name)}${ms == null ? '' : ' · $ms ms'}';
+                        : '${l.autoUsing(name)}${ms == null ? '' : ' · $ms ms'}${kbps == 0 ? '' : ' · ${speedText(kbps * 125, unit)}'}';
     final menu = chosen == null ? null : _modeMenu(context, ref, groupId: groupId, modes: modes, chosen: chosen);
     // A right click (a long press on a phone) opens the modes, as the menu on the row does.
     return SprContextMenu<String>(
@@ -403,24 +412,30 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
                   label: (v) => _strategyName(l, v),
                   subtitleOf: (v) => _strategyShort(l, v),
                   decorate: (v) => (icon: _strategyIcon(v), tone: c.inkSecondary),
-                  onChanged: (v) => setState(() => _strategy = v),
+                  onChanged: (v) => setState(() {
+                    _strategy = v;
+                    // The service never downloads more often than every ten minutes.
+                    if (v == 'speed' && _interval < 600) _interval = 0;
+                  }),
                 ),
               ],
             ),
           ),
+          if (_strategy == 'speed')
+            Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.autoModeSpeedDesc, style: AppText.secondary.copyWith(color: c.inkSecondary))),
           if (_perConnection(_strategy))
             Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.autoModePerConnectionNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
           _pick(l.autoModeActive, const [3, 5, 8, 12, 16], _active, (v) => _active = v, (v) => '$v'),
           if (_strategy == 'sticky')
             _pick(l.autoModeStickyTtl, _withDefault(const [60, 300, 600, 1800, 3600], autoDefaultStickyTtlS), _ttl, (v) => _ttl = v, (v) => _duration(l, v == 0 ? autoDefaultStickyTtlS : v, isDefault: v == 0)),
-          if (_strategy == 'fastest' || _strategy == 'gaming') ...[
+          if (const {'fastest', 'gaming', 'speed'}.contains(_strategy)) ...[
             _pick(l.autoModeTolMs, const [10, 20, 30, 50, 100, 200], _tolMs, (v) => _tolMs = v, l.msN),
             _pick(l.autoModeTolPct, const [10, 20, 30, 50], _tolPct, (v) => _tolPct = v, (v) => '$v%'),
             _pick(l.autoModeMinStay, const [30, 60, 120, 300, 600], _minStay, (v) => _minStay = v, (v) => v < 60 ? l.secondsN(v) : l.minutesN(v ~/ 60)),
             _pick(l.autoModeMaxSwitches, const [2, 6, 12, 30], _switches, (v) => _switches = v, (v) => '$v'),
           ],
           if (_strategy == 'gaming') _pick(l.autoModeJitter, const [1, 2, 3, 5], _jitter, (v) => _jitter = v, (v) => '×$v'),
-          _pick(l.autoModeInterval, _withDefault(const [60, 300, 600, 1800, 3600], autoDefaultIntervalS(_strategy)), _interval, (v) => _interval = v,
+          _pick(l.autoModeInterval, _withDefault(_strategy == 'speed' ? const [600, 1800, 3600] : const [60, 300, 600, 1800, 3600], autoDefaultIntervalS(_strategy)), _interval, (v) => _interval = v,
               (v) => _duration(l, v == 0 ? autoDefaultIntervalS(_strategy) : v, isDefault: v == 0)),
           if (risky)
             Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.autoModeRisk, style: AppText.secondary.copyWith(color: c.warning))),

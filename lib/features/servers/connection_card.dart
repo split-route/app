@@ -10,6 +10,7 @@ import '../../core/widgets/basics.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
+import '../../state/pause.dart';
 import '../shared/actions.dart';
 
 /// The connection, one card.
@@ -28,7 +29,7 @@ class ConnectionCard extends ConsumerWidget {
       Phase.on => l.homeConnected,
       Phase.connecting => l.homeConnecting,
       Phase.failed => l.homeNotConnected,
-      Phase.off => l.disconnected,
+      Phase.off => ref.watch(pauseProvider) == null ? l.disconnected : l.homePaused,
     };
     final name = st.selected?.name;
     // Slim: Home has the full card. Here it says what is on and switches it: the state on the first line, the server and the time

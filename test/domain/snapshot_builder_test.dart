@@ -385,6 +385,39 @@ void overrideTests() {
     expect(onlyDirect.snapshot.dns.direct.single.server, '8.8.4.4');
   });
 
+  test('names, cache and UDP settings are sent once changed, and only what the service accepts', () {
+    pb.Snapshot sent(SnapshotInput i) => buildSnapshot(i).snapshot;
+    final plain = sent(const SnapshotInput(vpn: true, servers: [], rules: [], serviceRev: networkRev));
+    expect(plain.hasDns(), isFalse);
+    expect(plain.hasTun(), isFalse);
+    final s = sent(const SnapshotInput(vpn: true, servers: [], rules: [], serviceRev: networkRev, dnsHosts: '10.0.0.5 nas\nbroken', mdns: true, dnsCacheSize: 4096, dnsStale: true, udpTimeout: 60, udpMapping: 'address_dependent', udpNatMax: 1024));
+    expect([for (final h in s.dns.hosts) (h.name, h.addresses.single)], [('nas', '10.0.0.5')]);
+    expect((s.dns.mdns, s.dns.noCache, s.dns.cacheSize, s.dns.stale), (true, false, 4096, true));
+    expect((s.tun.udpTimeout, s.tun.udpMapping, s.tun.udpFiltering, s.tun.udpNatMax), (60, 'address_dependent', '', 1024));
+    // With the cache off, its other settings are not sent: the service refuses them together.
+    final off = sent(const SnapshotInput(vpn: true, servers: [], rules: [], serviceRev: networkRev, dnsCache: false, dnsCacheSize: 4096, dnsStale: true));
+    expect((off.dns.noCache, off.dns.cacheSize, off.dns.stale), (true, 0, false));
+    // The proxy has no tunnel to keep UDP flows in.
+    expect(sent(const SnapshotInput(vpn: true, servers: [], rules: [], serviceRev: networkRev, proxyPort: 1080, udpTimeout: 60)).hasTun(), isFalse);
+  });
+
+  test('a rule by network goes only to a service that knows the condition: an older one would apply it everywhere', () {
+    List<pb.ListSpec> sent(int rev) => buildSnapshot(SnapshotInput(vpn: true, servers: const [], serviceRev: rev, rules: [
+          rule('home', source: 'custom', builder: '{"mode":"and","domain_suffix":["bank.com"],"network_type":["wifi"],"wifi_ssid":["Home"],"wifi_bssid":["1c:3b:f3:00:11:22"],"gateway_mac_address":["1c:3b:f3:00:11:23"]}'),
+          rule('only', source: 'custom', builder: '{"network_type":["cellular"]}'),
+        ])).snapshot.lists;
+    final s = sent(networkRev);
+    expect(s.length, 2);
+    expect([s.first.rules.networkType, s.first.rules.wifiSsid, s.first.rules.wifiBssid, s.first.rules.gatewayMacAddress], [['wifi'], ['Home'], ['1c:3b:f3:00:11:22'], ['1c:3b:f3:00:11:23']]);
+    expect(sent(networkRev - 1), isEmpty);
+  });
+
+  test('the DHCP resolver goes only to a service that knows it', () {
+    List<String> types(int rev) => [for (final r in buildSnapshot(SnapshotInput(vpn: true, servers: const [], rules: const [], serviceRev: rev, dnsDirect: const [DnsEntry.dhcp, DnsEntry('tcp', '8.8.4.4')])).snapshot.dns.direct) r.type];
+    expect(types(networkRev), ['dhcp', 'tcp']);
+    expect(types(networkRev - 1), ['tcp']);
+  });
+
   test('a resolver given by name, port and path is sent whole to a service that has them, and as the default to an older one', () {
     pb.DnsSpec? sent(int? rev) {
       final b = buildSnapshot(SnapshotInput(
@@ -445,9 +478,13 @@ void overrideTests() {
     final base = SnapshotInput(vpn: true, servers: [s], rules: const [], selectedId: 's1', killSwitch: true, killSwitchLan: true);
     expect(buildSnapshot(base).snapshot.hasProxy(), isFalse, reason: 'no proxy asked for');
     expect(buildSnapshot(base).snapshot.killSwitch, isTrue);
+    expect(buildSnapshot(base).snapshot.killSwitchAlways, isFalse);
+    // Off is not enough to lose the block: it is sent with the VPN off as well.
+    final off = buildSnapshot(SnapshotInput(vpn: false, servers: [s], rules: const [], killSwitch: true, killSwitchAlways: true)).snapshot;
+    expect([off.vpn, off.killSwitch, off.killSwitchAlways], [false, true, true]);
 
     final on = SnapshotInput(
-      vpn: true, servers: [s], rules: const [], selectedId: 's1', killSwitch: true, killSwitchLan: true,
+      vpn: true, servers: [s], rules: const [], selectedId: 's1', killSwitch: true, killSwitchAlways: true, killSwitchLan: true,
       proxyPort: 7890, proxyLan: true, proxyUser: 'u', proxyPass: 'pw',
     );
     final snap = buildSnapshot(on).snapshot;
@@ -456,7 +493,22 @@ void overrideTests() {
     expect(snap.proxy.user, 'u');
     expect(snap.proxy.pass, 'pw');
     expect(snap.killSwitch, isFalse, reason: 'the service refuses the kill switch with the proxy');
-    expect(snap.killSwitchLan, isFalse);
+    expect([snap.killSwitchAlways, snap.killSwitchLan], [false, false]);
+  });
+
+  test('a proxy beside the VPN keeps the tun, the kill switch and Auto; an older service gets none, and never one open to the network', () {
+    final s = [server('t1', 'A'), server('t2', 'B')];
+    pb.Snapshot snap(int rev, {bool beside = true, String user = ''}) => buildSnapshot(SnapshotInput(
+          vpn: true, servers: s, rules: const [], serviceRev: rev, killSwitch: true, tunExclude: '10.8.0.0/24', auto: const AutoPlan(groupId: null, strategy: 'fastest'),
+          proxyPort: 7890, proxyLan: true, proxyBeside: beside, proxyUser: user, proxyPass: user,
+        )).snapshot;
+    final now = snap(shareRev);
+    expect([now.proxy.tun, now.proxy.lan, now.proxy.user], [true, true, '']);
+    expect([now.killSwitch, now.hasAuto(), now.tun.exclude], [true, true, ['10.8.0.0/24']]);
+    expect(snap(shareRev - 1).hasProxy(), isFalse, reason: 'it would take the place of the tun');
+    expect(snap(shareRev - 1, beside: false).proxy.lan, isFalse, reason: 'refused with no login');
+    expect(snap(shareRev - 1, beside: false, user: 'u').proxy.lan, isTrue);
+    expect(snap(shareRev, beside: false).killSwitch, isFalse);
   });
 
   test('TLS fragmentation is sent only when asked for', () {
@@ -467,6 +519,46 @@ void overrideTests() {
     final on = buildSnapshot(SnapshotInput(vpn: true, servers: [s], rules: const [], selectedId: 's1', tlsFragment: true, tlsRecordFragment: true)).snapshot;
     expect(on.tlsFragment, isTrue);
     expect(on.tlsRecordFragment, isTrue);
+  });
+
+  test('networks outside the tunnel are sent as the service accepts them; a bad entry is left out, and proxy mode sends none', () {
+    pb.Snapshot snap({int proxy = 0}) => buildSnapshot(SnapshotInput(vpn: true, servers: const [], rules: const [], tunExclude: '10.8.0.1/24\nnope\n172.16.0.0/12', proxyPort: proxy)).snapshot;
+    expect(snap().tun.exclude, ['10.8.0.0/24']);
+    expect(snap(proxy: 1080).hasTun(), isFalse);
+  });
+
+  test('SSTP, IKEv2 and OpenConnect servers get their sign-in; an older service gets neither of the first two', () {
+    final s = [
+      for (final p in ['sstp', 'ikev2', 'openconnect']) server('t-$p', p, protocol: p, options: '{"server":"a.b"}', needsAuth: true),
+    ];
+    BuiltSnapshot built(int rev) =>
+        buildSnapshot(SnapshotInput(vpn: true, servers: s, rules: const [], serviceRev: rev, secrets: {for (final x in s) x.id: const Secret(username: 'u', password: 'p')}));
+    final now = built(speedRev);
+    expect([for (final t in now.snapshot.tunnels) (t.protocol, t.username, t.password)], [('sstp', 'u', 'p'), ('ikev2', 'u', 'p'), ('openconnect', 'u', 'p')]);
+    final old = built(speedRev - 1);
+    expect([for (final t in old.snapshot.tunnels) t.protocol], ['openconnect']);
+    expect(old.problems.keys, {'t-sstp', 't-ikev2'});
+  });
+
+  test('an older service gets none of the new protocols and DNS over HTTPS for HTTP/3', () {
+    final s = [
+      for (final p in ['masque', 'naive']) server('t-$p', p, protocol: p, options: '{}'),
+      server('t-realm', 'realm', protocol: 'hysteria2', options: '{"realm":{}}'),
+      server('t-hy', 'hy', protocol: 'hysteria2', options: '{}'),
+    ];
+    BuiltSnapshot built(int rev) => buildSnapshot(SnapshotInput(vpn: true, servers: s, rules: const [], serviceRev: rev, dnsType: 'h3', dnsServer: '1.1.1.1'));
+    expect(built(newProtocolsRev).snapshot.tunnels, hasLength(4));
+    expect(built(newProtocolsRev).snapshot.dns.type, 'h3');
+    expect([for (final t in built(newProtocolsRev - 1).snapshot.tunnels) t.id], ['t-hy']);
+    expect(built(newProtocolsRev - 1).snapshot.dns.type, 'https');
+  });
+
+  test('Highest Speed is asked of a service that has it, once an hour; an older one tests the delay', () {
+    final s = [server('t1', 'A'), server('t2', 'B'), server('t3', 'C', protocol: 'sstp', options: '{}')];
+    pb.AutoSpec sent(int rev) => buildSnapshot(SnapshotInput(vpn: true, servers: s, rules: const [], serviceRev: rev, auto: const AutoPlan(groupId: null, strategy: 'speed'))).snapshot.auto;
+    expect([sent(speedRev).strategy, sent(speedRev).intervalSec], ['speed', 3600]);
+    expect(sent(speedRev).members, ['t1', 't2']);
+    expect(sent(speedRev - 1).strategy, 'fastest');
   });
 
   group('auto select', () {

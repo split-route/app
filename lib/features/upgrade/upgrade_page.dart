@@ -1,18 +1,15 @@
-import 'dart:math' as math;
-
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../app.dart' show appLocalizationsDelegates, themeModeOf;
-import '../../core/theme/colors.dart';
-import '../../core/theme/text_styles.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/toast.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/prefs.dart';
+import 'wait_page.dart';
 
 /// The app while the person's data is brought up to this version, before anything else of it runs: its own [MaterialApp] in the
 /// person's theme and language, read from the preferences directly.
@@ -89,138 +86,27 @@ class _UpgradePageState extends State<UpgradePage> {
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
-    final c = context.c;
     final failure = _failure;
-    final failed = failure != null;
     return PopScope(
       canPop: false,
-      child: Scaffold(
-        backgroundColor: c.ground,
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(Space.xl),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    failed ? _FailedMark(color: c.danger) : const _Gears(),
-                    const SizedBox(height: Space.xxl),
-                    Text(
-                      failed ? l.upgradeFailedTitle : l.upgradeTitle,
-                      style: AppText.title.copyWith(color: c.ink),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: Space.m),
-                    Text(
-                      failed ? l.upgradeFailedBody : l.upgradeBody,
-                      style: AppText.body.copyWith(color: c.inkSecondary, height: 1.5),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: Space.xl),
-                    if (failed)
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: Space.s,
-                        runSpacing: Space.s,
-                        children: [
-                          SprButton(l.upgradeRetry, kind: SprButtonKind.solid, icon: LucideIcons.rotateCw, onPressed: _retry),
-                          SprButton(
-                            l.upgradeCopyDetails,
-                            icon: LucideIcons.copy,
-                            onPressed: () async {
-                              await Clipboard.setData(ClipboardData(text: '${failure.$1}\n${failure.$2}'));
-                              if (context.mounted) showToast(context, l.copied);
-                            },
-                          ),
-                        ],
-                      )
-                    else
-                      SizedBox(
-                        width: 160,
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(2),
-                          child: LinearProgressIndicator(minHeight: 3, color: c.accent, backgroundColor: c.control),
-                        ),
-                      ),
-                  ],
+      child: failure == null
+          ? WaitPage(stage: WaitStage.running, title: l.upgradeTitle, body: l.upgradeBody)
+          : WaitPage(
+              stage: WaitStage.failed,
+              title: l.upgradeFailedTitle,
+              body: l.upgradeFailedBody,
+              actions: [
+                SprButton(l.upgradeRetry, kind: SprButtonKind.solid, icon: LucideIcons.rotateCw, onPressed: _retry),
+                SprButton(
+                  l.upgradeCopyDetails,
+                  icon: LucideIcons.copy,
+                  onPressed: () async {
+                    await Clipboard.setData(ClipboardData(text: '${failure.$1}\n${failure.$2}'));
+                    if (context.mounted) showToast(context, l.copied);
+                  },
                 ),
-              ),
+              ],
             ),
-          ),
-        ),
-      ),
     );
   }
-}
-
-/// Two meshed gears on the accent tile, turning; still when the system asks for reduced motion.
-class _Gears extends StatefulWidget {
-  const _Gears();
-
-  @override
-  State<_Gears> createState() => _GearsState();
-}
-
-class _GearsState extends State<_Gears> with SingleTickerProviderStateMixin {
-  late final _turn = AnimationController(vsync: this, duration: const Duration(seconds: 6));
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _turn.stop();
-    } else if (!_turn.isAnimating) {
-      _turn.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _turn.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    // Like meshed gears: the small one turns the other way, and faster.
-    Widget gear(double size, double speed, Alignment at) => Align(
-      alignment: at,
-      child: AnimatedBuilder(
-        animation: _turn,
-        builder: (_, child) => Transform.rotate(angle: _turn.value * speed * 2 * math.pi, child: child),
-        child: Icon(LucideIcons.cog, size: size, color: c.accent),
-      ),
-    );
-    return Semantics(
-      image: true,
-      child: Container(
-        width: 132,
-        height: 132,
-        decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(Radii.hero + 10)),
-        padding: const EdgeInsets.all(Space.l),
-        child: Stack(
-          children: [
-            gear(64, 1, const Alignment(-0.45, -0.45)),
-            gear(42, -1.5, const Alignment(0.62, 0.62)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _FailedMark extends StatelessWidget {
-  const _FailedMark({required this.color});
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 132,
-    height: 132,
-    decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(Radii.hero + 10)),
-    child: Icon(LucideIcons.triangleAlert, size: 56, color: color),
-  );
 }

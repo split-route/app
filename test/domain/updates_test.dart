@@ -71,6 +71,25 @@ void main() {
     },
   );
 
+  test('a Mac takes the archive for its kind when the release has it whole, else the one for both', () async {
+    const base = 'https://github.com/split-route/app/releases/download/v1.3.0';
+    Future<String?> taken(List<String> files) async {
+      final assets = [for (final f in files) '{"name":"$f","browser_download_url":"$base/$f"}'].join(',');
+      final u = await checkForUpdate(
+        _F(200, '{"tag_name":"v1.3.0","assets":[$assets]}'),
+        '1.2.0',
+        names: (v) => [macZipName(v, appleSilicon: true), zipName(v)],
+      );
+      expect(u?.sha256?.pathSegments.last, u?.asset == null ? null : '${u!.asset!.pathSegments.last}.sha256');
+      return u?.asset?.pathSegments.last;
+    }
+
+    const both = 'Splitroute_1.3.0_macos.zip', arm = 'Splitroute_1.3.0_macos_apple_silicon.zip', intel = 'Splitroute_1.3.0_macos_intel.zip';
+    expect(await taken([both, '$both.sha256', intel, '$intel.sha256', arm, '$arm.sha256']), arm);
+    expect(await taken([both, '$both.sha256', arm]), both, reason: 'no checksum for the first');
+    expect(await taken([intel, '$intel.sha256']), isNull);
+  });
+
   test('the archive and its checksum are taken from the release only when both are on this project\'s releases', () async {
     const base = 'https://github.com/split-route/app/releases/download/v1.3.0';
     String body(String zip, String sha) =>

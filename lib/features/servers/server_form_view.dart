@@ -80,7 +80,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
       final j = jsonDecode(_json.text);
       if (j is! Map) throw const FormatException('The options must be a JSON object.');
       _c.opts = Map<String, dynamic>.from(j);
-      _c.kind = (_c.opts['type'] as String?) ?? _c.kind;
+      _c.kind = form.kindOf((_c.opts['type'] as String?) ?? _c.kind);
       setState(() => _jsonError = null);
       return true;
     } on FormatException catch (e) {

@@ -1,9 +1,13 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 
 import '../domain/builtin_rules.dart';
 import '../domain/credentials.dart' show splitCredentials;
+import '../domain/describe.dart' show needsSignIn;
 import '../domain/names.dart';
 import '../domain/subscription_sync.dart' show hashOptions;
+import '../domain/warp.dart' show warpServer;
 import 'database.dart';
 import 'secrets.dart';
 
@@ -77,7 +81,7 @@ class Repository {
               name: unique,
               protocol: protocol,
               options: stripped,
-              needsAuth: Value(needsAuth),
+              needsAuth: Value(needsAuth || needsSignIn(protocol, options)),
               keyEncrypted: Value(keyEncrypted),
               subscriptionId: Value(subscriptionId),
               viaServerId: Value(viaServerId),
@@ -86,6 +90,20 @@ class Repository {
               position: count,
             ));
         return (db.select(db.servers)..where((s) => s.id.equals(id))).getSingle();
+      });
+
+  /// Adds WARP as a server, unless it is there.
+  Future<void> addWarp() => db.transaction(() async {
+        final rows = await servers();
+        if (rows.any((s) => s.id == warpServer)) return;
+        await db.into(db.servers).insert(ServersCompanion.insert(
+              id: warpServer,
+              name: await _freeName('WARP'),
+              protocol: warpServer,
+              options: '{}',
+              country: const Value('XC'),
+              position: rows.length,
+            ));
       });
 
   Future<void> renameServer(String id, String name) => db.transaction(() async {
@@ -97,7 +115,11 @@ class Repository {
           final protocol = c.protocol.present
               ? c.protocol.value
               : (await (db.select(db.servers)..where((s) => s.id.equals(id))).getSingle()).protocol;
-          c = c.copyWith(options: Value(await secrets.keepCredentials(id, protocol, c.options.value)));
+          c = c.copyWith(
+            options: Value(await secrets.keepCredentials(id, protocol, c.options.value)),
+            // A certificate or a pre-shared key added or taken away changes whether it signs in with a user name.
+            needsAuth: protocol == 'openvpn' ? c.needsAuth : Value(needsSignIn(protocol, c.options.value)),
+          );
         }
         await (db.update(db.servers)..where((s) => s.id.equals(id))).write(c);
       });
@@ -192,6 +214,23 @@ class Repository {
     });
     return (db.select(db.profiles)..where((p) => p.id.equals(id))).getSingle();
   }
+
+  /// A copy of profile [from] named [name]: its default route and all its rules, in their order. Also gives which rule each copy is of,
+  /// for the caller to copy the rules' files.
+  Future<(Profile, Map<String, String>)> copyProfile(String from, String name) => db.transaction(() async {
+        final id = 'p${await _bump('profile_id') + 1}';
+        final src = await (db.select(db.profiles)..where((p) => p.id.equals(from))).getSingle();
+        final p = src.copyWith(id: id, name: capName(name.trim()), position: await db.profiles.count().getSingle());
+        await db.into(db.profiles).insert(p);
+        final copies = <String, String>{};
+        for (final r in await rules(from)) {
+          final b = BuiltinRule.values.where((b) => b.name == r.builtin).firstOrNull;
+          final to = b == null ? 'r${await _bump('rule_id')}' : b.idIn(id);
+          await db.into(db.rules).insert(r.copyWith(id: to, profileId: id));
+          copies[r.id] = to;
+        }
+        return (p, copies);
+      });
 
   /// Points every profile's country rule at [urls] (its rule-sets, one a line). Each is due for download at once: its copy is the last
   /// country's.
@@ -310,6 +349,46 @@ class Repository {
   /// Drops what is older than the service keeps (92 days), so the table stays small.
   Future<void> pruneTraffic(int oldestBucket) => (db.delete(db.trafficBuckets)..where((t) => t.bucket.isSmallerThanValue(oldestBucket))).go();
 
+  // ───────────── speed and leak tests
+
+  static const mostTestRuns = 50;
+
+  /// The results of [kind], the newest first.
+  Future<List<String>> testRuns(String kind) =>
+      (db.select(db.testRuns)..where((t) => t.kind.equals(kind))..orderBy([(t) => OrderingTerm.desc(t.at)])).map((t) => t.result).get();
+
+  /// Keeps one and drops the oldest others over [mostTestRuns]; never the new one, whose time is the lowest after a clock set back.
+  Future<void> addTestRun(String kind, int at, String result) => db.transaction(() async {
+    await db.into(db.testRuns).insertOnConflictUpdate(TestRunsCompanion.insert(kind: kind, at: at, result: result));
+    final old = await (db.select(db.testRuns)..where((t) => t.kind.equals(kind) & t.at.equals(at).not())..orderBy([(t) => OrderingTerm.desc(t.at)])..limit(1, offset: mostTestRuns - 1)).getSingleOrNull();
+    if (old != null) await (db.delete(db.testRuns)..where((t) => t.kind.equals(kind) & t.at.isSmallerOrEqualValue(old.at) & t.at.equals(at).not())).go();
+  });
+
+  /// Nothing when it was deleted since.
+  Future<void> updateTestRun(String kind, int at, String result) =>
+      (db.update(db.testRuns)..where((t) => t.kind.equals(kind) & t.at.equals(at))).write(TestRunsCompanion(result: Value(result)));
+
+  /// Deletes the one of [at], or without it all of [kind].
+  Future<void> deleteTestRuns(String kind, {int? at}) => (db.delete(db.testRuns)..where((t) => at == null ? t.kind.equals(kind) : t.kind.equals(kind) & t.at.equals(at))).go();
+
+  /// Moves what a development build kept in the secure store.
+  Future<void> moveTestRuns() async {
+    if (!secrets.persistent) throw const StoreError('The secure store could not be opened.'); // the next start tries again
+    for (final kind in const ['speed_test', 'leak_test']) {
+      final text = secrets.tests(kind);
+      if (text.isEmpty) continue;
+      try {
+        final j = jsonDecode(text);
+        for (final r in j is List ? j : [j]) {
+          if (r case {'at': final int at}) await addTestRun(kind, at, jsonEncode(r));
+        }
+      } on FormatException {
+        // Not a result: only removed.
+      }
+      await secrets.dropTests(kind);
+    }
+  }
+
   // ───────────── auto select modes
 
   /// The built-in modes every group has, in the order the Auto row lists them (the first is chosen at first). Their names are shown
@@ -320,6 +399,7 @@ class Repository {
     (strategy: 'fastest', name: 'Fastest'),
     (strategy: 'first_alive', name: 'Failover'),
     (strategy: 'gaming', name: 'Gaming'),
+    (strategy: 'speed', name: 'Highest Speed'),
   ];
 
   /// Every mode with its servers (the subset), by group.

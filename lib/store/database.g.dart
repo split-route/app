@@ -3751,7 +3751,7 @@ class $AutoModesTable extends AutoModes
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
-    $customConstraints: 'NOT NULL CHECK (strategy IN (\'fastest\',\'stable\',\'first_alive\',\'gaming\',\'round_robin\',\'sticky\'))',
+    $customConstraints: 'NOT NULL CHECK (strategy IN (\'fastest\',\'stable\',\'first_alive\',\'gaming\',\'speed\',\'round_robin\',\'sticky\'))',
   );
   static const VerificationMeta _activeCountMeta = const VerificationMeta(
     'activeCount',
@@ -4134,7 +4134,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
   final bool builtin;
   final bool chosen;
 
-  /// fastest | stable | first_alive | gaming, or per connection: round_robin | sticky (the core's `AutoSpec.strategy`).
+  /// fastest | stable | first_alive | gaming | speed, or per connection: round_robin | sticky (the core's `AutoSpec.strategy`).
   final String strategy;
 
   /// The core's `AutoSpec` numbers; 0 where the core has a default (interval: the strategy's own).
@@ -4843,6 +4843,260 @@ class AutoModeServersCompanion extends UpdateCompanion<AutoModeServer> {
   }
 }
 
+class $TestRunsTable extends TestRuns with TableInfo<$TestRunsTable, TestRun> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TestRunsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atMeta = const VerificationMeta('at');
+  @override
+  late final GeneratedColumn<int> at = GeneratedColumn<int>(
+    'at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _resultMeta = const VerificationMeta('result');
+  @override
+  late final GeneratedColumn<String> result = GeneratedColumn<String>(
+    'result',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [kind, at, result];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'test_runs';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TestRun> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('at')) {
+      context.handle(_atMeta, at.isAcceptableOrUnknown(data['at']!, _atMeta));
+    } else if (isInserting) {
+      context.missing(_atMeta);
+    }
+    if (data.containsKey('result')) {
+      context.handle(
+        _resultMeta,
+        result.isAcceptableOrUnknown(data['result']!, _resultMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_resultMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {kind, at};
+  @override
+  TestRun map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TestRun(
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      at: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}at'],
+      )!,
+      result: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}result'],
+      )!,
+    );
+  }
+
+  @override
+  $TestRunsTable createAlias(String alias) {
+    return $TestRunsTable(attachedDatabase, alias);
+  }
+}
+
+class TestRun extends DataClass implements Insertable<TestRun> {
+  /// speed_test | leak_test
+  final String kind;
+
+  /// When it finished, in milliseconds.
+  final int at;
+  final String result;
+  const TestRun({required this.kind, required this.at, required this.result});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['kind'] = Variable<String>(kind);
+    map['at'] = Variable<int>(at);
+    map['result'] = Variable<String>(result);
+    return map;
+  }
+
+  TestRunsCompanion toCompanion(bool nullToAbsent) {
+    return TestRunsCompanion(
+      kind: Value(kind),
+      at: Value(at),
+      result: Value(result),
+    );
+  }
+
+  factory TestRun.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TestRun(
+      kind: serializer.fromJson<String>(json['kind']),
+      at: serializer.fromJson<int>(json['at']),
+      result: serializer.fromJson<String>(json['result']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'kind': serializer.toJson<String>(kind),
+      'at': serializer.toJson<int>(at),
+      'result': serializer.toJson<String>(result),
+    };
+  }
+
+  TestRun copyWith({String? kind, int? at, String? result}) => TestRun(
+    kind: kind ?? this.kind,
+    at: at ?? this.at,
+    result: result ?? this.result,
+  );
+  TestRun copyWithCompanion(TestRunsCompanion data) {
+    return TestRun(
+      kind: data.kind.present ? data.kind.value : this.kind,
+      at: data.at.present ? data.at.value : this.at,
+      result: data.result.present ? data.result.value : this.result,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TestRun(')
+          ..write('kind: $kind, ')
+          ..write('at: $at, ')
+          ..write('result: $result')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(kind, at, result);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TestRun &&
+          other.kind == this.kind &&
+          other.at == this.at &&
+          other.result == this.result);
+}
+
+class TestRunsCompanion extends UpdateCompanion<TestRun> {
+  final Value<String> kind;
+  final Value<int> at;
+  final Value<String> result;
+  final Value<int> rowid;
+  const TestRunsCompanion({
+    this.kind = const Value.absent(),
+    this.at = const Value.absent(),
+    this.result = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TestRunsCompanion.insert({
+    required String kind,
+    required int at,
+    required String result,
+    this.rowid = const Value.absent(),
+  }) : kind = Value(kind),
+       at = Value(at),
+       result = Value(result);
+  static Insertable<TestRun> custom({
+    Expression<String>? kind,
+    Expression<int>? at,
+    Expression<String>? result,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (kind != null) 'kind': kind,
+      if (at != null) 'at': at,
+      if (result != null) 'result': result,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TestRunsCompanion copyWith({
+    Value<String>? kind,
+    Value<int>? at,
+    Value<String>? result,
+    Value<int>? rowid,
+  }) {
+    return TestRunsCompanion(
+      kind: kind ?? this.kind,
+      at: at ?? this.at,
+      result: result ?? this.result,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (at.present) {
+      map['at'] = Variable<int>(at.value);
+    }
+    if (result.present) {
+      map['result'] = Variable<String>(result.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TestRunsCompanion(')
+          ..write('kind: $kind, ')
+          ..write('at: $at, ')
+          ..write('result: $result, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4856,6 +5110,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AutoModeServersTable autoModeServers = $AutoModeServersTable(
     this,
   );
+  late final $TestRunsTable testRuns = $TestRunsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4869,6 +5124,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     meta,
     autoModes,
     autoModeServers,
+    testRuns,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -8663,6 +8919,169 @@ typedef $$AutoModeServersTableProcessedTableManager =
       AutoModeServer,
       PrefetchHooks Function({bool modeId, bool serverId})
     >;
+typedef $$TestRunsTableCreateCompanionBuilder = TestRunsCompanion Function({
+  required String kind,
+  required int at,
+  required String result,
+  Value<int> rowid,
+});
+typedef $$TestRunsTableUpdateCompanionBuilder = TestRunsCompanion Function({
+  Value<String> kind,
+  Value<int> at,
+  Value<String> result,
+  Value<int> rowid,
+});
+
+class $$TestRunsTableFilterComposer
+    extends Composer<_$AppDatabase, $TestRunsTable> {
+  $$TestRunsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get result => $composableBuilder(
+    column: $table.result,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TestRunsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TestRunsTable> {
+  $$TestRunsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get at => $composableBuilder(
+    column: $table.at,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get result => $composableBuilder(
+    column: $table.result,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TestRunsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TestRunsTable> {
+  $$TestRunsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get at =>
+      $composableBuilder(column: $table.at, builder: (column) => column);
+
+  GeneratedColumn<String> get result =>
+      $composableBuilder(column: $table.result, builder: (column) => column);
+}
+
+class $$TestRunsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TestRunsTable,
+          TestRun,
+          $$TestRunsTableFilterComposer,
+          $$TestRunsTableOrderingComposer,
+          $$TestRunsTableAnnotationComposer,
+          $$TestRunsTableCreateCompanionBuilder,
+          $$TestRunsTableUpdateCompanionBuilder,
+          (TestRun, BaseReferences<_$AppDatabase, $TestRunsTable, TestRun>),
+          TestRun,
+          PrefetchHooks Function()
+        > {
+  $$TestRunsTableTableManager(_$AppDatabase db, $TestRunsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TestRunsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TestRunsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TestRunsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> kind = const Value.absent(),
+                Value<int> at = const Value.absent(),
+                Value<String> result = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TestRunsCompanion(
+                kind: kind,
+                at: at,
+                result: result,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String kind,
+                required int at,
+                required String result,
+                Value<int> rowid = const Value.absent(),
+              }) => TestRunsCompanion.insert(
+                kind: kind,
+                at: at,
+                result: result,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TestRunsTable, TestRun>(table),
+                  BaseReferences<_$AppDatabase, $TestRunsTable, TestRun>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TestRunsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TestRunsTable,
+      TestRun,
+      $$TestRunsTableFilterComposer,
+      $$TestRunsTableOrderingComposer,
+      $$TestRunsTableAnnotationComposer,
+      $$TestRunsTableCreateCompanionBuilder,
+      $$TestRunsTableUpdateCompanionBuilder,
+      (TestRun, BaseReferences<_$AppDatabase, $TestRunsTable, TestRun>),
+      TestRun,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -8682,4 +9101,6 @@ class $AppDatabaseManager {
       $$AutoModesTableTableManager(_db, _db.autoModes);
   $$AutoModeServersTableTableManager get autoModeServers =>
       $$AutoModeServersTableTableManager(_db, _db.autoModeServers);
+  $$TestRunsTableTableManager get testRuns =>
+      $$TestRunsTableTableManager(_db, _db.testRuns);
 }

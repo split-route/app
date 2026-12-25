@@ -19,9 +19,36 @@ env:
   XCODE_VERSION: "27.3"
 
 jobs:
+  # The two app builds are slow and catch only what the tests cannot: the native sides, the build files and the packages. A change to Dart
+  # alone skips them (a skipped job counts as passed); the release builds both again.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      macos: ${{ steps.f.outputs.macos }}
+      android: ${{ steps.f.outputs.android }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: f
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # No usable base (a new branch, a forced push): build everything.
+          if files=$(git diff --name-only "$BASE...HEAD" 2>/dev/null); then :; else files=pubspec.lock; fi
+          has() { if printf '%s\n' "$files" | grep -qE "$1"; then echo true; else echo false; fi; }
+          both='^(pubspec\.(yaml|lock)|assets/.*|\.github/workflows/ci\.yml)$'
+          echo "macos=$(has "$both|^macos/")" >> "$GITHUB_OUTPUT"
+          echo "android=$(has "$both|^android/")" >> "$GITHUB_OUTPUT"
+
   test:
     # Analysis and tests need no macOS: Linux is cheaper (a private repository bills macOS minutes ten times over).
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -50,7 +77,10 @@ jobs:
 
   macos:
     # The app's Swift side (the menu bar, the quit question, the power events) only compiles on macOS.
+    needs: changes
+    if: needs.changes.outputs.macos == 'true'
     runs-on: xcode-27
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       # The SDK decides the look: built against an SDK older than macOS 26, the app keeps the old window chrome (traffic lights,
@@ -79,7 +109,10 @@ jobs:
   android:
     # The Android app: the Go core as an .aar (gomobile), then the release APK for phones (arm64). Debug-signed here: only the release
     # workflow has the key.
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -87,10 +120,6 @@ jobs:
           repository: split-route/core
           ref: ${{ env.CORE_REF }}
           path: core
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: core/go.mod
-          cache-dependency-path: core/go.sum
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -124,6 +153,12 @@ jobs:
             /usr/local/lib/android/sdk/ndk/28.2.13676358
             /usr/local/lib/android/sdk/cmake/3.22.1
           key: android-ndk-28.2.13676358-cmake-3.22.1
+      # Go is needed only to build the core, and its cache is large to restore.
+      - uses: actions/setup-go@v5
+        if: steps.aar.outputs.cache-hit != 'true'
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
       - name: Build the core
         if: steps.aar.outputs.cache-hit != 'true'
         env:
