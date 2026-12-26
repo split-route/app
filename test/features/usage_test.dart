@@ -386,8 +386,15 @@ void main() {
     await t.tap(find.text('Month'));
     await settle();
     expect(c.read(statsRangeProvider), StatsRange.month);
+    final tabs = find.text('Week');
+    final open = t.getTopLeft(tabs).dy;
     await t.tap(find.text('Turn on'));
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 120));
+    final between = t.getTopLeft(tabs).dy;
     await settle();
+    expect(between, inExclusiveRange(t.getTopLeft(tabs).dy, open), reason: 'it slides away');
     expect(c.read(prefsProvider).get(K.statistics), isTrue);
     expect(find.text('Recording stopped'), findsNothing);
     await t.tap(find.text('Week'));

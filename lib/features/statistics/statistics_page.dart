@@ -61,7 +61,14 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
       leading: context.isCompact ? const ToolBack() : null,
       actions: SprRoundButton(icon: LucideIcons.ellipsis, tooltip: l.statsOptions, onPressed: () => showStatisticsOptions(context, ref)),
       children: [
-        if (!on) const Padding(padding: EdgeInsets.only(bottom: 16), child: _Stopped()),
+        // Slides down from above, with what is under it, and back.
+        AnimatedSwitcher(
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : kMed,
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          transitionBuilder: (child, a) => SizeTransition(sizeFactor: a, alignment: Alignment.bottomCenter, child: FadeTransition(opacity: a, child: child)),
+          child: on ? const SizedBox(width: double.infinity) : const Padding(padding: EdgeInsets.only(bottom: 16), child: _Stopped()),
+        ),
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: Align(
