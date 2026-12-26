@@ -493,7 +493,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             childFor: (hover) => DetailRow(
               label: _copied ? l.copied : (hover && canCopy ? l.clickToCopy : l.exitIp),
               value: countries.length > 1 ? l.exitIpCount(exits.known.length) : ipText,
-              flags: countries.length > 1 ? [for (final x in countries.take(4)) flagOf(x)] : const [],
+              flags: countries.length > 1 ? [for (final x in countries) flagOf(x)] : const [],
               icon: countries.length > 1 ? LucideIcons.globe : null,
               mono: on && (canCopy || exits.known.isNotEmpty),
               more: exits.known.length - 1,

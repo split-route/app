@@ -204,7 +204,7 @@ class DetailRow extends StatelessWidget {
   /// How many others there are, written after the value.
   final int more;
 
-  /// Drawn before the value, each over the one before it.
+  /// Drawn after the value, each over the one before it: the first [_maxFlags], then a circle with how many others there are.
   final List<String> flags;
   final String? badge;
 
@@ -290,31 +290,51 @@ class DetailRow extends StatelessWidget {
 
   // As high as the line of text, so nothing is scaled down.
   static const _flag = 20.0, _step = 15.0;
+  static const _maxFlags = 3;
 
-  Widget _flagged(BuildContext context, AppColors c) => FittedBox(
-    fit: BoxFit.scaleDown,
-    alignment: AlignmentDirectional.centerStart,
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: _flag + _step * (flags.length - 1),
-          height: _flag,
-          child: Stack(
-            children: [
-              for (final (i, f) in flags.indexed)
-                PositionedDirectional(
-                  start: _step * i,
-                  child: i == flags.length - 1
-                      ? SprFlagIcon(f, size: _flag)
-                      : ClipPath(clipper: _UnderNext(Directionality.of(context) == TextDirection.rtl ? -_step : _step), child: SprFlagIcon(f, size: _flag)),
-                ),
-            ],
+  Widget _flagged(BuildContext context, AppColors c) {
+    final hidden = flags.length - _maxFlags;
+    final marks = [
+      for (final f in flags.take(_maxFlags)) SprFlagIcon(f, size: _flag),
+      if (hidden > 0) _hiddenFlags(hidden, c),
+    ];
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SprRollText(value, style: fontStyle(14, 600, c.ink)),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: _flag + _step * (marks.length - 1),
+            height: _flag,
+            child: Stack(
+              children: [
+                for (final (i, mark) in marks.indexed)
+                  PositionedDirectional(
+                    start: _step * i,
+                    child: i == marks.length - 1
+                        ? mark
+                        : ClipPath(clipper: _UnderNext(Directionality.of(context) == TextDirection.rtl ? -_step : _step), child: mark),
+                  ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        SprRollText(value, style: fontStyle(14, 600, c.ink)),
-      ],
+        ],
+      ),
+    );
+  }
+
+  Widget _hiddenFlags(int count, AppColors c) => Container(
+    width: _flag,
+    height: _flag,
+    padding: const EdgeInsets.all(3),
+    alignment: Alignment.center,
+    decoration: BoxDecoration(color: c.control, shape: BoxShape.circle),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text('+$count', textDirection: TextDirection.ltr, style: fontStyle(10, 600, c.ink)),
     ),
   );
 

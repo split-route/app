@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
 import 'package:splitroute/core/widgets/dialogs.dart' show SprDialog;
+import 'package:splitroute/core/widgets/flag_icon.dart' show SprFlagIcon;
 import 'package:splitroute/features/home/home_widgets.dart' show DetailRow;
 import 'package:splitroute/store/database.dart' show ServersCompanion;
 import 'package:splitroute/wire/splitroute/v1/supervisor.pb.dart' as pb;
@@ -78,6 +79,23 @@ void main() {
       expect(there(s), findsOneWidget, reason: s);
     }
     expect(there('192.0.2.5'), findsNothing, reason: 'not in the active set');
+    await _end(t);
+  });
+
+  testWidgets('more than three countries show three flags and how many others there are', (t) async {
+    const countries = ['DE', 'NL', 'FI', 'GB', 'FR'];
+    final ids = [for (var i = 1; i <= countries.length; i++) 's$i'];
+    await _home(t, pool: ids, exits: {for (final (i, id) in ids.indexed) id: _exit('192.0.2.${i + 1}', countries[i])});
+    final row = find.byWidgetPredicate((w) => w is DetailRow && w.label == 'Exit IP address');
+    expect(t.widget<DetailRow>(row).value, '5 IPs');
+    expect(find.descendant(of: row, matching: find.byType(SprFlagIcon)), findsNWidgets(3));
+    final hidden = find.descendant(of: row, matching: find.text('+2'));
+    expect(hidden, findsOneWidget);
+    final count = find.descendant(of: row, matching: find.byType(TextRoller));
+    final flags = find.descendant(of: row, matching: find.byType(SprFlagIcon));
+    expect(t.getTopRight(count).dx, lessThan(t.getTopLeft(flags.first).dx), reason: 'the count comes first');
+    expect(t.getCenter(flags.last).dx, lessThan(t.getCenter(hidden).dx));
+    await _shot('home_many_countries');
     await _end(t);
   });
 
