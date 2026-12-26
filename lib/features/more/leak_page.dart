@@ -203,7 +203,7 @@ class _LeakPageState extends ConsumerState<LeakPage> {
   }
 }
 
-/// Why the test can't run now, centered in the button's place.
+/// Why the test can't run now, in the button's place.
 class _Blocker extends StatelessWidget {
   const _Blocker(this.text, {required this.height});
   final String text;
@@ -212,7 +212,7 @@ class _Blocker extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ConstrainedBox(
     constraints: BoxConstraints(minHeight: height),
-    child: Center(heightFactor: 1, child: Text(text, textAlign: TextAlign.center, style: AppText.body.copyWith(color: context.c.warning, height: 1.45))),
+    child: Center(widthFactor: 1, heightFactor: 1, child: Text(text, textAlign: TextAlign.center, style: AppText.body.copyWith(color: context.c.warning, height: 1.45))),
   );
 }
 
@@ -254,7 +254,7 @@ class _Verdict extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (button case final b?)
-            if (context.isCompact) ...[words, const SizedBox(height: 14), b] else Row(children: [Expanded(child: words), const SizedBox(width: 16), Flexible(child: b)])
+            if (context.isCompact) ...[words, const SizedBox(height: 14), b] else Row(children: [Expanded(child: words), const SizedBox(width: 16), Flexible(child: Align(alignment: AlignmentDirectional.centerEnd, heightFactor: 1, child: b))])
           else
             words,
           const SizedBox(height: 18),

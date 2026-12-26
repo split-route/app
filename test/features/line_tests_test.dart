@@ -342,6 +342,41 @@ void main() {
     await t.pump(const Duration(seconds: 6));
   });
 
+  for (final (locale, on) in [('en', true), ('fa', true), ('en', false)]) {
+    testWidgets('beside the navigation, what starts the leak test is at the end of its card, $locale${on ? '' : ', VPN off'}', (t) async {
+      final h = await t.runAsync(() => harness(prefsValues: {'locale': locale, 'selectedServer': 's1', 'vpnOn': on})) as Harness;
+      h.service.apiRev = lineTestApiRev;
+      t.view.physicalSize = const Size(950, 700);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(ProviderScope(overrides: [...h.overrides, leakProbeProvider.overrideWithValue(_Probe())], child: const SplitrouteApp()));
+      Future<void> settle() async {
+        for (var i = 0; i < 8; i++) {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+          await t.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      await settle();
+      ProviderScope.containerOf(t.element(find.byType(SplitrouteApp))).read(navProvider.notifier).go(Destination.more);
+      await settle();
+      await t.tap(find.text(locale == 'fa' ? 'آزمایش نشت' : 'Leak test'));
+      await settle();
+      final page = find.byType(LeakPage);
+      final card = t.getRect(find.descendant(of: page, matching: find.byType(SprPanel)).first);
+      final start = t.getRect(on ? find.descendant(of: page, matching: find.byType(SprButton)) : find.descendant(of: page, matching: find.text('Turn on the VPN to check')));
+      if (locale == 'fa') {
+        expect(start.left, closeTo(card.left + 16, 1));
+      } else {
+        expect(start.right, closeTo(card.right - 16, 1));
+      }
+      await _shot('leak_end_${locale}_$on');
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 6));
+    });
+  }
+
   testWidgets('a phone has the leak test button at the bottom, and checking again moves nothing', (t) async {
     final h = await t.runAsync(() => harness(prefsValues: {'locale': 'en', 'theme': 'dark', 'selectedServer': 's1', 'vpnOn': true})) as Harness;
     h.service.apiRev = lineTestApiRev;
