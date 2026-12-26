@@ -9,6 +9,7 @@ import '../domain/automation.dart' show staleOnEnable;
 import '../domain/builtin_rules.dart';
 import '../domain/names.dart';
 import '../domain/releases.dart';
+import '../domain/rule_match.dart';
 import '../domain/snapshot_builder.dart';
 import '../models/models.dart';
 import '../net/http.dart';
@@ -72,6 +73,13 @@ bool canDuplicate(RoutingRule r) {
 }
 
 int _specValues(Map<String, dynamic> spec) => spec.values.whereType<List<Object?>>().fold(0, (n, l) => n + l.length);
+
+/// The custom rules a value can be added to (see [takesValues]), with their fields, by id.
+final openRulesProvider = Provider.autoDispose<Map<String, Map<String, dynamic>>>((ref) => {
+      for (final r in ref.watch(ruleRowsProvider).value ?? const <db.Rule>[])
+        if (r.source == 'custom' && r.spec != null)
+          if (jsonDecode(r.spec!) case final Map<String, dynamic> spec when takesValues(spec)) r.id: spec,
+    });
 
 class RulesNotifier extends Notifier<RulesState> {
   final _progress = <String, double>{};
@@ -250,6 +258,23 @@ class RulesNotifier extends Notifier<RulesState> {
       return e.message ?? 'The service refused the rule.';
     }
   }
+
+  /// Adds [m] to a custom rule, after the service has checked it.
+  Future<String?> addTo(String id, RuleMatch m) async {
+    try {
+      await _check({m.field: [m.value]});
+      await _repo.addToRule(id, m.field, m.value);
+      return null;
+    } on StoreError catch (e) {
+      return e.message;
+    } on GrpcError catch (e) {
+      return e.message ?? 'The service refused the rule.';
+    }
+  }
+
+  /// Adds a rule with only [m], ahead of all others: what was picked by hand wins over the lists.
+  Future<String?> addFirst(String name, RuleMatch m, RuleAction action) async =>
+      addCustom(name, {m.field: [m.value]}, const [], action: action, before: (await _repo.rules(_profile)).firstOrNull?.id);
 
   /// Changes a custom rule: its name, fields and rule-set addresses, after the service has checked every value.
   Future<String?> editCustom(String id, String name, Map<String, dynamic> spec, List<String> urls) async {

@@ -18,18 +18,20 @@ import '../../core/widgets/flag_icon.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../core/widgets/site_icon.dart';
 import '../../core/widgets/toast.dart';
+import '../../domain/rule_match.dart';
 import '../../domain/usage.dart';
 import '../../l10n/app_localizations.dart';
 import '../../link/daemon_link.dart' show usageApiRev;
 import '../../models/models.dart';
 import '../../native/installed_apps.dart';
 import '../../state/app_state.dart';
-import '../../state/connections.dart' show programName;
+import '../../state/connections.dart' show appMatch, programName;
 import '../../state/prefs.dart';
 import '../../state/services.dart' show syncProvider;
 import '../../state/site_icons.dart';
 import '../connections/connections_page.dart' show ProgramIcon;
 import '../more/tool_page.dart';
+import '../routing/add_to_rule.dart';
 import '../routing/routing_page.dart' show actionIcon, actionTone;
 import 'statistics_page.dart' show chartMotion;
 import 'usage_page.dart';
@@ -63,7 +65,7 @@ class _UsageCardState extends ConsumerState<UsageCard> {
     // Not recorded (any more): what there is stays on show, an empty card doesn't.
     if (!(ref.pref(K.statistics) && ref.pref(K.usage)) && (rows?.isEmpty ?? true)) return const SizedBox.shrink();
     final names = UsageNames(l, ref);
-    final title = Text(l.usageCardTitle, style: AppText.bodyStrong.copyWith(color: c.ink));
+    final title = Text(l.usageCardTitle, style: AppText.heading.copyWith(color: c.ink));
     final tabs = SprSegmentTabs<UsageBy>(
       options: UsageBy.values,
       selected: chosen,
@@ -90,7 +92,7 @@ class _UsageCardState extends ConsumerState<UsageCard> {
             for (final r in rows.take(_few)) UsageTile(r, by: by, names: names, most: rows.first.total, onTap: () => showUsageDetails(context, by, r)),
             if (rows.length > _few) ...[
               const SizedBox(height: 8),
-              SprButton(l.usageShowAll(rows.length), onPressed: () => openTool(context, ref, Destination.usage, const UsagePage())),
+              SprButton(l.usageShowAll(rows.length < usageListMax ? '${rows.length}' : '$usageListMax+'), onPressed: () => openTool(context, ref, Destination.usage, const UsagePage())),
             ],
           ],
         ]),
@@ -278,10 +280,7 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
     final of = widget.of, key = widget.opened.key;
     final range = ref.watch(statsRangeProvider);
     final names = UsageNames(l, ref);
-    if (ref.watch(usageProvider((range, of))).value case final all?) {
-      _now = all.where((r) => r.key == key).firstOrNull ?? UsageTotal(key, up: 0, down: 0);
-    }
-    final now = _now;
+    final now = _now = ref.watch(usageTotalProvider((range, of, key))).value ?? _now;
     // Both, so that the other tab is there at once.
     for (final b in _others) {
       if (ref.watch(usageWithinProvider((range, of, key, b))).value case final loaded?) _rows[b] = loaded;
@@ -290,6 +289,8 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
     final name = names.name(of, key);
     // An app's path (its package on Android) or a domain; a server's id says nothing to anyone.
     final copied = switch (of) { UsageBy.app => key, UsageBy.site => key == usageOtherSites ? '' : key, UsageBy.server => '' };
+    final rule = copied.isEmpty ? const <RuleMatch>[] : of == UsageBy.app ? [?appMatch(name, key)] : hostMatches(key);
+    final side = context.isCompact ? 16.0 : 24.0;
     return SprDialog(
       title: name,
       subtitle: copied.isEmpty || copied == name ? null : copied,
@@ -297,25 +298,34 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
       leading: names.icon(of, key, c),
       width: 460,
       scrollable: false,
+      // The list goes to the edge, for its scrollbar to be beside the numbers and not on them.
+      bodyPadding: EdgeInsetsDirectional.fromSTEB(side, 4, 0, 20),
       trailing: copied.isEmpty
           ? null
-          : SprRoundButton(
-              icon: LucideIcons.copy,
-              size: 30,
-              tooltip: l.copy,
-              onPressed: () async {
-                await Clipboard.setData(ClipboardData(text: copied));
-                if (context.mounted) showToast(context, l.copied);
-              },
-            ),
+          : Row(mainAxisSize: MainAxisSize.min, children: [
+              if (rule.isNotEmpty) ...[
+                SprRoundButton(icon: LucideIcons.listPlus, size: 30, tooltip: l.ruleAddTo, onPressed: () => unawaited(showAddToRule(context, rule))),
+                const SizedBox(width: 6),
+              ],
+              SprRoundButton(
+                icon: LucideIcons.copy,
+                size: 30,
+                tooltip: l.copy,
+                onPressed: () async {
+                  await Clipboard.setData(ClipboardData(text: copied));
+                  if (context.mounted) showToast(context, l.copied);
+                },
+              ),
+            ]),
       actions: [SprButton(l.close, onPressed: () => Navigator.pop(context))],
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(height: 10),
-          Row(
-            children: [
+          Padding(
+            padding: EdgeInsetsDirectional.only(end: side),
+            child: Row(children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,16 +346,25 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
                 label: (r) => statsRangeLabel(l, r),
                 onChanged: (r) => ref.setPref(K.statsRange, r.name),
               ),
-            ],
+            ]),
           ),
           const SizedBox(height: 14),
-          SprSegmentTabs<UsageBy>(options: _others, selected: _by, expand: true, label: (b) => _nameless && b == UsageBy.site ? l.usageAddresses : usageByLabel(l, b), onChanged: (b) => setState(() => _by = b)),
+          Padding(
+            padding: EdgeInsetsDirectional.only(end: side),
+            child: SprSegmentTabs<UsageBy>(
+              options: _others,
+              selected: _by,
+              expand: true,
+              label: (b) => _nameless && b == UsageBy.site ? l.usageAddresses : usageByLabel(l, b),
+              onChanged: (b) => setState(() => _by = b),
+            ),
+          ),
           const SizedBox(height: 8),
           if (rows == null)
             const SizedBox(height: 96)
           else if (rows.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32),
+              padding: EdgeInsetsDirectional.fromSTEB(0, 32, side, 32),
               child: Text(l.nothingRecorded, textAlign: TextAlign.center, style: AppText.body.copyWith(color: c.inkSecondary)),
             )
           else
@@ -353,16 +372,34 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
               child: ListView.builder(
                 key: ValueKey(_by),
                 shrinkWrap: true,
-                padding: EdgeInsets.zero,
-                itemCount: rows.length,
+                padding: EdgeInsetsDirectional.only(end: side),
+                itemCount: rows.length + (rows.length >= usageListMax ? 1 : 0),
                 findChildIndexCallback: (key) => usageIndexOf(_by, rows, key),
-                itemBuilder: (_, i) => UsageTile(rows[i], by: _by, names: names, most: rows.first.total),
+                itemBuilder: (_, i) => i == rows.length ? const UsageLimitNote() : UsageTile(
+                  rows[i],
+                  by: _by,
+                  names: names,
+                  most: rows.first.total,
+                  // An address has no details of its own to open: it goes to a rule at once.
+                  onTap: _by == UsageBy.site && isUsageAddress(rows[i].key) ? () => unawaited(showAddToRule(context, [siteMatch(rows[i].key)])) : null,
+                ),
               ),
             ),
         ],
       ),
     );
   }
+}
+
+/// The end of a list that has only the most used.
+class UsageLimitNote extends StatelessWidget {
+  const UsageLimitNote({super.key});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 16),
+    child: Text(AppL10n.of(context).usageLimited(usageListMax), textAlign: TextAlign.center, style: AppText.secondary.copyWith(color: context.c.inkSecondary)),
+  );
 }
 
 /// Where the tile with [key] is now, for a lazy list to move it with its state.

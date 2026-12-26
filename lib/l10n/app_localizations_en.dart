@@ -827,11 +827,13 @@ class AppL10nEn extends AppL10n {
   String get statsRecord => 'Record statistics';
 
   @override
-  String get statsRecordDesc =>
-      'Counts how much data goes through, for up to 3 months. Turned off, what is already recorded stays.';
+  String get statsRecordDesc => 'Counts the data you use.';
 
   @override
-  String get statsOff => 'Statistics are off.';
+  String get statsTurnOn => 'Turn on';
+
+  @override
+  String get statsOff => 'Recording stopped';
 
   @override
   String serversSkipped(int count) {
@@ -876,8 +878,13 @@ class AppL10nEn extends AppL10n {
   String get usageDeletedServer => 'Deleted server';
 
   @override
-  String usageShowAll(int count) {
+  String usageShowAll(String count) {
     return 'Show all ($count)';
+  }
+
+  @override
+  String usageLimited(int count) {
+    return 'Only the $count that used the most are listed.';
   }
 
   @override
@@ -890,8 +897,7 @@ class AppL10nEn extends AppL10n {
   String get usageRecord => 'Record apps, sites and servers';
 
   @override
-  String get usageRecordDesc =>
-      'Saves which sites and addresses you use on this device, for 3 months. Backups leave it out. Site icons come from Google, which sees the names of the sites.';
+  String get usageRecordDesc => 'Shows what used your data.';
 
   @override
   String get usageOldService =>
@@ -2666,29 +2672,71 @@ class AppL10nEn extends AppL10n {
   String get connIsClosed => 'Closed';
 
   @override
-  String get connCreateRule => 'Create rule';
+  String get ruleCreate => 'Create rule';
+
+  @override
+  String get ruleAddToHelp => 'Choose how it should connect.';
+
+  @override
+  String get ruleYours => 'Add it to one of your rules';
+
+  @override
+  String get ruleStartFirst => 'Start your first rule with it';
+
+  @override
+  String get ruleStartNew => 'Or start a new rule with it';
+
+  @override
+  String get ruleDoesDirect => 'Connects without the VPN';
+
+  @override
+  String get ruleDoesBlock => 'Can\'t connect at all';
+
+  @override
+  String get ruleDoesTunnel => 'Connects through the VPN';
+
+  @override
+  String get ruleMatchSite => 'This address and all its subdomains';
+
+  @override
+  String get ruleMatchAddress => 'Only this address';
+
+  @override
+  String get ruleMatchApp => 'Everything this app sends';
+
+  @override
+  String get ruleAddTo => 'Add to a rule';
+
+  @override
+  String get ruleQuickDirect => 'Custom Direct List';
+
+  @override
+  String get ruleQuickBlock => 'Custom Block List';
+
+  @override
+  String get ruleByHand => 'Create manually';
+
+  @override
+  String get ruleByHandHelp => 'Set everything yourself';
+
+  @override
+  String get ruleIsOff => 'this rule is off';
+
+  @override
+  String get ruleHasIt => 'Already in this rule';
+
+  @override
+  String ruleAskedAfter(String rule) {
+    return 'May have no effect: “$rule” comes first.';
+  }
+
+  @override
+  String ruleAddedTo(String rule) {
+    return 'Added to “$rule”';
+  }
 
   @override
   String get connRuleWhat => 'What should the rule match?';
-
-  @override
-  String get connRuleSite => 'This site';
-
-  @override
-  String connRuleSiteHelp(String site) {
-    return '$site and everything under it, from any app.';
-  }
-
-  @override
-  String get connRuleAddress => 'This address';
-
-  @override
-  String get connRuleApp => 'This app';
-
-  @override
-  String connRuleAppHelp(String app) {
-    return 'Everything $app sends, whatever the site.';
-  }
 
   @override
   String ruleGoesBefore(String rule) {

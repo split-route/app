@@ -1534,13 +1534,19 @@ abstract class AppL10n {
   /// No description provided for @statsRecordDesc.
   ///
   /// In en, this message translates to:
-  /// **'Counts how much data goes through, for up to 3 months. Turned off, what is already recorded stays.'**
+  /// **'Counts the data you use.'**
   String get statsRecordDesc;
+
+  /// No description provided for @statsTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get statsTurnOn;
 
   /// No description provided for @statsOff.
   ///
   /// In en, this message translates to:
-  /// **'Statistics are off.'**
+  /// **'Recording stopped'**
   String get statsOff;
 
   /// No description provided for @serversSkipped.
@@ -1613,7 +1619,13 @@ abstract class AppL10n {
   ///
   /// In en, this message translates to:
   /// **'Show all ({count})'**
-  String usageShowAll(int count);
+  String usageShowAll(String count);
+
+  /// No description provided for @usageLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Only the {count} that used the most are listed.'**
+  String usageLimited(int count);
 
   /// No description provided for @usageRange.
   ///
@@ -1636,7 +1648,7 @@ abstract class AppL10n {
   /// No description provided for @usageRecordDesc.
   ///
   /// In en, this message translates to:
-  /// **'Saves which sites and addresses you use on this device, for 3 months. Backups leave it out. Site icons come from Google, which sees the names of the sites.'**
+  /// **'Shows what used your data.'**
   String get usageRecordDesc;
 
   /// No description provided for @usageOldService.
@@ -4777,47 +4789,131 @@ abstract class AppL10n {
   /// **'Closed'**
   String get connIsClosed;
 
-  /// No description provided for @connCreateRule.
+  /// No description provided for @ruleCreate.
   ///
   /// In en, this message translates to:
   /// **'Create rule'**
-  String get connCreateRule;
+  String get ruleCreate;
+
+  /// No description provided for @ruleAddToHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how it should connect.'**
+  String get ruleAddToHelp;
+
+  /// No description provided for @ruleYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Add it to one of your rules'**
+  String get ruleYours;
+
+  /// No description provided for @ruleStartFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Start your first rule with it'**
+  String get ruleStartFirst;
+
+  /// No description provided for @ruleStartNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Or start a new rule with it'**
+  String get ruleStartNew;
+
+  /// No description provided for @ruleDoesDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connects without the VPN'**
+  String get ruleDoesDirect;
+
+  /// No description provided for @ruleDoesBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t connect at all'**
+  String get ruleDoesBlock;
+
+  /// No description provided for @ruleDoesTunnel.
+  ///
+  /// In en, this message translates to:
+  /// **'Connects through the VPN'**
+  String get ruleDoesTunnel;
+
+  /// No description provided for @ruleMatchSite.
+  ///
+  /// In en, this message translates to:
+  /// **'This address and all its subdomains'**
+  String get ruleMatchSite;
+
+  /// No description provided for @ruleMatchAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Only this address'**
+  String get ruleMatchAddress;
+
+  /// No description provided for @ruleMatchApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything this app sends'**
+  String get ruleMatchApp;
+
+  /// No description provided for @ruleAddTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to a rule'**
+  String get ruleAddTo;
+
+  /// No description provided for @ruleQuickDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Direct List'**
+  String get ruleQuickDirect;
+
+  /// No description provided for @ruleQuickBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Block List'**
+  String get ruleQuickBlock;
+
+  /// No description provided for @ruleByHand.
+  ///
+  /// In en, this message translates to:
+  /// **'Create manually'**
+  String get ruleByHand;
+
+  /// No description provided for @ruleByHandHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set everything yourself'**
+  String get ruleByHandHelp;
+
+  /// No description provided for @ruleIsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'this rule is off'**
+  String get ruleIsOff;
+
+  /// No description provided for @ruleHasIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in this rule'**
+  String get ruleHasIt;
+
+  /// No description provided for @ruleAskedAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'May have no effect: “{rule}” comes first.'**
+  String ruleAskedAfter(String rule);
+
+  /// No description provided for @ruleAddedTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to “{rule}”'**
+  String ruleAddedTo(String rule);
 
   /// No description provided for @connRuleWhat.
   ///
   /// In en, this message translates to:
   /// **'What should the rule match?'**
   String get connRuleWhat;
-
-  /// No description provided for @connRuleSite.
-  ///
-  /// In en, this message translates to:
-  /// **'This site'**
-  String get connRuleSite;
-
-  /// No description provided for @connRuleSiteHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'{site} and everything under it, from any app.'**
-  String connRuleSiteHelp(String site);
-
-  /// No description provided for @connRuleAddress.
-  ///
-  /// In en, this message translates to:
-  /// **'This address'**
-  String get connRuleAddress;
-
-  /// No description provided for @connRuleApp.
-  ///
-  /// In en, this message translates to:
-  /// **'This app'**
-  String get connRuleApp;
-
-  /// No description provided for @connRuleAppHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Everything {app} sends, whatever the site.'**
-  String connRuleAppHelp(String app);
 
   /// No description provided for @ruleGoesBefore.
   ///

@@ -38,20 +38,26 @@ class _UsagePageState extends ConsumerState<UsagePage> {
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
-    ref.watch(statsLiveProvider);
     final compact = context.isCompact;
     final range = ref.watch(statsRangeProvider), by = ref.watch(usageByProvider);
     final go = ref.read(usageByProvider.notifier).choose;
     final names = UsageNames(l, ref);
     // All three, so that a swipe's neighbor is there.
-    final rows = {for (final b in UsageBy.values) b: ref.watch(usageProvider((range, b))).value};
+    final rows = {for (final b in UsageBy.values) b: ref.watch(usageListProvider((range, b))).value};
     final gutter = compact ? 16.0 : 24.0;
     final q = _query.trim().toLowerCase();
+
+    // A list that is not whole is searched where all of it is.
+    final found = q.isEmpty || (rows[UsageBy.site]?.length ?? 0) < usageListMax ? null : ref.watch(usageFoundProvider((range, q))).value;
 
     Widget listOf(UsageBy b) {
       final all = rows[b];
       if (all == null) return const SizedBox.expand();
-      final shown = q.isEmpty ? all : [for (final r in all) if (names.name(b, r.key).toLowerCase().contains(q)) r];
+      final shown = q.isEmpty
+          ? all
+          : b == UsageBy.site && found != null
+          ? found
+          : [for (final r in all) if (names.name(b, r.key).toLowerCase().contains(q)) r];
       if (shown.isEmpty) {
         return Center(
           child: all.isEmpty
@@ -63,9 +69,11 @@ class _UsagePageState extends ConsumerState<UsagePage> {
         key: ValueKey((b, range)),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 16 + MediaQuery.viewPaddingOf(context).bottom),
-        itemCount: shown.length,
+        itemCount: shown.length + (shown.length >= usageListMax ? 1 : 0),
         findChildIndexCallback: (key) => usageIndexOf(b, shown, key),
-        itemBuilder: (_, i) => UsageTile(shown[i], by: b, names: names, most: all.first.total, onTap: () => showUsageDetails(context, b, shown[i])),
+        itemBuilder: (_, i) => i == shown.length
+            ? const UsageLimitNote()
+            : UsageTile(shown[i], by: b, names: names, most: all.first.total, onTap: () => showUsageDetails(context, b, shown[i])),
       );
     }
 

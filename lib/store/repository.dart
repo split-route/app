@@ -314,6 +314,18 @@ class Repository {
       });
 
   Future<void> updateRule(String id, RulesCompanion c) => (db.update(db.rules)..where((r) => r.id.equals(id))).write(c);
+
+  /// Adds [value] to a [field] of a custom rule, in one step with reading what it has.
+  Future<void> addToRule(String id, String field, String value) => db.transaction(() async {
+        final r = await (db.select(db.rules)..where((r) => r.id.equals(id))).getSingleOrNull();
+        if (r?.spec == null) throw StoreError('The rule is gone.');
+        final spec = jsonDecode(r!.spec!) as Map<String, dynamic>;
+        final values = [...?spec[field] as List?];
+        if (values.contains(value)) return;
+        spec[field] = [...values, value];
+        await updateRule(id, RulesCompanion(spec: Value(jsonEncode(spec)), entryCount: Value(r.entryCount + 1)));
+      });
+
   /// Removes a rule of the person's own; a built-in one stays (it can be turned off).
   Future<void> removeRule(String id) => (db.delete(db.rules)..where((r) => r.id.equals(id) & r.builtin.isNull())).go();
 
@@ -392,18 +404,36 @@ class Repository {
   /// In SQL: the site is an address (see [isUsageAddress]). No name ends in a digit or has a colon.
   static const _isAddress = "(site LIKE '%:%' OR (site != '' AND site NOT GLOB '*[^0-9.]*'))";
 
-  /// The most used first: what each app, site or server ([by]) carried since [slot]. What has no name is one, with an empty key.
-  Future<List<UsageTotal>> usageSince(int slot, UsageBy by) =>
-      _usage(by == UsageBy.site ? "CASE WHEN $_isAddress THEN '' ELSE site END" : by.name, 'slot >= ?', [Variable(slot)]);
+  /// The [usageListMax] most used, the most first: what each app, site or server ([by]) carried since [slot]. What has no name is one, with
+  /// an empty key. [find] is a part of the key, in lower case.
+  Future<List<UsageTotal>> usageSince(int slot, UsageBy by, {String find = ''}) {
+    final key = by == UsageBy.site ? "CASE WHEN $_isAddress THEN '' ELSE site END" : by.name;
+    return _usage(key, 'slot >= ?${find.isEmpty ? '' : ' AND instr(lower($key), ?) > 0'}', [Variable(slot), if (find.isNotEmpty) Variable(find)]);
+  }
 
-  /// What [key], one of [of], carried since [slot], by the apps, sites or servers ([by]) it was with; the most first. Here the addresses
-  /// of what has no name are apart; the empty site as [key] is all of them.
-  Future<List<UsageTotal>> usageWithin(int slot, UsageBy of, String key, UsageBy by) => of == UsageBy.site && key.isEmpty
-      ? _usage(by.name, "slot >= ? AND (site = '' OR $_isAddress)", [Variable(slot)])
-      : _usage(by.name, 'slot >= ? AND ${of.name} = ?', [Variable(slot), Variable(key)]);
+  /// What [key], one of [of], carried since [slot], by the apps, sites or servers ([by]) it was with; the [usageListMax] most used. Here the
+  /// addresses of what has no name are apart; the empty site as [key] is all of them.
+  Future<List<UsageTotal>> usageWithin(int slot, UsageBy of, String key, UsageBy by) {
+    final (where, variables) = _usageOf(slot, of, key);
+    return _usage(by.name, where, variables);
+  }
+
+  /// What [key], one of [of], carried since [slot], in all.
+  Future<UsageTotal> usageTotal(int slot, UsageBy of, String key) async {
+    final (where, variables) = _usageOf(slot, of, key);
+    final sum = (await _usage("''", where, variables)).firstOrNull;
+    return UsageTotal(key, up: sum?.up ?? 0, down: sum?.down ?? 0);
+  }
+
+  (String, List<Variable>) _usageOf(int slot, UsageBy of, String key) => of == UsageBy.site && key.isEmpty
+      ? ("slot >= ? AND (site = '' OR $_isAddress)", [Variable(slot)])
+      : ('slot >= ? AND ${of.name} = ?', [Variable(slot), Variable(key)]);
 
   Future<List<UsageTotal>> _usage(String key, String where, List<Variable> variables) => db
-      .customSelect('SELECT $key AS k, sum(up) AS u, sum(down) AS d FROM usage_rows WHERE $where GROUP BY k ORDER BY sum(up) + sum(down) DESC, k', variables: variables)
+      .customSelect(
+        'SELECT $key AS k, sum(up) AS u, sum(down) AS d FROM usage_rows WHERE $where GROUP BY k ORDER BY sum(up) + sum(down) DESC, k LIMIT $usageListMax',
+        variables: variables,
+      )
       .map((r) => UsageTotal(r.read<String>('k'), up: r.read<int>('u'), down: r.read<int>('d')))
       .get();
 

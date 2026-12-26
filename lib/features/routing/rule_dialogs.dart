@@ -728,7 +728,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           ? ruleTitle(l, widget.editing!)
           : _copying
           ? l.duplicate
-          : switch (_kind) { _Kind.ready => l.ruleAddReady, _Kind.url => l.ruleAddUrl, _Kind.file => l.ruleAddFile, _Kind.custom => widget.draft == null ? l.ruleAddCustom : l.connCreateRule },
+          : switch (_kind) { _Kind.ready => l.ruleAddReady, _Kind.url => l.ruleAddUrl, _Kind.file => l.ruleAddFile, _Kind.custom => widget.draft == null ? l.ruleAddCustom : l.ruleCreate },
       width: 620,
       // The apps rule keeps its sentence and search in place: only the list of apps scrolls.
       scrollable: builtin != BuiltinRule.apps,

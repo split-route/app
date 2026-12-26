@@ -8,7 +8,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/format.dart';
-import '../../core/platform.dart' show isAndroid;
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -20,6 +19,7 @@ import '../../core/widgets/flag_icon.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../core/widgets/swipe_pager.dart';
 import '../../core/widgets/toast.dart';
+import '../../domain/rule_match.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../native/installed_apps.dart';
@@ -28,9 +28,8 @@ import '../../state/connections.dart';
 import '../../state/prefs.dart';
 import '../../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import '../more/tool_page.dart';
+import '../routing/add_to_rule.dart';
 import '../routing/routing_page.dart' show actionIcon, actionTone, storedRule, storedRuleTitle;
-import '../routing/rule_dialogs.dart' show RuleDraft, showDraftRule;
-import '../servers/add_flow.dart' show HowRow;
 
 /// Opens the live connections, from More or Statistics.
 void openConnections(BuildContext context, WidgetRef ref) => openTool(context, ref, Destination.connections, const ConnectionsPage());
@@ -559,45 +558,23 @@ Future<void> _copy(BuildContext context, pb.Connection c) async {
   if (context.mounted) showToast(context, AppL10n.of(context).copied);
 }
 
-/// Makes a rule from connection [c]: asks what it should match when there is a choice (the site or the app), then opens the rule's dialog
-/// filled in. It starts with the other route than the connection took (a blocked one goes through the VPN), and goes ahead of the rule that decided: after it, it would
-/// never be asked.
+/// Puts what connection [x] was to, or its app, in a rule. A rule made by hand starts with the other
+/// route than the connection took (a blocked one goes through the VPN), and goes ahead of the rule that decided: after it, it would never
+/// be asked.
 Future<void> _createRule(BuildContext context, WidgetRef ref, LiveConnection x) async {
   final c = x.info;
   final l = AppL10n.of(context);
   final words = _Words(l, ref, watch: false);
-  final host = c.host.toLowerCase().replaceFirst(RegExp(r'\.$'), '');
-  final site = host.replaceFirst(RegExp(r'^www\.(?=.+\.)'), '');
-  final bundle = bundleOf(c.app);
-  RuleDraft draft(String name, String field, String value) =>
-      (name: name, fields: {field: [value]}, action: x.blocked || c.direct ? RuleAction.tunnel : RuleAction.direct, before: c.rule == 'list' ? storedRule(ref.read(rulesProvider).rules, c.list) : null);
-  final choices = [
-    if (site.isNotEmpty)
-      (LucideIcons.globe, l.connRuleSite, l.connRuleSiteHelp(site), draft(site, 'domain_suffix', site))
-    else if (c.address.isNotEmpty)
-      (LucideIcons.globe, l.connRuleAddress, c.address, draft(c.address, 'ip_cidr', c.address)),
-    // Android's rules don't match apps (the apps rule leaves them out of the VPN instead).
-    if (c.app.isNotEmpty && !isAndroid)
-      (LucideIcons.appWindow, l.connRuleApp, l.connRuleAppHelp(words.appName(c)), draft(words.appName(c), bundle == null ? 'process_path' : 'applications', bundle ?? c.app)),
-  ];
-  if (choices.isEmpty) return;
-  final picked = choices.length == 1
-      ? choices.single.$4
-      : await showAppDialog<RuleDraft>(
-          context,
-          (context) => SprDialog(
-            title: l.connRuleWhat,
-            width: 420,
-            scrollable: false,
-            bodyPadding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
-            actions: [SprButton(l.cancel, onPressed: () => Navigator.pop(context))],
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [for (final (icon, label, help, d) in choices) HowRow(icon: icon, label: label, help: help, onTap: () => Navigator.pop(context, d))],
-            ),
-          ),
-        );
-  if (picked != null && context.mounted) await showDraftRule(context, picked);
+  final sites = hostMatches(c.host.isEmpty ? c.address : c.host);
+  final app = c.app.isEmpty ? null : appMatch(words.appName(c), c.app);
+  final matches = [...sites, ?app];
+  if (matches.isEmpty) return;
+  await showAddToRule(
+    context,
+    matches,
+    action: x.blocked || c.direct ? RuleAction.tunnel : RuleAction.direct,
+    decidedBy: c.rule == 'list' ? storedRule(ref.read(rulesProvider).rules, c.list) : null,
+  );
 }
 
 /// Whether a rule could change what was decided: the settings that block STUN and IPv6 come before every rule.
@@ -642,7 +619,7 @@ class _Row extends ConsumerWidget {
     return SprContextMenu<void>(
       title: _Words.title(info),
       entries: [
-        if (_canRule(info)) SprMenuOption<void>(null, l.connCreateRule, icon: LucideIcons.listPlus, onTap: () => _createRule(context, ref, conn)),
+        if (_canRule(info)) SprMenuOption<void>(null, l.ruleAddTo, icon: LucideIcons.listPlus, onTap: () => _createRule(context, ref, conn)),
         SprMenuOption<void>(null, l.connCopy, icon: LucideIcons.copy, onTap: () => _copy(context, info)),
         if (conn.open)
           SprMenuOption<void>(null, l.connClose, icon: LucideIcons.unplug, tone: c.danger, tintLabel: true, onTap: () => _close(context, ref.read(connectionsProvider.notifier), [info.id])),
@@ -790,7 +767,13 @@ class _Details extends ConsumerWidget {
       subtitle: conn.blocked ? l.connBlocked : conn.open ? l.connIsOpen : l.connIsClosed,
       leading: ProgramIcon(words.app(info), known: info.app.isNotEmpty),
       width: 460,
-      trailing: SprRoundButton(icon: LucideIcons.copy, size: 30, tooltip: l.connCopy, onPressed: () => unawaited(_copy(context, info))),
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (_canRule(info)) ...[
+          SprRoundButton(icon: LucideIcons.listPlus, size: 30, tooltip: l.ruleAddTo, onPressed: () => unawaited(_createRule(context, ref, conn))),
+          const SizedBox(width: 6),
+        ],
+        SprRoundButton(icon: LucideIcons.copy, size: 30, tooltip: l.connCopy, onPressed: () => unawaited(_copy(context, info))),
+      ]),
       // Ending the connection stands alone at the start, away from the button that only closes the dialog.
       footer: conn.open
           ? Align(
@@ -799,7 +782,6 @@ class _Details extends ConsumerWidget {
             )
           : null,
       actions: [
-        if (_canRule(info)) SprButton(l.connCreateRule, onPressed: () => unawaited(_createRule(context, ref, conn))),
         SprButton(l.close, onPressed: () => Navigator.pop(context)),
       ],
       child: SelectionArea(

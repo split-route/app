@@ -140,17 +140,19 @@ class TrafficLogNotifier extends Notifier<int> {
 
 final trafficLogProvider = NotifierProvider<TrafficLogNotifier, int>(TrafficLogNotifier.new);
 
-/// Watched by what shows the numbers: they are fetched when it opens and every 5 seconds while it is there and the window can be seen,
-/// instead of every minute.
-final statsLiveProvider = Provider.autoDispose<void>((ref) {
+/// Watched by what shows the numbers: they are fetched when it opens and, with true (today's), every 5 seconds while it is there and the
+/// window can be seen. With false (a long range, which is much to add up and hardly changes) they go on as always, every minute.
+final statsLiveProvider = Provider.autoDispose.family<void, bool>((ref, often) {
   void pull() {
     final seen = WidgetsBinding.instance.lifecycleState;
     if (!ref.mounted || seen == AppLifecycleState.hidden || seen == AppLifecycleState.paused) return;
     if (ref.read(syncProvider).link == LinkState.up) unawaited(ref.read(trafficLogProvider.notifier).pull());
   }
 
-  final timer = Timer.periodic(const Duration(seconds: 5), (_) => pull());
-  ref.onDispose(timer.cancel);
+  if (often) {
+    final timer = Timer.periodic(const Duration(seconds: 5), (_) => pull());
+    ref.onDispose(timer.cancel);
+  }
   unawaited(Future.microtask(pull));
 });
 
@@ -183,15 +185,30 @@ final statsRangeProvider = Provider<StatsRange>((ref) {
   return StatsRange.values.firstWhere((r) => r.name == name, orElse: () => StatsRange.today);
 });
 
-/// What each app, site or server carried in a range, the most first.
+/// What each app, site or server carried in a range, the most first ([usageListMax] of them), as it grows.
 final usageProvider = FutureProvider.autoDispose.family<List<UsageTotal>, (StatsRange, UsageBy)>((ref, q) {
   ref.watch(trafficLogProvider);
   return ref.watch(repoProvider).usageSince(_firstUsageSlot(q.$1), q.$2);
 });
 
-/// What one app, site or server (its [UsageBy] and key) carried in a range, by the others it was with, the most first.
+/// The same as it was when it was opened, for the page with all of it: rows that move and change places can't be read. So are the ones
+/// below, of that page and of the details.
+final usageListProvider = FutureProvider.autoDispose.family<List<UsageTotal>, (StatsRange, UsageBy)>(
+  (ref, q) => ref.watch(repoProvider).usageSince(_firstUsageSlot(q.$1), q.$2),
+);
+
+/// The sites of a range with a text in their name, also those that are not among the ones [usageListProvider] has.
+final usageFoundProvider = FutureProvider.autoDispose.family<List<UsageTotal>, (StatsRange, String)>((ref, q) {
+  return ref.watch(repoProvider).usageSince(_firstUsageSlot(q.$1), UsageBy.site, find: q.$2);
+});
+
+/// What one app, site or server (its [UsageBy] and key) carried in a range.
+final usageTotalProvider = FutureProvider.autoDispose.family<UsageTotal, (StatsRange, UsageBy, String)>((ref, q) {
+  return ref.watch(repoProvider).usageTotal(_firstUsageSlot(q.$1), q.$2, q.$3);
+});
+
+/// The same by the others it was with, the most first.
 final usageWithinProvider = FutureProvider.autoDispose.family<List<UsageTotal>, (StatsRange, UsageBy, String, UsageBy)>((ref, q) {
-  ref.watch(trafficLogProvider);
   return ref.watch(repoProvider).usageWithin(_firstUsageSlot(q.$1), q.$2, q.$3, q.$4);
 });
 

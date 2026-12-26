@@ -821,11 +821,13 @@ class AppL10nFa extends AppL10n {
   String get statsRecord => 'ثبت آمار';
 
   @override
-  String get statsRecordDesc =>
-      'حجم ترافیک را تا ۳ ماه ثبت می‌کند. با خاموش شدن، آنچه تا حالا ثبت شده می‌ماند.';
+  String get statsRecordDesc => 'دادهٔ مصرفی شما را می‌شمارد.';
 
   @override
-  String get statsOff => 'آمار خاموش است.';
+  String get statsTurnOn => 'روشن کردن';
+
+  @override
+  String get statsOff => 'ثبت آمار متوقف است';
 
   @override
   String serversSkipped(int count) {
@@ -869,8 +871,13 @@ class AppL10nFa extends AppL10n {
   String get usageDeletedServer => 'سرور حذف‌شده';
 
   @override
-  String usageShowAll(int count) {
+  String usageShowAll(String count) {
     return 'نمایش همه ($count)';
+  }
+
+  @override
+  String usageLimited(int count) {
+    return 'فقط $count مورد پرمصرف‌تر نمایش داده می‌شود.';
   }
 
   @override
@@ -883,8 +890,7 @@ class AppL10nFa extends AppL10n {
   String get usageRecord => 'ثبت برنامه‌ها، سایت‌ها و سرورها';
 
   @override
-  String get usageRecordDesc =>
-      'سایت‌ها و آدرس‌هایی را که استفاده می‌کنید روی همین دستگاه و تا ۳ ماه ذخیره می‌کند. در نسخه پشتیبان نمی‌آید. آیکون سایت‌ها از گوگل گرفته می‌شود و گوگل نام سایت‌ها را می‌بیند.';
+  String get usageRecordDesc => 'نشان می‌دهد چه چیزی داده مصرف کرده است.';
 
   @override
   String get usageOldService =>
@@ -2640,29 +2646,71 @@ class AppL10nFa extends AppL10n {
   String get connIsClosed => 'بسته‌شده';
 
   @override
-  String get connCreateRule => 'ساخت قانون';
+  String get ruleCreate => 'ساخت قانون';
+
+  @override
+  String get ruleAddToHelp => 'انتخاب کنید چطور وصل شود.';
+
+  @override
+  String get ruleYours => 'افزودن به یکی از قانون‌های شما';
+
+  @override
+  String get ruleStartFirst => 'اولین قانونتان را با آن بسازید';
+
+  @override
+  String get ruleStartNew => 'یا قانون تازه‌ای با آن بسازید';
+
+  @override
+  String get ruleDoesDirect => 'بدون VPN وصل می‌شود';
+
+  @override
+  String get ruleDoesBlock => 'اصلاً وصل نمی‌شود';
+
+  @override
+  String get ruleDoesTunnel => 'از راه VPN وصل می‌شود';
+
+  @override
+  String get ruleMatchSite => 'این آدرس و همهٔ زیردامنه‌هایش';
+
+  @override
+  String get ruleMatchAddress => 'فقط همین آدرس';
+
+  @override
+  String get ruleMatchApp => 'هر چه این برنامه می‌فرستد';
+
+  @override
+  String get ruleAddTo => 'افزودن به قانون';
+
+  @override
+  String get ruleQuickDirect => 'فهرست مستقیم من';
+
+  @override
+  String get ruleQuickBlock => 'فهرست مسدود من';
+
+  @override
+  String get ruleByHand => 'ساخت دستی';
+
+  @override
+  String get ruleByHandHelp => 'همه چیز را خودتان تنظیم کنید';
+
+  @override
+  String get ruleIsOff => 'این قانون خاموش است';
+
+  @override
+  String get ruleHasIt => 'از قبل در این قانون هست';
+
+  @override
+  String ruleAskedAfter(String rule) {
+    return 'شاید اثری نکند: «$rule» جلوتر است.';
+  }
+
+  @override
+  String ruleAddedTo(String rule) {
+    return 'به «$rule» اضافه شد';
+  }
 
   @override
   String get connRuleWhat => 'قانون با چه چیزی مطابقت کند؟';
-
-  @override
-  String get connRuleSite => 'این سایت';
-
-  @override
-  String connRuleSiteHelp(String site) {
-    return '$site و هر چه زیر آن است، از هر برنامه‌ای.';
-  }
-
-  @override
-  String get connRuleAddress => 'این آدرس';
-
-  @override
-  String get connRuleApp => 'این برنامه';
-
-  @override
-  String connRuleAppHelp(String app) {
-    return 'هر چه $app می‌فرستد، به هر سایتی.';
-  }
 
   @override
   String ruleGoesBefore(String rule) {

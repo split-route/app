@@ -7,6 +7,9 @@ import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 /// What the traffic is added up by. The names are the table's columns.
 enum UsageBy { app, site, server }
 
+/// How many a list has at most, the most used ones.
+const usageListMax = 500;
+
 /// What an app, a site or a server ([key], as stored) carried.
 class UsageTotal {
   const UsageTotal(this.key, {required this.up, required this.down});

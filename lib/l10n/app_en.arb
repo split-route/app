@@ -344,8 +344,9 @@
   "deleteStatsMsg": "The recorded traffic is deleted. Counting goes on from now.",
   "statsOptions": "Statistics options",
   "statsRecord": "Record statistics",
-  "statsRecordDesc": "Counts how much data goes through, for up to 3 months. Turned off, what is already recorded stays.",
-  "statsOff": "Statistics are off.",
+  "statsRecordDesc": "Counts the data you use.",
+  "statsTurnOn": "Turn on",
+  "statsOff": "Recording stopped",
   "serversSkipped": "{count, plural, =1{1 server was skipped} other{{count} servers were skipped}}",
   "@serversSkipped": {"placeholders": {"count": {"type": "int"}}},
   "usageCardTitle": "What used the data",
@@ -359,11 +360,13 @@
   "usageUnknownApp": "Unknown app",
   "usageDeletedServer": "Deleted server",
   "usageShowAll": "Show all ({count})",
-  "@usageShowAll": {"placeholders": {"count": {"type": "int"}}},
+  "@usageShowAll": {"placeholders": {"count": {"type": "String"}}},
+  "usageLimited": "Only the {count} that used the most are listed.",
+  "@usageLimited": {"placeholders": {"count": {"type": "int"}}},
   "usageRange": "Time range",
   "usageNoMatchMsg": "Nothing here matches your search.",
   "usageRecord": "Record apps, sites and servers",
-  "usageRecordDesc": "Saves which sites and addresses you use on this device, for 3 months. Backups leave it out. Site icons come from Google, which sees the names of the sites.",
+  "usageRecordDesc": "Shows what used your data.",
   "usageOldService": "The service is too old for this. Update it in Advanced settings.",
   "tipAvg": "{speed} avg",
   "@tipAvg": {
@@ -1208,27 +1211,41 @@
   "connDuration": "Duration",
   "connIsOpen": "Active",
   "connIsClosed": "Closed",
-  "connCreateRule": "Create rule",
+  "ruleCreate": "Create rule",
+  "ruleAddToHelp": "Choose how it should connect.",
+  "ruleYours": "Add it to one of your rules",
+  "ruleStartFirst": "Start your first rule with it",
+  "ruleStartNew": "Or start a new rule with it",
+  "ruleDoesDirect": "Connects without the VPN",
+  "ruleDoesBlock": "Can't connect at all",
+  "ruleDoesTunnel": "Connects through the VPN",
+  "ruleMatchSite": "This address and all its subdomains",
+  "ruleMatchAddress": "Only this address",
+  "ruleMatchApp": "Everything this app sends",
+  "ruleAddTo": "Add to a rule",
+  "ruleQuickDirect": "Custom Direct List",
+  "ruleQuickBlock": "Custom Block List",
+  "ruleByHand": "Create manually",
+  "ruleByHandHelp": "Set everything yourself",
+  "ruleIsOff": "this rule is off",
+  "ruleHasIt": "Already in this rule",
+  "ruleAskedAfter": "May have no effect: “{rule}” comes first.",
+  "@ruleAskedAfter": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
+  "ruleAddedTo": "Added to “{rule}”",
+  "@ruleAddedTo": {
+    "placeholders": {
+      "rule": {
+        "type": "String"
+      }
+    }
+  },
   "connRuleWhat": "What should the rule match?",
-  "connRuleSite": "This site",
-  "connRuleSiteHelp": "{site} and everything under it, from any app.",
-  "@connRuleSiteHelp": {
-    "placeholders": {
-      "site": {
-        "type": "String"
-      }
-    }
-  },
-  "connRuleAddress": "This address",
-  "connRuleApp": "This app",
-  "connRuleAppHelp": "Everything {app} sends, whatever the site.",
-  "@connRuleAppHelp": {
-    "placeholders": {
-      "app": {
-        "type": "String"
-      }
-    }
-  },
   "ruleGoesBefore": "Goes above “{rule}”, which decides this now.",
   "@ruleGoesBefore": {
     "placeholders": {

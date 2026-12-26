@@ -312,12 +312,14 @@ void main() {
     Future<void> create(String row, {String? choose}) async {
       await t.tap(find.text(row));
       await settle();
-      await t.tap(find.text('Create rule'));
+      await t.tap(find.byIcon(LucideIcons.listPlus));
       await settle();
       if (choose != null) {
-        await t.tap(find.text(choose));
+        await t.tap(find.text(choose).last);
         await settle();
       }
+      await t.tap(find.text('Create manually'));
+      await settle();
     }
 
     Future<void> add() async {
@@ -327,7 +329,7 @@ void main() {
       await settle();
     }
 
-    await create('www.example.com', choose: 'This site');
+    await create('www.example.com', choose: 'example.com');
     expect(find.textContaining('above “Bypass LAN”'), findsOneWidget);
     await _shot(t, 'connections_rule');
     await add();
@@ -337,7 +339,7 @@ void main() {
     expect(rules[i].action, RuleAction.tunnel, reason: 'the other route than the direct one it took');
     expect((await c.read(rulesProvider.notifier).builderOf(rules[i].id))!.$1, {'domain_suffix': ['example.com']});
 
-    await create('www.example.com', choose: 'This app');
+    await create('www.example.com', choose: 'Bank');
     await add();
     expect((await c.read(rulesProvider.notifier).builderOf(c.read(rulesProvider).rules.firstWhere((r) => r.name == 'Bank').id))!.$1, {'applications': ['/Applications/Bank.app']});
 
@@ -437,7 +439,7 @@ void main() {
       // No rule comes before the setting that blocks IPv6, so none is offered.
       await t.tap(find.text('2001:db8::7'));
       await settle();
-      expect(find.text('Create rule'), findsNothing);
+      expect(find.byIcon(LucideIcons.listPlus), findsNothing);
       expect(find.text('Terminate'), findsNothing);
       await t.tap(find.text('Close').last);
       await settle();
@@ -446,7 +448,12 @@ void main() {
       await settle();
       expect(find.text('Attempts'), findsOneWidget);
       await _shot(t, 'connections_blocked_details_${size.width.toInt()}');
-      await t.tap(find.text('Create rule'));
+      await t.tap(find.byIcon(LucideIcons.listPlus));
+      await settle();
+      expect(find.text('Only this address'), findsOneWidget);
+      expect(find.text('This address and all its subdomains'), findsOneWidget);
+      await _shot(t, 'connections_add_to_rule_${size.width.toInt()}');
+      await t.tap(find.text('Create manually'));
       await settle();
       await t.tap(find.text('Add').last);
       await settle();

@@ -175,6 +175,18 @@ void main() {
     await repo.pruneUsage(usageSlotOf(next));
     expect((await by(UsageBy.site, day)).first, ('y.com', 1000));
     expect(await by(UsageBy.site, day), hasLength(4));
+    // The lists have only the most used; a search and one's own total reach the rest.
+    await repo.mergeUsage([
+      for (var i = 0; i < usageListMax + 10; i++) UsageRow(slot: usageSlotOf(next), app: 'many', site: 'S$i.com', server: 's1', up: 0, down: 100000 - i),
+    ]);
+    const least = 'S${usageListMax + 9}.com';
+    expect(await by(UsageBy.site, next), hasLength(usageListMax));
+    expect(await within(next, UsageBy.app, 'many', UsageBy.site), hasLength(usageListMax));
+    expect([for (final t in await repo.usageSince(usageSlotOf(next), UsageBy.site)) t.key], isNot(contains(least)));
+    expect([for (final t in await repo.usageSince(usageSlotOf(next), UsageBy.site, find: least.toLowerCase())) t.key], [least]);
+    expect((await repo.usageTotal(usageSlotOf(next), UsageBy.site, least)).down, 100000 - usageListMax - 9);
+    expect((await repo.usageTotal(usageSlotOf(next), UsageBy.site, '')).down, 54);
+    expect((await repo.usageTotal(usageSlotOf(next), UsageBy.site, 'gone.com')).total, 0);
     await repo.clearUsage();
     expect(await repo.newestUsage(), isNull);
   });

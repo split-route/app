@@ -278,7 +278,7 @@ class _Today extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final c = context.c;
-    ref.watch(statsLiveProvider);
+    if (ModalRoute.isCurrentOf(context) ?? true) ref.watch(statsLiveProvider(true));
     final data = ref.watch(statsProvider(StatsRange.today));
     final unit = ref.pref(K.speedUnit) == 'bytes' ? SpeedUnit.bytes : SpeedUnit.bits;
     SpeedFigure figure(String label, String text, [Color? tone]) {

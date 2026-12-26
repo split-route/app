@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/platform.dart' show isAndroid;
+import '../domain/rule_match.dart';
 import '../link/daemon_link.dart' show connectionsApiRev;
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'services.dart';
@@ -146,6 +148,14 @@ final connectionsProvider = NotifierProvider.autoDispose<ConnectionsNotifier, Co
 
 /// The macOS application the program at [path] is part of (the outermost bundle), or null.
 String? bundleOf(String path) => RegExp(r'^/(?:[^/]+/)*?[^/]+\.app(?=/|$)').stringMatch(path);
+
+/// What a rule about a program matches: the whole application it is in, or the program alone. Null on Android, whose rules don't match
+/// apps (the apps rule leaves them out of the VPN instead).
+RuleMatch? appMatch(String name, String path) {
+  if (isAndroid) return null;
+  final bundle = bundleOf(path);
+  return (name: name, field: bundle == null ? 'process_path' : 'applications', value: bundle ?? path);
+}
 
 /// The name of the program at [path]: the application's, for one inside a macOS bundle (a browser's helper is the browser).
 String programName(String path) {

@@ -4,6 +4,7 @@ import 'package:fixnum/fixnum.dart';
 import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
 import 'package:splitroute/core/format.dart' show bytesText;
@@ -156,7 +157,12 @@ void main() {
 
     await askedIn(const Duration(seconds: 2)); // connected
     expect(await askedIn(const Duration(seconds: 6)), 0);
-    final shown = c.listen(statsLiveProvider, (_, _) {});
+    // A long range: once, and then every minute as always.
+    final long = c.listen(statsLiveProvider(false), (_, _) {});
+    expect(await askedIn(Duration.zero), 1);
+    expect(await askedIn(const Duration(seconds: 20)), 0);
+    long.close();
+    final shown = c.listen(statsLiveProvider(true), (_, _) {});
     expect(await askedIn(Duration.zero), 1);
     expect(await askedIn(const Duration(seconds: 5)), 1);
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
@@ -234,6 +240,7 @@ void main() {
     await t.runAsync(() => c.read(repoProvider).mergeUsage(usageRowsOf([_entry(old, app: 'org.example', site: 'a.com', tunnel: 's1', down: 5000)])));
     c.invalidate(usageProvider);
     c.invalidate(usageWithinProvider);
+    c.invalidate(usageTotalProvider);
     await settle();
     expect(find.text('a.com'), findsOneWidget);
     await t.tap(find.byType(SprSelect<StatsRange>));
@@ -284,10 +291,165 @@ void main() {
       expect(find.text('2001:67c:4e8::a'), findsOneWidget);
       expect(find.descendant(of: find.byType(UsageDetails), matching: find.text('telegram.org')), findsNothing);
       await _shot('addresses_$locale');
+      // An address goes to a rule at once.
+      await t.tap(find.text('149.154.167.51'));
+      await settle();
+      expect(find.text(l.ruleAddTo), findsOneWidget);
+      expect(find.text(l.ruleMatchAddress), findsOneWidget);
+      await t.tap(find.text(l.cancel));
+      await settle();
+      await t.tap(find.text(l.close));
+      await settle();
+      await t.tap(find.text('telegram.org'));
+      await settle();
+      await _shot('details_rule_$locale');
+      await t.tap(find.byIcon(LucideIcons.listPlus));
+      await settle();
+      expect(find.text(l.ruleMatchSite), findsOneWidget);
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(minutes: 2));
     });
   }
+
+  testWidgets('the details and the page with the whole list stand still, and nothing is fetched behind them', (t) async {
+    final h = await t.runAsync(() => harness(prefsValues: {'usage': true, 'selectedServer': 's1'})) as Harness;
+    h.service.apiRev = usageApiRev;
+    final now = usageSlotOf(DateTime.now());
+    void use(int down) {
+      h.service.usageEntries
+        ..clear()
+        ..addAll([for (var i = 0; i < 6; i++) _entry(now, app: 'app$i', site: 'a.com', tunnel: 's1', down: down - i)]);
+    }
+
+    use(5000);
+    t.view.physicalSize = const Size(393, 1500);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    Future<void> settle([int steps = 10]) async {
+      for (var i = 0; i < steps; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Finder amount(Type of, int bytes) => find.descendant(of: find.byType(of), matching: find.byWidgetPredicate((w) => w is TextRoller && w.text == bytesText(bytes)));
+    await t.pumpWidget(ProviderScope(overrides: [...h.overrides, installedAppsProvider.overrideWith((ref) async => const [])], child: const SplitrouteApp()));
+    await settle();
+    final c = ProviderScope.containerOf(t.element(find.byType(SplitrouteApp)));
+    c.read(navProvider.notifier).go(Destination.statistics);
+    await settle();
+    expect(amount(UsageCard, 5000), findsWidgets);
+
+    Future<void> stands(Type opened) async {
+      expect(amount(opened, 5000), findsWidgets);
+      final asked = h.service.usageAsked.length;
+      await settle(120); // 12 seconds
+      expect(h.service.usageAsked.length, asked, reason: 'the card behind it does not ask');
+      use(9000);
+      await t.runAsync(() => c.read(trafficLogProvider.notifier).pull()); // the minute's own
+      await settle();
+      expect(amount(opened, 5000), findsWidgets);
+      expect(amount(opened, 9000), findsNothing);
+    }
+
+    await t.tap(find.descendant(of: find.byType(UsageCard), matching: find.text('app0')));
+    await settle();
+    await stands(UsageDetails);
+    await t.tap(find.descendant(of: find.byType(UsageDetails), matching: find.text('Close')));
+    await settle();
+    expect(amount(UsageCard, 9000), findsWidgets, reason: 'the card goes on');
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('turned off, Statistics says so with a way to turn it on, and what was recorded can still be seen', (t) async {
+    final h = await t.runAsync(() => harness(prefsValues: {'statistics': false})) as Harness;
+    h.service.apiRev = usageApiRev;
+    t.view.physicalSize = const Size(1000, 760);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    Future<void> settle() async {
+      for (var i = 0; i < 10; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await t.pumpWidget(ProviderScope(overrides: [...h.overrides, installedAppsProvider.overrideWith((ref) async => const [])], child: const SplitrouteApp()));
+    await settle();
+    final c = ProviderScope.containerOf(t.element(find.byType(SplitrouteApp)));
+    c.read(navProvider.notifier).go(Destination.statistics);
+    await settle();
+    expect(find.text('Recording stopped'), findsOneWidget);
+    await _shot('stats_off');
+    await t.tap(find.text('Month'));
+    await settle();
+    expect(c.read(statsRangeProvider), StatsRange.month);
+    await t.tap(find.text('Turn on'));
+    await settle();
+    expect(c.read(prefsProvider).get(K.statistics), isTrue);
+    expect(find.text('Recording stopped'), findsNothing);
+    await t.tap(find.text('Week'));
+    await settle();
+    expect(c.read(statsRangeProvider), StatsRange.week);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(minutes: 2));
+  });
+
+  testWidgets('the page lists the most used, says so, and its search finds the others', (t) async {
+    final h = await t.runAsync(() => harness(prefsValues: {'usage': true})) as Harness;
+    h.service.apiRev = usageApiRev;
+    final now = usageSlotOf(DateTime.now());
+    h.service.usageEntries.addAll([for (var i = 0; i < usageListMax + 10; i++) _entry(now, app: 'a', site: 's$i.com', tunnel: 's1', down: 100000 - i)]);
+    t.view.physicalSize = const Size(393, 1500);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    Future<void> settle() async {
+      for (var i = 0; i < 10; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await t.pumpWidget(ProviderScope(overrides: [...h.overrides, installedAppsProvider.overrideWith((ref) async => const [])], child: const SplitrouteApp()));
+    await settle();
+    final c = ProviderScope.containerOf(t.element(find.byType(SplitrouteApp)));
+    c.read(navProvider.notifier).go(Destination.statistics);
+    c.read(usageByProvider.notifier).choose(UsageBy.site);
+    await settle();
+    await t.runAsync(() => c.read(trafficLogProvider.notifier).pull());
+    await settle();
+    await t.tap(find.text('Show all ($usageListMax+)'));
+    await settle();
+    final page = find.byType(UsagePage);
+    expect(find.descendant(of: page, matching: find.byType(UsageTile)).evaluate().length, lessThan(60), reason: 'only the rows in view');
+    await t.enterText(find.descendant(of: page, matching: find.byType(EditableText)), 's${usageListMax + 9}.com');
+    await settle();
+    expect(find.descendant(of: page, matching: find.byType(UsageTile)), findsOneWidget);
+    await t.enterText(find.descendant(of: page, matching: find.byType(EditableText)), '');
+    await settle();
+    final list = find.descendant(of: page, matching: find.byType(ListView)).hitTestable().first;
+    final at = t.state<ScrollableState>(find.descendant(of: list, matching: find.byType(Scrollable)).first).position;
+    at.jumpTo(at.maxScrollExtent);
+    await t.pump();
+    at.jumpTo(at.maxScrollExtent);
+    await t.pump();
+    expect(find.byType(UsageLimitNote), findsOneWidget);
+    // It stays as it was opened.
+    final asked = h.service.usageAsked.length;
+    h.service.usageEntries.add(_entry(now, app: 'a', site: 'new.com', tunnel: 's1', down: 900000));
+    for (var i = 0; i < 12; i++) {
+      await settle();
+    }
+    expect(h.service.usageAsked.length, asked);
+    await t.runAsync(() => c.read(trafficLogProvider.notifier).pull());
+    at.jumpTo(0);
+    await settle();
+    expect(find.descendant(of: page, matching: find.text('s0.com')), findsOneWidget);
+    expect(find.descendant(of: page, matching: find.text('new.com')), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(minutes: 2));
+  });
 
   test('an older service is not asked', () async {
     final (h, c) = await start(prefs: {'usage': true}, rev: usageApiRev - 1);

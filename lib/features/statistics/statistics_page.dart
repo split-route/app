@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
@@ -38,13 +39,15 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
-    ref.watch(statsLiveProvider);
     final range = ref.watch(statsRangeProvider);
+    // Not behind the details or the page with the whole list, which stand still.
+    if (ModalRoute.isCurrentOf(context) ?? true) ref.watch(statsLiveProvider(range == StatsRange.today));
     final unit = ref.pref(K.speedUnit) == 'bytes' ? SpeedUnit.bytes : SpeedUnit.bits;
     final loading = !ref.watch(statsRowsProvider(range)).hasValue;
     final fresh = ref.watch(statsProvider(range));
     final data = loading ? _last : fresh;
     if (!loading) _last = fresh;
+    final on = ref.pref(K.statistics);
     final hasData = data.any((b) => b.down + b.up > 0);
 
     int sum(int Function(StatBucket) f) => data.fold(0, (a, b) => a + f(b));
@@ -58,6 +61,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
       leading: context.isCompact ? const ToolBack() : null,
       actions: SprRoundButton(icon: LucideIcons.ellipsis, tooltip: l.statsOptions, onPressed: () => showStatisticsOptions(context, ref)),
       children: [
+        if (!on) const Padding(padding: EdgeInsets.only(bottom: 16), child: _Stopped()),
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
           child: Align(
@@ -93,13 +97,35 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
         if (loading && !hasData)
           const SizedBox(height: 280)
         else if (!hasData)
-          SprPanel(child: Padding(padding: const EdgeInsets.symmetric(vertical: 56, horizontal: 16), child: Center(child: Text(ref.pref(K.statistics) ? l.nothingRecorded : l.statsOff, textAlign: TextAlign.center, style: AppText.body.copyWith(color: c.inkSecondary)))))
+          SprPanel(child: Padding(padding: const EdgeInsets.symmetric(vertical: 56, horizontal: 16), child: Center(child: Text(l.nothingRecorded, textAlign: TextAlign.center, style: AppText.body.copyWith(color: c.inkSecondary)))))
         else ...[
           _ChartCard(title: l.trafficChart, legend: [(l.viaServer, c.success), (l.viaDirect, c.accent)], child: _Rise(builder: (grow) => _TrafficChart(data: data, range: range, grow: grow))),
           const SizedBox(height: 16),
           _ChartCard(title: l.speedChart, hint: l.speedChartHint, legend: [(l.download, c.accent), (l.upload, c.violet)], child: _Rise(builder: (grow) => _SpeedChart(data: data, range: range, unit: unit, grow: grow))),
         ],
       ],
+    );
+  }
+}
+
+/// Says that nothing is recorded now, above what was, and turns it on.
+class _Stopped extends ConsumerWidget {
+  const _Stopped();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppL10n.of(context);
+    final c = context.c;
+    return SprPanel(
+      radius: Radii.card,
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 10, 10),
+      child: Row(children: [
+        SprIconTile(icon: LucideIcons.circlePause, tone: c.warning),
+        const SizedBox(width: 12),
+        Expanded(child: Text(l.statsOff, style: AppText.bodyStrong.copyWith(color: c.ink))),
+        const SizedBox(width: 12),
+        SprButton(l.statsTurnOn, onPressed: () => unawaited(ref.read(trafficLogProvider.notifier).setRecording(K.statistics, true))),
+      ]),
     );
   }
 }
@@ -342,7 +368,7 @@ class _ChartCard extends StatelessWidget {
         Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
           Expanded(
             child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 12, runSpacing: 4, children: [
-              Text(title, style: AppText.bodyStrong.copyWith(color: c.ink)),
+              Text(title, style: AppText.heading.copyWith(color: c.ink)),
               if (hint != null) Text(hint!, style: AppText.secondary.copyWith(color: c.inkSecondary)),
             ]),
           ),
