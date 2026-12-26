@@ -249,6 +249,7 @@ void main() {
     await settle();
     expect(find.text('a.com'), findsNothing);
     expect(find.byWidgetPredicate((w) => w is TextRoller && w.text == bytesText(0)), findsOneWidget);
+    expect(c.read(statsRangeProvider), StatsRange.week, reason: "the page's own stays");
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(minutes: 2));
   });
@@ -514,7 +515,7 @@ void main() {
       await settle();
       await t.tap(find.text(locale == 'en' ? 'Week' : 'هفته').last);
       await settle();
-      expect(c.read(statsRangeProvider), StatsRange.week);
+      expect(c.read(statsRangeProvider), StatsRange.today, reason: 'the page keeps its range');
       expect(find.descendant(of: details, matching: find.byType(UsageTile)), findsNWidgets(2));
       await t.tap(detail(locale == 'en' ? 'Close' : 'بستن'));
       await settle();

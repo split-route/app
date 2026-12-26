@@ -269,6 +269,9 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
   late final _others = [if (_nameless) UsageBy.site, for (final b in UsageBy.values) if (b != widget.of) b];
   late var _by = _others.first;
 
+  /// Its own: it starts with the page's, which stays as it is.
+  late var _range = ref.read(statsRangeProvider);
+
   /// What was shown before another range has loaded: shown meanwhile, so the dialog doesn't change its size twice.
   late var _now = widget.opened;
   final _rows = <UsageBy, List<UsageTotal>>{};
@@ -277,8 +280,7 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
   Widget build(BuildContext context) {
     final c = context.c;
     final l = AppL10n.of(context);
-    final of = widget.of, key = widget.opened.key;
-    final range = ref.watch(statsRangeProvider);
+    final of = widget.of, key = widget.opened.key, range = _range;
     final names = UsageNames(l, ref);
     final now = _now = ref.watch(usageTotalProvider((range, of, key))).value ?? _now;
     // Both, so that the other tab is there at once.
@@ -344,7 +346,7 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
                 title: l.usageRange,
                 width: 120,
                 label: (r) => statsRangeLabel(l, r),
-                onChanged: (r) => ref.setPref(K.statsRange, r.name),
+                onChanged: (r) => setState(() => _range = r),
               ),
             ]),
           ),
