@@ -29,12 +29,17 @@ trap cleanup EXIT
 retry() {
   local n=1
   until "$@"; do
-    [ "$n" -lt 5 ] || { echo "error: failed $n times: $1 $2" >&2; return 1; }
-    echo "failed, trying again ($n): $1 $2" >&2
+    [ "$n" -lt 5 ] || { echo "error: failed $n times: $*" >&2; return 1; }
+    echo "failed, trying again ($n): $*" >&2
     n=$((n + 1))
     sleep 5
   done
 }
+
+# Ejects the image by its device, which is there until all of it is gone. An eject can report a failure and be done all the same: then
+# there is nothing left to eject, and that is no failure.
+attached() { grep -qE "^$DEVICE[[:space:]]" <<<"$(hdiutil info)"; }
+eject() { hdiutil detach -force "$DEVICE" || ! attached; }
 
 echo "==> background"
 swift "$HERE/dmg/background.swift" "$WORK"
@@ -51,7 +56,9 @@ SIZE_MB=$(( $(du -sm "$WORK/stage" | cut -f1) + 20 ))
 retry hdiutil create -ov -volname "$VOL" -srcfolder "$WORK/stage" -fs HFS+ -format UDRW -size "${SIZE_MB}m" "$WORK/rw.dmg"
 # A volume of the same name already mounted (a DMG opened earlier) would make this one "Split Route 1": the script would lay out the wrong one.
 if [ -d "/Volumes/$VOL" ]; then hdiutil detach -quiet -force "/Volumes/$VOL" || true; fi
-MOUNT="$(hdiutil attach -readwrite -noverify -noautoopen "$WORK/rw.dmg" | awk -F'\t' '/\/Volumes\//{print $NF}')"
+ATTACHED="$(hdiutil attach -readwrite -noverify -noautoopen "$WORK/rw.dmg")"
+DEVICE="$(awk '/^\/dev\//{print $1; exit}' <<<"$ATTACHED")"
+MOUNT="$(awk -F'\t' '/\/Volumes\//{print $NF}' <<<"$ATTACHED")"
 
 # The app's icon as the volume's (copied onto the mounted volume: hdiutil leaves it out of -srcfolder). Finder's layout pass below
 # deletes the file, so it is copied before (for Finder to save its place, off the window) and again after.
@@ -103,7 +110,7 @@ fi
 volume_icon
 chmod -Rf go-w "$MOUNT" 2>/dev/null || true
 sync
-hdiutil detach -quiet "$MOUNT" || retry hdiutil detach -force "$MOUNT"
+hdiutil detach -quiet "$DEVICE" || retry eject
 MOUNT=""
 
 echo "==> compressing"
