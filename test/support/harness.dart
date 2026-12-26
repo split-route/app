@@ -54,6 +54,9 @@ class FakeService implements ServiceApi {
   /// With [autoCurrent]: the active set Auto spreads the connections over.
   List<String> autoPool = const [];
 
+  /// The state and the error of the server in use when it isn't connected: `reconnecting` for `no_answer` or `no_internet`, or `failed`.
+  (String, String)? trouble;
+
   /// What status reports as the last measurement of the default server.
   pb.LatencyStatus? measured;
 
@@ -86,7 +89,7 @@ class FakeService implements ServiceApi {
         final refused = t.id == s.selected && t.needsAuth && t.password.isNotEmpty && t.password == refusedPassword;
         r.tunnels[t.id] = refused
             ? pb.TunnelStatus(state: 'failed', error: refusedError)
-            : pb.TunnelStatus(state: state);
+            : pb.TunnelStatus(state: state == 'connected' ? trouble?.$1 ?? state : state, error: state == 'connected' ? trouble?.$2 : null);
       }
       if (r.tunnels.values.any((t) => t.state == 'connected')) r.connectedSinceMs = Int64(connectedSince);
       if (autoCurrent != null) r.auto = pb.AutoStatus(current: autoCurrent, pooled: autoPool.isNotEmpty, active: autoPool);

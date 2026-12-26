@@ -18,7 +18,8 @@ class ConnectionState {
   final DateTime? since;
 
   /// For [Phase.failed]: `needs_auth`, `auth_refused` (the server refused the sign-in), `service_down`, `service_old`, `no_server`,
-  /// or the reason the service gave. For [Phase.connecting]: `warp_down` when it waits for a WARP that nothing gets through.
+  /// or the reason the service gave. For [Phase.connecting]: `warp_down` when it waits for a WARP that nothing gets
+  /// through, `no_answer` for a server that stopped responding, `no_internet` when the network itself has none; null for no reason.
   final String? error;
 }
 
@@ -95,11 +96,13 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
     if (_sync.offDue) return const ConnectionState(phase: Phase.connecting);
     final t = status.tunnels[sel];
     if (t == null) return status.error.isNotEmpty && !status.running ? failed(status.error) : const ConnectionState(phase: Phase.connecting);
-    // The server is up, but everything goes through WARP: without it nothing passes. The service goes on trying.
-    if (status.hasWarp() && (t.state == 'connected' || t.state == 'ready')) {
-      if (status.warp.state == 'down') return const ConnectionState(phase: Phase.connecting, error: 'warp_down');
-      // Checked again after every change of a setting: one that was up a moment ago is not a new connection.
-      if (status.warp.state == 'connecting' && _last?.phase != Phase.on) return const ConnectionState(phase: Phase.connecting);
+    // Everything goes through WARP: without it nothing passes, whatever the server says. The service goes on trying.
+    if (status.hasWarp() && const {'connected', 'ready', 'connecting', 'reconnecting'}.contains(t.state)) {
+      final w = status.warp;
+      if (w.state == 'down') return const ConnectionState(phase: Phase.connecting, error: 'warp_down');
+      // Nothing gets through, and it isn't WARP: an older service gives no reason.
+      if (w.state == 'unknown' && _reasons.contains(w.error)) return ConnectionState(phase: Phase.connecting, error: w.error);
+      if (w.state == 'connecting') return const ConnectionState(phase: Phase.connecting);
     }
     return switch (t.state) {
       'connected' || 'ready' => ConnectionState(phase: Phase.on, since: status.connectedSinceMs > 0 ? DateTime.fromMillisecondsSinceEpoch(status.connectedSinceMs.toInt()) : DateTime.now()),
@@ -111,9 +114,12 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
             ? 'auth_refused'
             : (t.error.isEmpty ? 'failed' : t.error),
       ),
-      _ => const ConnectionState(phase: Phase.connecting),
+      _ => ConnectionState(phase: Phase.connecting, error: _reasons.contains(t.error) ? t.error : null),
     };
   }
+
+  /// Why the service says it is still connecting.
+  static const _reasons = {'no_answer', 'no_internet'};
 
   /// IKEv2's "client authentication failed: why" is about the server's own certificate: a new password would not help.
   static bool _oldRefusal(String e) => e.contains('authentication failed') && !e.contains('client authentication failed: ');

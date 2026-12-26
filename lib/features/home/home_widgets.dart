@@ -357,6 +357,63 @@ class DetailRow extends StatelessWidget {
   );
 }
 
+/// A warning (or an [error]) across the bottom of the power card.
+class HomeAlert extends StatelessWidget {
+  const HomeAlert(this.text, {super.key, this.error = false, required this.icon, this.actions = const []});
+  final String text;
+  final bool error;
+  final IconData icon;
+  final List<(String, VoidCallback)> actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final tone = error ? c.danger : c.warning;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+        decoration: BoxDecoration(
+          color: tone.withValues(alpha: 0.1),
+          borderRadius: BorderRadius.circular(Radii.panel),
+          border: Border.all(color: tone.withValues(alpha: 0.3)),
+        ),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            // Two buttons beside the text leave it no room on a phone.
+            final below = box.maxWidth < 420 && actions.isNotEmpty;
+            // Beside the text they are low enough for the box to be as high as one without buttons.
+            final buttons = [for (final (label, onTap) in actions) SprButton(label, height: below ? null : 32, onPressed: onTap)];
+            final message = Row(
+              children: [
+                Icon(icon, size: 18, color: tone),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Text(text, style: AppText.body.copyWith(color: c.ink)),
+                  ),
+                ),
+                if (!below) for (final b in buttons) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: b),
+              ],
+            );
+            if (!below) return message;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                message,
+                const SizedBox(height: 4),
+                Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: buttons),
+                const SizedBox(height: 6),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
 /// Cuts out of a round flag the place of the next one, [step] to its right, and a gap around it: empty, so that it is right on any
 /// background.
 class _UnderNext extends CustomClipper<Path> {

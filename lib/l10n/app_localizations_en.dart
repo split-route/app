@@ -110,6 +110,22 @@ class AppL10nEn extends AppL10n {
   String get homeWarpSettings => 'WARP settings';
 
   @override
+  String get homeNoAnswer => 'The server isn\'t responding. Trying again.';
+
+  @override
+  String get homeNoInternet =>
+      'No internet. It connects again when the internet is back.';
+
+  @override
+  String get homeServiceDown => 'The background service isn\'t running.';
+
+  @override
+  String get homeServiceOld => 'The background service needs an update.';
+
+  @override
+  String get homeFailed => 'Couldn\'t connect to the server.';
+
+  @override
   String get homeConnecting => 'Connecting…';
 
   @override

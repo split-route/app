@@ -289,6 +289,36 @@ abstract class AppL10n {
   /// **'WARP settings'**
   String get homeWarpSettings;
 
+  /// No description provided for @homeNoAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'The server isn\'t responding. Trying again.'**
+  String get homeNoAnswer;
+
+  /// No description provided for @homeNoInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'No internet. It connects again when the internet is back.'**
+  String get homeNoInternet;
+
+  /// No description provided for @homeServiceDown.
+  ///
+  /// In en, this message translates to:
+  /// **'The background service isn\'t running.'**
+  String get homeServiceDown;
+
+  /// No description provided for @homeServiceOld.
+  ///
+  /// In en, this message translates to:
+  /// **'The background service needs an update.'**
+  String get homeServiceOld;
+
+  /// No description provided for @homeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t connect to the server.'**
+  String get homeFailed;
+
   /// No description provided for @homeConnecting.
   ///
   /// In en, this message translates to:

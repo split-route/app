@@ -179,19 +179,16 @@ class _HomePageState extends ConsumerState<HomePage> {
       Phase.failed => (conn.error == 'auth_refused' ? l.pillSignInRejected : l.pillFailed, c.danger),
     };
 
-    final subtitle = switch (phase) {
-      Phase.on => null,
-      Phase.off => null,
-      Phase.failed => switch (conn.error) {
-        'needs_auth' => null,
-        'auth_refused' => l.signInRejected,
-        'service_down' => l.serviceStopped,
-        'service_old' => l.serviceOld,
-        'no_server' => null,
-        // The badge above says it failed, and the engine's own message says nothing to a person: only Retry follows.
-        _ => '',
-      },
-      Phase.connecting => conn.error == 'warp_down' ? l.homeWarpDown : null,
+    final alert = switch ((phase, conn.error)) {
+      (Phase.failed, 'needs_auth' || 'no_server') => null,
+      (Phase.failed, 'auth_refused') => l.signInRejected,
+      (Phase.failed, 'service_down') => l.homeServiceDown,
+      (Phase.failed, 'service_old') => l.homeServiceOld,
+      (Phase.failed, _) => l.homeFailed,
+      (Phase.connecting, 'warp_down') => l.homeWarpDown,
+      (Phase.connecting, 'no_answer') => l.homeNoAnswer,
+      (Phase.connecting, 'no_internet') => l.homeNoInternet,
+      _ => null,
     };
 
     final ipText = !on
@@ -227,7 +224,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 title: title,
                 pill: pill,
                 showLatency: on && !pooled,
-                subtitle: subtitle,
+                alert: alert,
                 error: conn.error,
                 since: conn.since,
                 paused: paused,
@@ -345,7 +342,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         required String title,
         required (String, Color) pill,
         required bool showLatency,
-        required String? subtitle,
+        required String? alert,
         required String? error,
         required DateTime? since,
         required DateTime? paused,
@@ -451,17 +448,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                     semanticLabel: l.stayOff,
                     builder: (_, hover, _, _) => Text(l.stayOff, style: fontStyle(14, 600, c.accent).copyWith(decoration: hover ? TextDecoration.underline : null)),
                   )
-                      : subtitle == null
-                      ? const SizedBox.shrink(
+                      : const SizedBox.shrink(
                     key: ValueKey('subtitle-hidden'),
-                  )
-                      : _buildSubtitle(
-                    subtitle: subtitle,
-                    phase: phase,
-                    error: error,
-                    context: context,
-                    l: l,
-                    c: c,
                   ),
                 ),
               ),
@@ -548,21 +536,31 @@ class _HomePageState extends ConsumerState<HomePage> {
           color: on ? c.success.withValues(alpha: 0.3) : c.hairline,
         ),
       ),
-      child: stacked
-          ? Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          status,
-          const SizedBox(height: 16),
-          details,
-        ],
-      )
-          : Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(child: status),
-          const SizedBox(width: 20),
-          details,
+          if (stacked) ...[
+            status,
+            const SizedBox(height: 16),
+            details,
+          ] else
+            Row(
+              children: [
+                Expanded(child: status),
+                const SizedBox(width: 20),
+                details,
+              ],
+            ),
+          // Slides out from under the card's content, and back.
+          AnimatedSwitcher(
+            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : kMed,
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            transitionBuilder: (child, a) => SizeTransition(sizeFactor: a, alignment: Alignment.bottomCenter, child: FadeTransition(opacity: a, child: child)),
+            child: alert == null
+                ? const SizedBox(width: double.infinity)
+                : Padding(key: ValueKey(alert), padding: const EdgeInsets.only(top: 16), child: _alert(context, alert, phase: phase, error: error)),
+          ),
         ],
       ),
     );
@@ -581,81 +579,36 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  Widget _buildSubtitle({
-    required String subtitle,
-    required Phase phase,
-    required String? error,
-    required BuildContext context,
-    required AppL10n l,
-    required AppColors c,
-  }) {
+  /// Why it isn't connected, across the card, with what can be done about it.
+  Widget _alert(BuildContext context, String text, {required Phase phase, required String? error}) {
+    final l = AppL10n.of(context);
     final failed = phase == Phase.failed;
-    final retryLabel =
-    error == 'service_down' ? l.serviceInstall : (error == 'service_old' ? l.serviceUpdate : l.retry);
-
-    return Row(
-      key: ValueKey((subtitle, failed, error)),
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (subtitle.isNotEmpty)
-          Flexible(
-            child: Text(
-              subtitle,
-              style: fontStyle(14, 400, c.inkSecondary),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-        if (error == 'warp_down') ...[
-          const SizedBox(width: 10),
-          SprPressable(
-            onTap: () => openWarp(context, ref),
-            semanticLabel: l.homeWarpSettings,
-            builder: (_, hover, _, _) => Text(
-              l.homeWarpSettings,
-              style: fontStyle(14, 600, c.accent).copyWith(decoration: hover ? TextDecoration.underline : null),
-            ),
-          ),
-        ],
-        if (failed) ...[
-          if (subtitle.isNotEmpty) const SizedBox(width: 10),
-          SprPressable(
-            onTap: () => _retry(context),
-            semanticLabel: retryLabel,
-            builder: (_, hover, _, _) => Text(
-              retryLabel,
-              style: fontStyle(14, 600, c.accent).copyWith(
-                decoration: hover ? TextDecoration.underline : null,
-              ),
-            ),
-          ),
-          // The engine's own message, for whoever needs the reason: the codes the app words itself have none.
-          if (error != null && !const {'needs_auth', 'auth_refused', 'service_down', 'service_old', 'no_server', 'failed'}.contains(error)) ...[
-            const SizedBox(width: 14),
-            SprPressable(
-              onTap: () => showAppDialog<void>(
-                context,
-                (_) => SprDialog(
-                  title: l.pillFailed,
-                  width: 480,
-                  actions: [
-                    SprButton(l.copy, onPressed: () => Clipboard.setData(ClipboardData(text: error))),
-                    SprButton(l.close, kind: SprButtonKind.solid, onPressed: () => Navigator.pop(context)),
-                  ],
-                  child: SelectableText(error, style: AppText.mono(12, 500).copyWith(color: c.ink)),
-                ),
-              ),
-              semanticLabel: l.details,
-              builder: (_, hover, _, _) => Text(
-                l.details,
-                style: fontStyle(14, 600, c.inkSecondary).copyWith(decoration: hover ? TextDecoration.underline : null),
-              ),
-            ),
-          ],
-        ],
+    return HomeAlert(
+      text,
+      error: failed,
+      icon: error == 'no_internet' ? LucideIcons.wifiOff : LucideIcons.triangleAlert,
+      actions: [
+        if (error == 'warp_down') (l.homeWarpSettings, () => openWarp(context, ref)),
+        if (error == 'no_answer') (l.goToServers, () => ref.read(navProvider.notifier).go(Destination.servers)),
+        // The engine's own message, for whoever needs the reason: the codes the app words itself have none.
+        if (failed && error != null && !const {'auth_refused', 'service_down', 'service_old', 'failed'}.contains(error)) (l.details, () => _details(context, error)),
+        if (failed) (error == 'service_down' ? l.serviceInstall : (error == 'service_old' ? l.serviceUpdate : l.retry), () => _retry(context)),
       ],
     );
   }
+
+  void _details(BuildContext context, String error) => showAppDialog<void>(context, (_) {
+    final l = AppL10n.of(context);
+    return SprDialog(
+      title: l.pillFailed,
+      width: 480,
+      actions: [
+        SprButton(l.copy, onPressed: () => Clipboard.setData(ClipboardData(text: error))),
+        SprButton(l.close, kind: SprButtonKind.solid, onPressed: () => Navigator.pop(context)),
+      ],
+      child: SelectableText(error, style: AppText.mono(12, 500).copyWith(color: context.c.ink)),
+    );
+  });
 
   Widget _metadataSwitcher({required Widget child}) {
     return ClipRect(

@@ -135,7 +135,7 @@ class DiagnosisNotifier extends Notifier<Diagnosis> {
       case CheckStep.warp:
         final s = sync.status;
         if (!on || s == null || !s.hasWarp() || server == warpServer) return skipped;
-        return switch (s.warp.state) { 'down' => (CheckMark.fail, 'warp_down', s.warp.error), 'connecting' => (CheckMark.warn, 'warp_waiting', null), _ => ok };
+        return switch (s.warp.state) { 'down' => (CheckMark.fail, 'warp_down', s.warp.error), 'connecting' || 'unknown' => (CheckMark.warn, 'warp_waiting', null), _ => ok };
       case CheckStep.websites:
         if (!on || conn.phase != Phase.on) return skipped;
         // The app's own request goes the way a browser's does; in proxy mode it goes past the VPN, so the service asks alone.

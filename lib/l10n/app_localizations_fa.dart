@@ -110,6 +110,22 @@ class AppL10nFa extends AppL10n {
   String get homeWarpSettings => 'تنظیمات WARP';
 
   @override
+  String get homeNoAnswer => 'سرور پاسخ نمی‌دهد. دوباره تلاش می‌شود.';
+
+  @override
+  String get homeNoInternet =>
+      'اینترنت قطع است. با وصل شدن اینترنت، دوباره متصل می‌شود.';
+
+  @override
+  String get homeServiceDown => 'سرویس پس‌زمینه در حال اجرا نیست.';
+
+  @override
+  String get homeServiceOld => 'سرویس پس‌زمینه به به‌روزرسانی نیاز دارد.';
+
+  @override
+  String get homeFailed => 'اتصال به سرور ممکن نشد.';
+
+  @override
   String get homeConnecting => 'در حال اتصال…';
 
   @override

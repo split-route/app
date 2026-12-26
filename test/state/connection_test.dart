@@ -179,11 +179,15 @@ void main() {
     h.service.warpState = pb.WarpStatus(state: 'up');
     await sync.poll();
     await until(() => conn().phase == Phase.on);
-    // Checked again after a change, or not to blame: still connected.
-    for (final s in ['connecting', 'unknown']) {
-      h.service.warpState = pb.WarpStatus(state: s);
+    // Turned on or changed while connected: not connected until it works. Nothing gets through for another reason: said.
+    for (final (state, why, phase, error) in [
+      ('connecting', '', Phase.connecting, null),
+      ('unknown', 'no_internet', Phase.connecting, 'no_internet'),
+      ('unknown', '', Phase.on, null), // an older service says no reason
+    ]) {
+      h.service.warpState = pb.WarpStatus(state: state, error: why);
       await sync.poll();
-      expect(conn().phase, Phase.on, reason: s);
+      expect((conn().phase, conn().error), (phase, error), reason: '$state $why');
     }
     // Down, on an account Cloudflare knows: said, and nothing is replaced.
     h.service.warpState = pb.WarpStatus(state: 'down', error: 'x');

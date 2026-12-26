@@ -48,13 +48,16 @@ class ServerDownNotifier extends Notifier<ServerDown?> {
   void _check() {
     final p = ref.read(prefsProvider);
     final id = p.get(D.selectedServer);
-    final phase = ref.read(connectionProvider).phase;
+    final conn = ref.read(connectionProvider), phase = conn.phase;
+    final seen = WidgetsBinding.instance.lifecycleState;
+    final here = seen == null || seen == AppLifecycleState.resumed;
     if (phase == Phase.off || p.get(D.autoGroup).isNotEmpty || (_told.isNotEmpty && _told != id)) {
       _forget();
       if (phase == Phase.off || p.get(D.autoGroup).isNotEmpty) return;
     }
     final status = ref.read(syncProvider).status;
-    if (phase != Phase.on || status == null || !status.hasLatency() || status.latency.tunnel != id) return;
+    // A VPN that connects again by itself says so on Home: only a person who is away is told.
+    if ((phase != Phase.on && (here || conn.error != 'no_answer')) || status == null || !status.hasLatency() || status.latency.tunnel != id) return;
     if (status.latency.pingMs > 0) return _forget();
     if (!status.latency.down || _told == id || (_last == id && DateTime.now().difference(_toldAt) < again)) return;
     final s = ref.read(serversProvider).servers.where((x) => x.id == id).firstOrNull;
@@ -67,8 +70,7 @@ class ServerDownNotifier extends Notifier<ServerDown?> {
       groupId: s.groupId,
       auto: autoMembers(ref.read(serverRowsProvider).value ?? const [], s.groupId).length >= autoMinServers,
     );
-    final seen = WidgetsBinding.instance.lifecycleState;
-    if (seen == null || seen == AppLifecycleState.resumed) {
+    if (here) {
       state = down;
       return;
     }
