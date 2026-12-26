@@ -366,17 +366,7 @@ class SprFormRow extends StatelessWidget {
     return SprPressable(
       onTap: tap,
       builder: (context, hover, _, focused) => focusRing(context, focused, edge
-          // Wider than the text, which has no room of its own at the sides.
-          ? Stack(clipBehavior: Clip.none, children: [
-              PositionedDirectional(
-                start: -10,
-                end: -10,
-                top: 2,
-                bottom: 2,
-                child: AnimatedContainer(duration: kFast, decoration: BoxDecoration(color: hover ? c.hover : c.hover.withValues(alpha: 0), borderRadius: BorderRadius.circular(Radii.row))),
-              ),
-              row,
-            ])
+          ? SprRowHighlight(on: hover, inset: 2, child: row)
           : AnimatedContainer(duration: kFast, color: hover ? c.hover : Colors.transparent, child: row)),
     );
   }

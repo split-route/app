@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:text_roller/text_roller.dart';
 
 import '../../core/format.dart';
+import '../../core/platform.dart' show isAndroid;
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -114,7 +115,7 @@ class UsageNames {
   InstalledApp? _app(String key) => key.isEmpty ? null : _found.putIfAbsent(key, () => appOfProgram(_apps, key));
 
   String name(UsageBy by, String key) => switch (by) {
-    UsageBy.app => key.isEmpty ? l.usageUnknownApp : _app(key)?.name ?? programName(key),
+    UsageBy.app => switch (key) { '' => l.usageUnknownApp, usageSpeedTests => l.usageSpeedTests, _ => _app(key)?.name ?? programName(key) },
     UsageBy.site => switch (key) { '' => l.usageNoName, usageOtherSites => l.usageOtherSites, _ => key },
     UsageBy.server => switch (key) { usageDirect => l.actionDirect, usageAuto => l.autoSelect, _ => _servers[key]?.name ?? l.usageDeletedServer },
   };
@@ -123,6 +124,7 @@ class UsageNames {
     Widget sign(IconData i) => Icon(i, size: 18, color: c.inkSecondary);
     final flag = _servers[key]?.flag ?? '';
     return switch (by) {
+      UsageBy.app when key == usageSpeedTests => sign(LucideIcons.gauge),
       UsageBy.app => ProgramIcon(_app(key), known: key.isNotEmpty, size: 24),
       UsageBy.site => _SiteIcon(key),
       UsageBy.server => switch (key) {
@@ -230,23 +232,7 @@ class UsageTile extends StatelessWidget {
     return SprPressable(
       onTap: onTap,
       semanticLabel: '$name, ${bytesText(row.total)}',
-      // The highlight reaches past the row, whose icon and numbers stay on the edges of what is around it.
-      builder: (_, hover, _, focused) => Stack(
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: -8,
-            right: -8,
-            top: 0,
-            bottom: 0,
-            child: AnimatedContainer(
-              duration: kFast,
-              decoration: BoxDecoration(color: hover || focused ? c.hover : c.hover.withValues(alpha: 0), borderRadius: BorderRadius.circular(Radii.row)),
-            ),
-          ),
-          tile,
-        ],
-      ),
+      builder: (_, hover, _, focused) => SprRowHighlight(on: hover || focused, child: tile),
     );
   }
 }
@@ -263,45 +249,76 @@ class UsageDetails extends ConsumerStatefulWidget {
   ConsumerState<UsageDetails> createState() => _UsageDetailsState();
 }
 
-class _UsageDetailsState extends ConsumerState<UsageDetails> {
-  /// What has no name is shown by its addresses first.
-  late final _nameless = widget.of == UsageBy.site && widget.opened.key.isEmpty;
-  late final _others = [if (_nameless) UsageBy.site, for (final b in UsageBy.values) if (b != widget.of) b];
-  late var _by = _others.first;
+/// One thing the details went to, as it was left.
+class _Step {
+  _Step(this.of, this.opened);
+  final UsageBy of;
+  final UsageTotal opened;
 
+  /// What has no name is shown by its addresses first.
+  late final nameless = of == UsageBy.site && opened.key.isEmpty;
+  late final others = [if (nameless) UsageBy.site, for (final b in UsageBy.values) if (b != of) b];
+  late var by = others.first;
+
+  /// What was shown before another range has loaded: shown meanwhile, so the dialog doesn't change its size twice.
+  late var now = opened;
+  final rows = <UsageBy, List<UsageTotal>>{};
+}
+
+class _UsageDetailsState extends ConsumerState<UsageDetails> {
+  /// From what was opened to what is on show: a row opens in the same dialog, with a way back.
+  late final _path = [_Step(widget.of, widget.opened)];
   /// Its own: it starts with the page's, which stays as it is.
   late var _range = ref.read(statsRangeProvider);
 
-  /// What was shown before another range has loaded: shown meanwhile, so the dialog doesn't change its size twice.
-  late var _now = widget.opened;
-  final _rows = <UsageBy, List<UsageTotal>>{};
+  void _open(UsageBy of, UsageTotal row) => setState(() {
+    // An app's site's app is the first one again: back to it, not ever deeper.
+    final was = _path.indexWhere((s) => s.of == of && s.opened.key == row.key);
+    was < 0 ? _path.add(_Step(of, row)) : _path.length = was + 1;
+  });
+
+  void _back() => setState(_path.removeLast);
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final l = AppL10n.of(context);
-    final of = widget.of, key = widget.opened.key, range = _range;
+    final step = _path.last, of = step.of, key = step.opened.key, by = step.by, range = _range;
     final names = UsageNames(l, ref);
-    final now = _now = ref.watch(usageTotalProvider((range, of, key))).value ?? _now;
+    final now = step.now = ref.watch(usageTotalProvider((range, of, key))).value ?? step.now;
     // Both, so that the other tab is there at once.
-    for (final b in _others) {
-      if (ref.watch(usageWithinProvider((range, of, key, b))).value case final loaded?) _rows[b] = loaded;
+    for (final b in step.others) {
+      if (ref.watch(usageWithinProvider((range, of, key, b))).value case final loaded?) step.rows[b] = loaded;
     }
-    final rows = _rows[_by];
+    final rows = step.rows[by];
     final name = names.name(of, key);
     // An app's path (its package on Android) or a domain; a server's id says nothing to anyone.
-    final copied = switch (of) { UsageBy.app => key, UsageBy.site => key == usageOtherSites ? '' : key, UsageBy.server => '' };
+    final copied = switch (of) { UsageBy.app => key == usageSpeedTests ? '' : key, UsageBy.site => key == usageOtherSites ? '' : key, UsageBy.server => '' };
     final rule = copied.isEmpty ? const <RuleMatch>[] : of == UsageBy.app ? [?appMatch(name, key)] : hostMatches(key);
     final side = context.isCompact ? 16.0 : 24.0;
-    return SprDialog(
+    final dialog = SprDialog(
       title: name,
       subtitle: copied.isEmpty || copied == name ? null : copied,
       subtitleLtr: true,
-      leading: names.icon(of, key, c),
+      leading: _path.length == 1
+          ? names.icon(of, key, c)
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SprRoundButton(
+                  icon: context.isRtl ? LucideIcons.chevronRight : LucideIcons.chevronLeft,
+                  size: 30,
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  onPressed: _back,
+                ),
+                const SizedBox(width: 12),
+                names.icon(of, key, c),
+              ],
+            ),
       width: 460,
       scrollable: false,
-      // The list goes to the edge, for its scrollbar to be beside the numbers and not on them.
-      bodyPadding: EdgeInsetsDirectional.fromSTEB(side, 4, 0, 20),
+      // The list goes to the edge, for its scrollbar to be beside the numbers and not on them, and has room for the rows' highlight.
+      bodyPadding: EdgeInsetsDirectional.fromSTEB(side - SprRowHighlight.reach, 4, 0, 20),
       trailing: copied.isEmpty
           ? null
           : Row(mainAxisSize: MainAxisSize.min, children: [
@@ -326,7 +343,7 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
         children: [
           const SizedBox(height: 10),
           Padding(
-            padding: EdgeInsetsDirectional.only(end: side),
+            padding: EdgeInsetsDirectional.only(start: SprRowHighlight.reach, end: side),
             child: Row(children: [
               Expanded(
                 child: Column(
@@ -352,13 +369,13 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
           ),
           const SizedBox(height: 14),
           Padding(
-            padding: EdgeInsetsDirectional.only(end: side),
+            padding: EdgeInsetsDirectional.only(start: SprRowHighlight.reach, end: side),
             child: SprSegmentTabs<UsageBy>(
-              options: _others,
-              selected: _by,
+              options: step.others,
+              selected: by,
               expand: true,
-              label: (b) => _nameless && b == UsageBy.site ? l.usageAddresses : usageByLabel(l, b),
-              onChanged: (b) => setState(() => _by = b),
+              label: (b) => step.nameless && b == UsageBy.site ? l.usageAddresses : usageByLabel(l, b),
+              onChanged: (b) => setState(() => step.by = b),
             ),
           ),
           const SizedBox(height: 8),
@@ -366,29 +383,36 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
             const SizedBox(height: 96)
           else if (rows.isEmpty)
             Padding(
-              padding: EdgeInsetsDirectional.fromSTEB(0, 32, side, 32),
+              padding: EdgeInsetsDirectional.fromSTEB(SprRowHighlight.reach, 32, side, 32),
               child: Text(l.nothingRecorded, textAlign: TextAlign.center, style: AppText.body.copyWith(color: c.inkSecondary)),
             )
           else
             Flexible(
               child: ListView.builder(
-                key: ValueKey(_by),
+                key: PageStorageKey((of, key, by)), // back is to where the list was
                 shrinkWrap: true,
-                padding: EdgeInsetsDirectional.only(end: side),
+                padding: EdgeInsetsDirectional.only(start: SprRowHighlight.reach, end: side),
                 itemCount: rows.length + (rows.length >= usageListMax ? 1 : 0),
-                findChildIndexCallback: (key) => usageIndexOf(_by, rows, key),
+                findChildIndexCallback: (key) => usageIndexOf(by, rows, key),
                 itemBuilder: (_, i) => i == rows.length ? const UsageLimitNote() : UsageTile(
                   rows[i],
-                  by: _by,
+                  by: by,
                   names: names,
                   most: rows.first.total,
-                  // An address has no details of its own to open: it goes to a rule at once.
-                  onTap: _by == UsageBy.site && isUsageAddress(rows[i].key) ? () => unawaited(showAddToRule(context, [siteMatch(rows[i].key)])) : null,
+                  onTap: () => _open(by, rows[i]),
                 ),
               ),
             ),
         ],
       ),
+    );
+    // Android's back goes one step back too.
+    return PopScope(
+      canPop: !isAndroid || _path.length == 1,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _back();
+      },
+      child: dialog,
     );
   }
 }

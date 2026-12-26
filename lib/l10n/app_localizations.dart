@@ -403,6 +403,36 @@ abstract class AppL10n {
   /// **'Click to copy'**
   String get clickToCopy;
 
+  /// No description provided for @exitIps.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit IP addresses'**
+  String get exitIps;
+
+  /// No description provided for @exitIpUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Not known yet'**
+  String get exitIpUnknown;
+
+  /// No description provided for @exitIpsBySite.
+  ///
+  /// In en, this message translates to:
+  /// **'Connections are split by site: each site stays on one server.'**
+  String get exitIpsBySite;
+
+  /// No description provided for @exitIpsByConnection.
+  ///
+  /// In en, this message translates to:
+  /// **'Each new connection goes to the next server, so one site can use several.'**
+  String get exitIpsByConnection;
+
+  /// No description provided for @exitIpCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 IP} other{{count} IPs}}'**
+  String exitIpCount(int count);
+
   /// No description provided for @copied.
   ///
   /// In en, this message translates to:
@@ -1608,6 +1638,12 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Unknown app'**
   String get usageUnknownApp;
+
+  /// No description provided for @usageSpeedTests.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed tests'**
+  String get usageSpeedTests;
 
   /// No description provided for @usageDeletedServer.
   ///
@@ -3900,6 +3936,30 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'The whole group'**
   String get autoModeWhole;
+
+  /// No description provided for @autoModeCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'By country'**
+  String get autoModeCountry;
+
+  /// No description provided for @autoModeCountryCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{country} ({count})'**
+  String autoModeCountryCount(String country, int count);
+
+  /// No description provided for @autoModeCountryNeedsTwo.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a country with at least two servers.'**
+  String get autoModeCountryNeedsTwo;
+
+  /// No description provided for @autoModeCountryUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 server has no known country yet. Test it to find out.} other{{count} servers have no known country yet. Test them to find out.}}'**
+  String autoModeCountryUnknown(int count);
 
   /// No description provided for @autoModeSubset.
   ///

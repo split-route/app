@@ -194,10 +194,18 @@ class _SessionClockState extends State<SessionClock> {
 
 /// A row of the server box: a badge, a label over a value, and what trails.
 class DetailRow extends StatelessWidget {
-  const DetailRow({super.key, required this.label, required this.value, this.mono = false, this.badge, this.network = '', this.icon, required this.tone, this.skeleton = false, this.trailing});
+  const DetailRow({super.key, required this.label, required this.value, this.mono = false, this.badge, this.network = '', this.icon, required this.tone, this.skeleton = false, this.trailing, this.more = 0, this.flags = const []});
   final String label;
   final String value;
+
+  /// An address: smaller when it does not fit, where a name is cut.
   final bool mono;
+
+  /// How many others there are, written after the value.
+  final int more;
+
+  /// Drawn before the value, each over the one before it.
+  final List<String> flags;
   final String? badge;
 
   /// The key of the network the address belongs to: its mark is drawn at the flag's corner.
@@ -268,11 +276,7 @@ class DetailRow extends StatelessWidget {
                         )
                       : Align(
                           alignment: AlignmentDirectional.centerStart,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerStart,
-                            child: SprRollText(value, style: (mono ? AppText.mono(14, 600) : fontStyle(14, 600)).copyWith(color: c.ink)),
-                          ),
+                          child: flags.isNotEmpty ? _flagged(context, c) : mono ? _address(c) : _name(context, c),
                         ),
                 ),
               ],
@@ -283,6 +287,92 @@ class DetailRow extends StatelessWidget {
       ),
     );
   }
+
+  // As high as the line of text, so nothing is scaled down.
+  static const _flag = 20.0, _step = 15.0;
+
+  Widget _flagged(BuildContext context, AppColors c) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          width: _flag + _step * (flags.length - 1),
+          height: _flag,
+          child: Stack(
+            children: [
+              for (final (i, f) in flags.indexed)
+                PositionedDirectional(
+                  start: _step * i,
+                  child: i == flags.length - 1
+                      ? SprFlagIcon(f, size: _flag)
+                      : ClipPath(clipper: _UnderNext(Directionality.of(context) == TextDirection.rtl ? -_step : _step), child: SprFlagIcon(f, size: _flag)),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        SprRollText(value, style: fontStyle(14, 600, c.ink)),
+      ],
+    ),
+  );
+
+  Widget _address(AppColors c) => FittedBox(
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SprRollText(value, style: AppText.mono(14, 600).copyWith(color: c.ink)),
+        if (more > 0) ...[
+          const SizedBox(width: 8),
+          Text('+$more', textDirection: TextDirection.ltr, style: fontStyle(14, 600, c.inkSecondary)),
+        ],
+      ],
+    ),
+  );
+
+  /// Rolls to another name. One that does not fit ends in an ellipsis, which rolling text can't have.
+  Widget _name(BuildContext context, AppColors c) => LayoutBuilder(
+    builder: (context, box) {
+      final style = fontStyle(14, 600, c.ink);
+      final text = TextPainter(
+        text: TextSpan(text: value, style: DefaultTextStyle.of(context).style.merge(style)),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout();
+      final fits = text.width <= box.maxWidth;
+      text.dispose();
+      return FittedBox(
+        fit: BoxFit.scaleDown, // for the height, with larger system text
+        alignment: AlignmentDirectional.centerStart,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: box.maxWidth),
+          child: fits ? SprRollText(value, style: style) : SprFadeText(value, style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      );
+    },
+  );
+}
+
+/// Cuts out of a round flag the place of the next one, [step] to its right, and a gap around it: empty, so that it is right on any
+/// background.
+class _UnderNext extends CustomClipper<Path> {
+  const _UnderNext(this.step);
+  final double step;
+  static const _gap = 2.0;
+
+  @override
+  Path getClip(Size size) => Path.combine(
+    PathOperation.difference,
+    Path()..addRect(Offset.zero & size),
+    Path()..addOval((Offset(step, 0) & size).inflate(_gap)),
+  );
+
+  @override
+  bool shouldReclip(_UnderNext old) => old.step != step;
 }
 
 /// Download or upload: the speed now, a 28-bar level meter, and the session's bytes and peak.

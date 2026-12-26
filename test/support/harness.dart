@@ -51,6 +51,9 @@ class FakeService implements ServiceApi {
   /// Set: Auto select has moved the route to this tunnel (the others, loaded, read as disconnected like the real service's).
   String? autoCurrent;
 
+  /// With [autoCurrent]: the active set Auto spreads the connections over.
+  List<String> autoPool = const [];
+
   /// What status reports as the last measurement of the default server.
   pb.LatencyStatus? measured;
 
@@ -86,7 +89,7 @@ class FakeService implements ServiceApi {
             : pb.TunnelStatus(state: state);
       }
       if (r.tunnels.values.any((t) => t.state == 'connected')) r.connectedSinceMs = Int64(connectedSince);
-      if (autoCurrent != null) r.auto = pb.AutoStatus(current: autoCurrent);
+      if (autoCurrent != null) r.auto = pb.AutoStatus(current: autoCurrent, pooled: autoPool.isNotEmpty, active: autoPool);
     }
     return r;
   }
@@ -298,8 +301,9 @@ String _country(String flag) {
 }
 
 class Harness {
-  Harness(this.db, this.service, this.overrides);
+  Harness(this.db, this.repo, this.service, this.overrides);
   final AppDatabase db;
+  final Repository repo;
   final FakeService service;
   final List<Override> overrides;
 }
@@ -316,7 +320,7 @@ Future<Harness> harness({Map<String, Object> prefsValues = const {}, bool seeded
   if (warp) await repo.addWarp();
   if (seeded) await seed(repo, db);
   final service = FakeService();
-  return Harness(db, service, [
+  return Harness(db, repo, service, [
     sharedPrefsProvider.overrideWithValue(prefs),
     databaseProvider.overrideWithValue(db),
     listFilesProvider.overrideWithValue(ListFiles(Directory('${tmp.path}/lists'))),

@@ -594,6 +594,14 @@ void overrideTests() {
       expect(buildSnapshot(SnapshotInput(vpn: false, servers: servers, rules: const [], auto: plan)).snapshot.hasAuto(), isFalse);
     });
 
+    test('a country narrows the members to the servers that are in it now', () {
+      final some = [for (final (i, s) in servers.indexed) s.copyWith(country: const ['DE', 'XC', 'DE', 'NL'][i % 4])];
+      pb.Snapshot of(String country) => buildSnapshot(SnapshotInput(vpn: true, servers: some, rules: const [], auto: AutoPlan(groupId: null, strategy: 'fastest', country: country))).snapshot;
+      expect(of('DE').auto.members, [for (final s in autoMembers(some, null)) if (s.country == 'DE') s.id]);
+      expect(of('DE').auto.members.length, greaterThan(1));
+      expect(of('SE').hasAuto(), isFalse, reason: 'never the whole group instead');
+    });
+
     test('a per-connection strategy and its TTL reach the spec', () {
       const sticky = AutoPlan(groupId: null, strategy: 'sticky', stickyTtlS: 300);
       final s = buildSnapshot(SnapshotInput(vpn: true, servers: servers, rules: const [], auto: sticky)).snapshot;

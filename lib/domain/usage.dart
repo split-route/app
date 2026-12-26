@@ -24,6 +24,9 @@ int usageSlotOf(DateTime t) => t.millisecondsSinceEpoch ~/ usageSlotMs;
 /// [UsageRow.server] of what went straight out, and of what went through Auto Select's set of servers.
 const usageDirect = ':direct', usageAuto = ':auto';
 
+/// [UsageRow.app] of the speed tests the service itself makes (the tool's and Auto Select's).
+const usageSpeedTests = ':speed-tests';
+
 /// [UsageRow.site] of sites the service folded together to stay small.
 const usageOtherSites = '*';
 

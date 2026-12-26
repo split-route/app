@@ -838,3 +838,37 @@ class SprRollText extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _joined.hasMatch(value) ? SprFadeText(value, style: style, maxLines: 1) : TextRoller(value, style: style, options: options);
 }
+
+/// The highlight of a row that has no room of its own at the sides: it goes [reach] past it, so what is in the row stays in line with
+/// what is around it. What clips the row must leave that room.
+class SprRowHighlight extends StatelessWidget {
+  const SprRowHighlight({super.key, required this.on, this.inset = 0, required this.child});
+  final bool on;
+
+  /// Kept free above and below.
+  final double inset;
+  final Widget child;
+
+  static const reach = 10.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: -reach,
+          right: -reach,
+          top: inset,
+          bottom: inset,
+          child: AnimatedContainer(
+            duration: kFast,
+            decoration: BoxDecoration(color: on ? c.hover : c.hover.withValues(alpha: 0), borderRadius: BorderRadius.circular(Radii.row)),
+          ),
+        ),
+        child,
+      ],
+    );
+  }
+}

@@ -168,6 +168,31 @@ class AppL10nEn extends AppL10n {
   String get clickToCopy => 'Click to copy';
 
   @override
+  String get exitIps => 'Exit IP addresses';
+
+  @override
+  String get exitIpUnknown => 'Not known yet';
+
+  @override
+  String get exitIpsBySite =>
+      'Connections are split by site: each site stays on one server.';
+
+  @override
+  String get exitIpsByConnection =>
+      'Each new connection goes to the next server, so one site can use several.';
+
+  @override
+  String exitIpCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count IPs',
+      one: '1 IP',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get copied => 'Copied';
 
   @override
@@ -873,6 +898,9 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get usageUnknownApp => 'Unknown app';
+
+  @override
+  String get usageSpeedTests => 'Speed tests';
 
   @override
   String get usageDeletedServer => 'Deleted server';
@@ -2163,6 +2191,29 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get autoModeWhole => 'The whole group';
+
+  @override
+  String get autoModeCountry => 'By country';
+
+  @override
+  String autoModeCountryCount(String country, int count) {
+    return '$country ($count)';
+  }
+
+  @override
+  String get autoModeCountryNeedsTwo =>
+      'Choose a country with at least two servers.';
+
+  @override
+  String autoModeCountryUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count servers have no known country yet. Test them to find out.',
+      one: '1 server has no known country yet. Test it to find out.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get autoModeSubset => 'Only the servers I choose';

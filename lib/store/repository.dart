@@ -557,7 +557,8 @@ class Repository {
         await (db.update(db.autoModes)..where((x) => x.id.equals(id))).write(const AutoModesCompanion(chosen: Value(true)));
       });
 
-  /// Adds or changes a custom mode. A built-in one is never changed. [servers] is the subset (null or empty: the whole group).
+  /// Adds or changes a custom mode. A built-in one is never changed. [servers] is the subset (null or empty: the whole group), [country] the one
+  /// its servers must be in (empty: any).
   Future<String> saveAutoMode({
     String? id,
     required String? groupId,
@@ -572,6 +573,7 @@ class Repository {
     int maxSwitches = 6,
     int stickyTtlS = 0,
     Set<String>? servers,
+    String country = '',
   }) =>
       db.transaction(() async {
         await ensureAutoModes(groupId);
@@ -603,6 +605,7 @@ class Repository {
                 maxSwitches: Value(maxSwitches),
                 stickyTtlS: Value(stickyTtlS),
                 hasSubset: Value(subset),
+                country: Value(country),
                 position: others.length,
               ));
         } else {
@@ -622,6 +625,7 @@ class Repository {
             maxSwitches: Value(maxSwitches),
             stickyTtlS: Value(stickyTtlS),
             hasSubset: Value(subset),
+            country: Value(country),
           ));
         }
         await (db.delete(db.autoModeServers)..where((s) => s.modeId.equals(modeId))).go();

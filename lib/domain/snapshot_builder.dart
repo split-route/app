@@ -594,6 +594,7 @@ class AutoPlan {
     required this.strategy,
     this.subset = const {},
     this.hasSubset = false,
+    this.country = '',
     this.activeCount = 0,
     this.toleranceMs = 0,
     this.tolerancePct = 0,
@@ -606,12 +607,15 @@ class AutoPlan {
   final String? groupId;
   final String strategy;
   final bool hasSubset;
+
+  /// Only the servers of this country (a two-letter code); empty: any.
+  final String country;
   final Set<String> subset;
   final int activeCount, toleranceMs, tolerancePct, minStayS, intervalS, jitterWeight, maxSwitches, stickyTtlS;
 
   /// The service wants at least two members; fewer is no Auto (null).
   pb.AutoSpec? spec(List<Server> sent, {required String url, required int timeoutSec}) {
-    final members = [for (final s in autoMembers(sent, groupId)) if (!hasSubset || subset.contains(s.id)) s.id];
+    final members = [for (final s in autoMembers(sent, groupId)) if ((!hasSubset || subset.contains(s.id)) && (country.isEmpty || s.country == country)) s.id];
     if (members.length < 2) return null;
     return pb.AutoSpec(
       strategy: strategy,

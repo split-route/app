@@ -19,10 +19,12 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/pause.dart';
+import '../../state/pool_exits.dart';
 import '../../state/prefs.dart';
 import '../../state/service_install.dart';
 import '../../state/services.dart' show apiProvider, internetBlockedProvider, killAlwaysProvider, syncProvider;
 import '../../state/services.dart' show autoModeRowsProvider;
+import '../../store/database.dart' show AutoMode;
 import '../../store/repository.dart' show AutoModeWithServers;
 import '../more/warp_page.dart' show openWarp;
 import '../servers/auto_select.dart' show autoModeLabel;
@@ -31,6 +33,7 @@ import '../settings/kill_switch_section.dart' show showKillSwitch;
 import '../settings/proxy_section.dart' show showConnectionMode;
 import '../shared/actions.dart';
 import '../shared/update_widgets.dart';
+import 'exits_dialog.dart';
 import 'home_widgets.dart';
 
 const _metadataDuration = Duration(milliseconds: 280);
@@ -40,7 +43,7 @@ const _copyDuration = Duration(milliseconds: 1500);
 /// The address the world sees through the selected server, with the country of that address (not of the server: the two can differ, for
 /// example behind a CDN or a gateway that exits elsewhere).
 ///
-/// Looked up when the connection comes up or the server changes.
+/// Looked up when the connection comes up or the server changes. Null for a pool, whose servers each have their own ([poolExitsProvider]).
 /// Retries a few times, never on every connection poll.
 /// Kept alive (not auto-disposed): leaving Home and coming back shows the address at once instead of looking it up again.
 final exitIpProvider = FutureProvider<({String ip, String country, String provider})?>((ref) async {
@@ -48,7 +51,7 @@ final exitIpProvider = FutureProvider<({String ip, String country, String provid
   ref.watch(prefsProvider.select((p) => p.get(D.selectedServer)));
   // The address follows the server Auto moves to. A pool has none to look up: its connections leave through several.
   ref.watch(effectiveServerIdProvider);
-  if (ref.watch(autoPooledProvider)) return null;
+  if (ref.watch(_exitsByServerProvider)) return null;
 
   if (phase != Phase.on) return null;
 
@@ -70,6 +73,9 @@ final exitIpProvider = FutureProvider<({String ip, String country, String provid
 
   return null;
 });
+
+/// Whether the connections leave through several servers. With WARP after them they all leave through Cloudflare.
+final _exitsByServerProvider = Provider<bool>((ref) => ref.watch(autoPooledProvider) && ref.watch(prefsProvider.select((p) => p.get(K.warp))) != 'after');
 
 /// The first page: connection status, traffic, routing controls and latency.
 class HomePage extends ConsumerStatefulWidget {
@@ -150,6 +156,9 @@ class _HomePageState extends ConsumerState<HomePage> {
         : (ref.watch(autoModeRowsProvider).value ?? const <AutoModeWithServers>[])
               .where((m) => m.mode.subscriptionId == (autoGroup == '-' ? null : autoGroup) && m.mode.chosen)
               .firstOrNull;
+    final byServer = on && ref.watch(_exitsByServerProvider);
+    final exits = byServer ? ref.watch(poolExitsProvider) : const PoolExits();
+    final first = exits.known.firstOrNull;
     final poolText = pooled ? l.serverCount(servers.autoActive.length) : null;
 
     final title = switch (phase) {
@@ -187,8 +196,8 @@ class _HomePageState extends ConsumerState<HomePage> {
 
     final ipText = !on
         ? '—'
-        : pooled
-        ? (autoMode?.mode.strategy == 'round_robin' ? l.exitIpVariesByConnection : l.exitIpVariesBySite)
+        : byServer
+        ? first?.ip ?? (autoMode?.mode.strategy == 'round_robin' ? l.exitIpVariesByConnection : l.exitIpVariesBySite)
         : ip.when(
       // Null after the retries all failed: the lookup is not repeated on every visit, so say so instead of looking forever.
       data: (value) => value?.ip ?? '—',
@@ -196,7 +205,8 @@ class _HomePageState extends ConsumerState<HomePage> {
       error: (_, _) => '—',
     );
 
-    final canCopy = on && !pooled && ip.hasValue && ip.value != null;
+    // One address of all of them is there to copy, as a single server's is; else the row opens the list.
+    final canCopy = on && (byServer ? exits.single : ip.hasValue && ip.value != null);
 
     return HomeIdle(
       idle: !on,
@@ -226,9 +236,11 @@ class _HomePageState extends ConsumerState<HomePage> {
                 ipText: ipText,
                 profileName: profile?.name ?? '',
                 canCopy: canCopy,
-                ip: ip.value?.ip,
-                exitFlag: flagOf(ip.value?.country ?? ''),
-                exitNetwork: ip.value?.provider ?? '',
+                ip: byServer ? first?.ip : ip.value?.ip,
+                exitFlag: flagOf((byServer ? first?.country : ip.value?.country) ?? ''),
+                exitNetwork: (byServer ? first?.provider : ip.value?.provider) ?? '',
+                exits: exits,
+                autoMode: autoMode?.mode,
               );
 
               final speed = Row(
@@ -345,6 +357,8 @@ class _HomePageState extends ConsumerState<HomePage> {
         required String? ip,
         required String exitFlag,
         required String exitNetwork,
+        required PoolExits exits,
+        required AutoMode? autoMode,
       }) {
     final c = context.c;
     final l = AppL10n.of(context);
@@ -457,6 +471,8 @@ class _HomePageState extends ConsumerState<HomePage> {
       ],
     );
 
+    // Several countries: their flags say more than one address of them would.
+    final countries = exits.countries;
     final details = AnimatedContainer(
       duration: const Duration(milliseconds: 400),
       width: stacked ? null : (wide ? 250 : 220),
@@ -485,11 +501,15 @@ class _HomePageState extends ConsumerState<HomePage> {
           ),
           const SprHairline(),
           _hoverRow(
-            onTap: canCopy ? () => _copy(ip!) : null,
+            onTap: canCopy ? () => _copy(ip!) : exits.known.isNotEmpty ? () => showPoolExits(context, autoMode) : null,
             childFor: (hover) => DetailRow(
               label: _copied ? l.copied : (hover && canCopy ? l.clickToCopy : l.exitIp),
-              value: ipText,
-              mono: on && canCopy,
+              value: countries.length > 1 ? l.exitIpCount(exits.known.length) : ipText,
+              flags: countries.length > 1 ? [for (final x in countries.take(4)) flagOf(x)] : const [],
+              icon: countries.length > 1 ? LucideIcons.globe : null,
+              mono: on && (canCopy || exits.known.isNotEmpty),
+              more: exits.known.length - 1,
+              trailing: exits.known.isNotEmpty && !canCopy ? chevron : null,
               badge: on && exitFlag.isNotEmpty ? exitFlag : null,
               network: on ? exitNetwork : '',
               tone: c.accent,

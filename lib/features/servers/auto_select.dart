@@ -10,7 +10,9 @@ import '../../core/widgets/app_menu.dart' show SprContextMenu, SprMenuAction;
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/flag_icon.dart';
 import '../../core/widgets/page_scaffold.dart';
+import '../../domain/describe.dart' show flagOf;
 import '../../domain/snapshot_builder.dart' show autoDefaultIntervalS, autoDefaultStickyTtlS, autoMembers, autoMinServers;
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart' show Phase;
@@ -20,7 +22,9 @@ import '../../state/servers.dart';
 import '../../state/services.dart';
 import '../../store/database.dart' as db;
 import '../../store/repository.dart' show AutoModeWithServers, StoreError;
+import '../routing/routing_page.dart' show countryName;
 import 'server_dialogs.dart' show Labeled;
+import 'server_row.dart' show PingChip;
 
 /// The icon of Auto: on its row, and on the servers in its active set.
 const autoIcon = LucideIcons.sparkles;
@@ -30,6 +34,8 @@ String autoKey(String? groupId) => groupId ?? '-';
 
 /// The name of a mode as the menus show it.
 String autoModeLabel(AppL10n l, db.AutoMode m) => _modeName(l, m);
+
+IconData autoModeIcon(db.AutoMode m) => _strategyIcon(m.strategy);
 
 String _modeName(AppL10n l, db.AutoMode m) => !m.builtin
     ? m.name
@@ -286,11 +292,15 @@ class _AutoModeDialog extends ConsumerStatefulWidget {
   ConsumerState<_AutoModeDialog> createState() => _AutoModeDialogState();
 }
 
+/// Which of the group's servers a mode uses.
+enum _Which { all, country, chosen }
+
 class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
   final _name = TextEditingController();
   var _strategy = 'sticky';
   var _active = 5, _tolMs = 30, _tolPct = 20, _minStay = 60, _interval = 0, _jitter = 2, _switches = 6, _ttl = 0;
-  var _subset = false;
+  var _which = _Which.all;
+  var _country = '';
   final _chosen = <String>{};
   String? _error;
 
@@ -309,7 +319,8 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
       _jitter = m.jitterWeight;
       _switches = m.maxSwitches;
       _ttl = m.stickyTtlS;
-      _subset = m.hasSubset;
+      _which = m.hasSubset ? _Which.chosen : (m.country.isEmpty ? _Which.all : _Which.country);
+      _country = m.country;
       _chosen.addAll(src.servers);
     }
   }
@@ -336,10 +347,8 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
 
   Future<void> _save() async {
     final l = AppL10n.of(context);
-    if (_subset && _chosen.length < 2) {
-      setState(() => _error = l.autoModeNeedsTwo);
-      return;
-    }
+    if (_which == _Which.chosen && _chosen.length < 2) return setState(() => _error = l.autoModeNeedsTwo);
+    if (_which == _Which.country && (_byCountry()[_country] ?? 0) < 2) return setState(() => _error = l.autoModeCountryNeedsTwo);
     try {
       final id = await ref.read(repoProvider).saveAutoMode(
             id: widget.editing?.mode.id,
@@ -354,7 +363,8 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
             jitterWeight: _jitter,
             maxSwitches: _switches,
             stickyTtlS: _strategy == 'sticky' ? _ttl : 0,
-            servers: _subset ? _chosen : null,
+            servers: _which == _Which.chosen ? _chosen : null,
+            country: _which == _Which.country ? _country : '',
           );
       // A new mode is the one the group uses from now on.
       if (widget.editing == null) await ref.read(repoProvider).chooseAutoMode(id);
@@ -363,6 +373,17 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
       if (mounted) setState(() => _error = e.message);
     }
   }
+
+  /// How many of the group's servers each country has. A CDN's (XC) is the address's, not where the traffic leaves: not a country.
+  Map<String, int> _byCountry() {
+    final out = <String, int>{};
+    for (final s in autoMembers(ref.read(serverRowsProvider).value ?? const <db.Server>[], widget.groupId)) {
+      if (_hasCountry(s)) out[s.country] = (out[s.country] ?? 0) + 1;
+    }
+    return out;
+  }
+
+  static bool _hasCountry(db.Server s) => s.country.isNotEmpty && s.country != 'XC';
 
   /// 0 stands for the default, whose own number leaves the list so it is not offered twice.
   List<int> _withDefault(List<int> options, int def) => [0, ...options.where((o) => o != def)];
@@ -380,12 +401,32 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
       ? row
       : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [row, Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(note, style: AppText.secondary.copyWith(color: color)))]);
 
+  Widget _member(db.Server row, AppColors c) {
+    final (s, tested, ms, failed) = ref.watch(
+      serversProvider.select((x) => (x.servers.where((s) => s.id == row.id).firstOrNull, x.pings.containsKey(row.id), x.pings[row.id], x.pingErrors[row.id] != null)),
+    );
+    return Row(
+      children: [
+        SprCheckbox(value: _chosen.contains(row.id)),
+        const SizedBox(width: 12),
+        SprFlagIcon(s?.flag ?? '', size: 20, cdn: s?.cdn ?? false),
+        const SizedBox(width: 10),
+        Expanded(child: Text(s?.name ?? row.name, style: AppText.body.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        if (tested) ...[const SizedBox(width: 8), PingChip(ms, failed: failed)],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
     final all = ref.watch(serverRowsProvider).value ?? const <db.Server>[];
     final members = autoMembers(all, widget.groupId);
+    final counts = _byCountry();
+    // The one saved stays on offer when its servers are gone.
+    final countries = {...counts.keys, if (_country.isNotEmpty) _country}.toList()..sort((a, b) => countryName(l, a).compareTo(countryName(l, b)));
+    final unknown = members.where((s) => !_hasCountry(s)).length;
     // Frequent tests are the one setting that costs the person something outside the app.
     final risky = (_interval != 0 && _interval < 120 && _strategy != 'gaming') || _active > 8;
     return SprDialog(
@@ -436,16 +477,52 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
               risky ? l.autoModeRisk : null,
               c.warning,
             ),
-            SprFormRow(title: l.autoModeServers, trailing: SprSelect<bool>(options: const [false, true], selected: _subset, label: (v) => v ? l.autoModeSubset : l.autoModeWhole, onChanged: (v) => setState(() => _subset = v))),
+            SprFormRow(
+              title: l.autoModeServers,
+              trailing: SprSelect<_Which>(
+                options: _Which.values,
+                selected: _which,
+                label: (v) => switch (v) { _Which.all => l.autoModeWhole, _Which.country => l.autoModeCountry, _Which.chosen => l.autoModeSubset },
+                onChanged: (v) => setState(() {
+                  _which = v;
+                  _error = null;
+                  // The country most of them are in, to begin with.
+                  if (v == _Which.country && _country.isEmpty && counts.isNotEmpty) _country = countries.reduce((a, b) => counts[b]! > counts[a]! ? b : a);
+                }),
+              ),
+            ),
+            if (_which == _Which.country)
+              _noted(
+                SprFormRow(
+                  title: l.country,
+                  trailing: countries.isEmpty
+                      ? null
+                      : SprSelect<String>(
+                          options: countries,
+                          selected: _country.isEmpty ? countries.first : _country,
+                          label: (v) => l.autoModeCountryCount(countryName(l, v), counts[v] ?? 0),
+                          leading: SprFlagIcon(flagOf(_country), size: 16),
+                          leadingOf: (v) => SprFlagIcon(flagOf(v), size: 16),
+                          menuWidth: 240,
+                          title: l.country,
+                          onChanged: (v) => setState(() {
+                            _country = v;
+                            _error = null;
+                          }),
+                        ),
+                ),
+                unknown == 0 ? null : l.autoModeCountryUnknown(unknown),
+                c.inkSecondary,
+              ),
           ]),
-          if (_subset)
+          if (_which == _Which.chosen)
             for (final s in members)
               SprPressable(
+                semanticLabel: s.name,
                 onTap: () => setState(() => _chosen.contains(s.id) ? _chosen.remove(s.id) : _chosen.add(s.id)),
-                builder: (_, hover, _, _) => Container(
-                  color: hover ? c.hover : Colors.transparent,
-                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                  child: Row(children: [SprCheckbox(value: _chosen.contains(s.id)), const SizedBox(width: 12), Expanded(child: Text(s.name, style: AppText.body.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis))]),
+                builder: (_, hover, _, focused) => SprRowHighlight(
+                  on: hover || focused,
+                  child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: _member(s, c)),
                 ),
               ),
           if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: AppText.secondary.copyWith(color: c.danger))),

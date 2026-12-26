@@ -214,18 +214,7 @@ class ServerRow extends ConsumerWidget {
                                 child: SprChip(l.testFailed, tone: c.danger),
                               ),
                             )
-                          : SprChip(
-                              ms == null
-                                  ? (pingError != null
-                                        ? l.testFailed
-                                        : l.timeout)
-                                  : '$ms ms',
-                              tone: ms == null
-                                  ? c.danger
-                                  : (ms < 300
-                                        ? c.success
-                                        : (ms <= 1000 ? c.warning : c.danger)),
-                            ),
+                          : PingChip(ms, failed: pingError != null),
                     ),
                   // The menu is a right click (a long press or swipe on a phone): the row shows only its test running.
                   // Centered where a result's badge sits ("192 ms" is about 54 wide), so it lines up with the rows around it.
@@ -355,3 +344,22 @@ class _FailureDialog extends StatelessWidget {
 
 /// The bar of a server inside Auto's set.
 const _autoGold = Color(0xFFE0A526);
+
+/// A server's last test: its time, or how it failed ([ms] is null).
+class PingChip extends StatelessWidget {
+  const PingChip(this.ms, {super.key, required this.failed});
+  final int? ms;
+
+  /// Whether the failure had a reason; without one it is a timeout.
+  final bool failed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final l = AppL10n.of(context);
+    return switch (ms) {
+      null => SprChip(failed ? l.testFailed : l.timeout, tone: c.danger),
+      final ms => SprChip('$ms ms', tone: ms < 300 ? c.success : (ms <= 1000 ? c.warning : c.danger)),
+    };
+  }
+}

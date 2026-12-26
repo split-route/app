@@ -295,6 +295,27 @@ void main() {
     }
   });
 
+  test('an upgrade from version 16 gives the modes a country, any, and keeps them and their servers', () async {
+    final dir = Directory.systemTemp.createTempSync('mig');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/v16.db');
+    var db = AppDatabase(NativeDatabase(file));
+    await db.select(db.profiles).get();
+    await db.close();
+    final r = raw.sqlite3.open(file.path);
+    r.execute('ALTER TABLE auto_modes DROP COLUMN country');
+    r.execute("INSERT INTO servers (id, name, protocol, options, position) VALUES ('t1', 'A', 'vless', '{}', 0)");
+    r.execute("INSERT INTO auto_modes (id, name, chosen, strategy, has_subset, position) VALUES ('m1', 'Mine', 1, 'fastest', 1, 0)");
+    r.execute("INSERT INTO auto_mode_servers (mode_id, server_id) VALUES ('m1', 't1')");
+    r.execute('PRAGMA user_version = 16');
+    r.close();
+    db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+    final m = (await db.select(db.autoModes).get()).single;
+    expect((m.name, m.chosen, m.hasSubset, m.country), ('Mine', true, true, ''));
+    expect((await db.select(db.autoModeServers).get()).single.serverId, 't1');
+  });
+
   test('an upgrade from version 12 gives every group with built-in modes Highest Speed, and marks OpenConnect servers as signing in', () async {
     final dir = Directory.systemTemp.createTempSync('mig');
     addTearDown(() => dir.deleteSync(recursive: true));

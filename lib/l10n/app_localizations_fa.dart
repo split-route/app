@@ -168,6 +168,30 @@ class AppL10nFa extends AppL10n {
   String get clickToCopy => 'برای کپی کلیک کنید';
 
   @override
+  String get exitIps => 'آدرس‌های IP خروجی';
+
+  @override
+  String get exitIpUnknown => 'هنوز مشخص نیست';
+
+  @override
+  String get exitIpsBySite =>
+      'اتصال‌ها بر اساس سایت تقسیم می‌شوند: هر سایت روی یک سرور می‌ماند.';
+
+  @override
+  String get exitIpsByConnection =>
+      'هر اتصال جدید به سرور بعدی می‌رود، پس یک سایت ممکن است از چند سرور استفاده کند.';
+
+  @override
+  String exitIpCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count آدرس',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get copied => 'کپی شد';
 
   @override
@@ -866,6 +890,9 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get usageUnknownApp => 'برنامه نامشخص';
+
+  @override
+  String get usageSpeedTests => 'تست‌های سرعت';
 
   @override
   String get usageDeletedServer => 'سرور حذف‌شده';
@@ -2149,6 +2176,29 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get autoModeWhole => 'کل گروه';
+
+  @override
+  String get autoModeCountry => 'بر اساس کشور';
+
+  @override
+  String autoModeCountryCount(String country, int count) {
+    return '$country ($count)';
+  }
+
+  @override
+  String get autoModeCountryNeedsTwo =>
+      'کشوری را انتخاب کنید که دست‌کم دو سرور دارد.';
+
+  @override
+  String autoModeCountryUnknown(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'کشور $count سرور هنوز مشخص نیست. برای مشخص شدن، آن‌ها را تست کنید.',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get autoModeSubset => 'فقط سرورهایی که انتخاب می‌کنم';

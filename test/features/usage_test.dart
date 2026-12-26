@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
 import 'package:splitroute/core/format.dart' show bytesText;
 import 'package:splitroute/core/theme/theme.dart';
+import 'package:splitroute/core/widgets/basics.dart' show SprRowHighlight;
 import 'package:splitroute/core/widgets/controls.dart' show SprSelect;
 import 'package:splitroute/domain/usage.dart';
 import 'package:splitroute/features/more/tool_page.dart' show ToolBack;
@@ -39,6 +40,32 @@ void main() {
       _entry(1, pooled: true, down: 8),
     ]);
     expect([for (final r in rows) (r.app, r.server, r.down, r.up)], [('/Applications/Web.app', 's1', 3, 5), ('com.example.app', usageDirect, 4, 0), ('', usageAuto, 8, 0)]);
+  });
+
+  testWidgets('the speed tests are a row of their own, which no rule can be made of', (t) async {
+    final h = await t.runAsync(harness) as Harness;
+    late UsageNames names;
+    await t.pumpWidget(ProviderScope(
+      overrides: h.overrides,
+      child: MaterialApp(
+        theme: buildTheme(Brightness.light),
+        localizationsDelegates: AppL10n.localizationsDelegates,
+        home: Consumer(
+          builder: (context, ref, _) {
+            names = UsageNames(AppL10n.of(context), ref);
+            return const UsageDetails(UsageBy.app, UsageTotal(usageSpeedTests, up: 1, down: 2));
+          },
+        ),
+      ),
+    ));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(names.name(UsageBy.app, usageSpeedTests), 'Speed tests');
+    expect(find.text('Speed tests'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.gauge), findsOneWidget);
+    expect(find.byIcon(LucideIcons.listPlus), findsNothing);
+    expect(find.byIcon(LucideIcons.copy), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(minutes: 1));
   });
 
   test('Split Route has its name and icon among the apps of the traffic, not in the list rules choose from', () async {
@@ -254,6 +281,59 @@ void main() {
     await t.pump(const Duration(minutes: 2));
   });
 
+  testWidgets('a row of the details opens its own in the same dialog, with a way back to where it was', (t) async {
+    final h = await t.runAsync(() => harness(prefsValues: {'usage': true})) as Harness;
+    final now = usageSlotOf(DateTime.now());
+    await t.runAsync(() async {
+      await h.db.batch((b) => b.insertAll(h.db.usageRows, usageRowsOf([
+        _entry(now, app: 'org.one', site: 'a.com', tunnel: 's1', down: 5000),
+        _entry(now, app: 'org.one', site: '192.0.2.7', tunnel: 's1', down: 900),
+        _entry(now, app: 'org.two', site: 'a.com', tunnel: 's2', down: 3000),
+      ])));
+    });
+    t.view.physicalSize = const Size(1000, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [...h.overrides, installedAppsProvider.overrideWith((ref) async => const [])],
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          home: const Scaffold(body: UsageDetails(UsageBy.app, UsageTotal('org.one', down: 5900, up: 0))),
+        ),
+      ),
+    );
+    Future<void> tap(Finder f) async {
+      await t.tap(f);
+      for (var i = 0; i < 10; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    for (var i = 0; i < 10; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byTooltip('Back'), findsNothing);
+    final tile = t.getRect(find.byType(UsageTile).first), list = t.getRect(find.descendant(of: find.byType(UsageDetails), matching: find.byType(ListView)));
+    expect(list.left, lessThanOrEqualTo(tile.left - SprRowHighlight.reach), reason: "the highlight is not cut by the list's edge");
+    expect(list.right, greaterThanOrEqualTo(tile.right + SprRowHighlight.reach));
+    await tap(find.text('a.com'));
+    expect(find.text('org.two'), findsOneWidget, reason: "the site's own details: everything that used it");
+    expect(find.byType(UsageDetails), findsOneWidget);
+    await tap(find.text('org.two'));
+    await tap(find.byTooltip('Back'));
+    expect(find.text('org.two'), findsOneWidget);
+    await tap(find.text('org.one'));
+    expect(find.byTooltip('Back'), findsNothing, reason: 'where it began, not a step further');
+    await tap(find.text('192.0.2.7'));
+    expect(find.byIcon(LucideIcons.listPlus), findsOneWidget, reason: 'an address can still go to a rule');
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(minutes: 1));
+  });
+
   for (final locale in ['en', 'fa']) {
     testWidgets('what has no name is one site, and opens on its addresses, $locale', (t) async {
       final h = await t.runAsync(() => harness(prefsValues: {'locale': locale, 'usage': true})) as Harness;
@@ -292,8 +372,10 @@ void main() {
       expect(find.text('2001:67c:4e8::a'), findsOneWidget);
       expect(find.descendant(of: find.byType(UsageDetails), matching: find.text('telegram.org')), findsNothing);
       await _shot('addresses_$locale');
-      // An address goes to a rule at once.
+      // An address has a way to a rule in its own details.
       await t.tap(find.text('149.154.167.51'));
+      await settle();
+      await t.tap(find.byTooltip(l.ruleAddTo));
       await settle();
       expect(find.text(l.ruleAddTo), findsOneWidget);
       expect(find.text(l.ruleMatchAddress), findsOneWidget);

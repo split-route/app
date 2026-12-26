@@ -333,6 +333,7 @@ class SyncNotifier extends Notifier<SyncState> {
           groupId: gid,
           strategy: m.mode.strategy,
           hasSubset: m.mode.hasSubset,
+          country: m.mode.country,
           subset: m.servers,
           activeCount: m.mode.activeCount,
           toleranceMs: m.mode.toleranceMs,

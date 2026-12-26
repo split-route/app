@@ -230,6 +230,9 @@ class AutoModes extends Table {
   /// True: only the servers in [AutoModeServers] are members. Kept apart from those rows, which a subscription's refresh can delete:
   /// a subset that lost every server must not read as "the whole group".
   BoolColumn get hasSubset => boolean().withDefault(const Constant(false))();
+
+  /// A two-letter code: only the group's servers that have this [Servers.country] now are members. '' is any.
+  TextColumn get country => text().withDefault(const Constant(''))();
   IntColumn get position => integer()();
   @override
   Set<Column> get primaryKey => {id};
@@ -248,7 +251,7 @@ class AutoModeServers extends Table {
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
-  static const version = 16;
+  static const version = 17;
 
   /// The database in [file], created 0600: it holds what a server needs that is not a secret (its keys and passwords are in
   /// `Secrets`), and the person's rules. Opening is lazy: the first query opens it and runs any migration ([AppUpgrader] does that
@@ -427,6 +430,8 @@ class AppDatabase extends _$AppDatabase {
       if (!await _hasTable('auto_mode_servers')) await m.createTable(autoModeServers);
       await _autoModeIndexes();
     }
+    // Here and not last: the table rebuilds below copy every column of today's schema.
+    if (from < 17) await add(autoModes, autoModes.country);
     if (from < 9) {
       // The per-connection strategies: the CHECK on `strategy` has to change, which SQLite only does by rebuilding the table, and a TTL
       // column joins. Rows are copied by name; the subset rows (a foreign key to it) must survive the rebuild. Drift carries the indexes

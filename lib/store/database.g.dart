@@ -3879,6 +3879,18 @@ class $AutoModesTable extends AutoModes
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _countryMeta = const VerificationMeta(
+    'country',
+  );
+  @override
+  late final GeneratedColumn<String> country = GeneratedColumn<String>(
+    'country',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _positionMeta = const VerificationMeta(
     'position',
   );
@@ -3907,6 +3919,7 @@ class $AutoModesTable extends AutoModes
     maxSwitches,
     stickyTtlS,
     hasSubset,
+    country,
     position,
   ];
   @override
@@ -4035,6 +4048,12 @@ class $AutoModesTable extends AutoModes
         hasSubset.isAcceptableOrUnknown(data['has_subset']!, _hasSubsetMeta),
       );
     }
+    if (data.containsKey('country')) {
+      context.handle(
+        _countryMeta,
+        country.isAcceptableOrUnknown(data['country']!, _countryMeta),
+      );
+    }
     if (data.containsKey('position')) {
       context.handle(
         _positionMeta,
@@ -4112,6 +4131,10 @@ class $AutoModesTable extends AutoModes
         DriftSqlType.bool,
         data['${effectivePrefix}has_subset'],
       )!,
+      country: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}country'],
+      )!,
       position: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}position'],
@@ -4152,6 +4175,9 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
   /// True: only the servers in [AutoModeServers] are members. Kept apart from those rows, which a subscription's refresh can delete:
   /// a subset that lost every server must not read as "the whole group".
   final bool hasSubset;
+
+  /// A two-letter code: only the group's servers that have this [Servers.country] now are members. '' is any.
+  final String country;
   final int position;
   const AutoMode({
     required this.id,
@@ -4169,6 +4195,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
     required this.maxSwitches,
     required this.stickyTtlS,
     required this.hasSubset,
+    required this.country,
     required this.position,
   });
   @override
@@ -4191,6 +4218,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
     map['max_switches'] = Variable<int>(maxSwitches);
     map['sticky_ttl_s'] = Variable<int>(stickyTtlS);
     map['has_subset'] = Variable<bool>(hasSubset);
+    map['country'] = Variable<String>(country);
     map['position'] = Variable<int>(position);
     return map;
   }
@@ -4214,6 +4242,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
       maxSwitches: Value(maxSwitches),
       stickyTtlS: Value(stickyTtlS),
       hasSubset: Value(hasSubset),
+      country: Value(country),
       position: Value(position),
     );
   }
@@ -4239,6 +4268,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
       maxSwitches: serializer.fromJson<int>(json['maxSwitches']),
       stickyTtlS: serializer.fromJson<int>(json['stickyTtlS']),
       hasSubset: serializer.fromJson<bool>(json['hasSubset']),
+      country: serializer.fromJson<String>(json['country']),
       position: serializer.fromJson<int>(json['position']),
     );
   }
@@ -4261,6 +4291,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
       'maxSwitches': serializer.toJson<int>(maxSwitches),
       'stickyTtlS': serializer.toJson<int>(stickyTtlS),
       'hasSubset': serializer.toJson<bool>(hasSubset),
+      'country': serializer.toJson<String>(country),
       'position': serializer.toJson<int>(position),
     };
   }
@@ -4281,6 +4312,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
     int? maxSwitches,
     int? stickyTtlS,
     bool? hasSubset,
+    String? country,
     int? position,
   }) => AutoMode(
     id: id ?? this.id,
@@ -4300,6 +4332,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
     maxSwitches: maxSwitches ?? this.maxSwitches,
     stickyTtlS: stickyTtlS ?? this.stickyTtlS,
     hasSubset: hasSubset ?? this.hasSubset,
+    country: country ?? this.country,
     position: position ?? this.position,
   );
   AutoMode copyWithCompanion(AutoModesCompanion data) {
@@ -4333,6 +4366,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
           ? data.stickyTtlS.value
           : this.stickyTtlS,
       hasSubset: data.hasSubset.present ? data.hasSubset.value : this.hasSubset,
+      country: data.country.present ? data.country.value : this.country,
       position: data.position.present ? data.position.value : this.position,
     );
   }
@@ -4355,6 +4389,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
           ..write('maxSwitches: $maxSwitches, ')
           ..write('stickyTtlS: $stickyTtlS, ')
           ..write('hasSubset: $hasSubset, ')
+          ..write('country: $country, ')
           ..write('position: $position')
           ..write(')'))
         .toString();
@@ -4377,6 +4412,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
     maxSwitches,
     stickyTtlS,
     hasSubset,
+    country,
     position,
   );
   @override
@@ -4398,6 +4434,7 @@ class AutoMode extends DataClass implements Insertable<AutoMode> {
           other.maxSwitches == this.maxSwitches &&
           other.stickyTtlS == this.stickyTtlS &&
           other.hasSubset == this.hasSubset &&
+          other.country == this.country &&
           other.position == this.position);
 }
 
@@ -4417,6 +4454,7 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
   final Value<int> maxSwitches;
   final Value<int> stickyTtlS;
   final Value<bool> hasSubset;
+  final Value<String> country;
   final Value<int> position;
   final Value<int> rowid;
   const AutoModesCompanion({
@@ -4435,6 +4473,7 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
     this.maxSwitches = const Value.absent(),
     this.stickyTtlS = const Value.absent(),
     this.hasSubset = const Value.absent(),
+    this.country = const Value.absent(),
     this.position = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -4454,6 +4493,7 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
     this.maxSwitches = const Value.absent(),
     this.stickyTtlS = const Value.absent(),
     this.hasSubset = const Value.absent(),
+    this.country = const Value.absent(),
     required int position,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -4476,6 +4516,7 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
     Expression<int>? maxSwitches,
     Expression<int>? stickyTtlS,
     Expression<bool>? hasSubset,
+    Expression<String>? country,
     Expression<int>? position,
     Expression<int>? rowid,
   }) {
@@ -4495,6 +4536,7 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
       if (maxSwitches != null) 'max_switches': maxSwitches,
       if (stickyTtlS != null) 'sticky_ttl_s': stickyTtlS,
       if (hasSubset != null) 'has_subset': hasSubset,
+      if (country != null) 'country': country,
       if (position != null) 'position': position,
       if (rowid != null) 'rowid': rowid,
     });
@@ -4516,6 +4558,7 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
     Value<int>? maxSwitches,
     Value<int>? stickyTtlS,
     Value<bool>? hasSubset,
+    Value<String>? country,
     Value<int>? position,
     Value<int>? rowid,
   }) {
@@ -4535,6 +4578,7 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
       maxSwitches: maxSwitches ?? this.maxSwitches,
       stickyTtlS: stickyTtlS ?? this.stickyTtlS,
       hasSubset: hasSubset ?? this.hasSubset,
+      country: country ?? this.country,
       position: position ?? this.position,
       rowid: rowid ?? this.rowid,
     );
@@ -4588,6 +4632,9 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
     if (hasSubset.present) {
       map['has_subset'] = Variable<bool>(hasSubset.value);
     }
+    if (country.present) {
+      map['country'] = Variable<String>(country.value);
+    }
     if (position.present) {
       map['position'] = Variable<int>(position.value);
     }
@@ -4615,6 +4662,7 @@ class AutoModesCompanion extends UpdateCompanion<AutoMode> {
           ..write('maxSwitches: $maxSwitches, ')
           ..write('stickyTtlS: $stickyTtlS, ')
           ..write('hasSubset: $hasSubset, ')
+          ..write('country: $country, ')
           ..write('position: $position, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -8347,6 +8395,7 @@ typedef $$AutoModesTableCreateCompanionBuilder = AutoModesCompanion Function({
   Value<int> maxSwitches,
   Value<int> stickyTtlS,
   Value<bool> hasSubset,
+  Value<String> country,
   required int position,
   Value<int> rowid,
 });
@@ -8366,6 +8415,7 @@ typedef $$AutoModesTableUpdateCompanionBuilder = AutoModesCompanion Function({
   Value<int> maxSwitches,
   Value<int> stickyTtlS,
   Value<bool> hasSubset,
+  Value<String> country,
   Value<int> position,
   Value<int> rowid,
 });
@@ -8489,6 +8539,11 @@ class $$AutoModesTableFilterComposer
 
   ColumnFilters<bool> get hasSubset => $composableBuilder(
     column: $table.hasSubset,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get country => $composableBuilder(
+    column: $table.country,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -8625,6 +8680,11 @@ class $$AutoModesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get country => $composableBuilder(
+    column: $table.country,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get position => $composableBuilder(
     column: $table.position,
     builder: (column) => ColumnOrderings(column),
@@ -8716,6 +8776,9 @@ class $$AutoModesTableAnnotationComposer
 
   GeneratedColumn<bool> get hasSubset =>
       $composableBuilder(column: $table.hasSubset, builder: (column) => column);
+
+  GeneratedColumn<String> get country =>
+      $composableBuilder(column: $table.country, builder: (column) => column);
 
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
@@ -8815,6 +8878,7 @@ class $$AutoModesTableTableManager
                 Value<int> maxSwitches = const Value.absent(),
                 Value<int> stickyTtlS = const Value.absent(),
                 Value<bool> hasSubset = const Value.absent(),
+                Value<String> country = const Value.absent(),
                 Value<int> position = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => AutoModesCompanion(
@@ -8833,6 +8897,7 @@ class $$AutoModesTableTableManager
                 maxSwitches: maxSwitches,
                 stickyTtlS: stickyTtlS,
                 hasSubset: hasSubset,
+                country: country,
                 position: position,
                 rowid: rowid,
               ),
@@ -8853,6 +8918,7 @@ class $$AutoModesTableTableManager
                 Value<int> maxSwitches = const Value.absent(),
                 Value<int> stickyTtlS = const Value.absent(),
                 Value<bool> hasSubset = const Value.absent(),
+                Value<String> country = const Value.absent(),
                 required int position,
                 Value<int> rowid = const Value.absent(),
               }) => AutoModesCompanion.insert(
@@ -8871,6 +8937,7 @@ class $$AutoModesTableTableManager
                 maxSwitches: maxSwitches,
                 stickyTtlS: stickyTtlS,
                 hasSubset: hasSubset,
+                country: country,
                 position: position,
                 rowid: rowid,
               ),
