@@ -55,7 +55,7 @@ class _ModeBox extends StatelessWidget {
     final l = AppL10n.of(context);
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(Radii.row)),
+      decoration: BoxDecoration(border: Border.all(color: c.hairline), borderRadius: BorderRadius.circular(Radii.row)),
       child: Row(
         children: [
           SprIconTile(icon: autoModeIcon(mode), tone: c.accent, size: 34),
