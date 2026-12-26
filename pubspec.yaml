@@ -3,7 +3,7 @@ description: "Split Route: smart routing and a VPN client, on top of the split-r
 publish_to: 'none'
 
 # The build name and number; CI's release build passes its own (--build-name, --build-number).
-version: 0.15.2+1
+version: 0.16.0+1
 
 environment:
   sdk: ^3.14.0
