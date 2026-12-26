@@ -640,7 +640,7 @@ class _SpeedChart extends StatelessWidget {
 }
 
 /// How long a chart takes to move to new values: at once when the system asks for less motion.
-Duration _chartMotion(BuildContext context) => MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 450);
+Duration chartMotion(BuildContext context) => MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 450);
 
 /// What a chart draws stronger: the slot under the pointer. Both parts move smoothly, so from one slot to the next the emphasis passes
 /// over what is between them.
@@ -660,7 +660,7 @@ class _Focus {
   double alpha(int i) => 1 - 0.55 * (strength - on(i));
 
   /// The chart's own animation is for new values; while the emphasis moves it would only trail behind.
-  Duration motion(BuildContext context) => strength > 0 ? Duration.zero : _chartMotion(context);
+  Duration motion(BuildContext context) => strength > 0 ? Duration.zero : chartMotion(context);
 }
 
 /// What a chart shows of the slot under the pointer, wherever in the slot's share of the plot it is: a dashed line behind the chart and

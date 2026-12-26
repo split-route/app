@@ -186,9 +186,19 @@ final statsRangeProvider = Provider<StatsRange>((ref) {
 /// What each app, site or server carried in a range, the most first.
 final usageProvider = FutureProvider.autoDispose.family<List<UsageTotal>, (StatsRange, UsageBy)>((ref, q) {
   ref.watch(trafficLogProvider);
-  final (count, step) = rangeShape(q.$1);
-  return ref.watch(repoProvider).usageSince(usageSlotOf(rangeStart(q.$1, DateTime.now(), count, step)), q.$2);
+  return ref.watch(repoProvider).usageSince(_firstUsageSlot(q.$1), q.$2);
 });
+
+/// What one app, site or server (its [UsageBy] and key) carried in a range, by the others it was with, the most first.
+final usageWithinProvider = FutureProvider.autoDispose.family<List<UsageTotal>, (StatsRange, UsageBy, String, UsageBy)>((ref, q) {
+  ref.watch(trafficLogProvider);
+  return ref.watch(repoProvider).usageWithin(_firstUsageSlot(q.$1), q.$2, q.$3, q.$4);
+});
+
+int _firstUsageSlot(StatsRange range) {
+  final (count, step) = rangeShape(range);
+  return usageSlotOf(rangeStart(range, DateTime.now(), count, step));
+}
 
 /// Folded subscription groups (the preference stores their ids).
 class CollapsedNotifier extends Notifier<Set<String>> {

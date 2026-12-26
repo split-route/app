@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:text_roller/text_roller.dart';
 
 import '../../core/format.dart';
 import '../../core/responsive.dart';
@@ -15,6 +17,7 @@ import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/flag_icon.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../core/widgets/site_icon.dart';
+import '../../core/widgets/toast.dart';
 import '../../domain/usage.dart';
 import '../../l10n/app_localizations.dart';
 import '../../link/daemon_link.dart' show usageApiRev;
@@ -28,6 +31,7 @@ import '../../state/site_icons.dart';
 import '../connections/connections_page.dart' show ProgramIcon;
 import '../more/tool_page.dart';
 import '../routing/routing_page.dart' show actionIcon, actionTone;
+import 'statistics_page.dart' show chartMotion;
 import 'usage_page.dart';
 
 String statsRangeLabel(AppL10n l, StatsRange r) => switch (r) { StatsRange.today => l.rangeToday, StatsRange.week => l.rangeWeek, StatsRange.month => l.rangeMonth, StatsRange.threeMonths => l.range3Months };
@@ -83,7 +87,7 @@ class _UsageCardState extends ConsumerState<UsageCard> {
               child: Text(l.usageEmpty, textAlign: TextAlign.center, style: AppText.body.copyWith(color: c.inkSecondary)),
             )
           else ...[
-            for (final r in rows.take(_few)) UsageTile(r, by: by, names: names, most: rows.first.total),
+            for (final r in rows.take(_few)) UsageTile(r, by: by, names: names, most: rows.first.total, onTap: () => showUsageDetails(context, by, r)),
             if (rows.length > _few) ...[
               const SizedBox(height: 8),
               SprButton(l.usageShowAll(rows.length), onPressed: () => openTool(context, ref, Destination.usage, const UsagePage())),
@@ -136,51 +140,235 @@ class _SiteIcon extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => SprSiteIcon(site, picture: ref.watch(siteIconProvider(site)).value);
 }
 
-/// One app, site or server: its data, and a bar of its share of the [most] any of them used.
+/// A number that rolls to its next value.
+Widget _amount(BuildContext context, String text, TextStyle style, Color color) =>
+    // A roller doesn't follow the system's text size by itself.
+    TextRoller(text, style: style.copyWith(color: color, fontSize: MediaQuery.textScalerOf(context).scale(style.fontSize!)));
+
+class _DownUp extends StatelessWidget {
+  const _DownUp(this.row);
+  final UsageTotal row;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.c.inkSecondary;
+    // Two of them, so that one growing longer doesn't roll the other's digits.
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      textDirection: TextDirection.ltr,
+      children: [
+        _amount(context, '↓ ${bytesText(row.down)}', AppText.secondary, color),
+        const SizedBox(width: 12),
+        _amount(context, '↑ ${bytesText(row.up)}', AppText.secondary, color),
+      ],
+    );
+  }
+}
+
+/// One app, site or server: its data, and a bar of its share of the [most] any of them used. Both move to new values, so it is known by
+/// what it is of: when two change places, neither runs from the other's numbers.
 class UsageTile extends StatelessWidget {
-  const UsageTile(this.row, {super.key, required this.by, required this.names, required this.most});
+  UsageTile(this.row, {required this.by, required this.names, required this.most, this.onTap}) : super(key: keyOf(by, row));
   final UsageTotal row;
   final UsageBy by;
   final UsageNames names;
   final int most;
+  final VoidCallback? onTap;
+
+  static Key keyOf(UsageBy by, UsageTotal row) => ValueKey((by, row.key));
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final small = AppText.secondary.copyWith(color: c.inkSecondary);
-    return MergeSemantics(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Row(children: [
-          SizedBox.square(dimension: 24, child: Center(child: names.icon(by, row.key, c))),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(child: Text(names.name(by, row.key), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.body.copyWith(color: c.ink))),
-                const SizedBox(width: 12),
-                Text(bytesText(row.total), textDirection: TextDirection.ltr, style: AppText.bodyStrong.copyWith(color: c.ink)),
-              ]),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(2),
-                child: ColoredBox(
-                  color: c.hairline,
-                  child: FractionallySizedBox(
-                    alignment: AlignmentDirectional.centerStart,
-                    widthFactor: (row.total / math.max(1, most)).clamp(0.01, 1),
-                    child: SizedBox(height: 4, child: ColoredBox(color: c.accent)),
-                  ),
+    final name = names.name(by, row.key);
+    final address = by == UsageBy.site && isUsageAddress(row.key);
+    final tile = Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(children: [
+        SizedBox.square(dimension: 24, child: Center(child: names.icon(by, row.key, c))),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  // An address keeps its order in Persian, on the side the names are on.
+                  textDirection: address ? TextDirection.ltr : null,
+                  textAlign: address && context.isRtl ? TextAlign.right : null,
+                  style: AppText.body.copyWith(color: c.ink),
                 ),
               ),
-              const SizedBox(height: 4),
-              Text('↓ ${bytesText(row.down)}   ↑ ${bytesText(row.up)}', textDirection: TextDirection.ltr, style: small),
+              const SizedBox(width: 12),
+              _amount(context, bytesText(row.total), AppText.bodyStrong, c.ink),
             ]),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: ColoredBox(
+                color: c.hairline,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: (row.total / math.max(1, most)).clamp(0.01, 1)),
+                  duration: chartMotion(context),
+                  curve: Curves.easeOut,
+                  builder: (_, share, bar) => FractionallySizedBox(alignment: AlignmentDirectional.centerStart, widthFactor: share, child: bar),
+                  child: SizedBox(height: 4, child: ColoredBox(color: c.accent)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            _DownUp(row),
+          ]),
+        ),
+      ]),
+    );
+    if (onTap == null) return MergeSemantics(child: tile);
+    return SprPressable(
+      onTap: onTap,
+      semanticLabel: '$name, ${bytesText(row.total)}',
+      // The highlight reaches past the row, whose icon and numbers stay on the edges of what is around it.
+      builder: (_, hover, _, focused) => Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: -8,
+            right: -8,
+            top: 0,
+            bottom: 0,
+            child: AnimatedContainer(
+              duration: kFast,
+              decoration: BoxDecoration(color: hover || focused ? c.hover : c.hover.withValues(alpha: 0), borderRadius: BorderRadius.circular(Radii.row)),
+            ),
           ),
-        ]),
+          tile,
+        ],
       ),
     );
   }
+}
+
+/// What an app, a site or a server ([of], [row]) used, by the others it was with.
+Future<void> showUsageDetails(BuildContext context, UsageBy of, UsageTotal row) => showAppDialog<void>(context, (_) => UsageDetails(of, row));
+
+class UsageDetails extends ConsumerStatefulWidget {
+  const UsageDetails(this.of, this.opened, {super.key});
+  final UsageBy of;
+  final UsageTotal opened;
+
+  @override
+  ConsumerState<UsageDetails> createState() => _UsageDetailsState();
+}
+
+class _UsageDetailsState extends ConsumerState<UsageDetails> {
+  /// What has no name is shown by its addresses first.
+  late final _nameless = widget.of == UsageBy.site && widget.opened.key.isEmpty;
+  late final _others = [if (_nameless) UsageBy.site, for (final b in UsageBy.values) if (b != widget.of) b];
+  late var _by = _others.first;
+
+  /// What was shown before another range has loaded: shown meanwhile, so the dialog doesn't change its size twice.
+  late var _now = widget.opened;
+  final _rows = <UsageBy, List<UsageTotal>>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final l = AppL10n.of(context);
+    final of = widget.of, key = widget.opened.key;
+    final range = ref.watch(statsRangeProvider);
+    final names = UsageNames(l, ref);
+    if (ref.watch(usageProvider((range, of))).value case final all?) {
+      _now = all.where((r) => r.key == key).firstOrNull ?? UsageTotal(key, up: 0, down: 0);
+    }
+    final now = _now;
+    // Both, so that the other tab is there at once.
+    for (final b in _others) {
+      if (ref.watch(usageWithinProvider((range, of, key, b))).value case final loaded?) _rows[b] = loaded;
+    }
+    final rows = _rows[_by];
+    final name = names.name(of, key);
+    // An app's path (its package on Android) or a domain; a server's id says nothing to anyone.
+    final copied = switch (of) { UsageBy.app => key, UsageBy.site => key == usageOtherSites ? '' : key, UsageBy.server => '' };
+    return SprDialog(
+      title: name,
+      subtitle: copied.isEmpty || copied == name ? null : copied,
+      subtitleLtr: true,
+      leading: names.icon(of, key, c),
+      width: 460,
+      scrollable: false,
+      trailing: copied.isEmpty
+          ? null
+          : SprRoundButton(
+              icon: LucideIcons.copy,
+              size: 30,
+              tooltip: l.copy,
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: copied));
+                if (context.mounted) showToast(context, l.copied);
+              },
+            ),
+      actions: [SprButton(l.close, onPressed: () => Navigator.pop(context))],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _amount(context, bytesText(now.total), AppText.heading, c.ink),
+                    const SizedBox(height: 4),
+                    // Large text on a phone: smaller rather than cut.
+                    FittedBox(fit: BoxFit.scaleDown, child: _DownUp(now)),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              SprSelect<StatsRange>(
+                options: StatsRange.values,
+                selected: range,
+                title: l.usageRange,
+                width: 120,
+                label: (r) => statsRangeLabel(l, r),
+                onChanged: (r) => ref.setPref(K.statsRange, r.name),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SprSegmentTabs<UsageBy>(options: _others, selected: _by, expand: true, label: (b) => _nameless && b == UsageBy.site ? l.usageAddresses : usageByLabel(l, b), onChanged: (b) => setState(() => _by = b)),
+          const SizedBox(height: 8),
+          if (rows == null)
+            const SizedBox(height: 96)
+          else if (rows.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
+              child: Text(l.nothingRecorded, textAlign: TextAlign.center, style: AppText.body.copyWith(color: c.inkSecondary)),
+            )
+          else
+            Flexible(
+              child: ListView.builder(
+                key: ValueKey(_by),
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                itemCount: rows.length,
+                findChildIndexCallback: (key) => usageIndexOf(_by, rows, key),
+                itemBuilder: (_, i) => UsageTile(rows[i], by: _by, names: names, most: rows.first.total),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Where the tile with [key] is now, for a lazy list to move it with its state.
+int? usageIndexOf(UsageBy by, List<UsageTotal> rows, Key key) {
+  final i = rows.indexWhere((r) => UsageTile.keyOf(by, r) == key);
+  return i < 0 ? null : i;
 }
 
 /// What Statistics records, and clearing it.

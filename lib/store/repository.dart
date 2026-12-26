@@ -389,12 +389,21 @@ class Repository {
     return usageSlotOf(DateTime(t.year, t.month, t.day + days, hour));
   }
 
-  /// The most used first: what each app, site or server ([by]) carried since [slot].
-  Future<List<UsageTotal>> usageSince(int slot, UsageBy by) => db
-      .customSelect(
-        'SELECT ${by.name} AS k, sum(up) AS u, sum(down) AS d FROM usage_rows WHERE slot >= ? GROUP BY k ORDER BY sum(up) + sum(down) DESC, k',
-        variables: [Variable(slot)],
-      )
+  /// In SQL: the site is an address (see [isUsageAddress]). No name ends in a digit or has a colon.
+  static const _isAddress = "(site LIKE '%:%' OR (site != '' AND site NOT GLOB '*[^0-9.]*'))";
+
+  /// The most used first: what each app, site or server ([by]) carried since [slot]. What has no name is one, with an empty key.
+  Future<List<UsageTotal>> usageSince(int slot, UsageBy by) =>
+      _usage(by == UsageBy.site ? "CASE WHEN $_isAddress THEN '' ELSE site END" : by.name, 'slot >= ?', [Variable(slot)]);
+
+  /// What [key], one of [of], carried since [slot], by the apps, sites or servers ([by]) it was with; the most first. Here the addresses
+  /// of what has no name are apart; the empty site as [key] is all of them.
+  Future<List<UsageTotal>> usageWithin(int slot, UsageBy of, String key, UsageBy by) => of == UsageBy.site && key.isEmpty
+      ? _usage(by.name, "slot >= ? AND (site = '' OR $_isAddress)", [Variable(slot)])
+      : _usage(by.name, 'slot >= ? AND ${of.name} = ?', [Variable(slot), Variable(key)]);
+
+  Future<List<UsageTotal>> _usage(String key, String where, List<Variable> variables) => db
+      .customSelect('SELECT $key AS k, sum(up) AS u, sum(down) AS d FROM usage_rows WHERE $where GROUP BY k ORDER BY sum(up) + sum(down) DESC, k', variables: variables)
       .map((r) => UsageTotal(r.read<String>('k'), up: r.read<int>('u'), down: r.read<int>('d')))
       .get();
 

@@ -64,7 +64,8 @@ class _UsagePageState extends ConsumerState<UsagePage> {
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.fromLTRB(gutter, 0, gutter, 16 + MediaQuery.viewPaddingOf(context).bottom),
         itemCount: shown.length,
-        itemBuilder: (_, i) => UsageTile(shown[i], by: b, names: names, most: all.first.total),
+        findChildIndexCallback: (key) => usageIndexOf(b, shown, key),
+        itemBuilder: (_, i) => UsageTile(shown[i], by: b, names: names, most: all.first.total, onTap: () => showUsageDetails(context, b, shown[i])),
       );
     }
 

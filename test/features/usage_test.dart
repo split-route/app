@@ -1,16 +1,20 @@
 import 'dart:io';
 
 import 'package:fixnum/fixnum.dart';
+import 'package:flutter/services.dart' show SystemChannels;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
+import 'package:splitroute/core/format.dart' show bytesText;
+import 'package:splitroute/core/theme/theme.dart';
 import 'package:splitroute/core/widgets/controls.dart' show SprSelect;
 import 'package:splitroute/domain/usage.dart';
 import 'package:splitroute/features/more/tool_page.dart' show ToolBack;
 import 'package:splitroute/features/statistics/statistics_page.dart';
 import 'package:splitroute/features/statistics/usage_card.dart';
 import 'package:splitroute/features/statistics/usage_page.dart';
+import 'package:splitroute/l10n/app_localizations.dart';
 import 'package:splitroute/link/daemon_link.dart' show usageApiRev;
 import 'package:splitroute/models/models.dart' show StatsRange;
 import 'package:splitroute/native/installed_apps.dart';
@@ -18,6 +22,7 @@ import 'package:splitroute/state/app_state.dart';
 import 'package:splitroute/state/prefs.dart';
 import 'package:splitroute/state/services.dart';
 import 'package:splitroute/wire/splitroute/v1/supervisor.pb.dart' as pb;
+import 'package:text_roller/text_roller.dart';
 
 import '../support/harness.dart';
 
@@ -167,6 +172,123 @@ void main() {
     await t.pump(const Duration(minutes: 2));
   });
 
+  testWidgets("an app's numbers and bar move to what it used since, also when it changes places", (t) async {
+    final h = await t.runAsync(harness) as Harness;
+    Future<void> show(List<UsageTotal> rows) => t.pumpWidget(
+      ProviderScope(
+        overrides: [...h.overrides],
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          home: Scaffold(
+            body: Consumer(
+              builder: (context, ref, _) {
+                final names = UsageNames(AppL10n.of(context), ref);
+                return Column(children: [for (final r in rows) UsageTile(r, by: UsageBy.site, names: names, most: rows.first.total)]);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    double bar(String site) =>
+        t.widget<FractionallySizedBox>(find.descendant(of: find.ancestor(of: find.text(site), matching: find.byType(UsageTile)), matching: find.byType(FractionallySizedBox))).widthFactor!;
+
+    await show([UsageTotal('a.com', down: 1000, up: 0), UsageTotal('b.com', down: 200, up: 0)]);
+    await t.pump(const Duration(seconds: 1));
+    expect((bar('a.com'), bar('b.com')), (1, 0.2));
+
+    await show([UsageTotal('b.com', down: 2000, up: 0), UsageTotal('a.com', down: 1000, up: 0)]);
+    expect(find.byWidgetPredicate((w) => w is TextRoller && w.text == '2.00 KB'), findsOneWidget);
+    expect((bar('a.com'), bar('b.com')), (1, 0.2), reason: 'each starts from its own');
+    await t.pump(const Duration(milliseconds: 150));
+    expect(bar('a.com'), inExclusiveRange(0.5, 1));
+    expect(bar('b.com'), inExclusiveRange(0.2, 1));
+    await t.pump(const Duration(seconds: 1));
+    expect((bar('a.com'), bar('b.com')), (0.5, 1));
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(minutes: 1));
+  });
+
+  testWidgets('the details of what used nothing in the chosen range say so, not what another range had', (t) async {
+    final h = await t.runAsync(() => harness(prefsValues: {'statsRange': StatsRange.week.name})) as Harness;
+    final old = usageSlotOf(DateTime.now().subtract(const Duration(days: 3)));
+    Future<void> settle() async {
+      for (var i = 0; i < 10; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await t.pumpWidget(
+      ProviderScope(
+        overrides: [...h.overrides, installedAppsProvider.overrideWith((ref) async => const [])],
+        child: MaterialApp(
+          theme: buildTheme(Brightness.light),
+          localizationsDelegates: AppL10n.localizationsDelegates,
+          home: Scaffold(body: UsageDetails(UsageBy.app, UsageTotal('org.example', down: 5000, up: 0))),
+        ),
+      ),
+    );
+    final c = ProviderScope.containerOf(t.element(find.byType(UsageDetails)));
+    await t.runAsync(() => c.read(repoProvider).mergeUsage(usageRowsOf([_entry(old, app: 'org.example', site: 'a.com', tunnel: 's1', down: 5000)])));
+    c.invalidate(usageProvider);
+    c.invalidate(usageWithinProvider);
+    await settle();
+    expect(find.text('a.com'), findsOneWidget);
+    await t.tap(find.byType(SprSelect<StatsRange>));
+    await settle();
+    await t.tap(find.text('Today').last);
+    await settle();
+    expect(find.text('a.com'), findsNothing);
+    expect(find.byWidgetPredicate((w) => w is TextRoller && w.text == bytesText(0)), findsOneWidget);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(minutes: 2));
+  });
+
+  for (final locale in ['en', 'fa']) {
+    testWidgets('what has no name is one site, and opens on its addresses, $locale', (t) async {
+      final h = await t.runAsync(() => harness(prefsValues: {'locale': locale, 'usage': true})) as Harness;
+      h.service.apiRev = usageApiRev;
+      final now = usageSlotOf(DateTime.now());
+      h.service.usageEntries.addAll([
+        _entry(now, app: 'org.telegram.messenger', site: '149.154.167.51', tunnel: 's1', down: 6000),
+        _entry(now, app: 'org.telegram.messenger', site: '2001:67c:4e8::a', tunnel: 's1', down: 3000),
+        _entry(now, app: 'org.telegram.messenger', site: 'telegram.org', tunnel: 's1', down: 1000),
+      ]);
+      t.view.physicalSize = const Size(393, 1500);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      Future<void> settle() async {
+        for (var i = 0; i < 10; i++) {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+          await t.pump(const Duration(milliseconds: 100));
+        }
+      }
+
+      await t.pumpWidget(ProviderScope(overrides: [...h.overrides, installedAppsProvider.overrideWith((ref) async => const [])], child: const SplitrouteApp()));
+      await settle();
+      final c = ProviderScope.containerOf(t.element(find.byType(SplitrouteApp)));
+      c.read(navProvider.notifier).go(Destination.statistics);
+      c.read(usageByProvider.notifier).choose(UsageBy.site);
+      await settle();
+      await t.runAsync(() => c.read(trafficLogProvider.notifier).pull());
+      await settle();
+      final l = AppL10n.of(t.element(find.byType(UsageCard)));
+      expect(find.text('telegram.org'), findsOneWidget);
+      expect(find.text('149.154.167.51'), findsNothing);
+      await t.tap(find.text(l.usageNoName));
+      await settle();
+      expect(find.text(l.usageAddresses), findsOneWidget);
+      expect(find.text('149.154.167.51'), findsOneWidget);
+      expect(find.text('2001:67c:4e8::a'), findsOneWidget);
+      expect(find.descendant(of: find.byType(UsageDetails), matching: find.text('telegram.org')), findsNothing);
+      await _shot('addresses_$locale');
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(minutes: 2));
+    });
+  }
+
   test('an older service is not asked', () async {
     final (h, c) = await start(prefs: {'usage': true}, rev: usageApiRev - 1);
     await c.read(trafficLogProvider.notifier).pull();
@@ -203,6 +325,38 @@ void main() {
       final card = find.byType(UsageCard);
       Finder text(String s) => find.descendant(of: card, matching: find.text(s));
       expect(text('Safari'), findsOneWidget);
+
+      // An app's details: where its data went, and its path to copy.
+      await t.tap(text('Safari'));
+      await settle();
+      final details = find.byType(UsageDetails);
+      Finder detail(String s) => find.descendant(of: details, matching: find.text(s));
+      expect(detail('googlevideo.com'), findsOneWidget);
+      expect(detail('instagram.com'), findsNothing, reason: "another app's");
+      expect(detail('/Applications/Safari.app'), findsOneWidget);
+      await _shot('details_$name');
+      String? copied;
+      t.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') copied = (call.arguments as Map)['text'] as String;
+        return null;
+      });
+      await t.tap(find.descendant(of: details, matching: find.byTooltip(locale == 'en' ? 'Copy' : 'کپی')));
+      await settle();
+      expect(copied, '/Applications/Safari.app');
+      await t.tap(detail(locale == 'en' ? 'Servers' : 'سرورها'));
+      await settle();
+      expect(detail('googlevideo.com'), findsNothing);
+      expect(find.descendant(of: details, matching: find.byType(UsageTile)), findsNWidgets(2));
+      // Its own time filter.
+      await t.tap(find.descendant(of: details, matching: find.byType(SprSelect<StatsRange>)));
+      await settle();
+      await t.tap(find.text(locale == 'en' ? 'Week' : 'هفته').last);
+      await settle();
+      expect(c.read(statsRangeProvider), StatsRange.week);
+      expect(find.descendant(of: details, matching: find.byType(UsageTile)), findsNWidgets(2));
+      await t.tap(detail(locale == 'en' ? 'Close' : 'بستن'));
+      await settle();
+      expect(details, findsNothing);
       final l = locale == 'en' ? ('Sites', 'Servers', 'Show all (8)', 'Deleted server') : ('سایت‌ها', 'سرورها', 'نمایش همه (8)', 'سرور حذف‌شده');
       await t.tap(text(l.$1));
       await settle();

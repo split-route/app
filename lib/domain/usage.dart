@@ -1,3 +1,5 @@
+import 'dart:io' show InternetAddress;
+
 import '../state/connections.dart' show bundleOf;
 import '../store/database.dart' show UsageRow;
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
@@ -21,6 +23,9 @@ const usageDirect = ':direct', usageAuto = ':auto';
 
 /// [UsageRow.site] of sites the service folded together to stay small.
 const usageOtherSites = '*';
+
+/// Whether [site] is the address of something without a name. An older service leaves it empty.
+bool isUsageAddress(String site) => InternetAddress.tryParse(site) != null;
 
 /// The service's entries as they are stored: an app's helper programs count as the app.
 List<UsageRow> usageRowsOf(Iterable<pb.UsageEntry> entries) {

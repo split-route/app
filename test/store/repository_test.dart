@@ -159,8 +159,22 @@ void main() {
     expect(await by(UsageBy.app, day), [('a', 1110), ('b', 7)]);
     expect(await by(UsageBy.site, day), [('y.com', 1000), ('x.com', 117)]);
     expect(await by(UsageBy.server, next), [('s1', 1000)]);
+    Future<List<(String, int)>> within(DateTime from, UsageBy of, String key, UsageBy b) async => [for (final t in await repo.usageWithin(usageSlotOf(from), of, key, b)) (t.key, t.down)];
+    expect(await within(day, UsageBy.app, 'a', UsageBy.site), [('y.com', 1000), ('x.com', 110)]);
+    expect(await within(next, UsageBy.app, 'a', UsageBy.site), [('y.com', 1000)]);
+    expect(await within(day, UsageBy.site, 'x.com', UsageBy.app), [('a', 110), ('b', 7)]);
+    // What has no name is one site, and its addresses are apart within it and within an app.
+    await repo.mergeUsage([
+      for (final (site, down) in [('192.0.2.1', 30), ('2001:db8::1', 20), ('', 4), ('1.fm', 3), ('*', 2)])
+        UsageRow(slot: usageSlotOf(next), app: 'c', site: site, server: 's1', up: 0, down: down),
+    ]);
+    expect(await by(UsageBy.site, next), [('y.com', 1000), ('', 54), ('1.fm', 3), ('*', 2)]);
+    expect(await within(next, UsageBy.site, '', UsageBy.site), [('192.0.2.1', 30), ('2001:db8::1', 20), ('', 4)]);
+    expect(await within(next, UsageBy.site, '', UsageBy.app), [('c', 54)]);
+    expect(await within(next, UsageBy.app, 'c', UsageBy.site), [('192.0.2.1', 30), ('2001:db8::1', 20), ('', 4), ('1.fm', 3), ('*', 2)]);
     await repo.pruneUsage(usageSlotOf(next));
-    expect(await by(UsageBy.site, day), [('y.com', 1000)]);
+    expect((await by(UsageBy.site, day)).first, ('y.com', 1000));
+    expect(await by(UsageBy.site, day), hasLength(4));
     await repo.clearUsage();
     expect(await repo.newestUsage(), isNull);
   });

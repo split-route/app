@@ -10,10 +10,13 @@ import 'basics.dart';
 
 /// A sheet in the look of the app: a title, a body and buttons at the end.
 class SprDialog extends StatelessWidget {
-  const SprDialog({super.key, required this.title, this.subtitle, required this.child, this.actions = const [], this.width = 520, this.leading, this.trailing, this.footer, this.scrollable = true, this.bodyPadding = _defaultBody});
+  const SprDialog({super.key, required this.title, this.subtitle, this.subtitleLtr = false, required this.child, this.actions = const [], this.width = 520, this.leading, this.trailing, this.footer, this.scrollable = true, this.bodyPadding = _defaultBody});
   static const _defaultBody = EdgeInsets.fromLTRB(24, 4, 24, 20);
   final String title;
   final String? subtitle;
+
+  /// The subtitle is a path or an address: written left to right in every language.
+  final bool subtitleLtr;
   final Widget child;
   final List<Widget> actions;
   final double width;
@@ -45,7 +48,7 @@ class SprDialog extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: AppText.heading.copyWith(fontSize: 17, color: c.ink)),
-            if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+            if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle!, textDirection: subtitleLtr ? TextDirection.ltr : null, style: AppText.secondary.copyWith(color: c.inkSecondary))),
           ]),
         ),
         if (trailing != null) ...[const SizedBox(width: 12), trailing!],

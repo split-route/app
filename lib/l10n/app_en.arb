@@ -354,6 +354,7 @@
   "usageServers": "Servers",
   "usageEmpty": "Nothing recorded in this range yet. New traffic appears in a few seconds.",
   "usageNoName": "No name (address only)",
+  "usageAddresses": "Addresses",
   "usageOtherSites": "Other sites",
   "usageUnknownApp": "Unknown app",
   "usageDeletedServer": "Deleted server",
@@ -362,7 +363,7 @@
   "usageRange": "Time range",
   "usageNoMatchMsg": "Nothing here matches your search.",
   "usageRecord": "Record apps, sites and servers",
-  "usageRecordDesc": "Saves which sites you use on this device, for 3 months. Backups leave it out. Site icons come from Google, which sees the names of the sites.",
+  "usageRecordDesc": "Saves which sites and addresses you use on this device, for 3 months. Backups leave it out. Site icons come from Google, which sees the names of the sites.",
   "usageOldService": "The service is too old for this. Update it in Advanced settings.",
   "tipAvg": "{speed} avg",
   "@tipAvg": {

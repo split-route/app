@@ -857,6 +857,9 @@ class AppL10nFa extends AppL10n {
   String get usageNoName => 'بدون نام (فقط آدرس)';
 
   @override
+  String get usageAddresses => 'آدرس‌ها';
+
+  @override
   String get usageOtherSites => 'سایت‌های دیگر';
 
   @override
@@ -881,7 +884,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get usageRecordDesc =>
-      'سایت‌هایی را که استفاده می‌کنید روی همین دستگاه و تا ۳ ماه ذخیره می‌کند. در نسخه پشتیبان نمی‌آید. آیکون سایت‌ها از گوگل گرفته می‌شود و گوگل نام سایت‌ها را می‌بیند.';
+      'سایت‌ها و آدرس‌هایی را که استفاده می‌کنید روی همین دستگاه و تا ۳ ماه ذخیره می‌کند. در نسخه پشتیبان نمی‌آید. آیکون سایت‌ها از گوگل گرفته می‌شود و گوگل نام سایت‌ها را می‌بیند.';
 
   @override
   String get usageOldService =>

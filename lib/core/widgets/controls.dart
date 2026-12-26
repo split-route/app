@@ -326,10 +326,29 @@ class SprSegmentTabs<T> extends StatelessWidget {
                         ],
                         if (!iconsOnly)
                           Flexible(
-                            child: AnimatedDefaultTextStyle(
-                              duration: kFast,
-                              style: (o == selected ? AppText.bodyStrong : AppText.body).copyWith(color: o == selected ? c.ink : c.inkSecondary),
-                              child: Text(label(o), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                // Holds the room of the chosen tab's bolder name, so that the control is as wide whichever is chosen.
+                                if (!expand)
+                                  Visibility(
+                                    visible: false,
+                                    maintainState: true,
+                                    maintainAnimation: true,
+                                    maintainSize: true,
+                                    child: RichText(
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textScaler: MediaQuery.textScalerOf(context),
+                                      text: TextSpan(text: label(o), style: DefaultTextStyle.of(context).style.merge(AppText.bodyStrong)),
+                                    ),
+                                  ),
+                                AnimatedDefaultTextStyle(
+                                  duration: kFast,
+                                  style: (o == selected ? AppText.bodyStrong : AppText.body).copyWith(color: o == selected ? c.ink : c.inkSecondary),
+                                  child: Text(label(o), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                ),
+                              ],
                             ),
                           ),
                       ],

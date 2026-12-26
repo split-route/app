@@ -864,6 +864,9 @@ class AppL10nEn extends AppL10n {
   String get usageNoName => 'No name (address only)';
 
   @override
+  String get usageAddresses => 'Addresses';
+
+  @override
   String get usageOtherSites => 'Other sites';
 
   @override
@@ -888,7 +891,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get usageRecordDesc =>
-      'Saves which sites you use on this device, for 3 months. Backups leave it out. Site icons come from Google, which sees the names of the sites.';
+      'Saves which sites and addresses you use on this device, for 3 months. Backups leave it out. Site icons come from Google, which sees the names of the sites.';
 
   @override
   String get usageOldService =>

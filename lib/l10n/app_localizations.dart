@@ -1585,6 +1585,12 @@ abstract class AppL10n {
   /// **'No name (address only)'**
   String get usageNoName;
 
+  /// No description provided for @usageAddresses.
+  ///
+  /// In en, this message translates to:
+  /// **'Addresses'**
+  String get usageAddresses;
+
   /// No description provided for @usageOtherSites.
   ///
   /// In en, this message translates to:
@@ -1630,7 +1636,7 @@ abstract class AppL10n {
   /// No description provided for @usageRecordDesc.
   ///
   /// In en, this message translates to:
-  /// **'Saves which sites you use on this device, for 3 months. Backups leave it out. Site icons come from Google, which sees the names of the sites.'**
+  /// **'Saves which sites and addresses you use on this device, for 3 months. Backups leave it out. Site icons come from Google, which sees the names of the sites.'**
   String get usageRecordDesc;
 
   /// No description provided for @usageOldService.
