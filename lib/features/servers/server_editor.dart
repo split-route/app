@@ -7,7 +7,6 @@ import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/app_version.dart' show failureText;
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -54,7 +53,11 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
   String _original = '';
   String? _via;
   bool _testing = false, _saving = false;
-  String? _result, _error;
+  String? _error;
+
+  /// The last latency test: the button says it, and a failure's reason stands under it.
+  ({String text, bool ok, String? why})? _result;
+  final _whyKey = GlobalKey();
 
   bool get _openvpn => _kind == 'openvpn';
 
@@ -108,7 +111,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
       _testing = true;
       _result = null;
     });
-    String text;
+    ({String text, bool ok, String? why}) result;
     try {
       final r = await ref
           .read(apiProvider)
@@ -118,16 +121,23 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
             timeoutMs: testTimeoutSec * 1000,
           );
       final t = r.results[widget.server.id];
-      text = t != null && t.error.isEmpty && t.ms > 0
-          ? '${t.ms} ms'
-          : (t == null || t.error.isEmpty || t.error == 'Timeout' ? l.timeout : failureText(l.testFailed, t.detail.isEmpty ? t.error : '${t.error}: ${t.detail}'));
+      result = t != null && t.error.isEmpty && t.ms > 0
+          ? (text: '${t.ms} ms', ok: true, why: null)
+          : t == null || t.error.isEmpty || t.error == 'Timeout'
+          ? (text: l.timeout, ok: false, why: null)
+          : (text: l.testFailed, ok: false, why: t.detail.isEmpty ? t.error : '${t.error}: ${t.detail}');
     } on GrpcError catch (e) {
-      text = failureText(l.testFailed, e.message);
+      result = (text: l.testFailed, ok: false, why: e.message);
     }
     if (mounted) {
       setState(() {
         _testing = false;
-        _result = text;
+        _result = result;
+      });
+      // The reason is at the form's end, which may be out of sight.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final why = _whyKey.currentContext;
+        if (why != null) unawaited(Scrollable.ensureVisible(why, duration: kMed, alignment: 1));
       });
     }
   }
@@ -234,6 +244,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
     final deleteButton = SprButton(
       l.delete,
       kind: SprButtonKind.danger,
+      icon: LucideIcons.trash2,
       onPressed: () async {
         final ok = await showConfirm(context, title: l.deleteServerTitle, message: l.removeServerMsg, confirmLabel: l.delete, destructive: true);
         if (!ok.ok || !context.mounted) return;
@@ -246,6 +257,14 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
         }
       },
     );
+    final result = _result;
+    final testButton = SprButton(
+      result?.text ?? l.test,
+      icon: LucideIcons.gauge,
+      tone: result == null ? null : (result.ok ? c.success : c.danger),
+      busy: _testing,
+      onPressed: _test,
+    );
     return SprDialog(
       title: s.name,
       subtitle: describeProtocol(
@@ -255,7 +274,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
       leading: SprFlagIcon(s.flag, size: 28, cdn: s.cdn),
       width: 640,
       actions: [
-        if (!context.isCompact) deleteButton,
+        if (!context.isCompact) ...[deleteButton, testButton],
         const Spacer(),
         SprButton(l.cancel, onPressed: () => Navigator.pop(context)),
         SprButton(
@@ -295,7 +314,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
                       ? l.connectDirect
                       : others.firstWhere((x) => x.id == id).name,
                   onChanged: (v) => setState(() => _via = v),
-                  width: 260,
+                  field: true,
                 ),
               ),
           ],
@@ -305,24 +324,18 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
             builder: (_, _) => !_signsIn
                 ? const SizedBox.shrink()
                 : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Labeled(l.signInUser, SprTextField(controller: _user, hint: l.optional)),
+                    Labeled(l.signInUser, SprTextField(controller: _user, keyboard: TextInputType.emailAddress, hint: l.optional)),
                     Labeled(l.signInPassword, SprTextField(controller: _pass, obscure: true, hint: l.passwordKeepHint)),
                   ]),
           ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              SprButton(
-                l.test,
-                icon: LucideIcons.gauge,
-                busy: _testing,
-                compact: true,
-                onPressed: _test,
-              ),
-              const SizedBox(width: 12),
-              if (_result != null) SprChip(_result!, mono: true, tone: c.success),
-            ],
-          ),
+          // A phone's button bar has no room for these: they are the last thing in the sheet.
+          if (context.isCompact)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: SprSheetButtons(child: Row(children: [Expanded(child: testButton), const SizedBox(width: 8), Expanded(child: deleteButton)])),
+            ),
+          if (result?.why case final why? when why.isNotEmpty)
+            Padding(key: _whyKey, padding: const EdgeInsets.only(top: 10), child: Text(why, style: AppText.secondary.copyWith(color: c.danger))),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
@@ -331,8 +344,6 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
                 style: AppText.secondary.copyWith(color: c.danger),
               ),
             ),
-          // A phone's sheet has no room in its button bar for a third button: Delete is the last thing in the sheet, full width.
-          if (context.isCompact) ...[const SizedBox(height: 16), SizedBox(width: double.infinity, child: deleteButton)],
         ],
       ),
     );

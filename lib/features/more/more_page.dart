@@ -278,6 +278,7 @@ class _Today extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final c = context.c;
+    ref.watch(statsLiveProvider);
     final data = ref.watch(statsProvider(StatsRange.today));
     final unit = ref.pref(K.speedUnit) == 'bytes' ? SpeedUnit.bytes : SpeedUnit.bits;
     SpeedFigure figure(String label, String text, [Color? tone]) {
@@ -299,11 +300,14 @@ class _Today extends ConsumerWidget {
         children: [
           _Heading(l.todayUsage),
           const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, box) => box.maxWidth < 440
-                ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [figures, const SizedBox(height: 14), SizedBox(height: 36, child: hours)])
-                : Row(children: [Expanded(flex: 3, child: figures), const SizedBox(width: 20), Expanded(flex: 2, child: SizedBox(height: 46, child: hours))]),
-          ),
+          if (!ref.pref(K.statistics))
+            Text(l.statsOff, style: AppText.secondary.copyWith(color: c.inkSecondary))
+          else
+            LayoutBuilder(
+              builder: (context, box) => box.maxWidth < 440
+                  ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [figures, const SizedBox(height: 14), SizedBox(height: 36, child: hours)])
+                  : Row(children: [Expanded(flex: 3, child: figures), const SizedBox(width: 20), Expanded(flex: 2, child: SizedBox(height: 46, child: hours))]),
+            ),
         ],
       ),
     );

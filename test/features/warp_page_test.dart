@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
 import 'package:splitroute/core/widgets/basics.dart';
 import 'package:splitroute/core/widgets/dialogs.dart' show SprDialog;
+import 'package:splitroute/core/widgets/page_scaffold.dart';
 import 'package:splitroute/state/app_state.dart';
 import 'package:splitroute/state/prefs.dart';
 import 'package:splitroute/state/services.dart';
@@ -118,13 +119,25 @@ void main() {
       expect(await run(warp.setLicense('aaaaaaaa-bbbbbbbb-ccccWXYZ')), isNull);
       await settle();
       expect(find.text('WARP+\u200E'), findsOneWidget);
-      for (final s in ['24.6 GB', '1.50 GB', '3']) {
-        expect(find.text(s), findsOneWidget);
+      for (final s in ['24.6 GB', '1.50 GB', fa ? '3 دستگاه' : '3 devices']) {
+        expect(find.textContaining(s), findsOneWidget);
       }
       expect(find.textContaining('WXYZ'), findsOneWidget);
       expect(find.textContaining('ccccWXYZ'), findsNothing);
-      expect(find.widgetWithText(SprButton, fa ? 'حساب جدید' : 'New account'), findsNothing);
+      expect(find.text(fa ? 'حساب جدید' : 'New account'), findsNothing);
       await _shot('license_$lang');
+
+      // Opened again, the page has what was said last at once, and then the new answer.
+      final late = h.service.warpInfoGate = Completer();
+      c.read(navProvider.notifier).go(Destination.more);
+      await settle();
+      c.read(navProvider.notifier).go(Destination.warp);
+      await settle();
+      expect((c.read(warpInfoProvider).isLoading, find.textContaining(fa ? '3 دستگاه' : '3 devices').evaluate().length, find.textContaining('24.6 GB').evaluate().length), (true, 1, 1));
+      late.complete(h.service.warpSays.deepCopy()..devices = 4);
+      h.service.warpInfoGate = null;
+      await settle();
+      expect(find.textContaining(fa ? '4 دستگاه' : '4 devices'), findsOneWidget);
 
       // Without the key: a new free account, and the key gets this device's place back.
       final remove = find.widgetWithText(SprButton, fa ? 'حذف مجوز' : 'Remove license');
@@ -136,7 +149,9 @@ void main() {
       await until(() => h.service.warpRemoved.isNotEmpty);
       expect((h.service.warpAsked.last, h.service.warpRemoved.join()), ('//wireguard/', 'dev1/tok'));
       expect((c.read(secretsProvider).warpAccount?.license, find.text('WARP+\u200E').evaluate().length), ('', 0));
-      expect(find.widgetWithText(SprButton, fa ? 'حساب جدید' : 'New account'), findsOneWidget);
+      expect(c.read(savedWarpInfoProvider)?.type, 'free', reason: 'nothing of the old account is kept');
+      expect(find.text(fa ? 'حساب جدید' : 'New account'), findsOneWidget);
+      expect(find.text(fa ? 'دادهٔ WARP+\u200E' : 'WARP+ data'), findsNothing, reason: 'a free account has none');
       await _shot('free_$lang');
 
       // Progress is on the control that asked, not in the card at the top.
@@ -144,7 +159,13 @@ void main() {
         final gate = h.service.warpGate = Completer<void>();
         final going = change();
         await settle();
-        expect(t.widget<SprButton>(find.widgetWithText(SprButton, label)).busy, isTrue);
+        if (label == 'WireGuard') {
+          expect(t.widget<SprButton>(find.widgetWithText(SprButton, label)).busy, isTrue);
+        } else {
+          final row = find.ancestor(of: find.text(label), matching: find.byType(SprFormRow));
+          expect(find.descendant(of: row, matching: find.byType(CircularProgressIndicator)), findsOneWidget);
+          expect(t.widget<SprFormRow>(row).onTap, isNull, reason: 'one at a time');
+        }
         expect(find.textContaining(fa ? 'در حال پرسیدن' : 'Asking'), findsNothing);
         await _shot('busy_${label == 'WireGuard' ? 'protocol' : 'renew'}_$lang');
         gate.complete();

@@ -38,7 +38,20 @@ class SprDialog extends StatelessWidget {
     final side = sheet ? 16.0 : 24.0;
     final body = Padding(padding: bodyPadding == _defaultBody ? EdgeInsets.fromLTRB(side, 4, side, 20) : bodyPadding, child: child);
     final maxHeight = sheet ? MediaQuery.sizeOf(context).height * 0.92 : 640.0;
-    return Dialog(
+    final heading = Padding(
+      padding: EdgeInsets.fromLTRB(side, sheet ? 12 : 22, side, 14),
+      child: Row(children: [
+        if (leading != null) ...[leading!, const SizedBox(width: 12)],
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: AppText.heading.copyWith(fontSize: 17, color: c.ink)),
+            if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+          ]),
+        ),
+        if (trailing != null) ...[const SizedBox(width: 12), trailing!],
+      ]),
+    );
+    final dialog = Dialog(
       alignment: sheet ? Alignment.bottomCenter : Alignment.center,
       insetPadding: sheet ? EdgeInsets.zero : const EdgeInsets.all(24),
       shape: sheet
@@ -47,25 +60,13 @@ class SprDialog extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: sheet ? double.infinity : width, maxHeight: maxHeight),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(side, 22, side, 14),
-            child: Row(children: [
-              if (leading != null) ...[leading!, const SizedBox(width: 12)],
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: AppText.heading.copyWith(fontSize: 17, color: c.ink)),
-                  if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary))),
-                ]),
-              ),
-              if (trailing != null) ...[const SizedBox(width: 12), trailing!],
-            ]),
-          ),
+          if (sheet) _SheetGrip(child: Column(mainAxisSize: MainAxisSize.min, children: [const SprSheetHandle(), heading])) else heading,
           Flexible(child: scrollable ? SingleChildScrollView(child: body) : body),
           if (actions.isNotEmpty) ...[
             const SprHairline(),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: side, vertical: 14),
-              child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+              child: sheet ? _sheetActions() : Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                 if (footer != null) ...[Expanded(child: footer!), const SizedBox(width: 12)],
                 for (var i = 0; i < actions.length; i++) ...[if (i > 0) const SizedBox(width: 8), actions[i]],
               ]),
@@ -76,6 +77,84 @@ class SprDialog extends StatelessWidget {
           if (sheet) SizedBox(height: MediaQuery.paddingOf(context).bottom + 8),
         ]),
       ),
+    );
+    return sheet ? _SheetDrag(child: dialog) : dialog;
+  }
+
+  /// A phone: the buttons share the whole width, or go one under another, the main one first, when a name needs more than its share.
+  Widget _sheetActions() => SprSheetButtons(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (footer != null) Padding(padding: const EdgeInsets.only(bottom: 12), child: footer!),
+          LayoutBuilder(builder: (context, box) {
+            final buttons = [for (final a in actions) if (a is! Spacer) a];
+            final share = (box.maxWidth - 8 * (buttons.length - 1)) / buttons.length;
+            double need(SprButton b) {
+              final text = TextPainter(text: TextSpan(text: b.label, style: AppText.bodyStrong), textDirection: Directionality.of(context), textScaler: MediaQuery.textScalerOf(context))..layout();
+              final width = text.width + 32 + (b.icon != null || b.busy ? 21 : 0);
+              text.dispose();
+              return width;
+            }
+
+            if (buttons.whereType<SprButton>().any((b) => need(b) > share)) {
+              return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (final (i, b) in buttons.reversed.indexed) ...[if (i > 0) const SizedBox(height: 8), b],
+              ]);
+            }
+            return Row(children: [
+              for (final (i, b) in buttons.indexed) ...[if (i > 0) const SizedBox(width: 8), Expanded(child: b)],
+            ]);
+          }),
+        ]),
+      );
+}
+
+/// Moves a phone's sheet with the finger on its [_SheetGrip]: far or fast enough down closes it, else it goes back.
+class _SheetDrag extends StatefulWidget {
+  const _SheetDrag({required this.child});
+  final Widget child;
+
+  @override
+  State<_SheetDrag> createState() => _SheetDragState();
+}
+
+class _SheetDragState extends State<_SheetDrag> {
+  double _y = 0;
+  bool _held = false;
+
+  void _move(double by) => setState(() {
+        _held = true;
+        _y = (_y + by).clamp(0, double.infinity);
+      });
+
+  Future<void> _release(double speed) async {
+    setState(() => _held = false);
+    if (_y > 110 || speed > 700) await Navigator.of(context).maybePop();
+    // A sheet that is busy may refuse to close.
+    if (mounted && (ModalRoute.of(context)?.isCurrent ?? true)) setState(() => _y = 0);
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+        duration: _held ? Duration.zero : kMed,
+        curve: Curves.easeOutCubic,
+        transform: Matrix4.translationValues(0, _y, 0),
+        child: widget.child,
+      );
+}
+
+class _SheetGrip extends StatelessWidget {
+  const _SheetGrip({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final sheet = context.findAncestorStateOfType<_SheetDragState>();
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onVerticalDragUpdate: (d) => sheet?._move(d.delta.dy),
+      onVerticalDragEnd: (d) => sheet?._release(d.primaryVelocity ?? 0),
+      onVerticalDragCancel: () => sheet?._release(0),
+      child: child,
     );
   }
 }
@@ -154,8 +233,10 @@ class SprCheckbox extends StatelessWidget {
 /// A single text value, saved or cancelled (DNS server, MTU, test address). [check] returns what is wrong with a value, or null:
 /// the dialog stays open and says so until it is right.
 Future<String?> showValueDialog(BuildContext context,
-    {required String title, required String hint, String? note, String current = '', bool mono = true, int lines = 1, String? Function(String)? check}) {
+    {required String title, required String hint, String? note, String current = '', bool mono = true, int lines = 1, TextInputType? keyboard, String? Function(String)? check}) {
   final ctl = TextEditingController(text: current);
+  // A single value is replaced more often than it is corrected.
+  if (lines == 1) ctl.selection = TextSelection(baseOffset: 0, extentOffset: current.length);
   final l = AppL10n.of(context);
   String? error;
   return showAppDialog<String>(
@@ -180,9 +261,9 @@ Future<String?> showValueDialog(BuildContext context,
           SprButton(l.save, kind: SprButtonKind.solid, onPressed: commit),
         ],
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          SprTextField(controller: ctl, hint: hint, mono: mono, autofocus: true, minLines: lines == 1 ? null : lines, maxLines: lines, onSubmitted: lines == 1 ? (_) => commit() : null),
-          if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, style: AppText.secondary.copyWith(color: ctx.c.danger)))
-          else if (note != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(note, style: AppText.secondary.copyWith(color: ctx.c.inkSecondary))),
+          if (note != null) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(note, style: AppText.secondary.copyWith(color: ctx.c.inkSecondary))),
+          SprTextField(controller: ctl, hint: hint, mono: mono, keyboard: keyboard, invalid: error != null, onChanged: (_) => error == null ? null : setState(() => error = null), autofocus: true, minLines: lines == 1 ? null : lines, maxLines: lines, onSubmitted: lines == 1 ? (_) => commit() : null),
+          if (error != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(error!, style: AppText.secondary.copyWith(color: ctx.c.danger))),
         ]),
       );
     }),

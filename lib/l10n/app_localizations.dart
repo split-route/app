@@ -1519,6 +1519,126 @@ abstract class AppL10n {
   /// **'The recorded traffic is deleted. Counting goes on from now.'**
   String get deleteStatsMsg;
 
+  /// No description provided for @statsOptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics options'**
+  String get statsOptions;
+
+  /// No description provided for @statsRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record statistics'**
+  String get statsRecord;
+
+  /// No description provided for @statsRecordDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Counts how much data goes through, for up to 3 months. Turned off, what is already recorded stays.'**
+  String get statsRecordDesc;
+
+  /// No description provided for @statsOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Statistics are off.'**
+  String get statsOff;
+
+  /// No description provided for @serversSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 server was skipped} other{{count} servers were skipped}}'**
+  String serversSkipped(int count);
+
+  /// No description provided for @usageCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What used the data'**
+  String get usageCardTitle;
+
+  /// No description provided for @usageApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps'**
+  String get usageApps;
+
+  /// No description provided for @usageSites.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites'**
+  String get usageSites;
+
+  /// No description provided for @usageServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get usageServers;
+
+  /// No description provided for @usageEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing recorded in this range yet. New traffic appears in a few seconds.'**
+  String get usageEmpty;
+
+  /// No description provided for @usageNoName.
+  ///
+  /// In en, this message translates to:
+  /// **'No name (address only)'**
+  String get usageNoName;
+
+  /// No description provided for @usageOtherSites.
+  ///
+  /// In en, this message translates to:
+  /// **'Other sites'**
+  String get usageOtherSites;
+
+  /// No description provided for @usageUnknownApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown app'**
+  String get usageUnknownApp;
+
+  /// No description provided for @usageDeletedServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted server'**
+  String get usageDeletedServer;
+
+  /// No description provided for @usageShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all ({count})'**
+  String usageShowAll(int count);
+
+  /// No description provided for @usageRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Time range'**
+  String get usageRange;
+
+  /// No description provided for @usageNoMatchMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here matches your search.'**
+  String get usageNoMatchMsg;
+
+  /// No description provided for @usageRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Record apps, sites and servers'**
+  String get usageRecord;
+
+  /// No description provided for @usageRecordDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves which sites you use on this device, for 3 months. Backups leave it out. Site icons come from Google, which sees the names of the sites.'**
+  String get usageRecordDesc;
+
+  /// No description provided for @usageOldService.
+  ///
+  /// In en, this message translates to:
+  /// **'The service is too old for this. Update it in Advanced settings.'**
+  String get usageOldService;
+
   /// No description provided for @tipAvg.
   ///
   /// In en, this message translates to:
@@ -2473,6 +2593,126 @@ abstract class AppL10n {
   /// **'Android may stop the app. Choose “All apps”, Split Route, “Don’t optimize”.'**
   String get batteryWarnDesc;
 
+  /// No description provided for @commandUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'This action isn\'t known.'**
+  String get commandUnknown;
+
+  /// No description provided for @commandNoServer.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no server with that name.'**
+  String get commandNoServer;
+
+  /// No description provided for @commandNoProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'There is no routing profile with that name.'**
+  String get commandNoProfile;
+
+  /// No description provided for @commandSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Still connecting.'**
+  String get commandSlow;
+
+  /// No description provided for @linkDisconnectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn the connection off?'**
+  String get linkDisconnectTitle;
+
+  /// No description provided for @linkPauseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause for {n} min?'**
+  String linkPauseTitle(int n);
+
+  /// No description provided for @linkServerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to “{name}”?'**
+  String linkServerTitle(String name);
+
+  /// No description provided for @linkProfileTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the profile “{name}”?'**
+  String linkProfileTitle(String name);
+
+  /// No description provided for @linkSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch'**
+  String get linkSwitch;
+
+  /// No description provided for @linkCommandMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'A link asked for this. Cancel if you didn\'t open it yourself.'**
+  String get linkCommandMsg;
+
+  /// No description provided for @appLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get appLinks;
+
+  /// No description provided for @appLinksRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Control with links'**
+  String get appLinksRow;
+
+  /// No description provided for @appLinksDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Other apps can open them to connect, disconnect and more.'**
+  String get appLinksDesc;
+
+  /// No description provided for @appLinksShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get appLinksShow;
+
+  /// No description provided for @appLinksNoteMac.
+  ///
+  /// In en, this message translates to:
+  /// **'The same actions are in the Shortcuts app, under Split Route.'**
+  String get appLinksNoteMac;
+
+  /// No description provided for @appLinksAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Links that disconnect, pause, or change the server or profile ask you first.'**
+  String get appLinksAsk;
+
+  /// No description provided for @linkChooseServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a server'**
+  String get linkChooseServer;
+
+  /// No description provided for @linkChooseProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a routing profile'**
+  String get linkChooseProfile;
+
+  /// No description provided for @linkUpdateSubs.
+  ///
+  /// In en, this message translates to:
+  /// **'Update subscriptions'**
+  String get linkUpdateSubs;
+
+  /// No description provided for @linkAddServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Add servers or a subscription'**
+  String get linkAddServers;
+
   /// No description provided for @linkAddSubscriptionTitle.
   ///
   /// In en, this message translates to:
@@ -2542,14 +2782,14 @@ abstract class AppL10n {
   /// No description provided for @lastAttempt.
   ///
   /// In en, this message translates to:
-  /// **'Last update attempt'**
-  String get lastAttempt;
+  /// **'Last update attempt: {time}'**
+  String lastAttempt(String time);
 
   /// No description provided for @nextAttempt.
   ///
   /// In en, this message translates to:
-  /// **'Next update attempt'**
-  String get nextAttempt;
+  /// **'Next: {time}'**
+  String nextAttempt(String time);
 
   /// No description provided for @off.
   ///
@@ -2622,12 +2862,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Enter an address like 1.1.1.1, or a URL like https://dns.example.com/dns-query.'**
   String get dnsValueError;
-
-  /// No description provided for @mtuChoice.
-  ///
-  /// In en, this message translates to:
-  /// **'MTU: {value}'**
-  String mtuChoice(String value);
 
   /// No description provided for @mtuCustom.
   ///
@@ -3295,23 +3529,17 @@ abstract class AppL10n {
   /// **'No proxy servers.'**
   String get noProxyServers;
 
-  /// No description provided for @tabConnection.
+  /// No description provided for @editAsJson.
   ///
   /// In en, this message translates to:
-  /// **'Connection'**
-  String get tabConnection;
+  /// **'Edit as JSON'**
+  String get editAsJson;
 
-  /// No description provided for @tabTransport.
+  /// No description provided for @editAsForm.
   ///
   /// In en, this message translates to:
-  /// **'Transport'**
-  String get tabTransport;
-
-  /// No description provided for @tabSecurity.
-  ///
-  /// In en, this message translates to:
-  /// **'Security'**
-  String get tabSecurity;
+  /// **'Edit as form'**
+  String get editAsForm;
 
   /// No description provided for @subUdpRelay.
   ///
@@ -4104,6 +4332,18 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Routes your traffic. Asks for your password once.'**
   String get serviceRowNote;
+
+  /// No description provided for @serviceInstallTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Install service'**
+  String get serviceInstallTitle;
+
+  /// No description provided for @serviceNotInstalled.
+  ///
+  /// In en, this message translates to:
+  /// **'Not installed'**
+  String get serviceNotInstalled;
 
   /// No description provided for @serviceInstalled.
   ///
@@ -5017,6 +5257,18 @@ abstract class AppL10n {
   /// **'It is removed from the history.'**
   String get testHistoryDeleteMsg;
 
+  /// No description provided for @inMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{In {n} minute} other{In {n} minutes}}'**
+  String inMinutes(int n);
+
+  /// No description provided for @inHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, one{In {n} hour} other{In {n} hours}}'**
+  String inHours(int n);
+
   /// No description provided for @minutesAgo.
   ///
   /// In en, this message translates to:
@@ -5086,7 +5338,7 @@ abstract class AppL10n {
   /// No description provided for @leakNeedsVpn.
   ///
   /// In en, this message translates to:
-  /// **'Turn on the VPN first. Without it, every site sees your own address.'**
+  /// **'Turn on the VPN to check'**
   String get leakNeedsVpn;
 
   /// No description provided for @leakProxyMode.
@@ -5128,7 +5380,7 @@ abstract class AppL10n {
   /// No description provided for @moreRouteHint.
   ///
   /// In en, this message translates to:
-  /// **'VPN, direct or blocked'**
+  /// **'Proxy, direct or blocked'**
   String get moreRouteHint;
 
   /// No description provided for @moreBrowserHint.
@@ -5152,7 +5404,7 @@ abstract class AppL10n {
   /// No description provided for @speedNoLoss.
   ///
   /// In en, this message translates to:
-  /// **'Packet loss could not be measured: no UDP answer came back this way.'**
+  /// **'No UDP answer came back through this connection. The server may not carry UDP, or something on the way blocks it.'**
   String get speedNoLoss;
 
   /// No description provided for @todayUsage.
@@ -5476,7 +5728,7 @@ abstract class AppL10n {
   /// No description provided for @mdnsDesc.
   ///
   /// In en, this message translates to:
-  /// **'Asks devices on your network for names ending in .local.'**
+  /// **'Asks devices on your network for names ending in .local. Turn it off if your company\'s domain ends in .local.'**
   String get mdnsDesc;
 
   /// No description provided for @dnsCache.
@@ -5974,8 +6226,164 @@ abstract class AppL10n {
   /// No description provided for @whyReportDesc.
   ///
   /// In en, this message translates to:
-  /// **'No addresses, names or keys. Read it before you send it.'**
+  /// **'Addresses, names and keys are taken out. Read it before you send it.'**
   String get whyReportDesc;
+
+  /// No description provided for @logs.
+  ///
+  /// In en, this message translates to:
+  /// **'Logs'**
+  String get logs;
+
+  /// No description provided for @logsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'What the service and this app have been doing.'**
+  String get logsDesc;
+
+  /// No description provided for @logsSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search logs…'**
+  String get logsSearch;
+
+  /// No description provided for @logsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get logsAll;
+
+  /// No description provided for @logsWarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Warnings and errors'**
+  String get logsWarnings;
+
+  /// No description provided for @logsErrors.
+  ///
+  /// In en, this message translates to:
+  /// **'Errors only'**
+  String get logsErrors;
+
+  /// No description provided for @logsApp.
+  ///
+  /// In en, this message translates to:
+  /// **'This app'**
+  String get logsApp;
+
+  /// No description provided for @logsShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get logsShow;
+
+  /// No description provided for @logsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the view'**
+  String get logsClear;
+
+  /// No description provided for @logsClearTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the logs?'**
+  String get logsClearTitle;
+
+  /// No description provided for @logsClearMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'The lines shown now go away, from every filter. New ones keep coming.'**
+  String get logsClearMsg;
+
+  /// No description provided for @logsClearAppMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'The app\'s messages are deleted. The service\'s lines stay.'**
+  String get logsClearAppMsg;
+
+  /// No description provided for @logsClearConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get logsClearConfirm;
+
+  /// No description provided for @logsLatest.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to latest'**
+  String get logsLatest;
+
+  /// No description provided for @logsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Log line'**
+  String get logsLine;
+
+  /// No description provided for @logsTimes.
+  ///
+  /// In en, this message translates to:
+  /// **'Times count from when the engine started.'**
+  String get logsTimes;
+
+  /// No description provided for @logsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged yet'**
+  String get logsNone;
+
+  /// No description provided for @logsNoneMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect, and what the service does shows up here.'**
+  String get logsNoneMsg;
+
+  /// No description provided for @logsNoneApp.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages from the app'**
+  String get logsNoneApp;
+
+  /// No description provided for @logsNoneAppMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Problems in the app itself show up here.'**
+  String get logsNoneAppMsg;
+
+  /// No description provided for @logsDown.
+  ///
+  /// In en, this message translates to:
+  /// **'The service isn\'t answering'**
+  String get logsDown;
+
+  /// No description provided for @logsDownMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Its log can be read when it runs.'**
+  String get logsDownMsg;
+
+  /// No description provided for @logsNoMatchMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'No line matches your search or filter.'**
+  String get logsNoMatchMsg;
+
+  /// No description provided for @logsAddresses.
+  ///
+  /// In en, this message translates to:
+  /// **'Include addresses'**
+  String get logsAddresses;
+
+  /// No description provided for @logsAddressesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Also shows the sites, apps and names you used.'**
+  String get logsAddressesDesc;
+
+  /// No description provided for @logsShareDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Read it before you send it.'**
+  String get logsShareDesc;
 
   /// No description provided for @whyOk.
   ///
@@ -6460,14 +6868,8 @@ abstract class AppL10n {
   /// No description provided for @warpFree.
   ///
   /// In en, this message translates to:
-  /// **'Free'**
+  /// **'Free account'**
   String get warpFree;
-
-  /// No description provided for @warpAccountDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'Made on this device, with no name or email.'**
-  String get warpAccountDesc;
 
   /// No description provided for @warpRenew.
   ///
@@ -6502,13 +6904,13 @@ abstract class AppL10n {
   /// No description provided for @warpLicenseDesc.
   ///
   /// In en, this message translates to:
-  /// **'For WARP+, from Cloudflare\'s own app.'**
+  /// **'Get WARP+ with a key from Cloudflare\'s app'**
   String get warpLicenseDesc;
 
   /// No description provided for @warpLicenseAdd.
   ///
   /// In en, this message translates to:
-  /// **'Add'**
+  /// **'Add license key'**
   String get warpLicenseAdd;
 
   /// No description provided for @warpLicenseNote.
@@ -6522,12 +6924,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'A key looks like xxxxxxxx-xxxxxxxx-xxxxxxxx.'**
   String get warpLicenseError;
-
-  /// No description provided for @warpLicenseEnds.
-  ///
-  /// In en, this message translates to:
-  /// **'License key ending in {end}'**
-  String warpLicenseEnds(String end);
 
   /// No description provided for @warpLicenseRemove.
   ///
@@ -6565,29 +6961,35 @@ abstract class AppL10n {
   /// **'Unlimited'**
   String get warpDataUnlimited;
 
-  /// No description provided for @warpDataNone.
-  ///
-  /// In en, this message translates to:
-  /// **'None'**
-  String get warpDataNone;
-
   /// No description provided for @warpDataUsed.
   ///
   /// In en, this message translates to:
   /// **'Used'**
   String get warpDataUsed;
 
-  /// No description provided for @warpDevices.
+  /// No description provided for @warpCreatedOn.
   ///
   /// In en, this message translates to:
-  /// **'Devices'**
-  String get warpDevices;
+  /// **'Created {date}'**
+  String warpCreatedOn(String date);
 
-  /// No description provided for @warpCreated.
+  /// No description provided for @warpDeviceCount.
   ///
   /// In en, this message translates to:
-  /// **'Created'**
-  String get warpCreated;
+  /// **'{count, plural, =1{1 device} other{{count} devices}}'**
+  String warpDeviceCount(int count);
+
+  /// No description provided for @warpRenewDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces the one on this device'**
+  String get warpRenewDesc;
+
+  /// No description provided for @warpLicenseEnding.
+  ///
+  /// In en, this message translates to:
+  /// **'Ends in {end}'**
+  String warpLicenseEnding(String end);
 
   /// No description provided for @warpLicenseDone.
   ///
@@ -6685,11 +7087,11 @@ abstract class AppL10n {
   /// **'Paused'**
   String get homePaused;
 
-  /// No description provided for @pausedUntil.
+  /// No description provided for @pausedFor.
   ///
   /// In en, this message translates to:
-  /// **'Paused until {time}'**
-  String pausedUntil(String time);
+  /// **'Paused - {time}'**
+  String pausedFor(String time);
 
   /// No description provided for @stopTitle.
   ///

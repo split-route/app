@@ -54,7 +54,6 @@ class _SpeedPageState extends ConsumerState<SpeedPage> {
     final still = MediaQuery.disableAnimationsOf(context);
     final notes = [
       if (!able) (l.toolOldService, c.warning),
-      if (run?.phase == SpeedPhase.done && run?.loss == null) (l.speedNoLoss, c.inkSecondary),
     ];
 
     return SprPageScaffold(

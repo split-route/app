@@ -75,6 +75,14 @@ class SupervisorClient extends $grpc.Client {
     return $createUnaryCall(_$traffic, request, options: options);
   }
 
+  /// What each program, site and server carried, while the snapshot's usage flag is on. Asking from a slot forgets what is before it.
+  $grpc.ResponseFuture<$0.UsageResponse> usage(
+    $0.UsageRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$usage, request, options: options);
+  }
+
   $grpc.ResponseFuture<$0.LogsResponse> logs(
     $0.LogsRequest request, {
     $grpc.CallOptions? options,
@@ -242,6 +250,10 @@ class SupervisorClient extends $grpc.Client {
           '/splitroute.v1.Supervisor/Traffic',
           ($0.TrafficRequest value) => value.writeToBuffer(),
           $0.TrafficResponse.fromBuffer);
+  static final _$usage = $grpc.ClientMethod<$0.UsageRequest, $0.UsageResponse>(
+      '/splitroute.v1.Supervisor/Usage',
+      ($0.UsageRequest value) => value.writeToBuffer(),
+      $0.UsageResponse.fromBuffer);
   static final _$logs = $grpc.ClientMethod<$0.LogsRequest, $0.LogsResponse>(
       '/splitroute.v1.Supervisor/Logs',
       ($0.LogsRequest value) => value.writeToBuffer(),
@@ -371,6 +383,13 @@ abstract class SupervisorServiceBase extends $grpc.Service {
         false,
         ($core.List<$core.int> value) => $0.TrafficRequest.fromBuffer(value),
         ($0.TrafficResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.UsageRequest, $0.UsageResponse>(
+        'Usage',
+        usage_Pre,
+        false,
+        false,
+        ($core.List<$core.int> value) => $0.UsageRequest.fromBuffer(value),
+        ($0.UsageResponse value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.LogsRequest, $0.LogsResponse>(
         'Logs',
         logs_Pre,
@@ -541,6 +560,14 @@ abstract class SupervisorServiceBase extends $grpc.Service {
 
   $async.Future<$0.TrafficResponse> traffic(
       $grpc.ServiceCall call, $0.TrafficRequest request);
+
+  $async.Future<$0.UsageResponse> usage_Pre(
+      $grpc.ServiceCall $call, $async.Future<$0.UsageRequest> $request) async {
+    return usage($call, await $request);
+  }
+
+  $async.Future<$0.UsageResponse> usage(
+      $grpc.ServiceCall call, $0.UsageRequest request);
 
   $async.Future<$0.LogsResponse> logs_Pre(
       $grpc.ServiceCall $call, $async.Future<$0.LogsRequest> $request) async {

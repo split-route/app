@@ -62,6 +62,8 @@ class FakeSupervisor extends SupervisorServiceBase {
     ServerCountriesRequest request,
   ) async => ServerCountriesResponse();
   @override
+  Future<UsageResponse> usage(ServiceCall call, UsageRequest request) async => UsageResponse();
+  @override
   Future<TrafficResponse> traffic(
     ServiceCall call,
     TrafficRequest request,

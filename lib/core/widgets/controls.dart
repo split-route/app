@@ -17,6 +17,7 @@ class SprSelect<T> extends StatelessWidget {
     required this.label,
     required this.onChanged,
     this.width,
+    this.height = 32,
     this.menuWidth,
     this.leading,
     this.enabled = true,
@@ -31,12 +32,16 @@ class SprSelect<T> extends StatelessWidget {
     this.compactSize = 34,
     this.title,
     this.sheetAction,
+    this.field = false,
   });
   final List<T> options;
   final T selected;
   final String Function(T) label;
   final ValueChanged<T> onChanged;
   final double? width;
+
+  /// The closed control's height: as tall as what it stands beside (a [field] has its own).
+  final double height;
 
   /// The open menu's least width (default 230): wider for choices with a line of text under them.
   final double? menuWidth;
@@ -71,6 +76,9 @@ class SprSelect<T> extends StatelessWidget {
   /// A phone sheet's button in its top right corner.
   final Widget Function(BuildContext sheet)? sheetAction;
 
+  /// In a form, among text fields: their height, corners and full width.
+  final bool field;
+
   /// The open menu's entries; a row's right click or long press opens the same ones (see `SprContextMenu`).
   List<SprMenuEntry<T>> get menuEntries {
     final entries = <SprMenuEntry<T>>[];
@@ -90,6 +98,7 @@ class SprSelect<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final entries = menuEntries;
+    final wide = field || width != null;
     // The closed control shows the chosen option's icon too.
     final chosen = decorate?.call(selected);
     if (compactIcon != null && context.isCompact) {
@@ -113,25 +122,26 @@ class SprSelect<T> extends StatelessWidget {
         enabled: enabled,
         title: title,
         minWidth: menuWidth ?? 230,
+        radius: field ? Radii.row : height / 2,
         entries: entries,
         onSelected: onChanged,
         builder: (context, open, hover) => AnimatedContainer(
           duration: kFast,
           width: width,
-          height: 32,
-          padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
+          height: field ? fieldHeight(context) : height,
+          padding: EdgeInsetsDirectional.only(start: field ? 15 : 12, end: field ? 12 : 8),
           // The hover is the control's own fill with the hover tint over it.
           decoration: BoxDecoration(
             color: Color.alphaBlend(hover || open ? c.hover : Colors.transparent, c.control),
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(field ? Radii.row : height / 2),
             border: Border.all(color: open ? c.accent : Colors.transparent),
           ),
           child: Row(
-            mainAxisSize: width == null ? MainAxisSize.min : MainAxisSize.max,
+            mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min,
             children: [
               if (leading != null) ...[leading!, const SizedBox(width: 6)] else if (chosen != null) ...[Icon(chosen.icon, size: 15, color: chosen.tone), const SizedBox(width: 6)],
               // A menu with a given width spreads: the label takes the room and the chevron sits at the end.
-              if (width == null)
+              if (!wide)
                 Flexible(
                   child: Text(
                     (selectedLabel ?? label)(selected),
@@ -156,36 +166,6 @@ class SprSelect<T> extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// The closed control of a [SprSelect] that opens something else on a tap (a dialog): the same capsule and arrow, with the text of
-/// what is chosen. A settings row treats it like a dropdown (on a phone its description goes behind an info icon).
-class SprDialogMenuButton extends StatelessWidget {
-  const SprDialogMenuButton({super.key, required this.label, required this.onTap});
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return SprPressable(
-      onTap: onTap,
-      builder: (_, hover, pressed, _) => AnimatedContainer(
-        duration: kFast,
-        height: 32,
-        padding: const EdgeInsetsDirectional.only(start: 12, end: 8),
-        decoration: BoxDecoration(
-          color: Color.alphaBlend(hover || pressed ? c.hover : Colors.transparent, c.control),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Flexible(child: Text(label, style: AppText.body.copyWith(color: c.ink), overflow: TextOverflow.ellipsis)),
-          const SizedBox(width: 4),
-          Icon(LucideIcons.chevronDown, size: 15, color: c.inkSecondary),
-        ]),
       ),
     );
   }
@@ -335,7 +315,7 @@ class SprSegmentTabs<T> extends StatelessWidget {
                   builder: (context, hover, pressed, focused) => Container(
                     height: 28,
                     alignment: Alignment.center,
-                    padding: EdgeInsets.symmetric(horizontal: iconsOnly ? 12 : 14),
+                    padding: EdgeInsets.symmetric(horizontal: iconsOnly ? 12 : (expand && context.isCompact ? 4 : 14)),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,

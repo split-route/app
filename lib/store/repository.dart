@@ -7,6 +7,7 @@ import '../domain/credentials.dart' show splitCredentials;
 import '../domain/describe.dart' show needsSignIn;
 import '../domain/names.dart';
 import '../domain/subscription_sync.dart' show hashOptions;
+import '../domain/usage.dart';
 import '../domain/warp.dart' show warpServer;
 import 'database.dart';
 import 'secrets.dart';
@@ -348,6 +349,62 @@ class Repository {
 
   /// Drops what is older than the service keeps (92 days), so the table stays small.
   Future<void> pruneTraffic(int oldestBucket) => (db.delete(db.trafficBuckets)..where((t) => t.bucket.isSmallerThanValue(oldestBucket))).go();
+
+  // ───────────── usage by app, site and server
+
+  /// Merges the service's entries like [mergeTraffic], then folds each day before the newest entry's into one slot. An entry of a day that
+  /// is folded already is an answer that came late or twice: it is in the sum, so it is left out.
+  Future<void> mergeUsage(List<UsageRow> rows) => db.transaction(() async {
+        final had = await newestUsage();
+        final folded = had == null ? 0 : _usageDay(had);
+        await db.batch((b) {
+          for (final r in rows.where((r) => r.slot >= folded)) {
+            b.customStatement(
+              'INSERT INTO usage_rows (slot, app, site, server, up, down) VALUES (?, ?, ?, ?, ?, ?) '
+              'ON CONFLICT DO UPDATE SET up = max(up, excluded.up), down = max(down, excluded.down)',
+              [r.slot, r.app, r.site, r.server, r.up, r.down],
+            );
+          }
+        });
+        final newest = await newestUsage();
+        if (newest == null) return;
+        final old = await db.customSelect('SELECT DISTINCT slot FROM usage_rows WHERE slot < ?', variables: [Variable(_usageDay(newest))]).map((r) => r.read<int>('slot')).get();
+        for (final day in {for (final s in old) if (_usageDay(s, hour: 12) != s) _usageDay(s)}) {
+          final range = [_usageDay(day, hour: 12), day, _usageDay(day, days: 1)];
+          await db.customStatement(
+            'INSERT INTO usage_rows (slot, app, site, server, up, down) '
+            'SELECT ?1, app, site, server, sum(up), sum(down) FROM usage_rows WHERE slot >= ?2 AND slot < ?3 AND slot != ?1 GROUP BY app, site, server '
+            'ON CONFLICT DO UPDATE SET up = up + excluded.up, down = down + excluded.down',
+            range,
+          );
+          await db.customStatement('DELETE FROM usage_rows WHERE slot >= ?2 AND slot < ?3 AND slot != ?1', range);
+        }
+      });
+
+  /// The slot the local day of [slot] starts in, or the one at [hour] of it, or [days] after it. A folded day is kept at noon: it stays the
+  /// same day when the device moves to another time zone.
+  static int _usageDay(int slot, {int hour = 0, int days = 0}) {
+    // By the slot's end: in a time zone a quarter of an hour off, a day starts in the middle of one.
+    final t = DateTime.fromMillisecondsSinceEpoch((slot + 1) * usageSlotMs - 1);
+    return usageSlotOf(DateTime(t.year, t.month, t.day + days, hour));
+  }
+
+  /// The most used first: what each app, site or server ([by]) carried since [slot].
+  Future<List<UsageTotal>> usageSince(int slot, UsageBy by) => db
+      .customSelect(
+        'SELECT ${by.name} AS k, sum(up) AS u, sum(down) AS d FROM usage_rows WHERE slot >= ? GROUP BY k ORDER BY sum(up) + sum(down) DESC, k',
+        variables: [Variable(slot)],
+      )
+      .map((r) => UsageTotal(r.read<String>('k'), up: r.read<int>('u'), down: r.read<int>('d')))
+      .get();
+
+  Future<int?> newestUsage() async {
+    final m = db.usageRows.slot.max();
+    return (db.selectOnly(db.usageRows)..addColumns([m])).map((r) => r.read(m)).getSingle();
+  }
+
+  Future<void> clearUsage() => db.delete(db.usageRows).go();
+  Future<void> pruneUsage(int oldestSlot) => (db.delete(db.usageRows)..where((t) => t.slot.isSmallerThanValue(oldestSlot))).go();
 
   // ───────────── speed and leak tests
 

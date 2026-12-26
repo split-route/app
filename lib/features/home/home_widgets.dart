@@ -187,8 +187,8 @@ class _SessionClockState extends State<SessionClock> {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final d = widget.until?.difference(now) ?? (widget.since == null ? Duration.zero : now.difference(widget.since!));
-    return Text(uptime(d.isNegative ? Duration.zero : d), style: AppText.mono(16, 600).copyWith(color: context.c.ink));
+    final (since, until) = (widget.since, widget.until);
+    return Text(until != null ? countdown(until.difference(now)) : uptime(since == null ? Duration.zero : now.difference(since)), style: AppText.mono(16, 600).copyWith(color: context.c.ink));
   }
 }
 
@@ -271,7 +271,7 @@ class DetailRow extends StatelessWidget {
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: AlignmentDirectional.centerStart,
-                            child: TextRoller(value, style: (mono ? AppText.mono(14, 600) : fontStyle(14, 600)).copyWith(color: c.ink)),
+                            child: SprRollText(value, style: (mono ? AppText.mono(14, 600) : fontStyle(14, 600)).copyWith(color: c.ink)),
                           ),
                         ),
                 ),
@@ -457,7 +457,7 @@ class _Stat extends StatelessWidget {
               : FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: AlignmentDirectional.centerStart,
-                  child: TextRoller(value!, style: fontStyle(14, 600, c.ink), options: _speedRoll),
+                  child: SprRollText(value!, style: fontStyle(14, 600, c.ink), options: _speedRoll),
                 ),
         ),
       ],
@@ -538,7 +538,7 @@ class NavTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (onTap != null) Icon(LucideIcons.chevronRight, size: 14, color: c.inkSecondary.withValues(alpha: 0.6)),
+                if (onTap != null) SprChevron(size: 14, color: c.inkSecondary.withValues(alpha: 0.6)),
               ],
             ),
           ),

@@ -54,7 +54,7 @@ abstract final class K {
   static const tunMtu = PrefKey<int>('tunMtu', 0);
   static const tunExclude = PrefKey<String>('tunExclude', ''); // networks the tunnel leaves out, as typed (see parseTunExclude)
   static const dnsHosts = PrefKey<String>('dnsHosts', ''); // names with fixed addresses (see parseDnsHosts)
-  static const mdns = PrefKey<bool>('mdns', false); // ask the local network for .local names
+  static const mdns = PrefKey<bool>('mdns', true); // ask the local network for .local names: no other resolver knows them
   static const dnsCache = PrefKey<bool>('dnsCache', true);
   static const dnsCacheSize = PrefKey<int>('dnsCacheSize', 0); // 0 is the service's default
   static const dnsStale = PrefKey<bool>('dnsStale', false); // answer from an expired entry, and refresh it
@@ -74,6 +74,8 @@ abstract final class K {
   static const autoUpdateCheck = PrefKey<bool>('autoUpdateCheck', true);
   static const autoUpdateDownload = PrefKey<bool>('autoUpdateDownload', true);
   static const statsRange = PrefKey<String>('statsRange', 'today');
+  static const statistics = PrefKey<bool>('statistics', true); // keep how much went through
+  static const usage = PrefKey<bool>('usage', true); // ... and which app, site and server it belonged to (only with statistics)
   static const collapsed = PrefKey<String>('collapsed', ''); // comma separated group ids
   static const hideDisabledRules = PrefKey<bool>('hideDisabledRules', false); // Routing leaves out rules that were off when it opened
 }
@@ -187,11 +189,17 @@ abstract final class D {
   /// When a paused connection comes back (ms since 1970); 0: no pause. Android's WatchService reads it too.
   static const pausedUntil = PrefKey<int>('pausedUntil', 0);
 
+  /// What Cloudflare last said of the WARP account (its kind, age, devices and data, nothing secret), to show until it answers again.
+  static const warpInfo = PrefKey<String>('warpInfo', '');
+
   /// When a subscription is next due (ms since 1970): what the system's hourly look reads before it starts the app for an update.
   static const subDue = PrefKey<int>('subDue', 0);
 
   /// The first bucket Statistics may pull from the service: after a reset, the service's older log is not pulled back.
   static const statsFrom = PrefKey<int>('statsFrom', 0);
+
+  /// The first usage slot to ask the service for, while it has not been told yet that what is before it was deleted; 0: it has.
+  static const usageFrom = PrefKey<int>('usageFrom', 0);
 }
 
 /// The app's language for the [K.locale] preference: before one is chosen, the system's when the app has it, else English.

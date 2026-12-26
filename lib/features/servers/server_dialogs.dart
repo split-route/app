@@ -7,6 +7,7 @@ import 'package:grpc/grpc.dart' show GrpcError;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
@@ -30,9 +31,15 @@ Future<void> showSubscriptionDialog(BuildContext context, Subscription s) => sho
 
 /// A caption over a field.
 class Labeled extends StatelessWidget {
-  const Labeled(this.label, this.child, {super.key});
+  const Labeled(this.label, this.child, {super.key, this.trailing, this.help});
   final String label;
   final Widget child;
+
+  /// What to put in, under the label: read before typing, and never behind the keyboard. (What is wrong goes under the field.)
+  final String? help;
+
+  /// At the end of the label's line.
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -41,12 +48,13 @@ class Labeled extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 6),
-          child: Text(
-            label,
-            style: AppText.secondary.copyWith(color: context.c.inkSecondary, fontWeight: FontWeight.w600),
-          ),
+          padding: EdgeInsets.only(bottom: help == null ? 6 : 2),
+          child: Row(children: [
+            Expanded(child: Text(label, style: AppText.secondary.copyWith(color: context.c.inkSecondary, fontWeight: FontWeight.w600))),
+            ?trailing,
+          ]),
         ),
+        if (help != null) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(help!, style: AppText.secondary.copyWith(color: context.c.inkSecondary))),
         child,
       ],
     ),
@@ -222,7 +230,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                   _Tab.subscription => Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Labeled(l.subscriptionUrl, SprTextField(controller: _subUrl, hint: 'https://', onChanged: (_) => setState(() {}))),
+                      Labeled(l.subscriptionUrl, SprTextField(controller: _subUrl, keyboard: TextInputType.url, hint: 'https://', onChanged: (_) => setState(() {}))),
                       Labeled(l.subscriptionName, SprTextField(controller: _subName, hint: l.optional)),
                       SprPressable(
                         onTap: () => setState(() => _advanced = !_advanced),
@@ -231,9 +239,9 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                           child: Row(
                             children: [
                               AnimatedRotation(
-                                turns: _advanced ? 0.25 : 0,
+                                turns: _advanced ? (context.isRtl ? -0.25 : 0.25) : 0,
                                 duration: kFast,
-                                child: Icon(LucideIcons.chevronRight, size: 14, color: c.inkSecondary),
+                                child: const SprChevron(size: 14),
                               ),
                               const SizedBox(width: 6),
                               Text(l.advancedOptions, style: AppText.bodyStrong.copyWith(color: c.inkSecondary)),
@@ -242,8 +250,8 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                         ),
                       ),
                       if (_advanced) ...[
-                        Labeled(l.userAgent, SprTextField(controller: _ua, hint: 'ExampleClient/1.0')),
-                        Labeled(l.maxServers, SprTextField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
+                        Labeled(l.userAgent, SprTextField(controller: _ua, keyboard: TextInputType.text, hint: 'ExampleClient/1.0')),
+                        Labeled(l.maxServers, SprTextField(controller: _max, hint: '∞', keyboard: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
                         Labeled(l.includeFilter, SprTextField(controller: _include, mono: true, hint: '^(DE|NL)')),
                         Labeled(l.excludeFilter, SprTextField(controller: _exclude, mono: true, hint: 'test|expired')),
                         _forcedRow(l.subUdpRelay, _udp, (v) => setState(() => _udp = v), l),
@@ -377,10 +385,10 @@ class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
           Labeled(l.name, SprTextField(controller: _name, hint: l.optional)),
           Labeled(
             l.subscriptionUrl,
-            SprTextField(controller: _url, hint: 'https://'),
+            SprTextField(controller: _url, keyboard: TextInputType.url, hint: 'https://'),
           ),
-          Labeled(l.userAgent, SprTextField(controller: _ua, hint: 'ExampleClient/1.0')),
-          Labeled(l.maxServers, SprTextField(controller: _max, hint: '∞', inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
+          Labeled(l.userAgent, SprTextField(controller: _ua, keyboard: TextInputType.text, hint: 'ExampleClient/1.0')),
+          Labeled(l.maxServers, SprTextField(controller: _max, hint: '∞', keyboard: TextInputType.number, inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
           Labeled(l.includeFilter, SprTextField(controller: _include, mono: true, hint: '^(DE|NL)')),
           Labeled(l.excludeFilter, SprTextField(controller: _exclude, mono: true, hint: 'test|expired')),
           _forcedRow(l.subUdpRelay, _udp, (v) => setState(() => _udp = v), l),

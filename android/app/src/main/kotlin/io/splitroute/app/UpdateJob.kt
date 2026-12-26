@@ -1,4 +1,4 @@
-package io.github.aliraghebi.splitroute
+package io.splitroute.app
 
 import android.app.job.JobInfo
 import android.app.job.JobParameters
@@ -53,7 +53,8 @@ class UpdateJob : JobService() {
         fun schedule(ctx: Context, on: Boolean) {
             val s = ctx.getSystemService(JobScheduler::class.java)
             if (!on) return s.cancel(ID)
-            if (s.getPendingJob(ID) != null) return
+            // One left by a version whose class had another name would never run: it is replaced.
+            if (s.getPendingJob(ID)?.service == ComponentName(ctx, UpdateJob::class.java)) return
             s.schedule(
                 JobInfo.Builder(ID, ComponentName(ctx, UpdateJob::class.java))
                     .setPeriodic(60 * 60 * 1000L)

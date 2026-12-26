@@ -5,6 +5,16 @@
     <string name="watch_channel">اتصال خودکار</string>
     <string name="watch_title">منتظر تغییر شبکه</string>
     <string name="notif_text">وی‌پی‌ان روشن است</string>
-    <string name="pause_title">مکث تا %1$s</string>
+    <string name="pause_title">مکث شده</string>
     <string name="pause_resume">ادامه اتصال</string>
+    <string name="widget_label">اتصال یا قطع اتصال</string>
+    <string name="widget_description">با یک لمس وصل شوید و سرور و زمان اتصال را ببینید.</string>
+    <string name="widget_bar">نوار</string>
+    <string name="widget_square">فشرده</string>
+    <string name="widget_card">کارت</string>
+    <string name="widget_status_off">متصل نیست</string>
+    <string name="widget_no_server">افزودن سرور</string>
+    <string name="widget_preview_status">محافظت‌شده</string>
+    <string name="widget_preview_server">فرانکفورت</string>
+    <string name="widget_preview_profile">پیش‌فرض</string>
 </resources>

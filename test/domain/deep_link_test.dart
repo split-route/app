@@ -91,4 +91,34 @@ void main() {
       expect(isSubscriptionLink('https:///path'), isFalse);
     });
   });
+
+  test('the commands of our own links', () {
+    AppCommand cmd(AppAction a, {String name = '', int minutes = defaultPauseMinutes}) => (action: a, name: name, minutes: minutes);
+    for (final (link, want) in [
+      ('splitroute://open', cmd(AppAction.open)),
+      ('splitroute://connect', cmd(AppAction.connect)),
+      ('SplitRoute://Disconnect/', cmd(AppAction.disconnect)),
+      ('splitroute://toggle', cmd(AppAction.toggle)),
+      ('splitroute://pause', cmd(AppAction.pause)),
+      ('splitroute://pause?minutes=60', cmd(AppAction.pause, minutes: 60)),
+      ('splitroute://servers/use?name=My%20Server', cmd(AppAction.server, name: 'My Server')),
+      ('splitroute://routing/profile?name=Work', cmd(AppAction.profile, name: 'Work')),
+      ('splitroute://profile?name=Work', null),
+      ('splitroute://routing/profile', null),
+      ('splitroute://routing', null),
+      ('splitroute://update-subs', cmd(AppAction.updateSubs)),
+      ('splitroute://test', cmd(AppAction.test)),
+      ('splitroute://pause?minutes=0', null),
+      ('splitroute://pause?minutes=100000', null),
+      ('splitroute://pause?minutes=x', null),
+      ('splitroute://servers/use', null),
+      ('splitroute://server?name=x', null),
+      ('splitroute://connect/now', null),
+      ('splitroute://quit', null),
+      ('splitroute://servers/import?data=x', null),
+      ('hiddify://connect', null),
+    ]) {
+      expect(parseCommandLink(link), want, reason: link);
+    }
+  });
 }

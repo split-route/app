@@ -148,6 +148,7 @@ const Snapshot$json = {
       '10': 'warp'
     },
     {'1': 'exclude_apps', '3': 25, '4': 3, '5': 9, '10': 'excludeApps'},
+    {'1': 'usage', '3': 28, '4': 1, '5': 8, '10': 'usage'},
     {'1': 'ordered', '3': 24, '4': 1, '5': 8, '10': 'ordered'},
   ],
   '9': [
@@ -175,7 +176,8 @@ final $typed_data.Uint8List snapshotDescriptor = $convert.base64Decode(
     'KwoEYXV0bxgWIAEoCzIXLnNwbGl0cm91dGUudjEuQXV0b1NwZWNSBGF1dG8SLgoFcHJveHkYEy'
     'ABKAsyGC5zcGxpdHJvdXRlLnYxLlByb3h5U3BlY1IFcHJveHkSKwoEd2FycBgaIAEoCzIXLnNw'
     'bGl0cm91dGUudjEuV2FycFNwZWNSBHdhcnASIQoMZXhjbHVkZV9hcHBzGBkgAygJUgtleGNsdW'
-    'RlQXBwcxIYCgdvcmRlcmVkGBggASgIUgdvcmRlcmVkSgQIDBANUglib290c3RyYXA=');
+    'RlQXBwcxIUCgV1c2FnZRgcIAEoCFIFdXNhZ2USGAoHb3JkZXJlZBgYIAEoCFIHb3JkZXJlZEoE'
+    'CAwQDVIJYm9vdHN0cmFw');
 
 @$core.Deprecated('Use finalSpecDescriptor instead')
 const FinalSpec$json = {
@@ -1282,6 +1284,61 @@ final $typed_data.Uint8List trafficBucketDescriptor = $convert.base64Decode(
     'ZG93bhgEIAEoA1IJcHJveHlEb3duEhkKCHByb3h5X3VwGAUgASgDUgdwcm94eVVwEhsKCXBlYW'
     'tfZG93bhgGIAEoA1IIcGVha0Rvd24SFwoHcGVha191cBgHIAEoA1IGcGVha1Vw');
 
+@$core.Deprecated('Use usageRequestDescriptor instead')
+const UsageRequest$json = {
+  '1': 'UsageRequest',
+  '2': [
+    {'1': 'since_slot', '3': 1, '4': 1, '5': 3, '10': 'sinceSlot'},
+  ],
+};
+
+/// Descriptor for `UsageRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List usageRequestDescriptor = $convert.base64Decode(
+    'CgxVc2FnZVJlcXVlc3QSHQoKc2luY2Vfc2xvdBgBIAEoA1IJc2luY2VTbG90');
+
+@$core.Deprecated('Use usageResponseDescriptor instead')
+const UsageResponse$json = {
+  '1': 'UsageResponse',
+  '2': [
+    {'1': 'recording', '3': 1, '4': 1, '5': 8, '10': 'recording'},
+    {
+      '1': 'entries',
+      '3': 2,
+      '4': 3,
+      '5': 11,
+      '6': '.splitroute.v1.UsageEntry',
+      '10': 'entries'
+    },
+  ],
+};
+
+/// Descriptor for `UsageResponse`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List usageResponseDescriptor = $convert.base64Decode(
+    'Cg1Vc2FnZVJlc3BvbnNlEhwKCXJlY29yZGluZxgBIAEoCFIJcmVjb3JkaW5nEjMKB2VudHJpZX'
+    'MYAiADKAsyGS5zcGxpdHJvdXRlLnYxLlVzYWdlRW50cnlSB2VudHJpZXM=');
+
+@$core.Deprecated('Use usageEntryDescriptor instead')
+const UsageEntry$json = {
+  '1': 'UsageEntry',
+  '2': [
+    {'1': 'slot', '3': 1, '4': 1, '5': 3, '10': 'slot'},
+    {'1': 'app', '3': 2, '4': 1, '5': 9, '10': 'app'},
+    {'1': 'site', '3': 3, '4': 1, '5': 9, '10': 'site'},
+    {'1': 'direct', '3': 4, '4': 1, '5': 8, '10': 'direct'},
+    {'1': 'pooled', '3': 5, '4': 1, '5': 8, '10': 'pooled'},
+    {'1': 'tunnel', '3': 6, '4': 1, '5': 9, '10': 'tunnel'},
+    {'1': 'up', '3': 7, '4': 1, '5': 3, '10': 'up'},
+    {'1': 'down', '3': 8, '4': 1, '5': 3, '10': 'down'},
+  ],
+};
+
+/// Descriptor for `UsageEntry`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List usageEntryDescriptor = $convert.base64Decode(
+    'CgpVc2FnZUVudHJ5EhIKBHNsb3QYASABKANSBHNsb3QSEAoDYXBwGAIgASgJUgNhcHASEgoEc2'
+    'l0ZRgDIAEoCVIEc2l0ZRIWCgZkaXJlY3QYBCABKAhSBmRpcmVjdBIWCgZwb29sZWQYBSABKAhS'
+    'BnBvb2xlZBIWCgZ0dW5uZWwYBiABKAlSBnR1bm5lbBIOCgJ1cBgHIAEoA1ICdXASEgoEZG93bh'
+    'gIIAEoA1IEZG93bg==');
+
 @$core.Deprecated('Use trafficSessionDescriptor instead')
 const TrafficSession$json = {
   '1': 'TrafficSession',
@@ -1329,12 +1386,14 @@ const LogsResponse$json = {
   '1': 'LogsResponse',
   '2': [
     {'1': 'lines', '3': 1, '4': 3, '5': 9, '10': 'lines'},
+    {'1': 'at_ms', '3': 2, '4': 3, '5': 3, '10': 'atMs'},
   ],
 };
 
 /// Descriptor for `LogsResponse`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List logsResponseDescriptor =
-    $convert.base64Decode('CgxMb2dzUmVzcG9uc2USFAoFbGluZXMYASADKAlSBWxpbmVz');
+final $typed_data.Uint8List logsResponseDescriptor = $convert.base64Decode(
+    'CgxMb2dzUmVzcG9uc2USFAoFbGluZXMYASADKAlSBWxpbmVzEhMKBWF0X21zGAIgAygDUgRhdE'
+    '1z');
 
 @$core.Deprecated('Use routeTestRequestDescriptor instead')
 const RouteTestRequest$json = {

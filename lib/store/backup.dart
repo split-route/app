@@ -50,9 +50,11 @@ final _listName = RegExp(r'^[a-z0-9][a-z0-9_-]{0,63}\.(txt|srs|sets)$');
 
 /// Never in a backup, and kept as they are by a restore.
 const _deviceKeys = {
-  'windowBounds', 'onboarded', 'launchAtLogin', 'subLast', 'vpnOn', 'autoNetwork', 'pausedUntil', 'subDue', 'legacyHandled',
+  'windowBounds', 'onboarded', 'launchAtLogin', 'subLast', 'vpnOn', 'autoNetwork', 'pausedUntil', 'warpInfo', 'subDue', 'legacyHandled',
   // It needs a permission of the system, which is asked where it is turned on.
   'autoConnect',
+  // Which sites were used on this device: neither the choice to record them nor what was recorded leaves it.
+  'usage', 'usageFrom',
 };
 const _deviceSecrets = {'warp.account', _pendingPassword};
 
@@ -61,6 +63,13 @@ Future<BackupContents> readForBackup({required AppDatabase db, required Secrets 
   try {
     final copy = File(p.join(dir.path, 'copy.db'));
     await db.customStatement('VACUUM INTO ?', [copy.path]); // whole, whatever is being written
+    final cut = sqlite.sqlite3.open(copy.path);
+    try {
+      cut.execute('DELETE FROM usage_rows');
+      cut.execute('VACUUM'); // or the deleted rows would still be in the file
+    } finally {
+      cut.close();
+    }
     return BackupContents(
       database: await copy.readAsBytes(),
       secrets: {

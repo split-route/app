@@ -1,4 +1,4 @@
-package io.github.aliraghebi.splitroute
+package io.splitroute.app
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -45,17 +45,7 @@ class ConnectTile : TileService() {
             if (s.stopQuestion == null) return Engine.tile(this, "disconnect")
             return launch(Intent(this, StopConfirmActivity::class.java), 1)
         }
-        // No VPN permission (never given, or taken back): only the app can ask, so the app opens and connects.
-        if (VpnService.prepare(this) != null) return openApp(EXTRA_CONNECT)
-        try {
-            // In the foreground now, while the tap lets the app start a foreground service; the core comes up under it.
-            startForegroundService(Intent(this, CoreService::class.java).putExtra(CoreService.EXTRA_HOLD, true))
-        } catch (e: Exception) {
-            // The system refused a start from the background: the app opens and connects from the screen.
-            Log.w(TAG, "the tile could not start the service", e)
-            return openApp(EXTRA_CONNECT)
-        }
-        Engine.tile(this, "connect")
+        if (!connect(this)) openApp(EXTRA_CONNECT)
     }
 
     /** Opens the app, which connects ([EXTRA_CONNECT]). */
@@ -75,6 +65,23 @@ class ConnectTile : TileService() {
     companion object {
         private const val TAG = "SplitRoute"
         const val EXTRA_CONNECT = "connect"
+
+        /** Connects with no screen, from a tap on the tile or a widget. False when only the app can: it has to open and connect. */
+        fun connect(ctx: Context): Boolean {
+            // No VPN permission (never given, or taken back): only the app can ask.
+            if (VpnService.prepare(ctx) != null) return false
+            val hold = Intent(ctx, CoreService::class.java).putExtra(CoreService.EXTRA_HOLD, true)
+            try {
+                // In the foreground now, while the tap lets the app start a foreground service; the core comes up under it.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) ctx.startForegroundService(hold) else ctx.startService(hold)
+            } catch (e: Exception) {
+                // The system refused a start from the background.
+                Log.w(TAG, "the service could not start from the background", e)
+                return false
+            }
+            Engine.tile(ctx, "connect")
+            return true
+        }
 
         // The tile while the panel shows it. Main thread only.
         private var listening: ConnectTile? = null

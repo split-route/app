@@ -131,6 +131,8 @@ const _snapshotPrefs = <PrefKey<dynamic>>[
   K.killSwitchLan,
   K.blockStun,
   K.blockQuic,
+  K.statistics,
+  K.usage,
   K.tlsFingerprint, K.tlsFragment, K.tlsRecordFragment, //
   K.dnsType,
   K.dnsServer,
@@ -358,6 +360,7 @@ class SyncNotifier extends Notifier<SyncState> {
             : p.get(D.selectedServer),
         blockQuic: p.get(K.blockQuic),
         blockStun: p.get(K.blockStun),
+        usage: p.get(K.statistics) && p.get(K.usage),
         tlsFingerprint: p.get(K.tlsFingerprint),
         tlsFragment: p.get(K.tlsFragment),
         tlsRecordFragment: p.get(K.tlsRecordFragment),

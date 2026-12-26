@@ -24,7 +24,7 @@ void main() {
     final profiles = await db.select(db.profiles).get();
     expect(profiles.single.id, 'p1');
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 15);
+    expect(version.read<int>('user_version'), AppDatabase.version);
   });
 
   test('an upgrade from version 7 adds the auto mode tables and keeps its rows', () async {
@@ -101,7 +101,7 @@ void main() {
     await db.into(db.autoModes).insert(AutoModesCompanion.insert(id: 'm4', name: 'Sticky', strategy: 'sticky', stickyTtlS: const Value(300), position: 3));
     await expectLater(db.into(db.autoModes).insert(AutoModesCompanion.insert(id: 'm5', name: 'Bad', strategy: 'random', position: 4)), throwsA(anything));
     final version = await db.customSelect('PRAGMA user_version').getSingle();
-    expect(version.read<int>('user_version'), 15);
+    expect(version.read<int>('user_version'), AppDatabase.version);
     expect(await db.customSelect('PRAGMA foreign_key_check').get(), isEmpty);
   });
 
@@ -250,7 +250,7 @@ void main() {
       db.into(db.autoModes).insert(AutoModesCompanion.insert(id: 'm2', subscriptionId: const Value('s1'), name: 'Two', chosen: const Value(true), strategy: 'gaming', position: 1)),
       throwsA(anything),
     );
-    expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), 15);
+    expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), AppDatabase.version);
   });
 
   test('an upgrade from version 13 adds the test runs, again when a build already made the table', () async {
@@ -269,7 +269,28 @@ void main() {
       expect((await db.select(db.testRuns).get()).length, had ? 1 : 0);
       await db.into(db.testRuns).insertOnConflictUpdate(TestRunsCompanion.insert(kind: 'speed_test', at: 1, result: '{}'));
       expect((await db.select(db.profiles).get()).single.id, 'p1');
-      expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), 15);
+      expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), AppDatabase.version);
+      await db.close();
+    }
+  });
+
+  test('an upgrade from version 15 adds the usage table, also over one a failed upgrade left', () async {
+    final dir = Directory.systemTemp.createTempSync('mig');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/v15.db');
+    var db = AppDatabase(NativeDatabase(file));
+    await db.select(db.profiles).get();
+    await db.close();
+    for (final had in [false, true]) {
+      final r = raw.sqlite3.open(file.path);
+      if (!had) r.execute('DROP TABLE usage_rows');
+      r.execute('PRAGMA user_version = 15');
+      r.close();
+      db = AppDatabase(NativeDatabase(file));
+      expect(await db.select(db.usageRows).get(), hasLength(had ? 1 : 0));
+      await db.into(db.usageRows).insertOnConflictUpdate(UsageRowsCompanion.insert(slot: 1, app: 'a', site: 'x.com', server: 's1', up: 1, down: 2));
+      expect((await db.select(db.profiles).get()).single.id, 'p1');
+      expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), AppDatabase.version);
       await db.close();
     }
   });

@@ -53,6 +53,32 @@
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="splitroute" android:host="servers" android:path="/import"/>
             </intent-filter>
+            <!-- Its commands (parseCommandLink): what takes the protection away or moves the traffic asks first. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="splitroute"/>
+                <data android:host="open"/>
+                <data android:host="connect"/>
+                <data android:host="disconnect"/>
+                <data android:host="toggle"/>
+                <data android:host="pause"/>
+                <data android:host="update-subs"/>
+                <data android:host="test"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="splitroute" android:host="routing" android:path="/profile"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="splitroute" android:host="servers" android:path="/use"/>
+            </intent-filter>
             <!-- The links other clients register, so a panel's "import in app" button opens this app too: Hiddify's
                  (hiddify://import/<address>#name, hiddify://install-config?url=...) and the sing-box, Clash and V2Ray families'
                  (<scheme>://install-config?url=...&name=...). Every one of them only asks: the app shows what it is about to add and
@@ -149,6 +175,25 @@
             <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="true"/>
             <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true"/>
         </service>
+        <!-- The home screen widgets, an entry in the launcher's list for each size (HomeWidget.kt). -->
+        <receiver android:name=".WidgetCard" android:exported="false" android:label="@string/widget_card">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_card"/>
+        </receiver>
+        <receiver android:name=".WidgetSquare" android:exported="false" android:label="@string/widget_square">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_square"/>
+        </receiver>
+        <receiver android:name=".WidgetBar" android:exported="false" android:label="@string/widget_bar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_bar"/>
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

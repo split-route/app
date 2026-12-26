@@ -151,7 +151,7 @@ void main() {
   });
 
   for (final size in const [Size(393, 852), Size(950, 700)]) {
-    testWidgets('it opens from Statistics, and back returns there: ${size.width.toInt()}', (t) async {
+    testWidgets('Statistics has no button for it, More has the card: ${size.width.toInt()}', (t) async {
       final h = await t.runAsync(() => harness(prefsValues: {'locale': 'en'}, seeded: false)) as Harness;
       h.service.apiRev = connectionsApiRev;
       t.view.physicalSize = size;
@@ -168,16 +168,11 @@ void main() {
       final c = ProviderScope.containerOf(t.element(find.byType(SplitrouteApp)));
       c.read(navProvider.notifier).go(Destination.statistics);
       await settle();
-      await _shot(t, 'statistics_live_${size.width.toInt()}');
-      final (live, title) = (t.getCenter(find.byTooltip('Live connections')).dx, t.getCenter(find.text('Statistics').first).dx);
-      expect(live, greaterThan(title));
-      await t.tap(find.byTooltip('Live connections'));
+      expect(find.byTooltip('Statistics options'), findsOneWidget);
+      expect(find.byTooltip('Live connections'), findsNothing);
+      c.read(navProvider.notifier).go(Destination.more);
       await settle();
-      expect(find.byType(ConnectionsPage), findsOneWidget);
-      await t.tap(find.byTooltip('Back'));
-      await settle();
-      expect(find.byType(ConnectionsPage), findsNothing);
-      expect(c.read(navProvider).page, Destination.statistics);
+      expect(find.text('Live connections'), findsWidgets);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 6));

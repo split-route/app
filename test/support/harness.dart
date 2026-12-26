@@ -20,6 +20,7 @@ import 'package:splitroute/native/native_api.dart';
 import 'package:splitroute/net/http.dart';
 import 'package:splitroute/state/prefs.dart';
 import 'package:splitroute/state/services.dart';
+import 'package:splitroute/state/site_icons.dart';
 import 'package:splitroute/store/database.dart';
 import 'package:splitroute/store/files.dart';
 import 'package:splitroute/store/repository.dart';
@@ -107,6 +108,8 @@ class FakeService implements ServiceApi {
   @override
   Stream<pb.TestEvent> testStream(List<String> ids, {String method = '', String url = '', int timeoutMs = 0}) =>
       Stream.error(GrpcError.unimplemented());
+  final buckets = <pb.TrafficBucket>[];
+
   @override
   Future<pb.TrafficResponse> traffic({int sinceBucket = 0, int sinceSpeedMs = 0}) async {
     _down = (_down * (0.85 + _rnd.nextDouble() * 0.35) + _rnd.nextDouble() * 1.2e6).clamp(2e4, 2.4e7);
@@ -114,9 +117,21 @@ class FakeService implements ServiceApi {
     final now = DateTime.now().millisecondsSinceEpoch;
     return pb.TrafficResponse(
       recording: true,
+      buckets: buckets.where((b) => b.bucket >= sinceBucket),
       speeds: [pb.SpeedSample(tMs: Int64(now), down: Int64(_down.round()), up: Int64(_up.round()))],
       session: pb.TrafficSession(down: Int64(_down.round() * 10), up: Int64(_up.round() * 10), peakDown: Int64(_down.round()), peakUp: Int64(_up.round())),
     );
+  }
+
+  /// What the service recorded, and the slots it was asked from. As the real one, it forgets what is before the slot.
+  final usageEntries = <pb.UsageEntry>[];
+  final usageAsked = <int>[];
+  @override
+  Future<pb.UsageResponse> usage({int sinceSlot = 0}) async {
+    usageAsked.add(sinceSlot);
+    if (down) throw const GrpcError.unavailable();
+    usageEntries.removeWhere((e) => e.slot < sinceSlot);
+    return pb.UsageResponse(recording: true, entries: usageEntries);
   }
 
   @override
@@ -128,6 +143,9 @@ class FakeService implements ServiceApi {
   final warpAsked = <String>[];
   GrpcError? warpError, warpLicenseError;
   Completer<void>? warpGate;
+
+  /// While set, [warpInfo] has no answer yet.
+  Completer<pb.WarpInfoResponse>? warpInfoGate;
   @override
   Future<pb.WarpAccountResponse> warpAccount({String id = '', String token = '', required String tunnel, String license = ''}) async {
     warpAsked.add('$id/$token/$tunnel/$license');
@@ -140,7 +158,7 @@ class FakeService implements ServiceApi {
   pb.WarpInfoResponse warpSays = pb.WarpInfoResponse(type: 'free', devices: 1, createdMs: Int64(1798100000000));
   final warpRemoved = <String>[];
   @override
-  Future<pb.WarpInfoResponse> warpInfo(String id, String token) async => id == warpGone ? throw const GrpcError.notFound('gone') : warpError == null ? warpSays : throw warpError!;
+  Future<pb.WarpInfoResponse> warpInfo(String id, String token) async => await warpInfoGate?.future ?? (id == warpGone ? throw const GrpcError.notFound('gone') : warpError == null ? warpSays : throw warpError!);
   @override
   Future<void> warpRemove(String id, String token) async => warpRemoved.add('$id/$token');
 
@@ -191,7 +209,13 @@ class FakeService implements ServiceApi {
   final ended = <String>[];
 
   @override
-  Future<pb.LogsResponse> logs() async => pb.LogsResponse();
+  Future<pb.LogsResponse> logs() async => logsError != null ? throw logsError! : pb.LogsResponse(lines: logLines, atMs: logTimes.map(Int64.new));
+
+  /// What [logs] answers.
+  List<String> logLines = [];
+  List<int> logTimes = [];
+  GrpcError? logsError;
+
   @override
   Future<void> answer(String id, String username, String password) async {}
   @override
@@ -296,6 +320,7 @@ Future<Harness> harness({Map<String, Object> prefsValues = const {}, bool seeded
     sharedPrefsProvider.overrideWithValue(prefs),
     databaseProvider.overrideWithValue(db),
     listFilesProvider.overrideWithValue(ListFiles(Directory('${tmp.path}/lists'))),
+    siteIconsDirProvider.overrideWithValue(Directory('${tmp.path}/site_icons')),
     secretsProvider.overrideWithValue(secrets),
     apiProvider.overrideWithValue(service),
     fetcherProvider.overrideWithValue(fetcher ?? const OfflineFetcher()),
@@ -332,7 +357,7 @@ class FakeNative implements NativeApi {
   @override
   Stream<void> get quitRequests => quits.stream;
   @override
-  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items, DateTime? since, String timeTitle = '{time}', bool speedView = false, bool timeView = false}) async {
+  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items, DateTime? since, DateTime? until, String timeTitle = '{time}', bool speedView = false, bool timeView = false}) async {
     this.icon = icon;
     this.tooltip = tooltip;
     this.items = items;

@@ -47,6 +47,16 @@ void main() {
     expect(h.service.history.where((s) => s.retry.isNotEmpty), hasLength(1), reason: 'retry goes out once, never with a later change');
   });
 
+  test('.local names are asked of the local network unless the person turned that off', () async {
+    c.listen(syncProvider, (_, _) {});
+    c.listen(connectionProvider, (_, _) {});
+    c.read(connectionProvider.notifier).toggle();
+    await until(() => h.service.applied?.vpn == true);
+    expect(h.service.applied!.dns.mdns, isTrue);
+    await c.read(prefsProvider.notifier).set(K.mdns, false);
+    await until(() => !h.service.applied!.dns.mdns);
+  });
+
   test('a server that needs a sign-in shows as failed with that reason, not as connecting', () async {
     c.listen(syncProvider, (_, _) {});
     c.listen(connectionProvider, (_, _) {});

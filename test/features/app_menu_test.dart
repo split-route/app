@@ -82,4 +82,28 @@ void main() {
     await t.pump(const Duration(milliseconds: 200));
     expect((action, picked), (1, 0));
   });
+
+  testWidgets('the keyboard opens a dropdown, walks it from the search field, chooses, and is back on the button', (t) async {
+    t.view.physicalSize = const Size(800, 700);
+    t.view.devicePixelRatio = 1;
+    int? picked;
+    await t.pumpWidget(app(SprSelect<int>(options: [for (var i = 1; i <= 40; i++) i], selected: 30, label: (i) => 'Item $i', onChanged: (i) => picked = i)));
+    await t.sendKeyEvent(LogicalKeyboardKey.tab);
+    await t.pump();
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(find.text('Item 30'), findsNWidgets(2), reason: 'a long list opens at the chosen one');
+    await t.enterText(find.byType(TextField), 'item 1');
+    await t.pump();
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await t.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await t.pump();
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(picked, isNotNull);
+    expect(find.byType(TextField), findsNothing);
+    await t.sendKeyEvent(LogicalKeyboardKey.enter);
+    await t.pumpAndSettle();
+    expect(find.byType(TextField), findsOneWidget, reason: 'the focus came back');
+  });
 }

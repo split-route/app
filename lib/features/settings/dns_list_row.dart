@@ -5,7 +5,6 @@ import '../../core/platform.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
-import '../../core/widgets/controls.dart' show SprDialogMenuButton;
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../domain/dns_list.dart';
@@ -52,13 +51,12 @@ class DnsListRow extends StatelessWidget {
     return SprFormRow(
       title: title,
       subtitle: subtitle,
-      trailing: SprDialogMenuButton(
-        label: entries.length == 1 ? first : l.dnsListSummary(first, entries.length - 1),
-        onTap: () async {
-          final r = await showDnsListDialog(context, title: title, entries: entries, allowSystem: allowSystem);
-          if (r != null) onChanged(r);
-        },
-      ),
+      stack: false,
+      onTap: () async {
+        final r = await showDnsListDialog(context, title: title, entries: entries, allowSystem: allowSystem);
+        if (r != null) onChanged(r);
+      },
+      trailing: SprRowValue(entries.length == 1 ? first : l.dnsListSummary(first, entries.length - 1)),
     );
   }
 }

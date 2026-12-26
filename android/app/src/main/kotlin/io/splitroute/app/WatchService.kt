@@ -1,4 +1,4 @@
-package io.github.aliraghebi.splitroute
+package io.splitroute.app
 
 import android.app.AlarmManager
 import android.app.Notification
@@ -18,9 +18,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.text.format.DateFormat
 import android.util.Log
-import java.util.Date
 
 /**
  * Auto-connect's eye: tells the app's Dart side when the phone moves to another network, with the app closed too. Android wakes no
@@ -105,7 +103,7 @@ class WatchService : Service() {
         else PendingIntent.getService(this, 5, i, PendingIntent.FLAG_IMMUTABLE)
     }
 
-    /** Until when the connection is paused, with a button to go on; else the quiet one of the network watch. */
+    /** What is left of the pause, with a button to go on; else the quiet one of the network watch. */
     private fun notification(paused: Long): Notification {
         val open = PendingIntent.getActivity(this, 4, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -123,8 +121,10 @@ class WatchService : Service() {
             Notification.Builder(this).setPriority(Notification.PRIORITY_MIN)
         }
         if (paused > 0) b.addAction(Notification.Action.Builder(null, getString(R.string.pause_resume), action(ACTION_RESUME)).build())
-        val title = if (paused > 0) getString(R.string.pause_title, DateFormat.getTimeFormat(this).format(Date(paused))) else getString(R.string.watch_title)
-        return b.setSmallIcon(R.drawable.ic_stat_vpn).setContentTitle(title).setContentIntent(open).setOngoing(true).setShowWhen(false).build()
+        val title = getString(if (paused > 0) R.string.pause_title else R.string.watch_title)
+        // The system counts down to its end, beside the app's name.
+        if (paused > 0) b.setWhen(paused).setUsesChronometer(true).setChronometerCountDown(true)
+        return b.setSmallIcon(R.drawable.ic_stat_vpn).setContentTitle(title).setContentIntent(open).setOngoing(true).setShowWhen(paused > 0).build()
     }
 
     /** After a restart of the phone or an update of the app. */

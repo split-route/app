@@ -73,6 +73,7 @@ class ProxySection extends ConsumerWidget {
           title: l.proxyPortOf(kind),
           hint: '${key.def}',
           current: '$port',
+          keyboard: TextInputType.number,
           check: (v) => !validProxyPort(v) ? l.proxyPortError : (v == '$other' ? l.proxyPortTaken : null),
         );
         if (v == null) return;
@@ -98,7 +99,7 @@ class ProxySection extends ConsumerWidget {
       if (v != null) await set(D.proxyUser, v);
     }
 
-    return SprSection(title: inDialog ? null : l.proxySection, gap: inDialog ? 0 : 20, children: [
+    return SprSection(title: inDialog ? null : l.proxySection, gap: inDialog ? 0 : 20, boxed: !inDialog, children: [
       if (!inDialog)
         SprToggleRow(
         title: l.proxyMode,

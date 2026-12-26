@@ -18,6 +18,18 @@ String bytesText(num bytes) {
   return '${p.value} ${p.unit}';
 }
 
+/// The smallest round step (1, 2 or 5 times a power of ten, whole) of at least [min], for the lines of a chart's axis.
+double axisStep(double min) {
+  var power = 1.0;
+  while (power * 10 <= min) {
+    power *= 10;
+  }
+  return [1, 2, 5, 10].map((m) => m * power).firstWhere((s) => s >= min);
+}
+
+/// A size or a speed as an axis label, without the zeros that say nothing: `50 Mbps` for `50.0 Mbps`, `4.5 Mbps` for `4.50 Mbps`.
+String axisText(String text) => text.replaceFirstMapped(RegExp(r'\.(\d*?)0+(?= )'), (m) => m[1]!.isEmpty ? '' : '.${m[1]}');
+
 /// Used of the total in the total's unit, so the unit is written once: `230 / 400 GB`, `0.1 / 400 GB`. No total (no limit) is `∞`,
 /// in the unit of what was used.
 String usageText(num usedBytes, num? totalBytes) {
@@ -50,6 +62,14 @@ String uptime(Duration d) {
   final s = d.inSeconds < 0 ? 0 : d.inSeconds;
   String two(int n) => n.toString().padLeft(2, '0');
   return '${two(s ~/ 3600)}:${two(s % 3600 ~/ 60)}:${two(s % 60)}';
+}
+
+/// What is left of a pause, as Android's own countdown writes it: `14:59`, from an hour on `1:00:00`.
+String countdown(Duration d) {
+  final s = d.isNegative ? 0 : d.inSeconds;
+  String two(int n) => n.toString().padLeft(2, '0');
+  final h = s ~/ 3600;
+  return h > 0 ? '$h:${two(s % 3600 ~/ 60)}:${two(s % 60)}' : '${two(s ~/ 60)}:${two(s % 60)}';
 }
 
 /// A duration by its largest unit, whole: `45s`, `2m`, `3h`, `2d`.

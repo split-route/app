@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
@@ -20,7 +21,7 @@ class ServerFormController extends ChangeNotifier {
   String kind;
   form.Options opts;
 
-  /// Set by the view: reads the JSON tab back into [opts] when it is the open one. False when the text is not JSON.
+  /// Set by the view: reads the options back into [opts] while they are edited as JSON. False when the text is not JSON.
   bool Function() flush = () => true;
   String? jsonError;
 
@@ -46,7 +47,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
   final _focused = <String>{};
   final _open = <String>{}; // sections whose Advanced is open
   final _shown = <String>{}; // secrets that are shown
-  form.Tab _tab = form.Tab.connection;
+  bool _asJson = false;
   String? _jsonError;
 
   ServerFormController get _c => widget.controller;
@@ -69,13 +70,11 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
   }
 
   void _onChange() {
-    // A conversion or another writer changed the options: the boxes are made again, and a tab the new type lacks goes back.
-    if (!form.sections(_c.kind).any((s) => s.tab == _tab) && _tab != form.Tab.json) _tab = form.Tab.connection;
     if (mounted) setState(() {});
   }
 
   bool _readJson() {
-    if (_tab != form.Tab.json) return true;
+    if (!_asJson) return true;
     try {
       final j = jsonDecode(_json.text);
       if (j is! Map) throw const FormatException('The options must be a JSON object.');
@@ -89,10 +88,10 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
     }
   }
 
-  void _goTab(form.Tab t) {
+  void _toggleJson() {
     if (!_readJson()) return;
-    if (t == form.Tab.json) _json.text = form.prettyJson(_c.opts);
-    setState(() => _tab = t);
+    if (!_asJson) _json.text = form.prettyJson(_c.opts);
+    setState(() => _asJson = !_asJson);
   }
 
   void _edit(void Function() write) {
@@ -103,7 +102,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
 
   TextEditingController _ctl(String key, String text) {
     final c = _fieldCtl.putIfAbsent(key, () => TextEditingController(text: text));
-    // Another field changed this key (a conversion, the JSON tab): the box follows, unless the person is typing in it.
+    // Another field changed this key (a conversion, the JSON): the box follows, unless the person is typing in it.
     if (c.text != text && !_focused.contains(key)) c.text = text;
     return c;
   }
@@ -111,7 +110,9 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
   Widget _fieldRow(AppL10n l, form.Field f, String id) {
     final c = context.c;
     final label = Text(f.title, style: AppText.body.copyWith(color: c.ink));
-    final hint = f.hint == null ? null : Padding(padding: const EdgeInsets.only(top: 2), child: Text(f.hint!, style: AppText.caption.copyWith(color: c.inkSecondary)));
+    final hint = f.hint == null ? null : Padding(padding: const EdgeInsets.only(top: 2), child: Text(f.hint!, style: AppText.secondary.copyWith(color: c.inkSecondary)));
+    // A phone: a field has the whole width, under its name; a switch or a stepper stays beside it.
+    final narrow = context.isCompact;
     Widget control;
     switch (f.kind) {
       case form.Kind.toggle:
@@ -124,23 +125,8 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
           selected: choices.any((x) => x.value == cur) ? cur : (choices.isEmpty ? '' : choices.first.value),
           label: (v) => choices.firstWhere((x) => x.value == v, orElse: () => form.Choice(v, v)).label,
           onChanged: (v) => _edit(() => form.choose(f, v, _c.opts)),
-          width: 220,
-        );
-      case form.Kind.segmented:
-        final choices = form.choicesOf(f, _c.opts);
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            label,
-            const SizedBox(height: 8),
-            SprSegmentTabs<String>(
-              options: [for (final x in choices) x.value],
-              selected: form.current(f, _c.opts),
-              label: (v) => choices.firstWhere((x) => x.value == v, orElse: () => form.Choice(v, v)).label,
-              onChanged: (v) => _edit(() => form.choose(f, v, _c.opts)),
-            ),
-            ?hint,
-          ]),
+          field: true,
+          width: narrow ? null : 250,
         );
       case form.Kind.chips:
         return Padding(
@@ -177,9 +163,9 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             label,
+            ?hint,
             const SizedBox(height: 6),
             _textField(id, f, form.headersText(_c.opts, f.path, hostApart: f.hostApart), (t) => form.setHeaders(_c.opts, f.path, t, hostApart: f.hostApart), lines: 4),
-            ?hint,
           ]),
         );
       case form.Kind.pem:
@@ -187,9 +173,9 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             label,
+            ?hint,
             const SizedBox(height: 6),
             _textField(id, f, form.pemText(_c.opts, f.path), (t) => form.setPem(_c.opts, f.path, t), lines: 4),
-            ?hint,
           ]),
         );
       default:
@@ -203,13 +189,19 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
               _ => form.setString(_c.opts, f.path, t),
             };
         control = SizedBox(
-          width: 250,
+          width: narrow ? null : 250,
           child: _textField(id, f, text, write, secret: f.kind == form.Kind.secret, digits: f.kind == form.Kind.int),
         );
     }
+    if (narrow && f.kind != form.Kind.toggle && f.kind != form.Kind.stepper) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [label, ?hint, const SizedBox(height: 6), control]),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: Row(children: [
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [label, ?hint])),
         const SizedBox(width: 12),
         control,
@@ -225,6 +217,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
       child: SprTextField(
         controller: ctl,
         mono: true,
+        keyboard: digits ? TextInputType.number : null,
         hint: f.placeholder,
         obscure: secret && !_shown.contains(id),
         minLines: lines,
@@ -233,7 +226,8 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
             ? IconButton(
                 onPressed: () => setState(() => _shown.contains(id) ? _shown.remove(id) : _shown.add(id)),
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints.tightFor(width: 30, height: 30),
+                constraints: const BoxConstraints.tightFor(width: 40, height: 38),
+                style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
                 icon: Icon(_shown.contains(id) ? LucideIcons.eyeOff : LucideIcons.eye, size: 16, color: c.inkSecondary),
               )
             : null,
@@ -255,7 +249,8 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Padding(padding: const EdgeInsets.only(top: 4, bottom: 2), child: Text(s.title, style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
+            // A card whose first line has its name needs no heading.
+            if ((main.firstOrNull?.title ?? 'Advanced') != s.title) Padding(padding: const EdgeInsets.only(top: 4, bottom: 2), child: Text(s.title, style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
             for (final f in main) _fieldRow(l, f, '$key/${f.path.join('.')}/${f.title}'),
             if (adv.isNotEmpty) ...[
               SprPressable(
@@ -263,7 +258,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
                 builder: (_, _, _, _) => Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(children: [
-                    AnimatedRotation(turns: _open.contains(key) ? 0.25 : 0, duration: kFast, child: Icon(LucideIcons.chevronRight, size: 14, color: c.inkSecondary)),
+                    AnimatedRotation(turns: _open.contains(key) ? (context.isRtl ? -0.25 : 0.25) : 0, duration: kFast, child: const SprChevron(size: 14)),
                     const SizedBox(width: 6),
                     Text(l.advancedOptions, style: AppText.bodyStrong.copyWith(color: c.inkSecondary)),
                   ]),
@@ -283,47 +278,43 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
     final c = context.c;
     final kind = _c.kind;
     final secs = form.sections(kind);
-    final tabs = [form.Tab.connection, if (secs.any((x) => x.tab == form.Tab.transport)) form.Tab.transport, if (secs.any((x) => x.tab == form.Tab.security)) form.Tab.security, form.Tab.json];
-    String tabLabel(form.Tab t) => switch (t) { form.Tab.connection => l.tabConnection, form.Tab.transport => l.tabTransport, form.Tab.security => l.tabSecurity, form.Tab.json => 'JSON' };
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Labeled(
         l.serverType,
+        // Everything is on one page; the options as text are for the few who want them.
+        trailing: SprPressable(
+          onTap: _toggleJson,
+          semanticLabel: _asJson ? l.editAsForm : l.editAsJson,
+          builder: (_, hover, _, focused) => focusRing(
+            context,
+            focused,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+              child: Text(_asJson ? l.editAsForm : l.editAsJson, style: AppText.secondary.copyWith(color: hover ? c.accentLight : c.accent, fontWeight: FontWeight.w600)),
+            ),
+          ),
+        ),
         SprSelect<String>(
           options: form.order.contains(kind) ? form.order : [kind, ...form.order],
           selected: kind,
           label: protocolName,
           onChanged: (k) {
-            if (_tab == form.Tab.json && !_readJson()) return;
+            if (_asJson && !_readJson()) return;
             _fieldCtl.clear();
             _c.changeKind(k);
-            if (_tab == form.Tab.json) _json.text = form.prettyJson(_c.opts);
+            if (_asJson) _json.text = form.prettyJson(_c.opts);
           },
-          width: 220,
+          field: true,
         ),
       ),
-      SprSegmentTabs<form.Tab>(
-        options: tabs,
-        selected: _tab,
-        label: tabLabel,
-        onChanged: _goTab,
-        expand: true,
-        collapse: true,
-        iconOf: (t) => switch (t) {
-          form.Tab.connection => LucideIcons.plug,
-          form.Tab.transport => LucideIcons.route,
-          form.Tab.security => LucideIcons.shield,
-          form.Tab.json => LucideIcons.braces,
-        },
-      ),
-      const SizedBox(height: 16),
-      if (_tab == form.Tab.json)
+      if (_asJson)
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SprTextField(controller: _json, hint: '{ "server": "vpn.example.com", "server_port": 443, … }', mono: true, minLines: 12, maxLines: 20),
-          Padding(padding: const EdgeInsets.only(top: 6), child: Text(_jsonError ?? l.serverOptionsNote, style: AppText.secondary.copyWith(color: _jsonError == null ? c.inkSecondary : c.danger))),
+          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(l.serverOptionsNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+          SprTextField(controller: _json, invalid: _jsonError != null, hint: '{ "server": "vpn.example.com", "server_port": 443, … }', mono: true, minLines: 12, maxLines: 20),
+          if (_jsonError != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_jsonError!, style: AppText.secondary.copyWith(color: c.danger))),
         ])
       else
-        for (var i = 0; i < secs.length; i++)
-          if (secs[i].tab == _tab) _section(l, secs[i], i),
+        for (var i = 0; i < secs.length; i++) _section(l, secs[i], i),
     ]);
   }
 }

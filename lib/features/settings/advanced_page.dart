@@ -19,6 +19,7 @@ import '../../state/prefs.dart';
 import '../../state/service_install.dart';
 import '../../state/services.dart';
 import 'dns_list_row.dart';
+import 'logs_page.dart';
 import 'proxy_section.dart';
 
 const _natBehaviors = ['', 'address_dependent', 'address_and_port_dependent'];
@@ -82,7 +83,7 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
     const mtuPresets = [0, 1280, 1400, 1500, 9000];
     const customMtu = -1;
     Future<void> editMtu() async {
-      final v = await showValueDialog(context, title: 'MTU', hint: '1500', note: l.mtuValueNote, current: mtu == 0 ? '' : '$mtu', check: (v) {
+      final v = await showValueDialog(context, title: 'MTU', hint: '1500', note: l.mtuValueNote, keyboard: TextInputType.number, current: mtu == 0 ? '' : '$mtu', check: (v) {
         final n = int.tryParse(v);
         return n != null && n >= 1280 && n <= 9000 ? null : l.mtuValueError;
       });
@@ -175,8 +176,9 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
             SprFormRow(
               title: l.dnsHosts,
               subtitle: l.dnsHostsDesc,
-              beside: true,
-              trailing: SprButton(hosts.hosts.isEmpty ? l.tunExcludeNone : l.dnsHostsCount(hosts.hosts.length), compact: true, onPressed: editHosts),
+              onTap: editHosts,
+              stack: false,
+              trailing: SprRowValue(hosts.hosts.isEmpty ? l.tunExcludeNone : l.dnsHostsCount(hosts.hosts.length)),
             ),
             SprToggleRow(title: l.mdns, subtitle: l.mdnsDesc, value: p.get(K.mdns), onChanged: (v) => set(K.mdns, v)),
             SprToggleRow(title: l.dnsCache, subtitle: l.dnsCacheDesc, value: p.get(K.dnsCache), onChanged: (v) => set(K.dnsCache, v)),
@@ -202,15 +204,16 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
               trailing: SprSelect<int>(
                 options: [...mtuPresets, customMtu],
                 selected: mtuPresets.contains(mtu) ? mtu : customMtu,
-                label: (v) => v == customMtu ? l.mtuCustom : (v == 0 ? l.mtuChoice(l.mtuDefault) : l.mtuChoice('$v')),
+                label: (v) => v == customMtu ? l.mtuCustom : (v == 0 ? l.mtuDefault : '$v'),
                 onChanged: (v) => v == customMtu ? editMtu() : set(K.tunMtu, v),
               ),
             ),
             SprFormRow(
               title: l.tunExclude,
               subtitle: excluded.networks.isNotEmpty && (sync.status?.apiRev ?? 0) < speedRev ? l.tunExcludeOldService : l.tunExcludeDesc,
-              beside: true,
-              trailing: SprButton(excluded.networks.isEmpty ? l.tunExcludeNone : l.tunExcludeCount(excluded.networks.length), compact: true, onPressed: editExcluded),
+              onTap: editExcluded,
+              stack: false,
+              trailing: SprRowValue(excluded.networks.isEmpty ? l.tunExcludeNone : l.tunExcludeCount(excluded.networks.length)),
             ),
             choice(l.udpTimeout, l.udpTimeoutDesc, K.udpTimeout, const [30, 60, 0, 900, 1800, 3600], (v) => v == 30 ? l.secondsN(v) : l.minutesN(v == 0 ? 5 : v ~/ 60)),
             choice(l.udpMapping, l.udpMappingDesc, K.udpMapping, _natBehaviors, natLabel),
@@ -245,6 +248,9 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
               ]),
             );
           }),
+        ]),
+        SprSection(children: [
+          SprFormRow(title: l.logs, subtitle: l.logsDesc, beside: true, onTap: () => openLogs(context, ref), trailing: const SprChevron()),
         ]),
       ],
     );

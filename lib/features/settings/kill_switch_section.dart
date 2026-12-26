@@ -35,6 +35,7 @@ class KillSwitchSection extends ConsumerWidget {
     return SprSection(
       title: inDialog ? null : l.killSwitch,
       gap: inDialog ? 0 : 20,
+      boxed: !inDialog,
       children: [
         SprToggleRow(
           title: l.killSwitchRowTitle,
@@ -119,6 +120,7 @@ class _SystemVpnRowState extends State<_SystemVpnRow> with WidgetsBindingObserve
     return SprFormRow(
       title: l.systemVpnTitle,
       subtitle: desc,
+      beside: true,
       trailing: SprButton(l.openSettings, compact: true, onPressed: ServiceInstaller.openSystemVpnSettings),
     );
   }

@@ -89,11 +89,11 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "io.github.splitroute" "\0"
+            VALUE "CompanyName", "io.splitroute.app" "\0"
             VALUE "FileDescription", "splitroute" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "splitroute" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 io.github.splitroute. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 Split Route. All rights reserved." "\0"
             VALUE "OriginalFilename", "splitroute.exe" "\0"
             VALUE "ProductName", "splitroute" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"

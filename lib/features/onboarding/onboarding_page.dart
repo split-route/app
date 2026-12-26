@@ -95,7 +95,9 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> with SingleTick
   Widget build(BuildContext context) {
     final c = context.c;
     final l = AppL10n.of(context);
-    final serviceUp = ref.watch(syncProvider.select((s) => s.link == LinkState.up));
+    final link = ref.watch(syncProvider.select((s) => s.link));
+    // A computer needs the service to connect at all: the one button puts it in first, then opens the app.
+    final install = _needsService && link != LinkState.up;
     final p = ref.watch(prefsProvider);
     final set = ref.read(prefsProvider.notifier).set;
     final language = languageOf(p.get(K.locale));
@@ -206,12 +208,11 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> with SingleTick
         _rise(
           4,
           SprButton(
-            l.getStarted,
+            !install ? l.getStarted : (link == LinkState.tooOld ? l.serviceUpdateTitle : l.serviceInstallTitle),
             kind: SprButtonKind.solid,
             height: 44,
             busy: _busy,
-            // A computer needs the service to connect at all: the app opens once it is in.
-            onPressed: _busy || (_needsService && !serviceUp) ? null : _start,
+            onPressed: _busy ? null : (install ? ref.read(serviceInstallProvider.notifier).run : _start),
           ),
         ),
       ],
@@ -414,8 +415,8 @@ class _Preview extends StatelessWidget {
   }
 }
 
-/// The service: installed here, with the system's password prompt, on a page of its own. Installed means the app reached it. One that is
-/// already in (an earlier install) shows installed at once.
+/// Whether the service is in, which means the app reached it; the page's button installs it. One that is already in (an earlier install)
+/// shows installed at once.
 class _ServiceRow extends ConsumerWidget {
   const _ServiceRow();
 
@@ -423,7 +424,12 @@ class _ServiceRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
     final l = AppL10n.of(context);
-    final up = ref.watch(syncProvider.select((s) => s.link == LinkState.up));
+    final link = ref.watch(syncProvider.select((s) => s.link));
+    final (icon, text, tone) = switch (link) {
+      LinkState.up => (LucideIcons.circleCheck, l.serviceInstalled, c.success),
+      LinkState.tooOld => (LucideIcons.circleArrowUp, l.serviceOld, c.warning),
+      _ => (LucideIcons.circleDashed, l.serviceNotInstalled, c.inkSecondary),
+    };
     return SprFormRow(
       icon: SprIconTile(icon: LucideIcons.shieldCheck, tone: c.inkSecondary),
       title: l.serviceRow,
@@ -431,17 +437,15 @@ class _ServiceRow extends ConsumerWidget {
       beside: true,
       trailing: AnimatedSwitcher(
         duration: kMed,
-        child: up
-            ? Row(
-                key: const ValueKey('up'),
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(LucideIcons.circleCheck, size: 16, color: c.success),
-                  const SizedBox(width: 6),
-                  Text(l.serviceInstalled, style: AppText.bodyStrong.copyWith(color: c.success)),
-                ],
-              )
-            : SprButton(l.serviceInstall, kind: SprButtonKind.solid, compact: true, onPressed: ref.read(serviceInstallProvider.notifier).run),
+        child: Row(
+          key: ValueKey(text),
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: tone),
+            const SizedBox(width: 6),
+            Text(text, style: AppText.bodyStrong.copyWith(color: tone)),
+          ],
+        ),
       ),
     );
   }

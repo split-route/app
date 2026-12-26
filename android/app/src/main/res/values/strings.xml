@@ -7,6 +7,17 @@
     <string name="watch_title">Watching for network changes</string>
     <string name="notif_title">Split Route</string>
     <string name="notif_text">The VPN is on</string>
-    <string name="pause_title">Paused until %1$s</string>
+    <string name="pause_title">Paused</string>
     <string name="pause_resume">Resume now</string>
+    <string name="widget_label">Connect or disconnect</string>
+    <string name="widget_description">Connect with a tap, and see the server and the time connected.</string>
+    <string name="widget_bar">Bar</string>
+    <string name="widget_square">Compact</string>
+    <string name="widget_card">Card</string>
+    <string name="widget_status_off">Not connected</string>
+    <string name="widget_no_server">Add a server</string>
+    <string name="widget_preview_status">Protected</string>
+    <string name="widget_preview_server">Frankfurt</string>
+    <string name="widget_preview_profile">Default</string>
+    <string name="widget_preview_flag" translatable="false">🇩🇪</string>
 </resources>

@@ -13,14 +13,13 @@ import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
-import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/prefs.dart';
-import '../connections/connections_page.dart' show openConnections;
 import '../more/tool_page.dart';
+import 'usage_card.dart';
 
 /// From More or Home: a phone has no Statistics in its bottom bar.
 void openStatistics(BuildContext context, WidgetRef ref) => openTool(context, ref, Destination.statistics, const StatisticsPage());
@@ -32,8 +31,6 @@ class StatisticsPage extends ConsumerStatefulWidget {
 }
 
 class _StatisticsPageState extends ConsumerState<StatisticsPage> {
-  bool _cleared = false;
-
   /// What was on screen before a range's data finished loading: shown meanwhile, so the numbers and charts change once, not through zero.
   List<StatBucket> _last = const [];
 
@@ -41,10 +38,11 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
-    final range = StatsRange.values.firstWhere((r) => r.name == ref.pref(K.statsRange), orElse: () => StatsRange.today);
+    ref.watch(statsLiveProvider);
+    final range = ref.watch(statsRangeProvider);
     final unit = ref.pref(K.speedUnit) == 'bytes' ? SpeedUnit.bytes : SpeedUnit.bits;
     final loading = !ref.watch(statsRowsProvider(range)).hasValue;
-    final fresh = _cleared ? const <StatBucket>[] : ref.watch(statsProvider(range));
+    final fresh = ref.watch(statsProvider(range));
     final data = loading ? _last : fresh;
     if (!loading) _last = fresh;
     final hasData = data.any((b) => b.down + b.up > 0);
@@ -55,28 +53,10 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
     final peakDown = data.fold<int>(0, (a, b) => math.max(a, b.peakDown));
     final peakUp = data.fold<int>(0, (a, b) => math.max(a, b.peakUp));
 
-    String rangeLabel(StatsRange r) => switch (r) { StatsRange.today => l.rangeToday, StatsRange.week => l.rangeWeek, StatsRange.month => l.rangeMonth, StatsRange.threeMonths => l.range3Months };
-    final live = SprRoundButton(icon: LucideIcons.activity, tooltip: l.connections, onPressed: () => openConnections(context, ref));
     return SprPageScaffold(
       title: l.statistics,
       leading: context.isCompact ? const ToolBack() : null,
-      actions: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          live,
-          SprRoundButton(
-            icon: LucideIcons.trash2,
-            tooltip: l.deleteStats,
-            onPressed: () async {
-              final r = await showConfirm(context, title: l.deleteStats, message: l.deleteStatsMsg, confirmLabel: l.delete, destructive: true);
-              if (r.ok) {
-                await ref.read(trafficLogProvider.notifier).reset();
-                if (mounted) setState(() => _cleared = false);
-              }
-            },
-          ),
-        ],
-      ),
+      actions: SprRoundButton(icon: LucideIcons.ellipsis, tooltip: l.statsOptions, onPressed: () => showStatisticsOptions(context, ref)),
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
@@ -86,11 +66,8 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
               options: StatsRange.values,
               selected: range,
               expand: context.isCompact,
-              label: rangeLabel,
-              onChanged: (r) {
-                setState(() => _cleared = false);
-                ref.setPref(K.statsRange, r.name);
-              },
+              label: (r) => statsRangeLabel(l, r),
+              onChanged: (r) => ref.setPref(K.statsRange, r.name),
             ),
           ),
         ),
@@ -112,10 +89,11 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
           );
         }),
         const SizedBox(height: 16),
+        UsageCard(range: range),
         if (loading && !hasData)
           const SizedBox(height: 280)
         else if (!hasData)
-          SprPanel(child: Padding(padding: const EdgeInsets.symmetric(vertical: 56), child: Center(child: Text(l.nothingRecorded, style: AppText.body.copyWith(color: c.inkSecondary)))))
+          SprPanel(child: Padding(padding: const EdgeInsets.symmetric(vertical: 56, horizontal: 16), child: Center(child: Text(ref.pref(K.statistics) ? l.nothingRecorded : l.statsOff, textAlign: TextAlign.center, style: AppText.body.copyWith(color: c.inkSecondary)))))
         else ...[
           _ChartCard(title: l.trafficChart, legend: [(l.viaServer, c.success), (l.viaDirect, c.accent)], child: _Rise(builder: (grow) => _TrafficChart(data: data, range: range, grow: grow))),
           const SizedBox(height: 16),
@@ -395,14 +373,30 @@ String _tipRange(StatBucket b, StatsRange r, String locale) => r == StatsRange.t
     ? '${DateFormat.MMMd(locale).format(b.start)}, ${DateFormat.Hm(locale).format(b.start)} - ${DateFormat.Hm(locale).format(b.end)}'
     : DateFormat.yMMMd(locale).format(b.start);
 
-/// The room for the y axis labels, right of the plot.
-const _yAxisWidth = 56.0;
+/// The y axis, right of the plot: a label every [step], in a column as wide as the widest, so the plot gets the rest.
+class _YAxis {
+  _YAxis(BuildContext context, {required double top, required this.step, required this.label}) : style = AppText.caption.copyWith(color: context.c.inkSecondary) {
+    final text = TextPainter(textDirection: Directionality.of(context), textScaler: MediaQuery.textScalerOf(context), maxLines: 1);
+    for (var i = 0; i <= (top / step).round(); i++) {
+      text
+        ..text = TextSpan(text: label(i * step), style: DefaultTextStyle.of(context).style.merge(style))
+        ..layout();
+      width = math.max(width, gap + text.width.ceilToDouble());
+    }
+    text.dispose();
+  }
+
+  static const gap = 6.0;
+  final double step;
+  final String Function(double value) label;
+  final TextStyle style;
+  double width = 0;
+}
 
 /// The room for the time labels, under the plot.
 const _xAxisHeight = 24.0;
 
-FlTitlesData _titles(BuildContext context, List<StatBucket> data, StatsRange range, {String Function(double)? yAxis}) {
-  String yLabel(double v) => yAxis == null ? bytesText(v) : yAxis(v);
+FlTitlesData _titles(BuildContext context, List<StatBucket> data, StatsRange range, _YAxis y) {
   final c = context.c;
   final locale = Localizations.localeOf(context).toString();
   final every = math.max(1, (data.length / 6).ceil());
@@ -412,8 +406,12 @@ FlTitlesData _titles(BuildContext context, List<StatBucket> data, StatsRange ran
     rightTitles: AxisTitles(
       sideTitles: SideTitles(
         showTitles: true,
-        reservedSize: _yAxisWidth,
-        getTitlesWidget: (v, meta) => v == meta.max ? const SizedBox.shrink() : Padding(padding: const EdgeInsets.only(left: 6), child: Text(yLabel(v), style: AppText.caption.copyWith(color: c.inkSecondary))),
+        reservedSize: y.width,
+        interval: y.step,
+        getTitlesWidget: (v, _) => Padding(
+          padding: const EdgeInsets.only(left: _YAxis.gap),
+          child: Text(y.label(v), maxLines: 1, softWrap: false, style: y.style),
+        ),
       ),
     ),
     bottomTitles: AxisTitles(
@@ -424,7 +422,12 @@ FlTitlesData _titles(BuildContext context, List<StatBucket> data, StatsRange ran
         getTitlesWidget: (v, meta) {
           final i = v.toInt();
           if (i < 0 || i >= data.length || i % every != 0) return const SizedBox.shrink();
-          return Padding(padding: const EdgeInsets.only(top: 8), child: Text(_slotLabel(data[i], range, locale), style: AppText.caption.copyWith(color: c.inkSecondary)));
+          return SideTitleWidget(
+            meta: meta,
+            // The first one starts at the plot's edge instead of sticking out of it.
+            fitInside: SideTitleFitInsideData.fromTitleMeta(meta, distanceFromEdge: 0),
+            child: Text(_slotLabel(data[i], range, locale), style: AppText.caption.copyWith(color: c.inkSecondary)),
+          );
         },
       ),
     ),
@@ -442,11 +445,15 @@ class _TrafficChart extends StatelessWidget {
     final c = context.c;
     final locale = Localizations.localeOf(context).toString();
     final l = AppL10n.of(context);
-    final maxY = data.fold<double>(1, (a, b) => math.max(a, (b.down + b.up).toDouble())) * 1.1;
+    final peak = data.fold<double>(1, (a, b) => math.max(a, (b.down + b.up).toDouble()));
+    final step = axisStep(peak / 4);
+    final maxY = (peak / step).ceil() * step;
+    final axis = _YAxis(context, top: maxY, step: step, label: (v) => axisText(bytesText(v)));
     final s = fontStyle(12, 400, c.ground, null, 1.5);
     final bold = fontStyle(12, 600, c.ground, null, 1.5);
     return _FadingTip(
       slots: data.length,
+      axisWidth: axis.width,
       tip: (i) {
         final b = data[i];
         return TextSpan(
@@ -472,12 +479,12 @@ class _TrafficChart extends StatelessWidget {
           maxY: maxY,
           alignment: BarChartAlignment.spaceAround,
           gridData: FlGridData(
-            horizontalInterval: maxY / 4,
+            horizontalInterval: step,
             getDrawingHorizontalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.6), strokeWidth: 1, dashArray: [3, 4]),
             getDrawingVerticalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.4), strokeWidth: 1, dashArray: [3, 4]),
           ),
           borderData: FlBorderData(show: false),
-          titlesData: _titles(context, data, range),
+          titlesData: _titles(context, data, range, axis),
           barTouchData: BarTouchData(
             // The tooltip is _FadingTip's: the chart draws none.
             touchTooltipData: BarTouchTooltipData(getTooltipItem: (_, _, _, _) => null),
@@ -530,7 +537,14 @@ class _SpeedChart extends StatelessWidget {
     final locale = Localizations.localeOf(context).toString();
     final l = AppL10n.of(context);
     double sq(num v) => math.sqrt(v.toDouble());
-    final maxY = data.fold<double>(1, (a, b) => math.max(a, math.max(sq(b.peakDown), sq(b.peakUp)))) * 1.1;
+    // The lines are evenly spaced on the square-root scale: at 1, 4, 9, 16 and 25 times a round speed, in the unit shown.
+    final perByte = unit == SpeedUnit.bits ? 8 : 1;
+    final peak = data.fold<double>(1, (a, b) => math.max(a, math.max(b.peakDown, b.peakUp).toDouble())) * perByte;
+    final base = axisStep(peak / 25);
+    final step = sq(base / perByte);
+    final maxY = sq(peak / base).ceil() * step;
+    // Rounded: squaring a root can land just under a unit's edge ("1000 Kbps").
+    final axis = _YAxis(context, top: maxY, step: step, label: (v) => axisText(speedText((v * v * perByte).roundToDouble() / perByte, unit)));
 
     // Under the pointer the average gets a dot, and the line fades away from it on both sides.
     LineChartBarData line(List<double> ys, Color color, _Focus focus) {
@@ -578,6 +592,7 @@ class _SpeedChart extends StatelessWidget {
     final bold = fontStyle(12, 600, c.ground, null, 1.5);
     return _FadingTip(
       slots: data.length,
+      axisWidth: axis.width,
       slotX: (i, width) => data.length < 2 ? 0 : width * i / (data.length - 1),
       slotAt: (x, width) => (x / width * (data.length - 1)).round(),
       tip: (i) {
@@ -604,12 +619,12 @@ class _SpeedChart extends StatelessWidget {
           minX: 0,
           maxX: (data.length - 1).toDouble(),
           gridData: FlGridData(
-            horizontalInterval: maxY / 4,
+            horizontalInterval: step,
             getDrawingHorizontalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.6), strokeWidth: 1, dashArray: [3, 4]),
             getDrawingVerticalLine: (_) => FlLine(color: c.hairline.withValues(alpha: 0.4), strokeWidth: 1, dashArray: [3, 4]),
           ),
           borderData: FlBorderData(show: false),
-          titlesData: _titles(context, data, range, yAxis: (v) => speedText(v * v, unit)),
+          titlesData: _titles(context, data, range, axis),
           lineBarsData: [
             line([for (final b in data) sq(b.avgDown)], c.accent, focus),
             line([for (final b in data) sq(b.avgUp)], c.violet, focus),
@@ -652,10 +667,13 @@ class _Focus {
 /// a tooltip over it, which fade in and out and glide from slot to slot (fl_chart paints its own at once, with no way to animate it).
 /// [chart] gets the callback for its touch events, and what to draw stronger. The tooltip keeps its last text as it fades out.
 class _FadingTip extends StatefulWidget {
-  const _FadingTip({required this.slots, required this.chart, required this.tip, required this.slotX, required this.slotAt});
+  const _FadingTip({required this.slots, required this.axisWidth, required this.chart, required this.tip, required this.slotX, required this.slotAt});
 
   /// How many slots the chart has now: the last one touched is kept for the fade, and another range can have fewer.
   final int slots;
+
+  /// The room the y axis takes, right of the plot.
+  final double axisWidth;
   final Widget Function(void Function(FlTouchEvent event) touched, _Focus focus) chart;
   final TextSpan Function(int slot) tip;
 
@@ -692,7 +710,7 @@ class _FadingTipState extends State<_FadingTip> {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, box) {
       final c = context.c;
-      final plot = box.maxWidth - _yAxisWidth;
+      final plot = box.maxWidth - widget.axisWidth;
       final slot = (_slot ?? widget.slots) < widget.slots ? _slot : null;
       Widget fade(Widget child) => Positioned.fill(
         child: IgnorePointer(

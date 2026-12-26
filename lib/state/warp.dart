@@ -21,6 +21,17 @@ final warpAccountProvider = Provider<WarpAccount?>((ref) {
   return ref.read(secretsProvider).warpAccount;
 });
 
+/// What Cloudflare last said of the account, kept on this device: the page shows it at once, and [warpInfoProvider] brings it up to date.
+final savedWarpInfoProvider = Provider<pb.WarpInfoResponse?>((ref) {
+  final s = ref.watch(prefsProvider.select((p) => p.get(D.warpInfo)));
+  if (s.isEmpty || ref.watch(warpAccountProvider) == null) return null;
+  try {
+    return pb.WarpInfoResponse.fromJson(s);
+  } catch (_) {
+    return null;
+  }
+});
+
 /// What Cloudflare says of the account now, asked while its page is open; `gone` when it no longer knows it. Null when it couldn't be asked.
 final warpInfoProvider = FutureProvider.autoDispose<({pb.WarpInfoResponse? info, bool gone})?>((ref) async {
   final a = ref.watch(warpAccountProvider.select((a) => a == null ? null : (a.id, a.token, a.license)));
@@ -28,8 +39,12 @@ final warpInfoProvider = FutureProvider.autoDispose<({pb.WarpInfoResponse? info,
   final connecting = ref.watch(connectionProvider.select((c) => c.phase == Phase.connecting && c.error == null));
   if (a == null || connecting) return null;
   try {
-    return (info: await ref.read(apiProvider).warpInfo(a.$1, a.$2), gone: false);
+    final info = await ref.read(apiProvider).warpInfo(a.$1, a.$2);
+    // Another account by now: the answer is not about it.
+    if (ref.mounted) unawaited(ref.read(prefsProvider.notifier).set(D.warpInfo, info.writeToJson()));
+    return (info: info, gone: false);
   } on GrpcError catch (e) {
+    if (e.code == StatusCode.notFound && ref.mounted) unawaited(ref.read(prefsProvider.notifier).set(D.warpInfo, ''));
     return e.code == StatusCode.notFound ? (info: null, gone: true) : null;
   } catch (_) {
     return null;
@@ -50,6 +65,9 @@ class WarpNotifier extends Notifier<WarpTask?> {
     state = task;
     try {
       final r = await api.warpAccount(id: old?.id ?? '', token: old?.token ?? '', tunnel: warpTunnel(protocol), license: license);
+      // What was said of another account, or before a license key, is not shown for this one.
+      // Nothing waits for it: the new keys are saved first of all.
+      if (r.id != replaced?.id || license.isNotEmpty) unawaited(ref.read(prefsProvider.notifier).set(D.warpInfo, ''));
       await secrets.setWarpAccount(
         WarpAccount(id: r.id, token: r.token, type: r.type, tunnel: warpTunnel(protocol), keys: r.keys, license: license.isEmpty ? old?.license ?? '' : license),
       );

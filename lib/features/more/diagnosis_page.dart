@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,14 +6,13 @@ import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
-import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
-import '../../core/widgets/toast.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../state/diagnosis.dart';
 import '../../state/service_install.dart';
 import '../servers/sign_in.dart' show showSignIn;
+import 'text_report.dart';
 import 'tool_page.dart';
 import 'warp_page.dart' show openWarp;
 
@@ -85,35 +83,6 @@ class _DiagnosisPageState extends ConsumerState<DiagnosisPage> {
     };
   }
 
-  Future<void> _report(AppL10n l) async {
-    final text = ref.read(diagnosisProvider.notifier).report();
-    await showAppDialog<void>(
-      context,
-      (ctx) => SprDialog(
-        title: l.whyReport,
-        subtitle: l.whyReportDesc,
-        width: 480,
-        actions: [
-          SprButton(l.cancel, onPressed: () => Navigator.pop(ctx)),
-          SprButton(
-            l.copy,
-            kind: SprButtonKind.solid,
-            icon: LucideIcons.copy,
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: text));
-              if (ctx.mounted) Navigator.pop(ctx);
-              if (mounted) showToast(context, l.copied);
-            },
-          ),
-        ],
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: SprPanel(padding: const EdgeInsets.all(12), child: SizedBox(width: double.infinity, child: SelectableText(text, style: AppText.mono(12).copyWith(color: ctx.c.ink)))),
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
@@ -140,7 +109,7 @@ class _DiagnosisPageState extends ConsumerState<DiagnosisPage> {
     return SprPageScaffold(
       title: l.whyTitle,
       leading: const ToolBack(),
-      actions: SprRoundButton(icon: LucideIcons.fileText, tooltip: l.whyReport, onPressed: d.done ? () => _report(l) : null),
+      actions: SprRoundButton(icon: LucideIcons.fileText, tooltip: l.whyReport, onPressed: d.done ? () => showDiagnosticsReport(context, ref) : null),
       footer: below ? Row(children: [Expanded(child: again), if (mend != null) ...[const SizedBox(width: 10), Expanded(child: mend)]]) : null,
       children: [
         SprPanel(
@@ -157,17 +126,18 @@ class _DiagnosisPageState extends ConsumerState<DiagnosisPage> {
               ),
               const SizedBox(width: 16),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SprFadeText(title, style: AppText.heading.copyWith(color: c.ink)),
-                    const SizedBox(height: 4),
-                    // Two lines at all times: the sentence changes, the card's height doesn't.
-                    SizedBox(
-                      height: MediaQuery.textScalerOf(context).scale(38),
-                      child: SprFadeText(text, maxLines: 2, style: AppText.secondary.copyWith(color: c.inkSecondary, height: 1.45)),
-                    ),
-                  ],
+                // Room for two lines under the title at all times, centered on the icon: the sentence changes, the card's height doesn't.
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: 4 + MediaQuery.textScalerOf(context).scale(62)),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SprFadeText(title, style: AppText.heading.copyWith(color: c.ink)),
+                      const SizedBox(height: 4),
+                      SprFadeText(text, maxLines: 2, style: AppText.secondary.copyWith(color: c.inkSecondary, height: 1.45)),
+                    ],
+                  ),
                 ),
               ),
               if (!below) ...[const SizedBox(width: 12), if (mend != null) ...[mend, const SizedBox(width: 8)], again],

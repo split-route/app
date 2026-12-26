@@ -53,6 +53,11 @@ Future<T> _db<T>(WidgetTester t, Future<T> call) async {
   return value as T;
 }
 
+Future<void> _shot(String name) async {
+  final dir = Platform.environment['SHOTS'];
+  if (dir != null) await expectLater(find.byType(MaterialApp), matchesGoldenFile('$dir/$name.png'));
+}
+
 Future<void> _end(WidgetTester t) async {
   await t.pumpWidget(const SizedBox());
   await t.pump(const Duration(milliseconds: 10)); // drift closes its streams on a zero-length timer
@@ -62,6 +67,8 @@ void main() {
   setUpAll(() async {
     final inter = FontLoader('Inter')..addFont(Future.value(ByteData.sublistView(File('assets/fonts/Inter.ttf').readAsBytesSync())));
     await inter.load();
+    final icons = File('${Platform.environment['HOME']}/.pub-cache/hosted/pub.dev/lucide_icons_flutter-4.0.5/assets/lucide.ttf');
+    if (icons.existsSync()) await (FontLoader('packages/lucide_icons_flutter/Lucide')..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())))).load();
   });
 
   for (final theme in ['light', 'dark']) {
@@ -72,8 +79,7 @@ void main() {
           await _pump(t, theme: theme, locale: locale, size: size);
           expect(find.byType(OnboardingPage), findsOneWidget);
           expect(t.takeException(), isNull);
-          final dir = Platform.environment['SHOTS'];
-          if (dir != null) await expectLater(find.byType(MaterialApp), matchesGoldenFile('$dir/$name.png'));
+          await _shot(name);
           await _end(t);
         });
       }
@@ -115,7 +121,7 @@ void main() {
     await _end(t);
   });
 
-  testWidgets('on a computer, Get started waits for the service: Install runs, then it reads Installed', (t) async {
+  testWidgets('on a computer, the button installs the service first, then it is Get started', (t) async {
     if (!Platform.isMacOS && !Platform.isLinux) return;
     t.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
     addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
@@ -126,19 +132,22 @@ void main() {
     addTearDown(() => t.view.resetPhysicalSize());
     await t.pumpWidget(ProviderScope(overrides: h.overrides, child: const SplitrouteApp()));
     await t.pump(const Duration(seconds: 2));
-    SprButton start() => t.widget<SprButton>(find.widgetWithText(SprButton, 'Get started'));
-    expect(start().onPressed, isNull, reason: 'no service yet');
-    expect(find.text('Installed'), findsNothing);
+    expect(find.widgetWithText(SprButton, 'Get started'), findsNothing, reason: 'no service yet');
+    expect(find.byType(SprButton), findsOneWidget, reason: 'the row only says how the service is');
+    expect(find.text('Not installed'), findsOneWidget);
+    await _shot('onboarding_not_installed');
 
-    await t.tap(find.widgetWithText(SprButton, 'Install'));
+    await t.tap(find.widgetWithText(SprButton, 'Install service'));
     for (var i = 0; i < 40 && find.text('Installed').evaluate().isEmpty; i++) {
       await t.pump(const Duration(milliseconds: 250));
     }
     expect(find.text('Installed'), findsOneWidget);
-    expect(start().onPressed, isNotNull);
     await t.pump(const Duration(seconds: 2)); // the page over it says it is ready, then goes
     await t.pump(const Duration(milliseconds: 500));
     expect(find.byType(WaitPage), findsNothing);
+    expect(t.widget<SprButton>(find.byType(SprButton)).label, 'Get started');
+    expect(t.widget<SprButton>(find.byType(SprButton)).onPressed, isNotNull);
+    await _shot('onboarding_installed');
     await _end(t);
   });
 }

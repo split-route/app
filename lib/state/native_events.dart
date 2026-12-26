@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart' show StringCharacters;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart' show DateFormat;
 
 import '../core/format.dart';
 import '../domain/hotkey.dart';
@@ -159,11 +158,17 @@ class NativeEventsNotifier extends Notifier<void> {
     // The saved profile, or the first when it was removed, as on Home.
     final profiles = ref.read(rulesProvider).profiles;
     final profile = (profiles.where((x) => x.id == p.get(D.profile)).firstOrNull ?? profiles.firstOrNull)?.name;
-    final idle = paused == null ? l.trayNotConnected : l.pausedUntil(DateFormat.Hm().format(paused));
+    // [pause] is the time left, or its place in the text that the native side counts in.
+    String idle(String pause) {
+      final text = paused == null ? l.trayNotConnected : l.pausedFor(pause);
+      return ref.read(internetBlockedProvider) ? '$text · ${l.pillBlocked}' : text; // nothing gets online, and the window may be closed
+    }
+
+    final waiting = paused != null && (conn.phase == Phase.off || conn.phase == Phase.failed);
     final status = switch (conn.phase) {
       Phase.on => l.trayConnectedTo(sel?.name ?? ''),
       Phase.connecting => l.trayConnecting,
-      _ => ref.read(internetBlockedProvider) ? '$idle · ${l.pillBlocked}' : idle, // nothing gets online, and the window may be closed
+      _ => idle(paused == null ? '' : countdown(paused.difference(DateTime.now()))),
     };
     _native.setTray(
       icon: switch (conn.phase) {
@@ -177,7 +182,8 @@ class NativeEventsNotifier extends Notifier<void> {
       },
       tooltip: status,
       since: conn.phase == Phase.on ? conn.since : null,
-      timeTitle: l.trayConnectedTo('{time}'),
+      until: waiting ? paused : null,
+      timeTitle: waiting ? idle('{time}') : l.trayConnectedTo('{time}'),
       speedView: p.get(D.traySpeed),
       timeView: p.get(D.trayTime),
       items: [
@@ -187,7 +193,7 @@ class NativeEventsNotifier extends Notifier<void> {
           TrayItem('stat.time', status, enabled: false),
           const TrayItem('stat.speed', '', enabled: false),
         ] else
-          TrayItem('status', status, enabled: false),
+          TrayItem(waiting ? 'stat.time' : 'status', status, enabled: false),
         const TrayItem.separator(),
         TrayItem('toggle', conn.phase == Phase.off || conn.phase == Phase.failed ? (paused == null ? l.connect : l.resume) : l.disconnect, enabled: servers.servers.isNotEmpty),
         if (conn.phase == Phase.on) TrayItem('pause', l.pause, submenu: [for (final m in pauseChoices) TrayItem('pause:$m', m == 60 ? l.hour1 : l.minutesN(m))]),

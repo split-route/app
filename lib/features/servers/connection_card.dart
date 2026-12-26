@@ -25,11 +25,12 @@ class ConnectionCard extends ConsumerWidget {
     final st = ref.watch(serversProvider);
     final on = conn.phase == Phase.on;
     final wantsOn = conn.phase == Phase.on || conn.phase == Phase.connecting;
+    final paused = conn.phase == Phase.off ? ref.watch(pauseProvider) : null;
     final title = switch (conn.phase) {
       Phase.on => l.homeConnected,
       Phase.connecting => l.homeConnecting,
       Phase.failed => l.homeNotConnected,
-      Phase.off => ref.watch(pauseProvider) == null ? l.disconnected : l.homePaused,
+      Phase.off => paused == null ? l.disconnected : l.homePaused,
     };
     final name = st.selected?.name;
     // Slim: Home has the full card. Here it says what is on and switches it: the state on the first line, the server and the time
@@ -60,7 +61,7 @@ class ConnectionCard extends ConsumerWidget {
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           alignment: AlignmentDirectional.centerStart,
-                          child: TextRoller(
+                          child: SprRollText(
                             title,
                             style: AppText.bodyStrong.copyWith(color: c.ink),
                             options: TextRollerOptions(
@@ -77,10 +78,10 @@ class ConnectionCard extends ConsumerWidget {
                     style: AppText.secondary.copyWith(color: c.inkSecondary),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    // The time while connected and " · ", then the server's name, cut with "…" when long (one line, always).
+                    // The time while connected (or what is left of a pause) and " · ", then the server's name, cut with "…" when long (one line, always).
                     child: Row(
                       children: [
-                        if (on) ...[_SessionClock(since: conn.since), const Text(' · ')],
+                        if (on || paused != null) ...[_SessionClock(since: conn.since, until: paused), const Text(' · ')],
                         Flexible(
                           // Always there, connecting too: the card keeps its height. Another server fades in over the old name instead
                           // of replacing it at once.
@@ -112,10 +113,10 @@ class ConnectionCard extends ConsumerWidget {
   }
 }
 
-/// The HH:MM:SS of the clock, in the surrounding text style.
+/// The HH:MM:SS of the clock, or what is left [until] the end of a pause, in the surrounding text style.
 class _SessionClock extends StatefulWidget {
-  const _SessionClock({required this.since});
-  final DateTime? since;
+  const _SessionClock({required this.since, this.until});
+  final DateTime? since, until;
   @override
   State<_SessionClock> createState() => _SessionClockState();
 }
@@ -127,7 +128,7 @@ class _SessionClockState extends State<_SessionClock> {
   Widget build(BuildContext context) => StreamBuilder<int>(
     stream: _ticks,
     builder: (_, _) => Text(
-      uptime(widget.since == null ? Duration.zero : DateTime.now().difference(widget.since!)),
+      widget.until != null ? countdown(widget.until!.difference(DateTime.now())) : uptime(widget.since == null ? Duration.zero : DateTime.now().difference(widget.since!)),
       style: DefaultTextStyle.of(context).style.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
     ),
   );

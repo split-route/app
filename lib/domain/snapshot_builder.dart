@@ -34,6 +34,7 @@ class SnapshotInput {
     this.finalAction = 'tunnel',
     this.finalServerId,
     this.stats = true,
+    this.usage = false,
     this.tlsFingerprint = '',
     this.tlsFragment = false,
     this.tlsRecordFragment = false,
@@ -95,7 +96,7 @@ class SnapshotInput {
   final List<Rule> rules;
   final bool listsOn;
   final String? selectedId;
-  final bool blockQuic, blockStun, stats, tlsFragment, tlsRecordFragment;
+  final bool blockQuic, blockStun, stats, usage, tlsFragment, tlsRecordFragment;
 
   /// The profile's default route: where traffic no rule matches goes (direct, block, or tunnel: [finalServerId], or the active one).
   final String finalAction;
@@ -406,6 +407,7 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
     excludeApps: excludeApps,
     final_4: pb.FinalSpec(action: i.finalAction, tunnel: i.finalAction == 'tunnel' && i.finalServerId != null ? names[i.finalServerId] ?? '' : ''),
     stats: i.stats,
+    usage: i.usage,
     tlsFingerprint: i.tlsFingerprint,
     tlsFragment: i.tlsFragment,
     tlsRecordFragment: i.tlsRecordFragment,

@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/app_log.dart';
 import 'core/app_window.dart';
 import 'core/licenses.dart';
 import 'core/platform.dart';
@@ -21,12 +22,15 @@ import 'state/auto_connect.dart';
 import 'state/automation.dart';
 import 'state/background.dart';
 import 'state/backup.dart';
+import 'state/commands.dart';
+import 'state/home_widget.dart';
 import 'state/leak_test.dart' show leakHistoryProvider;
 import 'state/native_events.dart';
 import 'state/pause.dart';
 import 'state/prefs.dart';
 import 'state/server_down.dart';
 import 'state/services.dart';
+import 'state/site_icons.dart' show siteIconsDirProvider;
 import 'state/speed_test.dart' show speedHistoryProvider;
 import 'state/updates.dart';
 import 'state/warp.dart' show warpRepairProvider, warpTitleProvider;
@@ -39,6 +43,7 @@ import 'store/secrets.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  AppLog.instance.install();
   registerLicenses();
   final prefs = await SharedPreferences.getInstance();
   // The confirmations are no longer settings: what an earlier version saved for them goes.
@@ -162,6 +167,7 @@ Future<void> _startApp({
       }),
       backgroundProvider.overrideWith(() => BackgroundNotifier(background)),
       updatesDirProvider.overrideWithValue(Directory(p.join(support.path, 'Updates'))),
+      siteIconsDirProvider.overrideWithValue(Directory(p.join(support.path, 'site_icons'))),
     ],
   );
   // What runs for as long as the app does: the service sync, the traffic log, the latency card, the automatic updates, the app's update
@@ -173,7 +179,9 @@ Future<void> _startApp({
   container.listen(autoConnectProvider, (_, _) {});
   container.listen(pauseProvider, (_, _) {});
   container.listen(nativeEventsProvider, (_, _) {});
+  container.listen(commandsProvider, (_, _) {});
   container.listen(androidNotificationProvider, (_, _) {});
+  container.listen(homeWidgetProvider, (_, _) {});
   container.listen(serverDownProvider, (_, _) {});
   container.listen(warpRepairProvider, (_, _) {});
   container.listen(warpTitleProvider, (_, _) {});

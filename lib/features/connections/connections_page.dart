@@ -145,7 +145,7 @@ class _Words {
   _Words(this.l, WidgetRef ref, {bool watch = true})
     : _rules = watch ? ref.watch(rulesProvider.select((s) => s.rules)) : ref.read(rulesProvider).rules,
       _servers = {for (final s in watch ? ref.watch(serversProvider.select((s) => s.servers)) : ref.read(serversProvider).servers) s.id: s},
-      _apps = (watch ? ref.watch(installedAppsProvider) : ref.read(installedAppsProvider)).value ?? const [];
+      _apps = (watch ? ref.watch(trafficAppsProvider) : ref.read(trafficAppsProvider)).value ?? const [];
   final AppL10n l;
   final List<RoutingRule> _rules;
   final Map<String, Server> _servers;
@@ -153,7 +153,7 @@ class _Words {
   final _found = <String, InstalledApp?>{};
 
   /// The installed application a program belongs to, for its icon and its name.
-  InstalledApp? app(pb.Connection c) => c.app.isEmpty ? null : _found.putIfAbsent(c.app, () => _apps.where((a) => c.app == a.id || c.app.startsWith('${a.id}/')).firstOrNull);
+  InstalledApp? app(pb.Connection c) => c.app.isEmpty ? null : _found.putIfAbsent(c.app, () => appOfProgram(_apps, c.app));
   String appName(pb.Connection c) => app(c)?.name ?? programName(c.app);
 
   /// What a row says where the app's name goes. A ping (ICMP) has no port, so nothing says which app sent it.
@@ -603,8 +603,9 @@ Future<void> _createRule(BuildContext context, WidgetRef ref, LiveConnection x) 
 /// Whether a rule could change what was decided: the settings that block STUN and IPv6 come before every rule.
 bool _canRule(pb.Connection c) => c.rule != 'stun' && c.rule != 'ipv6';
 
-class _AppIcon extends StatelessWidget {
-  const _AppIcon(this.app, {required this.known, this.size = 26});
+/// The icon of the app a program belongs to, or a sign for one that has none.
+class ProgramIcon extends StatelessWidget {
+  const ProgramIcon(this.app, {super.key, required this.known, this.size = 26});
   final InstalledApp? app;
 
   /// Whether the program is known at all, though it has no icon.
@@ -662,11 +663,11 @@ class _Row extends ConsumerWidget {
               SizedBox(
                 width: 28,
                 child: conn.blocked
-                    ? _AppIcon(words.app(info), known: info.app.isNotEmpty)
+                    ? ProgramIcon(words.app(info), known: info.app.isNotEmpty)
                     : Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _AppIcon(words.app(info), known: info.app.isNotEmpty, size: 22),
+                          ProgramIcon(words.app(info), known: info.app.isNotEmpty, size: 22),
                           const SizedBox(height: 3),
                           FittedBox(
                             fit: BoxFit.scaleDown,
@@ -787,7 +788,7 @@ class _Details extends ConsumerWidget {
     return SprDialog(
       title: _Words.title(info),
       subtitle: conn.blocked ? l.connBlocked : conn.open ? l.connIsOpen : l.connIsClosed,
-      leading: _AppIcon(words.app(info), known: info.app.isNotEmpty),
+      leading: ProgramIcon(words.app(info), known: info.app.isNotEmpty),
       width: 460,
       trailing: SprRoundButton(icon: LucideIcons.copy, size: 30, tooltip: l.connCopy, onPressed: () => unawaited(_copy(context, info))),
       // Ending the connection stands alone at the start, away from the button that only closes the dialog.

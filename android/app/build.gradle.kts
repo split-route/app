@@ -14,7 +14,7 @@ val keyProps = Properties().apply {
 }
 
 android {
-    namespace = "io.github.aliraghebi.splitroute"
+    namespace = "io.splitroute.app"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
 

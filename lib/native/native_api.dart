@@ -69,7 +69,7 @@ abstract interface class NativeApi {
 
   /// [since] is when the connection came up (null while not connected): the menu's `stat.time` item counts from it, written into
   /// [timeTitle] at `{time}`. [speedView] puts the speeds beside the icon while connected, [timeView] the time.
-  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items, DateTime? since, String timeTitle, bool speedView, bool timeView});
+  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items, DateTime? since, DateTime? until, String timeTitle, bool speedView, bool timeView});
 
   /// The current speeds, already written out: [line] for the menu's `stat.speed` item, [up] and [down] for beside the icon.
   Future<void> setTraySpeed({required String line, required String up, required String down});
@@ -156,12 +156,13 @@ class MethodChannelNative implements NativeApi {
   Stream<void> get quitRequests => _quit.stream;
 
   @override
-  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items, DateTime? since, String timeTitle = '{time}', bool speedView = false, bool timeView = false}) =>
+  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items, DateTime? since, DateTime? until, String timeTitle = '{time}', bool speedView = false, bool timeView = false}) =>
       _ch.invokeMethod('tray.set', {
         'icon': icon,
         'tooltip': tooltip,
         'items': [for (final i in items) i.toJson()],
         'sinceMs': since?.millisecondsSinceEpoch ?? 0,
+        'untilMs': until?.millisecondsSinceEpoch ?? 0,
         'timeTitle': timeTitle,
         'speedView': speedView,
         'timeView': timeView,
@@ -226,7 +227,7 @@ class NoNative implements NativeApi {
   @override
   Stream<void> get quitRequests => const Stream.empty();
   @override
-  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items, DateTime? since, String timeTitle = '{time}', bool speedView = false, bool timeView = false}) async {}
+  Future<void> setTray({required String icon, required String tooltip, required List<TrayItem> items, DateTime? since, DateTime? until, String timeTitle = '{time}', bool speedView = false, bool timeView = false}) async {}
   @override
   Future<void> setTraySpeed({required String line, required String up, required String down}) async {}
   @override

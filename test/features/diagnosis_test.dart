@@ -70,7 +70,14 @@ void main() {
       await t.tap(card);
       await settle();
       await _shot('why_ok_$lang');
-      expect(find.text(fa ? 'همه‌چیز کار می‌کند' : 'Everything works'), findsOneWidget);
+      final title = find.text(fa ? 'همه‌چیز کار می‌کند' : 'Everything works');
+      expect(title, findsOneWidget);
+      // The words are centered on the icon, and a longer sentence keeps the card's height.
+      final header = find.ancestor(of: title, matching: find.byType(SprPanel)).first;
+      final words = find.ancestor(of: title, matching: find.byType(Column)).first;
+      final lines = [for (final e in find.descendant(of: words, matching: find.byType(Text)).evaluate()) t.getRect(find.byWidget(e.widget))];
+      expect((lines.first.top + lines.last.bottom) / 2, closeTo(t.getCenter(find.descendant(of: header, matching: find.byType(Icon)).first).dy, 1));
+      final height = t.getSize(header).height;
       expect(c.read(diagnosisProvider).checks.map((c) => '${c.step.name} ${c.mark.name}').join(', '),
           'service ok, internet ok, server ok, signIn ok, connection ok, warp skipped, websites ok, rules ok');
 
@@ -79,11 +86,16 @@ void main() {
       await t.tap(again);
       await settle();
       expect(find.textContaining(fa ? 'سرور شما پاسخ نمی‌دهد' : "Your server isn't answering"), findsOneWidget);
+      expect(t.getSize(find.ancestor(of: find.textContaining(fa ? 'سرور شما پاسخ نمی‌دهد' : "Your server isn't answering"), matching: find.byType(SprPanel)).first).height, height);
       await _shot('why_fail_$lang');
+      h.service.logLines = ['\x1B[36mINFO\x1B[0m[0005] inbound/tun[tun-in]: inbound connection to private.example:443', '\x1B[31mERROR\x1B[0m[0009] outbound/vless[${c.read(serversProvider).servers.first.name}]: timeout'];
       await t.tap(find.byTooltip(fa ? 'گزارش' : 'Report'));
       await settle();
       final text = t.widget<SelectableText>(find.byType(SelectableText)).data!;
       expect(text, contains('connection: fail (no_answer)'));
+      expect(text, contains('Service log'));
+      expect(text, contains('inbound connection to [hidden]'));
+      expect(text, isNot(contains('private.example')));
       for (final s in c.read(serversProvider).servers) {
         expect(text, isNot(contains(s.name)));
       }

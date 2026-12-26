@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:splitroute/domain/usage.dart';
 import 'package:splitroute/store/database.dart';
 import 'package:splitroute/store/repository.dart';
 import 'package:splitroute/store/secrets.dart';
@@ -137,6 +138,31 @@ void main() {
     expect(await repo.trafficSince(0), hasLength(1));
     await repo.resetTraffic();
     expect(await repo.newestBucket(), isNull);
+  });
+
+  test('usage counts a slot sent twice once, folds the days that are over, and adds up by app, site or server', () async {
+    final day = DateTime(2026, 3, 10), next = DateTime(2026, 3, 11);
+    UsageRow row(DateTime at, String app, String site, String server, int down) => UsageRow(slot: usageSlotOf(at), app: app, site: site, server: server, up: 1, down: down);
+    final morning = row(day.add(const Duration(hours: 9)), 'a', 'x.com', 's1', 100);
+    await repo.mergeUsage([row(day, 'a', 'x.com', 's1', 10), morning, row(day.add(const Duration(hours: 23, minutes: 30)), 'b', 'x.com', usageDirect, 5)]);
+    await repo.mergeUsage([row(day.add(const Duration(hours: 23, minutes: 30)), 'b', 'x.com', usageDirect, 7)]); // still filling
+    expect(await db.select(db.usageRows).get(), hasLength(3));
+    await repo.mergeUsage([row(next, 'a', 'y.com', 's1', 1000)]);
+    await repo.mergeUsage([morning, row(next, 'a', 'y.com', 's1', 1000)]); // an answer asked for before the day was folded
+    final noon = usageSlotOf(DateTime(2026, 3, 10, 12));
+    expect({for (final r in await db.select(db.usageRows).get()) (r.slot, r.app, r.site, r.down)}, {
+      (noon, 'a', 'x.com', 110),
+      (noon, 'b', 'x.com', 7),
+      (usageSlotOf(next), 'a', 'y.com', 1000),
+    });
+    Future<List<(String, int)>> by(UsageBy b, DateTime from) async => [for (final t in await repo.usageSince(usageSlotOf(from), b)) (t.key, t.down)];
+    expect(await by(UsageBy.app, day), [('a', 1110), ('b', 7)]);
+    expect(await by(UsageBy.site, day), [('y.com', 1000), ('x.com', 117)]);
+    expect(await by(UsageBy.server, next), [('s1', 1000)]);
+    await repo.pruneUsage(usageSlotOf(next));
+    expect(await by(UsageBy.site, day), [('y.com', 1000)]);
+    await repo.clearUsage();
+    expect(await repo.newestUsage(), isNull);
   });
 
   group('auto modes', () {

@@ -342,6 +342,28 @@
   "nothingRecorded": "Nothing recorded in this range yet.",
   "deleteStats": "Delete all statistics",
   "deleteStatsMsg": "The recorded traffic is deleted. Counting goes on from now.",
+  "statsOptions": "Statistics options",
+  "statsRecord": "Record statistics",
+  "statsRecordDesc": "Counts how much data goes through, for up to 3 months. Turned off, what is already recorded stays.",
+  "statsOff": "Statistics are off.",
+  "serversSkipped": "{count, plural, =1{1 server was skipped} other{{count} servers were skipped}}",
+  "@serversSkipped": {"placeholders": {"count": {"type": "int"}}},
+  "usageCardTitle": "What used the data",
+  "usageApps": "Apps",
+  "usageSites": "Sites",
+  "usageServers": "Servers",
+  "usageEmpty": "Nothing recorded in this range yet. New traffic appears in a few seconds.",
+  "usageNoName": "No name (address only)",
+  "usageOtherSites": "Other sites",
+  "usageUnknownApp": "Unknown app",
+  "usageDeletedServer": "Deleted server",
+  "usageShowAll": "Show all ({count})",
+  "@usageShowAll": {"placeholders": {"count": {"type": "int"}}},
+  "usageRange": "Time range",
+  "usageNoMatchMsg": "Nothing here matches your search.",
+  "usageRecord": "Record apps, sites and servers",
+  "usageRecordDesc": "Saves which sites you use on this device, for 3 months. Backups leave it out. Site icons come from Google, which sees the names of the sites.",
+  "usageOldService": "The service is too old for this. Update it in Advanced settings.",
   "tipAvg": "{speed} avg",
   "@tipAvg": {
     "placeholders": {
@@ -613,6 +635,47 @@
   "proxyRegenerate": "New password",
   "batteryWarnTitle": "Battery optimization may stop the VPN",
   "batteryWarnDesc": "Android may stop the app. Choose “All apps”, Split Route, “Don’t optimize”.",
+  "commandUnknown": "This action isn't known.",
+  "commandNoServer": "There is no server with that name.",
+  "commandNoProfile": "There is no routing profile with that name.",
+  "commandSlow": "Still connecting.",
+  "linkDisconnectTitle": "Turn the connection off?",
+  "linkPauseTitle": "Pause for {n} min?",
+  "@linkPauseTitle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "linkServerTitle": "Switch to “{name}”?",
+  "@linkServerTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "linkProfileTitle": "Use the profile “{name}”?",
+  "@linkProfileTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "linkSwitch": "Switch",
+  "linkCommandMsg": "A link asked for this. Cancel if you didn't open it yourself.",
+  "appLinks": "Links",
+  "appLinksRow": "Control with links",
+  "appLinksDesc": "Other apps can open them to connect, disconnect and more.",
+  "appLinksShow": "Show",
+  "appLinksNoteMac": "The same actions are in the Shortcuts app, under Split Route.",
+  "appLinksAsk": "Links that disconnect, pause, or change the server or profile ask you first.",
+  "linkChooseServer": "Choose a server",
+  "linkChooseProfile": "Choose a routing profile",
+  "linkUpdateSubs": "Update subscriptions",
+  "linkAddServers": "Add servers or a subscription",
   "linkAddSubscriptionTitle": "Add this subscription?",
   "linkAddSubscriptionMsg": "From {host}. Only add it if you trust the link.",
   "@linkAddSubscriptionMsg": {
@@ -638,8 +701,22 @@
   "toleranceDesc": "Keeps similar servers from taking turns.",
   "afterTestTitle": "Switch after a manual latency test",
   "afterTestDesc": "After a latency test, move to the fastest server.",
-  "lastAttempt": "Last update attempt",
-  "nextAttempt": "Next update attempt",
+  "lastAttempt": "Last update attempt: {time}",
+  "@lastAttempt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "nextAttempt": "Next: {time}",
+  "@nextAttempt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "off": "Off",
   "more": "More",
   "on": "On",
@@ -659,14 +736,6 @@
   "dnsDesc": "Looks up names in the tunnel. Tried in order.",
   "dnsValueNote": "An IP address, or a URL like https://dns.example.com/dns-query (udp, tcp, tls, https or quic).",
   "dnsValueError": "Enter an address like 1.1.1.1, or a URL like https://dns.example.com/dns-query.",
-  "mtuChoice": "MTU: {value}",
-  "@mtuChoice": {
-    "placeholders": {
-      "value": {
-        "type": "String"
-      }
-    }
-  },
   "mtuCustom": "Custom…",
   "mtuValueNote": "A number from 1280 to 9000.",
   "mtuValueError": "Enter a number from 1280 to 9000.",
@@ -830,9 +899,8 @@
   "smartListEditTip": "Edit this list",
   "smartListDeleteTip": "Delete this list",
   "noProxyServers": "No proxy servers.",
-  "tabConnection": "Connection",
-  "tabTransport": "Transport",
-  "tabSecurity": "Security",
+  "editAsJson": "Edit as JSON",
+  "editAsForm": "Edit as form",
   "subUdpRelay": "UDP relay",
   "subAllowInsecure": "Allow insecure certificate",
   "subTcpFastOpen": "TCP Fast Open",
@@ -1031,6 +1099,8 @@
   "trayTimeView": "Show Connection Time in Menu Bar",
   "serviceRow": "Background service",
   "serviceRowNote": "Routes your traffic. Asks for your password once.",
+  "serviceInstallTitle": "Install service",
+  "serviceNotInstalled": "Not installed",
   "serviceInstalled": "Installed",
   "serviceNoAnswer": "The service was installed but doesn't answer yet. Try again in a moment.",
   "builtinApps": "Bypass apps",
@@ -1295,6 +1365,22 @@
   "leakAbout": "About this test",
   "testHistoryDelete": "Delete this result?",
   "testHistoryDeleteMsg": "It is removed from the history.",
+  "inMinutes": "{n, plural, one{In {n} minute} other{In {n} minutes}}",
+  "@inMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "inHours": "{n, plural, one{In {n} hour} other{In {n} hours}}",
+  "@inHours": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "minutesAgo": "{n, plural, one{{n} minute ago} other{{n} minutes ago}}",
   "@minutesAgo": {
     "placeholders": {
@@ -1327,18 +1413,18 @@
     }
   },
   "leakRuleDefault": "The test's site goes outside the VPN because your default route is direct.",
-  "leakNeedsVpn": "Turn on the VPN first. Without it, every site sees your own address.",
+  "leakNeedsVpn": "Turn on the VPN to check",
   "leakProxyMode": "Only programs using the proxy are covered. Test that browser below.",
   "leakNote": "Asks ipify.org, bash.ws and a Cloudflare or Google STUN server through the VPN, and one address service outside it. A browser with its own DNS may differ.",
   "moreRouteTitle": "Where does a site go?",
   "moreWarpHint": "Cloudflare's network",
   "moreWhyHint": "Finds the problem",
   "moreLiveHint": "What's open now",
-  "moreRouteHint": "VPN, direct or blocked",
+  "moreRouteHint": "Proxy, direct or blocked",
   "moreBrowserHint": "Speed and leak test sites",
   "moreInBrowser": "Test in your browser",
   "speedLoss": "Packet loss",
-  "speedNoLoss": "Packet loss could not be measured: no UDP answer came back this way.",
+  "speedNoLoss": "No UDP answer came back through this connection. The server may not carry UDP, or something on the way blocks it.",
   "todayUsage": "Today's usage",
   "speedProvider": "Provider",
   "speedServer": "Test server",
@@ -1441,7 +1527,7 @@
     }
   },
   "mdns": "Local devices (.local)",
-  "mdnsDesc": "Asks devices on your network for names ending in .local.",
+  "mdnsDesc": "Asks devices on your network for names ending in .local. Turn it off if your company's domain ends in .local.",
   "dnsCache": "DNS cache",
   "dnsCacheDesc": "Keeps answers so names are looked up less often.",
   "dnsCacheSize": "Cache size",
@@ -1545,7 +1631,33 @@
   "whyFine": "Everything works",
   "whyFineDesc": "If one site still fails, the problem is likely the site.",
   "whyReport": "Report",
-  "whyReportDesc": "No addresses, names or keys. Read it before you send it.",
+  "whyReportDesc": "Addresses, names and keys are taken out. Read it before you send it.",
+  "logs": "Logs",
+  "logsDesc": "What the service and this app have been doing.",
+  "logsSearch": "Search logs…",
+  "logsAll": "Everything",
+  "logsWarnings": "Warnings and errors",
+  "logsErrors": "Errors only",
+  "logsApp": "This app",
+  "logsShow": "Show",
+  "logsClear": "Clear the view",
+  "logsClearTitle": "Clear the logs?",
+  "logsClearMsg": "The lines shown now go away, from every filter. New ones keep coming.",
+  "logsClearAppMsg": "The app's messages are deleted. The service's lines stay.",
+  "logsClearConfirm": "Clear",
+  "logsLatest": "Jump to latest",
+  "logsLine": "Log line",
+  "logsTimes": "Times count from when the engine started.",
+  "logsNone": "Nothing logged yet",
+  "logsNoneMsg": "Connect, and what the service does shows up here.",
+  "logsNoneApp": "No messages from the app",
+  "logsNoneAppMsg": "Problems in the app itself show up here.",
+  "logsDown": "The service isn't answering",
+  "logsDownMsg": "Its log can be read when it runs.",
+  "logsNoMatchMsg": "No line matches your search or filter.",
+  "logsAddresses": "Include addresses",
+  "logsAddressesDesc": "Also shows the sites, apps and names you used.",
+  "logsShareDesc": "Read it before you send it.",
   "whyOk": "OK",
   "whyLook": "Check this",
   "whyProblem": "Problem",
@@ -1628,35 +1740,30 @@
   "warpNameNote": "Leave empty for the usual name.",
   "warpNameError": "Enter a host name, such as www.example.com.",
   "warpAccount": "Account",
-  "warpFree": "Free",
-  "warpAccountDesc": "Made on this device, with no name or email.",
+  "warpFree": "Free account",
   "warpRenew": "New account",
   "warpRenewTitle": "Make a new WARP account?",
   "warpRenewMsg": "It replaces the one on this device.",
   "warpRenewDone": "New account made",
   "warpLicense": "License key",
-  "warpLicenseDesc": "For WARP+, from Cloudflare's own app.",
-  "warpLicenseAdd": "Add",
+  "warpLicenseDesc": "Get WARP+ with a key from Cloudflare's app",
+  "warpLicenseAdd": "Add license key",
   "warpLicenseNote": "From Cloudflare's 1.1.1.1 app, where you have WARP+.",
   "warpLicenseError": "A key looks like xxxxxxxx-xxxxxxxx-xxxxxxxx.",
-  "warpLicenseEnds": "License key ending in {end}",
-  "@warpLicenseEnds": {
-    "placeholders": {
-      "end": {
-        "type": "String"
-      }
-    }
-  },
   "warpLicenseRemove": "Remove license",
   "warpLicenseRemoveTitle": "Remove the license key?",
   "warpLicenseRemoveMsg": "WARP goes back to a free account. The key still works elsewhere.",
   "warpLicenseRemoved": "License key removed",
   "warpData": "WARP+ data",
   "warpDataUnlimited": "Unlimited",
-  "warpDataNone": "None",
   "warpDataUsed": "Used",
-  "warpDevices": "Devices",
-  "warpCreated": "Created",
+  "warpCreatedOn": "Created {date}",
+  "@warpCreatedOn": {"placeholders": {"date": {"type": "String"}}},
+  "warpDeviceCount": "{count, plural, =1{1 device} other{{count} devices}}",
+  "@warpDeviceCount": {"placeholders": {"count": {"type": "int"}}},
+  "warpRenewDesc": "Replaces the one on this device",
+  "warpLicenseEnding": "Ends in {end}",
+  "@warpLicenseEnding": {"placeholders": {"end": {"type": "String"}}},
   "warpLicenseDone": "License key added",
   "warpLicenseRefused": "Cloudflare refused this license key.",
   "warpAccountGone": "Cloudflare no longer knows this account. Make a new one.",
@@ -1687,8 +1794,8 @@
   "resume": "Resume now",
   "stayOff": "Stay disconnected",
   "homePaused": "Paused",
-  "pausedUntil": "Paused until {time}",
-  "@pausedUntil": {
+  "pausedFor": "Paused - {time}",
+  "@pausedFor": {
     "placeholders": {
       "time": {
         "type": "String"

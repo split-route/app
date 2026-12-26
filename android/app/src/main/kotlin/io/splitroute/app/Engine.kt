@@ -1,4 +1,4 @@
-package io.github.aliraghebi.splitroute
+package io.splitroute.app
 
 import android.Manifest
 import android.app.PendingIntent
@@ -265,6 +265,11 @@ object Engine {
                         )
                     },
                 )
+                result.success(null)
+            }
+            // What the home screen widgets show (lib/state/home_widget.dart).
+            "widget" -> {
+                HomeWidget.save(ctx, call)
                 result.success(null)
             }
             // The system's own switches for this VPN: Always-on, and "Block connections without VPN" (the only block that

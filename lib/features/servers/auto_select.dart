@@ -10,6 +10,7 @@ import '../../core/widgets/app_menu.dart' show SprContextMenu, SprMenuAction;
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/page_scaffold.dart';
 import '../../domain/snapshot_builder.dart' show autoDefaultIntervalS, autoDefaultStickyTtlS, autoMembers, autoMinServers;
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart' show Phase;
@@ -235,7 +236,7 @@ SprSelect<String> _modeMenu(BuildContext context, WidgetRef ref, {required Strin
       if (v == create) return const [];
       final m = byId[v]!;
       return [
-        SprMenuAction(LucideIcons.copy, l.duplicate, () => showAutoModeDialog(context, groupId: groupId, copyOf: m)),
+        SprMenuAction(LucideIcons.copyPlus, l.duplicate, () => showAutoModeDialog(context, groupId: groupId, copyOf: m)),
         if (!m.mode.builtin) SprMenuAction(LucideIcons.pencil, l.edit, () => showAutoModeDialog(context, groupId: groupId, editing: m)),
         if (!m.mode.builtin) SprMenuAction(LucideIcons.trash2, l.delete, () => repo.removeAutoMode(m.mode.id), tone: c.danger),
       ];
@@ -371,15 +372,13 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
     return isDefault ? l.valueDefault(text) : text;
   }
 
-  Widget _pick(String label, List<int> options, int value, ValueChanged<int> set, String Function(int) text) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Row(
-          children: [
-            Expanded(child: Text(label, style: AppText.body.copyWith(color: context.c.ink))),
-            SprSelect<int>(options: {...options, value}.toList()..sort(), selected: value, label: text, onChanged: (v) => setState(() => set(v))),
-          ],
-        ),
-      );
+  Widget _pick(String label, List<int> options, int value, ValueChanged<int> set, String Function(int) text) =>
+      SprFormRow(title: label, trailing: SprSelect<int>(options: {...options, value}.toList()..sort(), selected: value, label: text, onChanged: (v) => setState(() => set(v))));
+
+  /// A row and what must be read about its choice, under it.
+  Widget _noted(Widget row, String? note, Color color) => note == null
+      ? row
+      : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [row, Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(note, style: AppText.secondary.copyWith(color: color)))]);
 
   @override
   Widget build(BuildContext context) {
@@ -400,12 +399,11 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Labeled(l.autoModeName, SprTextField(controller: _name, hint: l.autoModeNameHint, onChanged: (_) => setState(() {}))),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Row(
-              children: [
-                Expanded(child: Text(l.autoModeStrategy, style: AppText.body.copyWith(color: c.ink))),
-                SprSelect<String>(
+          SprSection(gap: 0, boxed: false, children: [
+            _noted(
+              SprFormRow(
+                title: l.autoModeStrategy,
+                trailing: SprSelect<String>(
                   menuWidth: 320,
                   options: [..._strategies, if (!_strategies.contains(_strategy)) _strategy],
                   selected: _strategy,
@@ -418,13 +416,10 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
                     if (v == 'speed' && _interval < 600) _interval = 0;
                   }),
                 ),
-              ],
+              ),
+              _strategy == 'speed' ? l.autoModeSpeedDesc : (_perConnection(_strategy) ? l.autoModePerConnectionNote : null),
+              c.inkSecondary,
             ),
-          ),
-          if (_strategy == 'speed')
-            Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.autoModeSpeedDesc, style: AppText.secondary.copyWith(color: c.inkSecondary))),
-          if (_perConnection(_strategy))
-            Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.autoModePerConnectionNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
           _pick(l.autoModeActive, const [3, 5, 8, 12, 16], _active, (v) => _active = v, (v) => '$v'),
           if (_strategy == 'sticky')
             _pick(l.autoModeStickyTtl, _withDefault(const [60, 300, 600, 1800, 3600], autoDefaultStickyTtlS), _ttl, (v) => _ttl = v, (v) => _duration(l, v == 0 ? autoDefaultStickyTtlS : v, isDefault: v == 0)),
@@ -435,17 +430,14 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
             _pick(l.autoModeMaxSwitches, const [2, 6, 12, 30], _switches, (v) => _switches = v, (v) => '$v'),
           ],
           if (_strategy == 'gaming') _pick(l.autoModeJitter, const [1, 2, 3, 5], _jitter, (v) => _jitter = v, (v) => '×$v'),
-          _pick(l.autoModeInterval, _withDefault(_strategy == 'speed' ? const [600, 1800, 3600] : const [60, 300, 600, 1800, 3600], autoDefaultIntervalS(_strategy)), _interval, (v) => _interval = v,
+            _noted(
+              _pick(l.autoModeInterval, _withDefault(_strategy == 'speed' ? const [600, 1800, 3600] : const [60, 300, 600, 1800, 3600], autoDefaultIntervalS(_strategy)), _interval, (v) => _interval = v,
               (v) => _duration(l, v == 0 ? autoDefaultIntervalS(_strategy) : v, isDefault: v == 0)),
-          if (risky)
-            Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.autoModeRisk, style: AppText.secondary.copyWith(color: c.warning))),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Expanded(child: Text(l.autoModeServers, style: AppText.body.copyWith(color: c.ink))),
-              SprSelect<bool>(options: const [false, true], selected: _subset, label: (v) => v ? l.autoModeSubset : l.autoModeWhole, onChanged: (v) => setState(() => _subset = v)),
-            ],
-          ),
+              risky ? l.autoModeRisk : null,
+              c.warning,
+            ),
+            SprFormRow(title: l.autoModeServers, trailing: SprSelect<bool>(options: const [false, true], selected: _subset, label: (v) => v ? l.autoModeSubset : l.autoModeWhole, onChanged: (v) => setState(() => _subset = v))),
+          ]),
           if (_subset)
             for (final s in members)
               SprPressable(

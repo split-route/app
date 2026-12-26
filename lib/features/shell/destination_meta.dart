@@ -20,6 +20,8 @@ extension DestinationMeta on Destination {
         Destination.warp => 'WARP',
         Destination.diagnosis => l.whyTitle,
         Destination.licenses => l.licenses,
+        Destination.logs => l.logs,
+        Destination.usage => l.usageCardTitle,
       };
 
   IconData get icon => switch (this) {
@@ -37,5 +39,7 @@ extension DestinationMeta on Destination {
         Destination.warp => LucideIcons.cloud,
         Destination.diagnosis => LucideIcons.stethoscope,
         Destination.licenses => LucideIcons.scale,
+        Destination.logs => LucideIcons.scrollText,
+        Destination.usage => LucideIcons.chartNoAxesColumn,
       };
 }

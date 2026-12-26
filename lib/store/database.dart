@@ -166,6 +166,28 @@ class TrafficBuckets extends Table {
   Set<Column> get primaryKey => {bucket};
 }
 
+/// What one app exchanged with one site through one server in a half-hour slot, only while the person has it recorded. Days that are over
+/// are one slot, at their noon.
+class UsageRows extends Table {
+  /// Seconds since 1970 divided by 1800.
+  IntColumn get slot => integer()();
+
+  /// The bundle's path on macOS, the package on Android; empty when unknown.
+  TextColumn get app => text()();
+
+  /// The main domain; empty when only the address was known, `*` for sites the service folded together.
+  TextColumn get site => text()();
+
+  /// A server's id, or `:direct` or `:auto` (no server's id has a colon).
+  TextColumn get server => text()();
+  IntColumn get up => integer()();
+  IntColumn get down => integer()();
+  @override
+  Set<Column> get primaryKey => {slot, app, site, server};
+  @override
+  bool get withoutRowId => true;
+}
+
 /// A finished speed or leak test, as JSON (`SpeedRun`, `LeakState`). The person's own address is
 /// masked in it.
 class TestRuns extends Table {
@@ -222,11 +244,11 @@ class AutoModeServers extends Table {
 }
 
 @DriftDatabase(
-  tables: [Subscriptions, Servers, Profiles, Rules, TrafficBuckets, Meta, AutoModes, AutoModeServers, TestRuns],
+  tables: [Subscriptions, Servers, Profiles, Rules, TrafficBuckets, Meta, AutoModes, AutoModeServers, TestRuns, UsageRows],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
-  static const version = 15;
+  static const version = 16;
 
   /// The database in [file], created 0600: it holds what a server needs that is not a secret (its keys and passwords are in
   /// `Secrets`), and the person's rules. Opening is lazy: the first query opens it and runs any migration ([AppUpgrader] does that
@@ -501,6 +523,7 @@ class AppDatabase extends _$AppDatabase {
       // OpenConnect servers were never marked as signing in, so a saved sign-in was not sent.
       await customStatement("UPDATE servers SET needs_auth = 1 WHERE protocol = 'openconnect' AND instr(options, 'client_certificate') = 0");
     }
+    if (from < 16 && !await _hasTable('usage_rows')) await m.createTable(usageRows);
     if (from < 14 && !await _hasTable('test_runs')) await m.createTable(testRuns);
     if (from < 3) {
       // Names are counted in bytes by the service: one too long for it makes it refuse the whole snapshot. Cut the rows already stored.

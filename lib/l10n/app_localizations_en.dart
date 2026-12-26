@@ -821,6 +821,80 @@ class AppL10nEn extends AppL10n {
       'The recorded traffic is deleted. Counting goes on from now.';
 
   @override
+  String get statsOptions => 'Statistics options';
+
+  @override
+  String get statsRecord => 'Record statistics';
+
+  @override
+  String get statsRecordDesc =>
+      'Counts how much data goes through, for up to 3 months. Turned off, what is already recorded stays.';
+
+  @override
+  String get statsOff => 'Statistics are off.';
+
+  @override
+  String serversSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count servers were skipped',
+      one: '1 server was skipped',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usageCardTitle => 'What used the data';
+
+  @override
+  String get usageApps => 'Apps';
+
+  @override
+  String get usageSites => 'Sites';
+
+  @override
+  String get usageServers => 'Servers';
+
+  @override
+  String get usageEmpty =>
+      'Nothing recorded in this range yet. New traffic appears in a few seconds.';
+
+  @override
+  String get usageNoName => 'No name (address only)';
+
+  @override
+  String get usageOtherSites => 'Other sites';
+
+  @override
+  String get usageUnknownApp => 'Unknown app';
+
+  @override
+  String get usageDeletedServer => 'Deleted server';
+
+  @override
+  String usageShowAll(int count) {
+    return 'Show all ($count)';
+  }
+
+  @override
+  String get usageRange => 'Time range';
+
+  @override
+  String get usageNoMatchMsg => 'Nothing here matches your search.';
+
+  @override
+  String get usageRecord => 'Record apps, sites and servers';
+
+  @override
+  String get usageRecordDesc =>
+      'Saves which sites you use on this device, for 3 months. Backups leave it out. Site icons come from Google, which sees the names of the sites.';
+
+  @override
+  String get usageOldService =>
+      'The service is too old for this. Update it in Advanced settings.';
+
+  @override
   String tipAvg(String speed) {
     return '$speed avg';
   }
@@ -1356,6 +1430,76 @@ class AppL10nEn extends AppL10n {
       'Android may stop the app. Choose “All apps”, Split Route, “Don’t optimize”.';
 
   @override
+  String get commandUnknown => 'This action isn\'t known.';
+
+  @override
+  String get commandNoServer => 'There is no server with that name.';
+
+  @override
+  String get commandNoProfile => 'There is no routing profile with that name.';
+
+  @override
+  String get commandSlow => 'Still connecting.';
+
+  @override
+  String get linkDisconnectTitle => 'Turn the connection off?';
+
+  @override
+  String linkPauseTitle(int n) {
+    return 'Pause for $n min?';
+  }
+
+  @override
+  String linkServerTitle(String name) {
+    return 'Switch to “$name”?';
+  }
+
+  @override
+  String linkProfileTitle(String name) {
+    return 'Use the profile “$name”?';
+  }
+
+  @override
+  String get linkSwitch => 'Switch';
+
+  @override
+  String get linkCommandMsg =>
+      'A link asked for this. Cancel if you didn\'t open it yourself.';
+
+  @override
+  String get appLinks => 'Links';
+
+  @override
+  String get appLinksRow => 'Control with links';
+
+  @override
+  String get appLinksDesc =>
+      'Other apps can open them to connect, disconnect and more.';
+
+  @override
+  String get appLinksShow => 'Show';
+
+  @override
+  String get appLinksNoteMac =>
+      'The same actions are in the Shortcuts app, under Split Route.';
+
+  @override
+  String get appLinksAsk =>
+      'Links that disconnect, pause, or change the server or profile ask you first.';
+
+  @override
+  String get linkChooseServer => 'Choose a server';
+
+  @override
+  String get linkChooseProfile => 'Choose a routing profile';
+
+  @override
+  String get linkUpdateSubs => 'Update subscriptions';
+
+  @override
+  String get linkAddServers => 'Add servers or a subscription';
+
+  @override
   String get linkAddSubscriptionTitle => 'Add this subscription?';
 
   @override
@@ -1396,10 +1540,14 @@ class AppL10nEn extends AppL10n {
       'After a latency test, move to the fastest server.';
 
   @override
-  String get lastAttempt => 'Last update attempt';
+  String lastAttempt(String time) {
+    return 'Last update attempt: $time';
+  }
 
   @override
-  String get nextAttempt => 'Next update attempt';
+  String nextAttempt(String time) {
+    return 'Next: $time';
+  }
 
   @override
   String get off => 'Off';
@@ -1440,11 +1588,6 @@ class AppL10nEn extends AppL10n {
   @override
   String get dnsValueError =>
       'Enter an address like 1.1.1.1, or a URL like https://dns.example.com/dns-query.';
-
-  @override
-  String mtuChoice(String value) {
-    return 'MTU: $value';
-  }
 
   @override
   String get mtuCustom => 'Custom…';
@@ -1815,13 +1958,10 @@ class AppL10nEn extends AppL10n {
   String get noProxyServers => 'No proxy servers.';
 
   @override
-  String get tabConnection => 'Connection';
+  String get editAsJson => 'Edit as JSON';
 
   @override
-  String get tabTransport => 'Transport';
-
-  @override
-  String get tabSecurity => 'Security';
+  String get editAsForm => 'Edit as form';
 
   @override
   String get subUdpRelay => 'UDP relay';
@@ -2266,6 +2406,12 @@ class AppL10nEn extends AppL10n {
   @override
   String get serviceRowNote =>
       'Routes your traffic. Asks for your password once.';
+
+  @override
+  String get serviceInstallTitle => 'Install service';
+
+  @override
+  String get serviceNotInstalled => 'Not installed';
 
   @override
   String get serviceInstalled => 'Installed';
@@ -2797,6 +2943,28 @@ class AppL10nEn extends AppL10n {
   String get testHistoryDeleteMsg => 'It is removed from the history.';
 
   @override
+  String inMinutes(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'In $n minutes',
+      one: 'In $n minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String inHours(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'In $n hours',
+      one: 'In $n hour',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String minutesAgo(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -2852,8 +3020,7 @@ class AppL10nEn extends AppL10n {
       'The test\'s site goes outside the VPN because your default route is direct.';
 
   @override
-  String get leakNeedsVpn =>
-      'Turn on the VPN first. Without it, every site sees your own address.';
+  String get leakNeedsVpn => 'Turn on the VPN to check';
 
   @override
   String get leakProxyMode =>
@@ -2876,7 +3043,7 @@ class AppL10nEn extends AppL10n {
   String get moreLiveHint => 'What\'s open now';
 
   @override
-  String get moreRouteHint => 'VPN, direct or blocked';
+  String get moreRouteHint => 'Proxy, direct or blocked';
 
   @override
   String get moreBrowserHint => 'Speed and leak test sites';
@@ -2889,7 +3056,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get speedNoLoss =>
-      'Packet loss could not be measured: no UDP answer came back this way.';
+      'No UDP answer came back through this connection. The server may not carry UDP, or something on the way blocks it.';
 
   @override
   String get todayUsage => 'Today\'s usage';
@@ -3078,7 +3245,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get mdnsDesc =>
-      'Asks devices on your network for names ending in .local.';
+      'Asks devices on your network for names ending in .local. Turn it off if your company\'s domain ends in .local.';
 
   @override
   String get dnsCache => 'DNS cache';
@@ -3359,7 +3526,88 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get whyReportDesc =>
-      'No addresses, names or keys. Read it before you send it.';
+      'Addresses, names and keys are taken out. Read it before you send it.';
+
+  @override
+  String get logs => 'Logs';
+
+  @override
+  String get logsDesc => 'What the service and this app have been doing.';
+
+  @override
+  String get logsSearch => 'Search logs…';
+
+  @override
+  String get logsAll => 'Everything';
+
+  @override
+  String get logsWarnings => 'Warnings and errors';
+
+  @override
+  String get logsErrors => 'Errors only';
+
+  @override
+  String get logsApp => 'This app';
+
+  @override
+  String get logsShow => 'Show';
+
+  @override
+  String get logsClear => 'Clear the view';
+
+  @override
+  String get logsClearTitle => 'Clear the logs?';
+
+  @override
+  String get logsClearMsg =>
+      'The lines shown now go away, from every filter. New ones keep coming.';
+
+  @override
+  String get logsClearAppMsg =>
+      'The app\'s messages are deleted. The service\'s lines stay.';
+
+  @override
+  String get logsClearConfirm => 'Clear';
+
+  @override
+  String get logsLatest => 'Jump to latest';
+
+  @override
+  String get logsLine => 'Log line';
+
+  @override
+  String get logsTimes => 'Times count from when the engine started.';
+
+  @override
+  String get logsNone => 'Nothing logged yet';
+
+  @override
+  String get logsNoneMsg => 'Connect, and what the service does shows up here.';
+
+  @override
+  String get logsNoneApp => 'No messages from the app';
+
+  @override
+  String get logsNoneAppMsg => 'Problems in the app itself show up here.';
+
+  @override
+  String get logsDown => 'The service isn\'t answering';
+
+  @override
+  String get logsDownMsg => 'Its log can be read when it runs.';
+
+  @override
+  String get logsNoMatchMsg => 'No line matches your search or filter.';
+
+  @override
+  String get logsAddresses => 'Include addresses';
+
+  @override
+  String get logsAddressesDesc =>
+      'Also shows the sites, apps and names you used.';
+
+  @override
+  String get logsShareDesc => 'Read it before you send it.';
 
   @override
   String get whyOk => 'OK';
@@ -3628,10 +3876,7 @@ class AppL10nEn extends AppL10n {
   String get warpAccount => 'Account';
 
   @override
-  String get warpFree => 'Free';
-
-  @override
-  String get warpAccountDesc => 'Made on this device, with no name or email.';
+  String get warpFree => 'Free account';
 
   @override
   String get warpRenew => 'New account';
@@ -3649,10 +3894,10 @@ class AppL10nEn extends AppL10n {
   String get warpLicense => 'License key';
 
   @override
-  String get warpLicenseDesc => 'For WARP+, from Cloudflare\'s own app.';
+  String get warpLicenseDesc => 'Get WARP+ with a key from Cloudflare\'s app';
 
   @override
-  String get warpLicenseAdd => 'Add';
+  String get warpLicenseAdd => 'Add license key';
 
   @override
   String get warpLicenseNote =>
@@ -3660,11 +3905,6 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get warpLicenseError => 'A key looks like xxxxxxxx-xxxxxxxx-xxxxxxxx.';
-
-  @override
-  String warpLicenseEnds(String end) {
-    return 'License key ending in $end';
-  }
 
   @override
   String get warpLicenseRemove => 'Remove license';
@@ -3686,16 +3926,31 @@ class AppL10nEn extends AppL10n {
   String get warpDataUnlimited => 'Unlimited';
 
   @override
-  String get warpDataNone => 'None';
-
-  @override
   String get warpDataUsed => 'Used';
 
   @override
-  String get warpDevices => 'Devices';
+  String warpCreatedOn(String date) {
+    return 'Created $date';
+  }
 
   @override
-  String get warpCreated => 'Created';
+  String warpDeviceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count devices',
+      one: '1 device',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get warpRenewDesc => 'Replaces the one on this device';
+
+  @override
+  String warpLicenseEnding(String end) {
+    return 'Ends in $end';
+  }
 
   @override
   String get warpLicenseDone => 'License key added';
@@ -3753,8 +4008,8 @@ class AppL10nEn extends AppL10n {
   String get homePaused => 'Paused';
 
   @override
-  String pausedUntil(String time) {
-    return 'Paused until $time';
+  String pausedFor(String time) {
+    return 'Paused - $time';
   }
 
   @override

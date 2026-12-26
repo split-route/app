@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:text_roller/text_roller.dart';
 
 import '../responsive.dart';
 import '../theme/colors.dart';
@@ -240,6 +241,7 @@ class SprButton extends StatelessWidget {
     this.busyIcon,
     this.compact = false,
     this.height,
+    this.tone,
   });
   final String label;
   final VoidCallback? onPressed;
@@ -251,7 +253,10 @@ class SprButton extends StatelessWidget {
   final Widget? busyIcon;
   final bool compact;
 
-  /// Taller (or shorter) than the usual 32 (28 when [compact]).
+  /// The text's and the icon's color, when the label says how something went.
+  final Color? tone;
+
+  /// Taller (or shorter) than the usual 40 (28 when [compact]).
   final double? height;
 
   @override
@@ -265,7 +270,9 @@ class SprButton extends StatelessWidget {
         semanticLabel: label,
         builder: (context, hover, pressed, focused) {
           final solid = kind == SprButtonKind.solid;
-          final fg = solid
+          final fg = tone != null
+              ? tone!
+              : solid
               ? Colors.white
               : kind == SprButtonKind.danger
               ? c.danger
@@ -287,11 +294,11 @@ class SprButton extends StatelessWidget {
             focused,
             AnimatedContainer(
               duration: kFast,
-              height: height ?? (compact ? 28 : 32),
+              height: height ?? (SprSheetButtons.of(context) ? 46 : (compact ? 28 : 40)),
               padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
               decoration: BoxDecoration(
                 color: bg,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(SprSheetButtons.of(context) ? Radii.panel : Radii.row),
                 border: kind == SprButtonKind.outline || kind == SprButtonKind.danger
                     ? Border.all(
                         color: kind == SprButtonKind.danger
@@ -317,7 +324,7 @@ class SprButton extends StatelessWidget {
                   else if (icon != null)
                     Icon(icon, size: 15, color: fg),
                   if (busy || icon != null) const SizedBox(width: 6),
-                  Text(label, style: AppText.bodyStrong.copyWith(color: fg)),
+                  Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong.copyWith(color: fg))),
                 ],
               ),
             ),
@@ -326,6 +333,57 @@ class SprButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The short bar at the top of a phone's sheet: it can be pulled down to close it.
+class SprSheetHandle extends StatelessWidget {
+  const SprSheetHandle({super.key});
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Container(
+          width: 36,
+          height: 4,
+          margin: const EdgeInsets.only(top: 10, bottom: 4),
+          decoration: BoxDecoration(color: context.c.inkSecondary.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(2)),
+        ),
+      );
+}
+
+/// The buttons at the end of a phone's sheet are as tall as a finger needs.
+class SprSheetButtons extends InheritedWidget {
+  const SprSheetButtons({super.key, required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SprSheetButtons>() != null;
+
+  @override
+  bool updateShouldNotify(SprSheetButtons old) => false;
+}
+
+/// "Opens something": an arrow toward the end, whichever way the text runs.
+class SprChevron extends StatelessWidget {
+  const SprChevron({super.key, this.size = 16, this.color});
+  final double size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => Icon(context.isRtl ? LucideIcons.chevronLeft : LucideIcons.chevronRight, size: size, color: color ?? context.c.inkSecondary);
+}
+
+/// What a settings row is set to, when a tap on the row opens a dialog to change it (a dropdown has its own capsule).
+class SprRowValue extends StatelessWidget {
+  const SprRowValue(this.value, {super.key});
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 190),
+          child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.body.copyWith(color: context.c.inkSecondary)),
+        ),
+        const SizedBox(width: 4),
+        const SprChevron(),
+      ]);
 }
 
 /// The round button of the top bar and of row ends.
@@ -657,7 +715,11 @@ class SprEmptyState extends StatelessWidget {
   }
 }
 
-/// A single-line text field in the look of the app.
+/// How tall a field of a form is: a text field and a dropdown beside it are the same.
+double fieldHeight(BuildContext context) => context.isCompact ? 46 : 38;
+
+/// A text field in the look of the app. A [mono] or [obscure] one, or one with a [keyboard] of its own, holds an address, a key or a
+/// number: the phone's keyboard must not correct it.
 class SprTextField extends StatelessWidget {
   const SprTextField({
     super.key,
@@ -673,6 +735,8 @@ class SprTextField extends StatelessWidget {
     this.onSubmitted,
     this.inputFormatters,
     this.textAlign = TextAlign.start,
+    this.keyboard,
+    this.invalid = false,
   });
   final TextEditingController? controller;
   final String? hint;
@@ -686,6 +750,10 @@ class SprTextField extends StatelessWidget {
   final Widget? suffix;
   final List<TextInputFormatter>? inputFormatters;
   final TextAlign textAlign;
+  final TextInputType? keyboard;
+
+  /// Its text is refused: a red line around it (the reason is the form's to say).
+  final bool invalid;
 
   @override
   Widget build(BuildContext context) {
@@ -697,8 +765,17 @@ class SprTextField extends StatelessWidget {
       borderRadius: BorderRadius.circular(8),
       borderSide: BorderSide(color: col, width: w),
     );
+    final exact = mono || obscure || keyboard != null;
+    // An address or a key reads left to right in Persian too: its dots and slashes would move.
+    final direction = mono || keyboard != null ? TextDirection.ltr : null;
     return TextField(
       controller: controller,
+      keyboardType: keyboard ?? (maxLines == 1 ? null : TextInputType.multiline),
+      textDirection: direction,
+      autocorrect: !exact,
+      enableSuggestions: !exact,
+      smartDashesType: exact ? SmartDashesType.disabled : null,
+      smartQuotesType: exact ? SmartQuotesType.disabled : null,
       obscureText: obscure,
       onChanged: onChanged,
       onSubmitted: onSubmitted,
@@ -712,18 +789,18 @@ class SprTextField extends StatelessWidget {
       decoration: InputDecoration(
         isDense: true,
         hintText: hint,
+        hintTextDirection: direction,
         hintStyle: style.copyWith(color: c.inkSecondary.withValues(alpha: 0.7)),
         // The search fields' fill, no line until it has the focus.
         filled: true,
         fillColor: c.control,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 13,
-        ),
-        enabledBorder: border(Colors.transparent),
-        focusedBorder: border(c.accent, 1.5),
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: context.isCompact ? 17 : 13),
+        enabledBorder: border(invalid ? c.danger : Colors.transparent),
+        focusedBorder: border(invalid ? c.danger : c.accent, 1.5),
         border: border(Colors.transparent),
         suffixIcon: suffix,
+        // A button in the field never makes it taller than the others.
+        suffixIconConstraints: const BoxConstraints(minWidth: 40),
       ),
     );
   }
@@ -746,4 +823,18 @@ class SprFadeText extends StatelessWidget {
     ),
     child: Text(value, key: ValueKey(value), style: style, maxLines: maxLines, overflow: overflow),
   );
+}
+
+/// Text whose characters roll when it changes. Persian letters join, and [TextRoller] places every character by itself, left to right:
+/// a text that has any fades instead.
+class SprRollText extends StatelessWidget {
+  const SprRollText(this.value, {super.key, this.style, this.options = const TextRollerOptions()});
+  final String value;
+  final TextStyle? style;
+  final TextRollerOptions options;
+
+  static final _joined = RegExp('[\u0620-\u065F\u066E-\u06EF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFC]');
+
+  @override
+  Widget build(BuildContext context) => _joined.hasMatch(value) ? SprFadeText(value, style: style, maxLines: 1) : TextRoller(value, style: style, options: options);
 }

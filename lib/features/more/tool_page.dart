@@ -33,7 +33,7 @@ void openTool(BuildContext context, WidgetRef ref, Destination d, Widget page) {
 /// Leaves a tool shown beside the sidebar for the page it was opened from.
 void leaveTool(WidgetRef ref) {
   final nav = ref.read(navProvider);
-  if (nav.page == Destination.licenses) return ref.read(navProvider.notifier).go(Destination.about);
+  if (nav.page == Destination.usage || settingsPages.contains(navOf(nav.page))) return ref.read(navProvider.notifier).go(navOf(nav.page));
   if (nav.previous == Destination.home && nav.page == Destination.warp) return ref.read(navProvider.notifier).go(Destination.home); // its tile
   final stats = nav.previous == Destination.statistics && nav.page != Destination.statistics;
   ref.read(navProvider.notifier).go(stats ? Destination.statistics : Destination.more);

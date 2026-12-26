@@ -1,4 +1,6 @@
 
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,7 +13,7 @@ import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/swipe_pager.dart';
 import '../../core/widgets/toast.dart';
 import '../../core/widgets/window_drag_zone.dart';
-import '../../domain/deep_link.dart' show LinkImport;
+import '../../domain/deep_link.dart' show AppCommand, LinkImport;
 import '../../domain/subscription_alert.dart' show SubscriptionAlert;
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
@@ -21,7 +23,7 @@ import '../../state/opened_files.dart';
 import '../../state/prefs.dart';
 import '../../state/server_down.dart';
 import '../../state/service_install.dart' show serviceInstallProvider, serviceUpdateDueProvider;
-import '../../state/services.dart' show killAlwaysProvider;
+import '../../state/services.dart' show killAlwaysProvider, nativeProvider;
 import '../../state/speed_test.dart' show speedTestProvider;
 import '../../state/subscription_alert.dart';
 import '../connections/connections_page.dart';
@@ -41,10 +43,13 @@ import '../settings/about_page.dart';
 import '../settings/advanced_page.dart';
 import '../settings/general_page.dart';
 import '../settings/licenses_page.dart';
+import '../settings/logs_page.dart';
 import '../settings/settings_tabs.dart';
 import '../shared/actions.dart' show setProxyMode;
 import '../statistics/statistics_page.dart';
+import '../statistics/usage_page.dart';
 import 'bottom_nav.dart';
+import 'link_command.dart';
 import 'sidebar.dart';
 
 const _digits = [
@@ -87,6 +92,8 @@ class Shell extends ConsumerWidget {
           Destination.warp => const WarpPage(),
           Destination.diagnosis => const DiagnosisPage(),
           Destination.licenses => const LicensesPage(),
+          Destination.logs => const LogsPage(),
+          Destination.usage => const UsagePage(),
         };
 
   /// A page change follows the navigation that was used. With the sidebar the pages are in a column, so the new page slides in from
@@ -207,6 +214,7 @@ class Shell extends ConsumerWidget {
     ref.listen(speedTestProvider, (was, s) {
       if ((was?.running ?? false) && !s.running && s.error != null) showErrorToast(context, AppL10n.of(context).speedFailedPlain, s.error);
     });
+    ref.listen(skippedServersProvider, (_, s) => showErrorToast(context, AppL10n.of(context).serversSkipped(s.length), s.first));
     ref.listen(importAskProvider, (_, ask) => ask.$2 == 'screen' ? qrScreenAndImport(context, ref) : pasteAndImport(context, ref));
     ref.listen(signInRequestProvider, (_, id) => _askSignIn(context, ref, id));
     ref.listen(warpSetupProvider, (_, then) => _askWarpSetup(context, ref, then));
@@ -226,6 +234,7 @@ class Shell extends ConsumerWidget {
     void openLink(LinkImport? link) {
       if (link == null) return;
       ref.read(deepLinkProvider.notifier).clear();
+      unawaited(ref.read(nativeProvider).showWindow());
       importFromLink(context, ref, link);
     }
 
@@ -234,6 +243,18 @@ class Shell extends ConsumerWidget {
     if (ref.read(deepLinkProvider) != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) openLink(ref.read(deepLinkProvider));
+      });
+    }
+    void openCommand(AppCommand? cmd) {
+      if (cmd == null) return;
+      ref.read(linkCommandProvider.notifier).clear();
+      unawaited(runLinkCommand(context, ref, cmd));
+    }
+
+    ref.listen(linkCommandProvider, (_, cmd) => openCommand(cmd));
+    if (ref.read(linkCommandProvider) != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) openCommand(ref.read(linkCommandProvider));
       });
     }
     void openFiles(List<String> paths) {

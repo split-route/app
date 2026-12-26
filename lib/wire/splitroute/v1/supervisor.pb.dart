@@ -148,6 +148,7 @@ class Snapshot extends $pb.GeneratedMessage {
     $core.Iterable<$core.String>? excludeApps,
     WarpSpec? warp,
     $core.bool? killSwitchAlways,
+    $core.bool? usage,
   }) {
     final result = Snapshot._();
     if (vpn != null) result.vpn = vpn;
@@ -176,6 +177,7 @@ class Snapshot extends $pb.GeneratedMessage {
     if (excludeApps != null) result.excludeApps.addAll(excludeApps);
     if (warp != null) result.warp = warp;
     if (killSwitchAlways != null) result.killSwitchAlways = killSwitchAlways;
+    if (usage != null) result.usage = usage;
     return result;
   }
 
@@ -227,6 +229,7 @@ class Snapshot extends $pb.GeneratedMessage {
     ..aOM<WarpSpec>(26, _omitFieldNames ? '' : 'warp',
         subBuilder: WarpSpec.$_createMessage)
     ..aOB(27, _omitFieldNames ? '' : 'killSwitchAlways')
+    ..aOB(28, _omitFieldNames ? '' : 'usage')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -472,6 +475,15 @@ class Snapshot extends $pb.GeneratedMessage {
   $core.bool hasKillSwitchAlways() => $_has(25);
   @$pb.TagNumber(27)
   void clearKillSwitchAlways() => $_clearField(27);
+
+  @$pb.TagNumber(28)
+  $core.bool get usage => $_getBF(26);
+  @$pb.TagNumber(28)
+  set usage($core.bool value) => $_setBool(26, value);
+  @$pb.TagNumber(28)
+  $core.bool hasUsage() => $_has(26);
+  @$pb.TagNumber(28)
+  void clearUsage() => $_clearField(28);
 }
 
 class FinalSpec extends $pb.GeneratedMessage {
@@ -4944,6 +4956,266 @@ class TrafficBucket extends $pb.GeneratedMessage {
   void clearPeakUp() => $_clearField(7);
 }
 
+class UsageRequest extends $pb.GeneratedMessage {
+  factory UsageRequest({
+    $fixnum.Int64? sinceSlot,
+  }) {
+    final result = UsageRequest._();
+    if (sinceSlot != null) result.sinceSlot = sinceSlot;
+    return result;
+  }
+
+  UsageRequest._();
+
+  factory UsageRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UsageRequest()..mergeFromBuffer(data, registry);
+  factory UsageRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UsageRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'UsageRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: UsageRequest.$_createMessage)
+    ..aInt64(1, _omitFieldNames ? '' : 'sinceSlot')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UsageRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UsageRequest copyWith(void Function(UsageRequest) updates) =>
+      super.copyWith((message) => updates(message as UsageRequest))
+          as UsageRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use UsageRequest() / UsageRequest.new instead')
+  static UsageRequest create() => UsageRequest._();
+  static $pb.GeneratedMessage $_createMessage() => UsageRequest._();
+  @$core.override
+  UsageRequest createEmptyInstance() => UsageRequest._();
+  @$core.pragma('dart2js:noInline')
+  static UsageRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<UsageRequest>(
+          UsageRequest.$_createMessage);
+  static UsageRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get sinceSlot => $_getI64(0);
+  @$pb.TagNumber(1)
+  set sinceSlot($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSinceSlot() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSinceSlot() => $_clearField(1);
+}
+
+class UsageResponse extends $pb.GeneratedMessage {
+  factory UsageResponse({
+    $core.bool? recording,
+    $core.Iterable<UsageEntry>? entries,
+  }) {
+    final result = UsageResponse._();
+    if (recording != null) result.recording = recording;
+    if (entries != null) result.entries.addAll(entries);
+    return result;
+  }
+
+  UsageResponse._();
+
+  factory UsageResponse.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UsageResponse()..mergeFromBuffer(data, registry);
+  factory UsageResponse.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UsageResponse()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'UsageResponse',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: UsageResponse.$_createMessage)
+    ..aOB(1, _omitFieldNames ? '' : 'recording')
+    ..pPM<UsageEntry>(2, _omitFieldNames ? '' : 'entries',
+        subBuilder: UsageEntry.$_createMessage)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UsageResponse clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UsageResponse copyWith(void Function(UsageResponse) updates) =>
+      super.copyWith((message) => updates(message as UsageResponse))
+          as UsageResponse;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use UsageResponse() / UsageResponse.new instead')
+  static UsageResponse create() => UsageResponse._();
+  static $pb.GeneratedMessage $_createMessage() => UsageResponse._();
+  @$core.override
+  UsageResponse createEmptyInstance() => UsageResponse._();
+  @$core.pragma('dart2js:noInline')
+  static UsageResponse getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<UsageResponse>(
+          UsageResponse.$_createMessage);
+  static UsageResponse? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.bool get recording => $_getBF(0);
+  @$pb.TagNumber(1)
+  set recording($core.bool value) => $_setBool(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasRecording() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearRecording() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<UsageEntry> get entries => $_getList(1);
+}
+
+class UsageEntry extends $pb.GeneratedMessage {
+  factory UsageEntry({
+    $fixnum.Int64? slot,
+    $core.String? app,
+    $core.String? site,
+    $core.bool? direct,
+    $core.bool? pooled,
+    $core.String? tunnel,
+    $fixnum.Int64? up,
+    $fixnum.Int64? down,
+  }) {
+    final result = UsageEntry._();
+    if (slot != null) result.slot = slot;
+    if (app != null) result.app = app;
+    if (site != null) result.site = site;
+    if (direct != null) result.direct = direct;
+    if (pooled != null) result.pooled = pooled;
+    if (tunnel != null) result.tunnel = tunnel;
+    if (up != null) result.up = up;
+    if (down != null) result.down = down;
+    return result;
+  }
+
+  UsageEntry._();
+
+  factory UsageEntry.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UsageEntry()..mergeFromBuffer(data, registry);
+  factory UsageEntry.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      UsageEntry()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'UsageEntry',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: UsageEntry.$_createMessage)
+    ..aInt64(1, _omitFieldNames ? '' : 'slot')
+    ..aOS(2, _omitFieldNames ? '' : 'app')
+    ..aOS(3, _omitFieldNames ? '' : 'site')
+    ..aOB(4, _omitFieldNames ? '' : 'direct')
+    ..aOB(5, _omitFieldNames ? '' : 'pooled')
+    ..aOS(6, _omitFieldNames ? '' : 'tunnel')
+    ..aInt64(7, _omitFieldNames ? '' : 'up')
+    ..aInt64(8, _omitFieldNames ? '' : 'down')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UsageEntry clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  UsageEntry copyWith(void Function(UsageEntry) updates) =>
+      super.copyWith((message) => updates(message as UsageEntry)) as UsageEntry;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use UsageEntry() / UsageEntry.new instead')
+  static UsageEntry create() => UsageEntry._();
+  static $pb.GeneratedMessage $_createMessage() => UsageEntry._();
+  @$core.override
+  UsageEntry createEmptyInstance() => UsageEntry._();
+  @$core.pragma('dart2js:noInline')
+  static UsageEntry getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<UsageEntry>(UsageEntry.$_createMessage);
+  static UsageEntry? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get slot => $_getI64(0);
+  @$pb.TagNumber(1)
+  set slot($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasSlot() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearSlot() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get app => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set app($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasApp() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearApp() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get site => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set site($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasSite() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearSite() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.bool get direct => $_getBF(3);
+  @$pb.TagNumber(4)
+  set direct($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasDirect() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearDirect() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.bool get pooled => $_getBF(4);
+  @$pb.TagNumber(5)
+  set pooled($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasPooled() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearPooled() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get tunnel => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set tunnel($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasTunnel() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearTunnel() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $fixnum.Int64 get up => $_getI64(6);
+  @$pb.TagNumber(7)
+  set up($fixnum.Int64 value) => $_setInt64(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasUp() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearUp() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $fixnum.Int64 get down => $_getI64(7);
+  @$pb.TagNumber(8)
+  set down($fixnum.Int64 value) => $_setInt64(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasDown() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearDown() => $_clearField(8);
+}
+
 class TrafficSession extends $pb.GeneratedMessage {
   factory TrafficSession({
     $fixnum.Int64? sinceMs,
@@ -5174,9 +5446,11 @@ class LogsRequest extends $pb.GeneratedMessage {
 class LogsResponse extends $pb.GeneratedMessage {
   factory LogsResponse({
     $core.Iterable<$core.String>? lines,
+    $core.Iterable<$fixnum.Int64>? atMs,
   }) {
     final result = LogsResponse._();
     if (lines != null) result.lines.addAll(lines);
+    if (atMs != null) result.atMs.addAll(atMs);
     return result;
   }
 
@@ -5194,6 +5468,7 @@ class LogsResponse extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
       createEmptyInstance: LogsResponse.$_createMessage)
     ..pPS(1, _omitFieldNames ? '' : 'lines')
+    ..p<$fixnum.Int64>(2, _omitFieldNames ? '' : 'atMs', $pb.PbFieldType.K6)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -5220,6 +5495,9 @@ class LogsResponse extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(1)
   $pb.PbList<$core.String> get lines => $_getList(0);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$fixnum.Int64> get atMs => $_getList(1);
 }
 
 class RouteTestRequest extends $pb.GeneratedMessage {

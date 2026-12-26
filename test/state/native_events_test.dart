@@ -134,6 +134,7 @@ void main() {
     native.tray.add('pause:15');
     await until(() => has('stayOff') && !has('pause'));
     expect(native.items.firstWhere((i) => i.id == 'toggle').title, 'Resume now');
+    expect(native.items.firstWhere((i) => i.id == 'stat.time').title, matches(r'^Paused - 14:5\d$'), reason: 'the native side counts it down');
     native.tray.add('stayOff');
     await until(() => !has('stayOff'));
     expect(c.read(prefsProvider).get(D.vpnOn), isFalse);

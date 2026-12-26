@@ -500,6 +500,10 @@ class ServersNotifier extends Notifier<ServersState> {
 
   // ───── adding
 
+  void _tellSkipped(List<pb.Skipped> skipped) {
+    if (skipped.isNotEmpty) ref.read(skippedServersProvider.notifier).tell([for (final s in skipped) '${s.label}: ${s.reason}']);
+  }
+
   /// Adds the servers in pasted text (share links, a sing-box or WireGuard configuration). Returns how many were added and
   /// why others were skipped.
   /// [wireGuardName] names a WireGuard configuration, which has no name of its own (its file's name). Without [test] the caller tests
@@ -522,6 +526,7 @@ class ServersNotifier extends Notifier<ServersState> {
     }
     if (added > 0) await _ensureSelected();
     if (test) unawaited(testAfterSync(ids));
+    if (added > 0) _tellSkipped(nodes.skipped);
     return (added: added, ids: ids, skipped: [for (final s in nodes.skipped) '${s.label}: ${s.reason}']);
   }
 
@@ -649,6 +654,7 @@ class ServersNotifier extends Notifier<ServersState> {
       _set(message: failureText('No server could be added from this subscription.', why));
       return null;
     }
+    _tellSkipped(first.parsed.skipped);
     return Subscription(id: row.id, name: row.name);
   }
 
@@ -765,3 +771,12 @@ final serversProvider = NotifierProvider<ServersNotifier, ServersState>(ServersN
 extension on String {
   String ifEmpty(String other) => isEmpty ? other : this;
 }
+
+/// The servers an import that added others left out, each with why. The shell says it, wherever the import came from.
+class SkippedServersNotifier extends Notifier<List<String>> {
+  @override
+  List<String> build() => const [];
+  void tell(List<String> skipped) => state = skipped;
+}
+
+final skippedServersProvider = NotifierProvider<SkippedServersNotifier, List<String>>(SkippedServersNotifier.new);

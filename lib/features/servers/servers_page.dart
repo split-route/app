@@ -90,7 +90,7 @@ class ServersPage extends ConsumerWidget {
     // The search is an input above the servers on every layout, with the filter and the test beside it. A phone's top bar has QR and
     // Add; a computer's has Add only, whose dialog has the QR ways too.
     final phone = context.isCompact;
-    // QR: the camera where the device has one, an image on a Mac, as on Home.
+    // QR: the camera where the device has one, an image on a Mac.
     final qr = canAddFromQr ? SprRoundButton(icon: LucideIcons.scanLine, tooltip: l.addScanQr, onPressed: () => showAddFromQr(context, ref)) : null;
 
     // The buttons beside the search are as tall as it.

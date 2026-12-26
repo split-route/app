@@ -19,6 +19,9 @@ const connectionsApiRev = 41;
 /// The revision that measures the line and looks up the address outside the VPN (the speed test and the leak test).
 const lineTestApiRev = 44;
 
+/// The revision that can record which app, site and server the traffic belonged to.
+const usageApiRev = 49;
+
 /// One message either way: a snapshot carries every list's entries. The same bound as the service (`api.MaxMessage`).
 const maxMessage = 64 << 20;
 

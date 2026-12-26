@@ -1282,7 +1282,7 @@ class $ServersTable extends Servers with TableInfo<$ServersTable, Server> {
 }
 
 class Server extends DataClass implements Insertable<Server> {
-  /// `t<counter>` from [Meta]: the service turns it into a tag and a file name, and never expects one to come back.
+  /// `t<counter>` from [Meta] (WARP's is `warp`): the service turns it into a tag and a file name, and never expects one to come back.
   final String id;
 
   /// Unique ignoring case: the core refuses a snapshot with two servers of one name, and a subscription often has duplicates.
@@ -5097,6 +5097,397 @@ class TestRunsCompanion extends UpdateCompanion<TestRun> {
   }
 }
 
+class $UsageRowsTable extends UsageRows
+    with TableInfo<$UsageRowsTable, UsageRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UsageRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _slotMeta = const VerificationMeta('slot');
+  @override
+  late final GeneratedColumn<int> slot = GeneratedColumn<int>(
+    'slot',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _appMeta = const VerificationMeta('app');
+  @override
+  late final GeneratedColumn<String> app = GeneratedColumn<String>(
+    'app',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _siteMeta = const VerificationMeta('site');
+  @override
+  late final GeneratedColumn<String> site = GeneratedColumn<String>(
+    'site',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverMeta = const VerificationMeta('server');
+  @override
+  late final GeneratedColumn<String> server = GeneratedColumn<String>(
+    'server',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _upMeta = const VerificationMeta('up');
+  @override
+  late final GeneratedColumn<int> up = GeneratedColumn<int>(
+    'up',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _downMeta = const VerificationMeta('down');
+  @override
+  late final GeneratedColumn<int> down = GeneratedColumn<int>(
+    'down',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [slot, app, site, server, up, down];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'usage_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UsageRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('slot')) {
+      context.handle(
+        _slotMeta,
+        slot.isAcceptableOrUnknown(data['slot']!, _slotMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_slotMeta);
+    }
+    if (data.containsKey('app')) {
+      context.handle(
+        _appMeta,
+        app.isAcceptableOrUnknown(data['app']!, _appMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_appMeta);
+    }
+    if (data.containsKey('site')) {
+      context.handle(
+        _siteMeta,
+        site.isAcceptableOrUnknown(data['site']!, _siteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_siteMeta);
+    }
+    if (data.containsKey('server')) {
+      context.handle(
+        _serverMeta,
+        server.isAcceptableOrUnknown(data['server']!, _serverMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_serverMeta);
+    }
+    if (data.containsKey('up')) {
+      context.handle(_upMeta, up.isAcceptableOrUnknown(data['up']!, _upMeta));
+    } else if (isInserting) {
+      context.missing(_upMeta);
+    }
+    if (data.containsKey('down')) {
+      context.handle(
+        _downMeta,
+        down.isAcceptableOrUnknown(data['down']!, _downMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_downMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {slot, app, site, server};
+  @override
+  UsageRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UsageRow(
+      slot: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}slot'],
+      )!,
+      app: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}app'],
+      )!,
+      site: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}site'],
+      )!,
+      server: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server'],
+      )!,
+      up: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}up'],
+      )!,
+      down: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}down'],
+      )!,
+    );
+  }
+
+  @override
+  $UsageRowsTable createAlias(String alias) {
+    return $UsageRowsTable(attachedDatabase, alias);
+  }
+
+  @override
+  bool get withoutRowId => true;
+}
+
+class UsageRow extends DataClass implements Insertable<UsageRow> {
+  /// Seconds since 1970 divided by 1800.
+  final int slot;
+
+  /// The bundle's path on macOS, the package on Android; empty when unknown.
+  final String app;
+
+  /// The main domain; empty when only the address was known, `*` for sites the service folded together.
+  final String site;
+
+  /// A server's id, or `:direct` or `:auto` (no server's id has a colon).
+  final String server;
+  final int up;
+  final int down;
+  const UsageRow({
+    required this.slot,
+    required this.app,
+    required this.site,
+    required this.server,
+    required this.up,
+    required this.down,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['slot'] = Variable<int>(slot);
+    map['app'] = Variable<String>(app);
+    map['site'] = Variable<String>(site);
+    map['server'] = Variable<String>(server);
+    map['up'] = Variable<int>(up);
+    map['down'] = Variable<int>(down);
+    return map;
+  }
+
+  UsageRowsCompanion toCompanion(bool nullToAbsent) {
+    return UsageRowsCompanion(
+      slot: Value(slot),
+      app: Value(app),
+      site: Value(site),
+      server: Value(server),
+      up: Value(up),
+      down: Value(down),
+    );
+  }
+
+  factory UsageRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UsageRow(
+      slot: serializer.fromJson<int>(json['slot']),
+      app: serializer.fromJson<String>(json['app']),
+      site: serializer.fromJson<String>(json['site']),
+      server: serializer.fromJson<String>(json['server']),
+      up: serializer.fromJson<int>(json['up']),
+      down: serializer.fromJson<int>(json['down']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'slot': serializer.toJson<int>(slot),
+      'app': serializer.toJson<String>(app),
+      'site': serializer.toJson<String>(site),
+      'server': serializer.toJson<String>(server),
+      'up': serializer.toJson<int>(up),
+      'down': serializer.toJson<int>(down),
+    };
+  }
+
+  UsageRow copyWith({
+    int? slot,
+    String? app,
+    String? site,
+    String? server,
+    int? up,
+    int? down,
+  }) => UsageRow(
+    slot: slot ?? this.slot,
+    app: app ?? this.app,
+    site: site ?? this.site,
+    server: server ?? this.server,
+    up: up ?? this.up,
+    down: down ?? this.down,
+  );
+  UsageRow copyWithCompanion(UsageRowsCompanion data) {
+    return UsageRow(
+      slot: data.slot.present ? data.slot.value : this.slot,
+      app: data.app.present ? data.app.value : this.app,
+      site: data.site.present ? data.site.value : this.site,
+      server: data.server.present ? data.server.value : this.server,
+      up: data.up.present ? data.up.value : this.up,
+      down: data.down.present ? data.down.value : this.down,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UsageRow(')
+          ..write('slot: $slot, ')
+          ..write('app: $app, ')
+          ..write('site: $site, ')
+          ..write('server: $server, ')
+          ..write('up: $up, ')
+          ..write('down: $down')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(slot, app, site, server, up, down);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UsageRow &&
+          other.slot == this.slot &&
+          other.app == this.app &&
+          other.site == this.site &&
+          other.server == this.server &&
+          other.up == this.up &&
+          other.down == this.down);
+}
+
+class UsageRowsCompanion extends UpdateCompanion<UsageRow> {
+  final Value<int> slot;
+  final Value<String> app;
+  final Value<String> site;
+  final Value<String> server;
+  final Value<int> up;
+  final Value<int> down;
+  const UsageRowsCompanion({
+    this.slot = const Value.absent(),
+    this.app = const Value.absent(),
+    this.site = const Value.absent(),
+    this.server = const Value.absent(),
+    this.up = const Value.absent(),
+    this.down = const Value.absent(),
+  });
+  UsageRowsCompanion.insert({
+    required int slot,
+    required String app,
+    required String site,
+    required String server,
+    required int up,
+    required int down,
+  }) : slot = Value(slot),
+       app = Value(app),
+       site = Value(site),
+       server = Value(server),
+       up = Value(up),
+       down = Value(down);
+  static Insertable<UsageRow> custom({
+    Expression<int>? slot,
+    Expression<String>? app,
+    Expression<String>? site,
+    Expression<String>? server,
+    Expression<int>? up,
+    Expression<int>? down,
+  }) {
+    return RawValuesInsertable({
+      if (slot != null) 'slot': slot,
+      if (app != null) 'app': app,
+      if (site != null) 'site': site,
+      if (server != null) 'server': server,
+      if (up != null) 'up': up,
+      if (down != null) 'down': down,
+    });
+  }
+
+  UsageRowsCompanion copyWith({
+    Value<int>? slot,
+    Value<String>? app,
+    Value<String>? site,
+    Value<String>? server,
+    Value<int>? up,
+    Value<int>? down,
+  }) {
+    return UsageRowsCompanion(
+      slot: slot ?? this.slot,
+      app: app ?? this.app,
+      site: site ?? this.site,
+      server: server ?? this.server,
+      up: up ?? this.up,
+      down: down ?? this.down,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (slot.present) {
+      map['slot'] = Variable<int>(slot.value);
+    }
+    if (app.present) {
+      map['app'] = Variable<String>(app.value);
+    }
+    if (site.present) {
+      map['site'] = Variable<String>(site.value);
+    }
+    if (server.present) {
+      map['server'] = Variable<String>(server.value);
+    }
+    if (up.present) {
+      map['up'] = Variable<int>(up.value);
+    }
+    if (down.present) {
+      map['down'] = Variable<int>(down.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UsageRowsCompanion(')
+          ..write('slot: $slot, ')
+          ..write('app: $app, ')
+          ..write('site: $site, ')
+          ..write('server: $server, ')
+          ..write('up: $up, ')
+          ..write('down: $down')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5111,6 +5502,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $TestRunsTable testRuns = $TestRunsTable(this);
+  late final $UsageRowsTable usageRows = $UsageRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5125,6 +5517,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     autoModes,
     autoModeServers,
     testRuns,
+    usageRows,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -9082,6 +9475,220 @@ typedef $$TestRunsTableProcessedTableManager =
       TestRun,
       PrefetchHooks Function()
     >;
+typedef $$UsageRowsTableCreateCompanionBuilder = UsageRowsCompanion Function({
+  required int slot,
+  required String app,
+  required String site,
+  required String server,
+  required int up,
+  required int down,
+});
+typedef $$UsageRowsTableUpdateCompanionBuilder = UsageRowsCompanion Function({
+  Value<int> slot,
+  Value<String> app,
+  Value<String> site,
+  Value<String> server,
+  Value<int> up,
+  Value<int> down,
+});
+
+class $$UsageRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $UsageRowsTable> {
+  $$UsageRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get app => $composableBuilder(
+    column: $table.app,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get site => $composableBuilder(
+    column: $table.site,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get server => $composableBuilder(
+    column: $table.server,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get up => $composableBuilder(
+    column: $table.up,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get down => $composableBuilder(
+    column: $table.down,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UsageRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $UsageRowsTable> {
+  $$UsageRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get slot => $composableBuilder(
+    column: $table.slot,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get app => $composableBuilder(
+    column: $table.app,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get site => $composableBuilder(
+    column: $table.site,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get server => $composableBuilder(
+    column: $table.server,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get up => $composableBuilder(
+    column: $table.up,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get down => $composableBuilder(
+    column: $table.down,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UsageRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UsageRowsTable> {
+  $$UsageRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get slot =>
+      $composableBuilder(column: $table.slot, builder: (column) => column);
+
+  GeneratedColumn<String> get app =>
+      $composableBuilder(column: $table.app, builder: (column) => column);
+
+  GeneratedColumn<String> get site =>
+      $composableBuilder(column: $table.site, builder: (column) => column);
+
+  GeneratedColumn<String> get server =>
+      $composableBuilder(column: $table.server, builder: (column) => column);
+
+  GeneratedColumn<int> get up =>
+      $composableBuilder(column: $table.up, builder: (column) => column);
+
+  GeneratedColumn<int> get down =>
+      $composableBuilder(column: $table.down, builder: (column) => column);
+}
+
+class $$UsageRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UsageRowsTable,
+          UsageRow,
+          $$UsageRowsTableFilterComposer,
+          $$UsageRowsTableOrderingComposer,
+          $$UsageRowsTableAnnotationComposer,
+          $$UsageRowsTableCreateCompanionBuilder,
+          $$UsageRowsTableUpdateCompanionBuilder,
+          (UsageRow, BaseReferences<_$AppDatabase, $UsageRowsTable, UsageRow>),
+          UsageRow,
+          PrefetchHooks Function()
+        > {
+  $$UsageRowsTableTableManager(_$AppDatabase db, $UsageRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UsageRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UsageRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UsageRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> slot = const Value.absent(),
+                Value<String> app = const Value.absent(),
+                Value<String> site = const Value.absent(),
+                Value<String> server = const Value.absent(),
+                Value<int> up = const Value.absent(),
+                Value<int> down = const Value.absent(),
+              }) => UsageRowsCompanion(
+                slot: slot,
+                app: app,
+                site: site,
+                server: server,
+                up: up,
+                down: down,
+              ),
+          createCompanionCallback:
+              ({
+                required int slot,
+                required String app,
+                required String site,
+                required String server,
+                required int up,
+                required int down,
+              }) => UsageRowsCompanion.insert(
+                slot: slot,
+                app: app,
+                site: site,
+                server: server,
+                up: up,
+                down: down,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UsageRowsTable, UsageRow>(table),
+                  BaseReferences<_$AppDatabase, $UsageRowsTable, UsageRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UsageRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UsageRowsTable,
+      UsageRow,
+      $$UsageRowsTableFilterComposer,
+      $$UsageRowsTableOrderingComposer,
+      $$UsageRowsTableAnnotationComposer,
+      $$UsageRowsTableCreateCompanionBuilder,
+      $$UsageRowsTableUpdateCompanionBuilder,
+      (UsageRow, BaseReferences<_$AppDatabase, $UsageRowsTable, UsageRow>),
+      UsageRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9103,4 +9710,6 @@ class $AppDatabaseManager {
       $$AutoModeServersTableTableManager(_db, _db.autoModeServers);
   $$TestRunsTableTableManager get testRuns =>
       $$TestRunsTableTableManager(_db, _db.testRuns);
+  $$UsageRowsTableTableManager get usageRows =>
+      $$UsageRowsTableTableManager(_db, _db.usageRows);
 }

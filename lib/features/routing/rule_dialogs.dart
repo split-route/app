@@ -137,7 +137,7 @@ List<SprMenuEntry<String>> profileMenuFooter(BuildContext context, WidgetRef ref
 /// Rename, copy and delete, on each profile's row of the menu. The last profile can't go.
 List<SprMenuAction> profileActions(BuildContext context, WidgetRef ref, AppL10n l, AppColors c, RulesState st, String id) => [
       SprMenuAction(LucideIcons.pencil, l.rename, () => showRenameProfile(context, ref, id, st.profiles.firstWhere((p) => p.id == id).name)),
-      SprMenuAction(LucideIcons.copy, l.copyProfile, () => showCopyProfile(context, ref, id, st.profiles.firstWhere((p) => p.id == id).name)),
+      SprMenuAction(LucideIcons.copyPlus, l.copyProfile, () => showCopyProfile(context, ref, id, st.profiles.firstWhere((p) => p.id == id).name)),
       if (st.profiles.length > 1) SprMenuAction(LucideIcons.trash2, l.delete, () => showDeleteProfile(context, ref, id), tone: c.danger),
     ];
 
@@ -514,14 +514,13 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       );
 
   Widget _field(_Field f, AppL10n l) {
-    final c = context.c;
     return Labeled(
       f.title,
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SprTextField(controller: _ctl(f.key), mono: true, hint: f.example.split('\n').first, minLines: 1, maxLines: 4, onChanged: (_) => setState(() {})),
-        Padding(padding: const EdgeInsets.only(top: 4), child: Text(f.hint, style: AppText.caption.copyWith(color: c.inkSecondary))),
         if (f.key == 'applications' && isMacOS) Padding(padding: const EdgeInsets.only(top: 6), child: SprButton(l.addApplications, compact: true, onPressed: _pickApplications)),
       ]),
+      help: f.hint,
     );
   }
 
@@ -540,8 +539,8 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
         title: l.ruleSetUrls,
         count: _urls.length,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SprTextField(controller: _ctl(_urlsKey), mono: true, hint: 'https://example.com/rules.srs', minLines: 2, maxLines: 6, onChanged: (_) => setState(() {})),
-          Padding(padding: const EdgeInsets.only(top: 4), child: Text(l.ruleSetUrlsHint, style: AppText.caption.copyWith(color: _urlsValid ? c.inkSecondary : c.danger))),
+          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(l.ruleSetUrlsHint, style: AppText.secondary.copyWith(color: _urlsValid ? c.inkSecondary : c.danger))),
+          SprTextField(controller: _ctl(_urlsKey), invalid: !_urlsValid, mono: true, hint: 'https://example.com/rules.srs', minLines: 2, maxLines: 6, onChanged: (_) => setState(() {})),
         ]),
       ),
       for (final g in _fieldGroups(l).where((g) => g.$1 != l.ruleGroupNetwork))
@@ -735,7 +734,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       scrollable: builtin != BuiltinRule.apps,
       footer: builtin == BuiltinRule.apps ? Text(l.appsChosen(_apps.length), style: AppText.secondary.copyWith(color: c.inkSecondary)) : null,
       trailing: _editing && canDuplicate(widget.editing!)
-          ? SprRoundButton(icon: LucideIcons.copy, size: 30, tooltip: l.duplicate, onPressed: _busy ? null : _duplicate)
+          ? SprRoundButton(icon: LucideIcons.copyPlus, size: 30, tooltip: l.duplicate, onPressed: _busy ? null : _duplicate)
           : null,
       actions: [
         // Delete one of the person's own (Update now stays on the row's menu).
@@ -759,7 +758,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
             const SizedBox(height: 14),
           ],
           Labeled(l.name, SprTextField(controller: _name, hint: l.ruleNameHint, onChanged: (_) => setState(() {}))),
-          if (_kind == _Kind.url && _adding) Labeled(l.ruleUrlField, SprTextField(controller: _url, hint: 'https://', mono: true, onChanged: (_) => setState(() {}))),
+          if (_kind == _Kind.url && _adding) Labeled(l.ruleUrlField, SprTextField(controller: _url, keyboard: TextInputType.url, hint: 'https://', mono: true, onChanged: (_) => setState(() {}))),
           if (_kind == _Kind.file && _adding) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(l.ruleFileNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
           _actionRow(l),
         ],

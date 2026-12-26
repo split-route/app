@@ -83,7 +83,7 @@ class LeakStrip extends StatelessWidget {
             borderRadius: BorderRadiusDirectional.horizontal(start: k.index == 0 ? round : Radius.zero, end: k.index == LeakCheck.values.length - 1 ? round : Radius.zero),
           ),
         ),
-        const SizedBox(height: 7),
+        const SizedBox(height: 10),
         AnimatedSize(
           duration: kFast,
           alignment: AlignmentDirectional.centerStart,
@@ -133,12 +133,15 @@ class _LeakPageState extends ConsumerState<LeakPage> {
     final open = s.running || s.done;
     // A phone opens the page over the app: its button is at the bottom, by the thumb. Beside the navigation it is in the card.
     final below = context.isCompact && Navigator.canPop(context);
-    final button = SprButton(
+    final height = below ? 48.0 : 38.0;
+    final blocker = leakBlocker(l, ref);
+    // Why it can't run now stands where the button would.
+    final button = blocker != null && !s.running ? _Blocker(blocker, height: height) : SprButton(
       ref.watch(leakHistoryProvider).isEmpty ? l.leakStart : l.leakAgain,
       kind: SprButtonKind.solid,
       busy: s.running,
-      height: below ? 48 : 38,
-      onPressed: leakBlocker(l, ref) == null
+      height: height,
+      onPressed: blocker == null
           ? () {
               setState(() => _old = null);
               ref.read(leakProvider.notifier).start();
@@ -200,6 +203,19 @@ class _LeakPageState extends ConsumerState<LeakPage> {
   }
 }
 
+/// Why the test can't run now, centered in the button's place.
+class _Blocker extends StatelessWidget {
+  const _Blocker(this.text, {required this.height});
+  final String text;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(minHeight: height),
+    child: Center(heightFactor: 1, child: Text(text, textAlign: TextAlign.center, style: AppText.body.copyWith(color: context.c.warning, height: 1.45))),
+  );
+}
+
 class _Verdict extends ConsumerWidget {
   const _Verdict(this.s, {required this.button});
   final LeakState s;
@@ -211,7 +227,7 @@ class _Verdict extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final c = context.c;
-    final blocker = leakBlocker(l, ref);
+    final firstReason = LeakCheck.values.where((k) => (s.answers[k]?.verdict ?? LeakVerdict.safe) != LeakVerdict.safe).firstOrNull;
     // Each part changes its own height, slowly; the server's line is always there, so a test that starts moves nothing.
     final words = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,10 +254,9 @@ class _Verdict extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (button case final b?)
-            if (context.isCompact) ...[words, const SizedBox(height: 14), b] else Row(children: [Expanded(child: words), const SizedBox(width: 16), b])
+            if (context.isCompact) ...[words, const SizedBox(height: 14), b] else Row(children: [Expanded(child: words), const SizedBox(width: 16), Flexible(child: b)])
           else
             words,
-          _Unfold(blocker == null ? null : Padding(padding: const EdgeInsets.only(top: 10), child: Text(blocker, style: AppText.body.copyWith(color: c.warning, height: 1.45)))),
           const SizedBox(height: 18),
           LeakStrip(s),
           // Why, for what is not simply fine.
@@ -249,7 +264,8 @@ class _Verdict extends ConsumerWidget {
             _Unfold(switch (s.answers[k]) {
               final a? when a.verdict != LeakVerdict.safe => Padding(
                 key: ValueKey(a.verdict),
-                padding: const EdgeInsets.only(top: 12),
+                // The first stands further off: the strip is one thing, the reasons another.
+                padding: EdgeInsets.only(top: k == firstReason ? 20 : 12),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

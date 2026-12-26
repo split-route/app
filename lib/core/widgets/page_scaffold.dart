@@ -7,9 +7,9 @@ import '../../state/app_state.dart';
 import '../responsive.dart';
 import '../theme/colors.dart';
 import '../theme/text_styles.dart';
-import 'app_menu.dart' show SprMenuTitle;
+import 'app_menu.dart' show SprMenuOpener, SprMenuTitle;
 import 'basics.dart';
-import 'controls.dart' show SprDialogMenuButton, SprSelect;
+import 'controls.dart' show SprSelect;
 import 'dialogs.dart';
 
 /// The room a phone's page leaves at its end for the floating bottom bar (its height and margins).
@@ -195,7 +195,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
 
 /// A group of settings: a small title over a panel of rows.
 class SprSection extends StatelessWidget {
-  const SprSection({super.key, this.title, required this.children, this.footer, this.gap = 20});
+  const SprSection({super.key, this.title, required this.children, this.footer, this.gap = 20, this.boxed = true});
 
   final String? title;
   final List<Widget> children;
@@ -204,9 +204,23 @@ class SprSection extends StatelessWidget {
   /// The room under it, for the next one (none at the end of a dialog).
   final double gap;
 
+  /// False in a dialog, which is a box already: the rows start at its title's edge, with no lines between them.
+  final bool boxed;
+
   @override
   Widget build(BuildContext context) {
     final c = context.c;
+    // A row that a switch above it shows or hides slides in or out.
+    final rows = AnimatedSize(
+      duration: kFast,
+      alignment: Alignment.topCenter,
+      clipBehavior: boxed ? Clip.hardEdge : Clip.none,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[if (i > 0 && boxed) const SprHairline(indent: 16), children[i]],
+        ],
+      ),
+    );
     return Padding(
       padding: EdgeInsets.only(bottom: gap),
       child: Column(
@@ -220,18 +234,7 @@ class SprSection extends StatelessWidget {
                 style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600),
               ),
             ),
-          SprPanel(
-            // A row that a switch above it shows or hides slides in or out.
-            child: AnimatedSize(
-              duration: kFast,
-              alignment: Alignment.topCenter,
-              child: Column(
-                children: [
-                  for (var i = 0; i < children.length; i++) ...[if (i > 0) const SprHairline(indent: 16), children[i]],
-                ],
-              ),
-            ),
-          ),
+          if (boxed) SprPanel(child: rows) else _RowEdge(child: rows),
           if (footer != null)
             Padding(
               padding: const EdgeInsetsDirectional.only(start: 4, top: 8),
@@ -243,10 +246,20 @@ class SprSection extends StatelessWidget {
   }
 }
 
+/// Rows below have no room of their own at the sides.
+class _RowEdge extends InheritedWidget {
+  const _RowEdge({required super.child});
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<_RowEdge>() != null;
+
+  @override
+  bool updateShouldNotify(_RowEdge old) => false;
+}
+
 /// A label on the left, its control on the right. In a narrow row (a phone) the control goes under the label, full width
 /// (`stack`), so a long title is never squeezed; a switch stays on the right (`stack: false`).
 class SprFormRow extends StatelessWidget {
-  const SprFormRow({super.key, required this.title, this.subtitle, this.trailing, this.onTap, this.icon, this.stack = true, this.beside = false, this.fade = false, this.subtitleLines});
+  const SprFormRow({super.key, required this.title, this.subtitle, this.trailing, this.onTap, this.icon, this.stack = true, this.beside = false, this.fade = false, this.subtitleLines, this.opensMenu = false});
 
   final String title;
   final String? subtitle;
@@ -261,6 +274,9 @@ class SprFormRow extends StatelessWidget {
   /// Title and subtitle cross-fade when they change.
   final bool fade;
 
+  /// A tap on the row opens the dropdown somewhere in [trailing]; a [SprSelect] on its own needs no saying.
+  final bool opensMenu;
+
   /// Cuts the subtitle to this many lines, with an ellipsis (an address).
   final int? subtitleLines;
 
@@ -269,13 +285,38 @@ class SprFormRow extends StatelessWidget {
     final c = context.c;
     final l = AppL10n.of(context);
     // A phone: a switch or a dropdown sits beside the title, and the help text is behind an info icon after it.
-    final phone = context.isCompact && (trailing is SprSelect || trailing is SprDialogMenuButton || (!stack && trailing != null));
+    final phone = context.isCompact && (trailing is SprSelect || trailing is SprRowValue || (!stack && trailing != null));
     final help = phone && subtitle != null;
+    final control = trailing;
+    final opener = onTap == null && (opensMenu || (control is SprSelect && control.enabled)) ? SprMenuOpener() : null;
+    final tap = onTap ?? (opener == null ? null : () => opener.open?.call());
+    final name = fade ? SprFadeText(title, style: AppText.body.copyWith(color: c.ink)) : Text(title, style: AppText.body.copyWith(color: c.ink));
     final texts = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        fade ? SprFadeText(title, style: AppText.body.copyWith(color: c.ink)) : Text(title, style: AppText.body.copyWith(color: c.ink)),
+        // The info icon follows the title, so the controls of all rows end on one line.
+        if (help)
+          Row(children: [
+            Flexible(child: name),
+            SprPressable(
+              onTap: () => showAppDialog<void>(
+                context,
+                (ctx) => SprDialog(
+                  title: title,
+                  actions: [SprButton(l.close, onPressed: () => Navigator.pop(ctx))],
+                  child: Text(subtitle!, style: AppText.body.copyWith(color: c.inkSecondary)),
+                ),
+              ),
+              semanticLabel: title,
+              builder: (_, hover, _, _) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
+                child: Icon(LucideIcons.info, size: 16, color: hover ? c.ink : c.inkSecondary),
+              ),
+            ),
+          ])
+        else
+          name,
         if (subtitle != null && !help)
           Padding(
             padding: const EdgeInsets.only(top: 2),
@@ -285,13 +326,14 @@ class SprFormRow extends StatelessWidget {
           ),
       ],
     );
+    final edge = _RowEdge.of(context);
     final row = LayoutBuilder(
       builder: (context, box) {
-        final stacked = !phone && stack && !beside && trailing != null && box.maxWidth < 480;
+        final stacked = !phone && stack && !beside && trailing != null && trailing is! SprSelect && box.maxWidth < 480;
         return Container(
-          constraints: const BoxConstraints(minHeight: 54),
-          // The info icon has room of its own around it, so the row gives up some of its end padding for it.
-          padding: EdgeInsetsDirectional.only(start: 16, end: help ? 8 : 16, top: 10, bottom: 10),
+          constraints: BoxConstraints(minHeight: edge ? 48 : 54),
+          // The info icon has room of its own around it.
+          padding: EdgeInsets.symmetric(horizontal: edge ? 0 : 16, vertical: help ? 7 : 10),
           child: stacked
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -306,7 +348,7 @@ class SprFormRow extends StatelessWidget {
                     const SizedBox(height: 10),
                     Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: SprMenuTitle(title: title, child: trailing!),
+                      child: SprMenuTitle(title: title, opener: opener, child: trailing!),
                     ),
                   ],
                 )
@@ -314,34 +356,28 @@ class SprFormRow extends StatelessWidget {
                   children: [
                     if (icon != null) ...[icon!, const SizedBox(width: 12)],
                     Expanded(child: texts),
-                    if (trailing != null) ...[const SizedBox(width: 12), SprMenuTitle(title: title, child: trailing!)],
-                    if (help) ...[
-                      const SizedBox(width: 4),
-                      SprPressable(
-                        onTap: () => showAppDialog<void>(
-                          context,
-                          (ctx) => SprDialog(
-                            title: title,
-                            actions: [SprButton(l.close, kind: SprButtonKind.solid, onPressed: () => Navigator.pop(ctx))],
-                            child: Text(subtitle!, style: AppText.body.copyWith(color: c.inkSecondary)),
-                          ),
-                        ),
-                        semanticLabel: title,
-                        builder: (_, hover, _, _) => Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Icon(LucideIcons.info, size: 17, color: hover ? c.ink : c.inkSecondary),
-                        ),
-                      ),
-                    ],
+                    if (trailing != null) ...[const SizedBox(width: 12), SprMenuTitle(title: title, opener: opener, child: trailing!)],
                   ],
                 ),
         );
       },
     );
-    if (onTap == null) return row;
+    if (tap == null) return row;
     return SprPressable(
-      onTap: onTap,
-      builder: (_, hover, _, _) => AnimatedContainer(duration: kFast, color: hover ? c.hover : Colors.transparent, child: row),
+      onTap: tap,
+      builder: (context, hover, _, focused) => focusRing(context, focused, edge
+          // Wider than the text, which has no room of its own at the sides.
+          ? Stack(clipBehavior: Clip.none, children: [
+              PositionedDirectional(
+                start: -10,
+                end: -10,
+                top: 2,
+                bottom: 2,
+                child: AnimatedContainer(duration: kFast, decoration: BoxDecoration(color: hover ? c.hover : c.hover.withValues(alpha: 0), borderRadius: BorderRadius.circular(Radii.row))),
+              ),
+              row,
+            ])
+          : AnimatedContainer(duration: kFast, color: hover ? c.hover : Colors.transparent, child: row)),
     );
   }
 }

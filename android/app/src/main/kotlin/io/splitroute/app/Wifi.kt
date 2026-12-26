@@ -1,4 +1,4 @@
-package io.github.aliraghebi.splitroute
+package io.splitroute.app
 
 import android.Manifest
 import android.content.Context

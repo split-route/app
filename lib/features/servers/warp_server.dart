@@ -140,7 +140,7 @@ class _WarpSetupState extends ConsumerState<_WarpSetup> {
               children: [
                 if (_license) ...[
                   const SizedBox(height: 12),
-                  SprTextField(controller: _key, hint: 'xxxxxxxx-xxxxxxxx-xxxxxxxx', autofocus: true, onSubmitted: (_) => _busy ? null : _go()),
+                  SprTextField(controller: _key, mono: true, hint: 'xxxxxxxx-xxxxxxxx-xxxxxxxx', autofocus: true, onSubmitted: (_) => _busy ? null : _go()),
                 ],
                 if (_error case final e?) ...[const SizedBox(height: 12), Text(e, style: AppText.secondary.copyWith(color: c.danger))],
               ],

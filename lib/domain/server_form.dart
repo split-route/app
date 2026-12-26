@@ -14,7 +14,7 @@ class Choice {
   final String value, label;
 }
 
-enum Kind { text, secret, toggle, list, pem, map, int, choice, segmented, chips, stepper }
+enum Kind { text, secret, toggle, list, pem, map, int, choice, chips, stepper }
 
 class Field {
   const Field(
@@ -68,12 +68,9 @@ class Field {
 
 bool _always(Options _) => true;
 
-enum Tab { connection, transport, security, json }
-
 class Section {
-  const Section(this.title, this.tab, this.fields);
+  const Section(this.title, this.fields);
   final String title;
-  final Tab tab;
   final List<Field> fields;
 }
 
@@ -305,14 +302,14 @@ List<Section> sections(String kind) {
     ];
   }
   return [
-    Section('Server', Tab.connection, main),
-    if (_optionalTls.contains(kind) || _alwaysTls.contains(kind)) Section('Security', Tab.security, _tls(kind)),
-    if (const {'vless', 'vmess', 'trojan'}.contains(kind)) Section('Transport', Tab.transport, _transport()),
+    Section('Server', main),
+    if (const {'vless', 'vmess', 'trojan'}.contains(kind)) Section('Transport', _transport()),
+    if (_optionalTls.contains(kind) || _alwaysTls.contains(kind)) Section('Security', _tls(kind)),
     if (kind == 'wireguard')
-      for (var i = 1; i < maxPeers; i++) Section('Peer ${i + 1}', Tab.connection, _wireguardPeer(i)),
-    if (shadowTlsKinds.contains(kind)) Section('ShadowTLS', Tab.security, _shadowTls(kind)),
-    if (_multiplexed.contains(kind)) Section('Multiplex', Tab.connection, _multiplex()),
-    if (_dial(kind).isNotEmpty) Section('Advanced', Tab.connection, _dial(kind)),
+      for (var i = 1; i < maxPeers; i++) Section('Peer ${i + 1}', _wireguardPeer(i)),
+    if (shadowTlsKinds.contains(kind)) Section('ShadowTLS', _shadowTls(kind)),
+    if (_multiplexed.contains(kind)) Section('Multiplex', _multiplex()),
+    if (_dial(kind).isNotEmpty) Section('Advanced', _dial(kind)),
   ];
 }
 
@@ -723,7 +720,7 @@ List<Field> _tls(String kind) {
       Field(title, ['tls', ...path], k, placeholder: placeholder, advanced: true, choices: choices, visible: (o) => on(o) && !isReality(o));
   return [
     if (_optionalTls.contains(kind) || hasReality)
-      Field('Security', ['tls', 'enabled'], Kind.segmented,
+      Field('Security', ['tls', 'enabled'], Kind.choice,
           choices: [if (_optionalTls.contains(kind)) const Choice('none', 'None'), const Choice('tls', 'TLS'), if (hasReality) const Choice('reality', 'Reality')],
           read: (o) => isReality(o) ? 'reality' : (boolean(o, ['tls', 'enabled']) ? 'tls' : 'none'),
           apply: (o, v) {
@@ -780,7 +777,7 @@ List<Field> _transport() {
   Field tp(String title, String key, Kind kind, String t, {String placeholder = '', bool advanced = false, (int, int) range = (0, 0), int start = 0, int step = 1}) =>
       Field(title, ['transport', key], kind, placeholder: placeholder, advanced: advanced, range: range, start: start, step: step, visible: (o) => isT(t, o));
   return [
-    Field('Network', ['transport', 'type'], Kind.segmented, choices: _networks, apply: (o, v) {
+    Field('Network', ['transport', 'type'], Kind.choice, choices: _networks, apply: (o, v) {
       // Path and headers mean the same to WebSocket, HTTP and HTTP upgrade: they stay when the person moves between them.
       const shared = {'ws', 'http', 'httpupgrade'};
       final from = string(o, ['transport', 'type']);

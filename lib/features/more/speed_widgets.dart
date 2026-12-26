@@ -11,6 +11,7 @@ import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
+import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/flag_icon.dart';
 import '../../domain/describe.dart' show flagOf;
 import '../../l10n/app_localizations.dart';
@@ -210,15 +211,18 @@ class SpeedSkeleton extends StatelessWidget {
   }
 }
 
-/// One number of a test under its name: an empty box until it is known, a dash if the test ended without it.
+/// One number of a test under its name: an empty box until it is known, "Failed" if the test ended without it.
 class SpeedFigure extends StatelessWidget {
-  const SpeedFigure(this.label, this.value, this.unit, {super.key, this.tone, this.size = 24});
+  const SpeedFigure(this.label, this.value, this.unit, {super.key, this.tone, this.size = 24, this.failure});
   final String label, unit;
   final String? value;
 
   /// The color of its line in the trace.
   final Color? tone;
   final double size;
+
+  /// Why the test ended without this number, told when it is tapped.
+  final String? failure;
 
   /// Download and upload, then ping, jitter and packet loss, in the given sizes.
   static (List<Widget>, List<Widget>) of(AppL10n l, AppColors c, SpeedRun? r, {required bool bytes, double speeds = 24, double rest = 24}) {
@@ -232,7 +236,7 @@ class SpeedFigure extends StatelessWidget {
       [
         SpeedFigure(l.speedPing, pinged ? msText(r.ping) : null, 'ms', size: rest),
         SpeedFigure(l.speedJitter, pinged ? msText(r.jitter) : null, 'ms', size: rest),
-        SpeedFigure(l.speedLoss, r?.loss?.toStringAsFixed(r.loss! % 1 == 0 ? 0 : 1) ?? (r != null && r.at > 0 ? '–' : null), '%', size: rest),
+        SpeedFigure(l.speedLoss, r?.loss?.toStringAsFixed(r.loss! % 1 == 0 ? 0 : 1), '%', size: rest, failure: r != null && r.phase == SpeedPhase.done && r.loss == null ? l.speedNoLoss : null),
       ],
     );
   }
@@ -241,7 +245,7 @@ class SpeedFigure extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final style = fontStyle(size, 600, c.ink, size > 20 ? -.4 : 0);
-    return MergeSemantics(
+    final figure = MergeSemantics(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
@@ -260,7 +264,17 @@ class SpeedFigure extends StatelessWidget {
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 250),
               layoutBuilder: (current, previous) => Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?current]),
-              child: value == null
+              child: failure != null
+                  ? Row(
+                      key: const ValueKey('failed'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(AppL10n.of(context).testFailed, style: style.copyWith(color: c.warning)),
+                        const SizedBox(width: 2),
+                        Icon(context.isRtl ? LucideIcons.chevronLeft : LucideIcons.chevronRight, size: size, color: c.inkSecondary),
+                      ],
+                    )
+                  : value == null
                   ? SpeedSkeleton(style, '00.0')
                   : Row(
                       key: const ValueKey('value'),
@@ -270,16 +284,27 @@ class SpeedFigure extends StatelessWidget {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         PacedRoller(value!, style: style),
-                        if (value != '–') ...[
-                          const SizedBox(width: 4),
-                          Text(unit, style: AppText.secondary.copyWith(color: c.inkSecondary)),
-                        ],
+                        const SizedBox(width: 4),
+                        Text(unit, style: AppText.secondary.copyWith(color: c.inkSecondary)),
                       ],
                     ),
             ),
           ),
         ],
       ),
+    );
+    final why = failure;
+    if (why == null) return figure;
+    return SprPressable(
+      onTap: () => showAppDialog<void>(
+        context,
+        (ctx) => SprDialog(
+          title: label,
+          actions: [SprButton(AppL10n.of(ctx).close, kind: SprButtonKind.solid, onPressed: () => Navigator.pop(ctx))],
+          child: Text(why, style: AppText.body.copyWith(color: c.inkSecondary, height: 1.45)),
+        ),
+      ),
+      builder: (_, _, _, _) => figure,
     );
   }
 }
@@ -446,15 +471,23 @@ class DetailCard extends StatelessWidget {
 }
 
 /// Ticks once a minute while something shows how long ago a thing was.
-final _minuteProvider = StreamProvider.autoDispose<int>((ref) => Stream.periodic(const Duration(minutes: 1), (i) => i));
+final minuteProvider = StreamProvider.autoDispose<int>((ref) => Stream.periodic(const Duration(minutes: 1), (i) => i));
 
-/// How long ago, and from a day on the date and time; the year only when it is a year or more.
+/// How long ago, or how long until a time to come, and from a day on the date and time; the year only when it is a year or more.
 String agoText(AppL10n l, int at) {
   final d = DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(at));
-  if (d.inMinutes < 1) return l.latencyJustNow;
-  if (d.inHours < 1) return l.minutesAgo(d.inMinutes);
-  if (d.inDays < 1) return l.hoursAgo(d.inHours);
-  return DateFormat(d.inDays < 365 ? 'd MMMM HH:mm' : 'd MMM y HH:mm', l.localeName).format(DateTime.fromMillisecondsSinceEpoch(at));
+  if (d.isNegative) {
+    // To the nearest: what is due in six hours isn't "in 5 hours" a moment later.
+    final minutes = (-d.inSeconds / 60).round(), hours = (-d.inSeconds / 3600).round();
+    if (minutes < 1) return l.soon;
+    if (minutes < 60) return l.inMinutes(minutes);
+    if (-d.inHours < 24) return l.inHours(hours);
+  } else if (d.inMinutes < 1) {
+    return l.latencyJustNow;
+  }
+  if (!d.isNegative && d.inHours < 1) return l.minutesAgo(d.inMinutes);
+  if (!d.isNegative && d.inDays < 1) return l.hoursAgo(d.inHours);
+  return DateFormat(d.inDays.abs() < 365 ? 'd MMMM HH:mm' : 'd MMM y HH:mm', l.localeName).format(DateTime.fromMillisecondsSinceEpoch(at));
 }
 
 String msText(double v) => v < 10 ? v.toStringAsFixed(1) : v.round().toString();
@@ -504,7 +537,7 @@ class TestAge extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    ref.watch(_minuteProvider);
+    ref.watch(minuteProvider);
     return SprFadeText(agoText(AppL10n.of(context), at), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.secondary.copyWith(color: context.c.inkSecondary));
   }
 }
@@ -530,7 +563,7 @@ class TestedWith extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final c = context.c;
-    ref.watch(_minuteProvider);
+    ref.watch(minuteProvider);
     final server = ref.watch(serversProvider.select((s) => s.servers.where((x) => x.id == tunnel).firstOrNull));
     Widget icon(IconData i) => Icon(i, size: 15, color: c.inkSecondary);
     // A server deleted since has neither: the time is left.

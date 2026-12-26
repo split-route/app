@@ -29,7 +29,7 @@ void main() {
   File file(Directory d, String name) => File('${d.path}/$name');
 
   Future<Uint8List> backup({void Function(Map<String, String>)? secretsToo}) async {
-    SharedPreferences.setMockInitialValues({'theme': 'dark', 'dnsCacheSize': 7, 'vpnOn': true, 'warp': 'after', 'appUpgradesDone': ['x'], 'windowBounds': '1,2,3,4'});
+    SharedPreferences.setMockInitialValues({'theme': 'dark', 'dnsCacheSize': 7, 'vpnOn': true, 'usage': true, 'warp': 'after', 'appUpgradesDone': ['x'], 'windowBounds': '1,2,3,4'});
     final prefs = await SharedPreferences.getInstance();
     final secrets = Secrets(file(a, 'secrets.json'));
     final db = AppDatabase(NativeDatabase(file(a, 'splitroute.db')));
@@ -39,8 +39,11 @@ void main() {
     file(a, 'lists/r1.txt')
       ..createSync(recursive: true)
       ..writeAsStringSync('example.org');
+    await repo.mergeUsage(const [UsageRow(slot: 1, app: 'a', site: 'visited-site.example', server: 's1', up: 1, down: 1)]);
     final c = await readForBackup(db: db, secrets: secrets, prefs: prefs, lists: Directory('${a.path}/lists'));
+    expect(await repo.newestUsage(), 1, reason: 'the backup takes a copy');
     await db.close();
+    expect(latin1.decode(c.database), isNot(contains('visited-site')));
     expect('${c.secrets}', isNot(contains('WARP-TOKEN')));
     expect(c.secrets['warp.license'], 'WARP-LICENSE');
     expect(c.prefs.keys, unorderedEquals(['theme', 'warp', 'dnsCacheSize', 'appUpgradesDone']));

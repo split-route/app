@@ -223,6 +223,10 @@ void main() {
     await settle();
     await t.enterText(find.descendant(of: find.byType(SprDialog), matching: find.byType(TextField)), 'aaaaaaaa-bbbbbbbb-ccccWXYZ');
     await t.tap(button('Agree and continue'));
+    // The account is saved to the disk, which takes as long as the computer needs.
+    for (var i = 0; i < 20 && find.byType(SprDialog).evaluate().isNotEmpty; i++) {
+      await settle();
+    }
     await settle();
     expect(find.byType(SprDialog), findsNothing);
     expect((c.read(serversProvider).servers.single.name, c.read(prefsProvider).get(K.warp)), ('WARP+\u200E', ''));

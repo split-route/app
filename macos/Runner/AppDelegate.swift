@@ -15,12 +15,17 @@ final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
   private var filesChannel: FlutterMethodChannel?
   /// Files the app was asked to open, kept until Dart takes them (it may not run yet).
   private var pendingFiles: [String] = []
+  private var linksChannel: FlutterMethodChannel?
+  /// The link the app was opened with, kept the same way.
+  private var pendingLink: String?
   private var item: NSStatusItem?
   /// What the menu bar item shows while connected: the icon's state, when the connection came up (the clock counts from it), whether
   /// the speeds sit beside the icon, and the last speeds Dart wrote out.
   private var iconState = "off"
   private var tip: String?
   private var since: Date?
+  /// When a pause ends.
+  private var until: Date?
   private var timeTitle = "{time}"
   private var speedView = false
   private var timeView = false
@@ -61,6 +66,13 @@ final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
       self?.pendingFiles = []
     }
     filesChannel = files
+    let links = FlutterMethodChannel(name: "splitroute/links", binaryMessenger: messenger)
+    links.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "take" else { return result(FlutterMethodNotImplemented) }
+      result(self?.pendingLink)
+      self?.pendingLink = nil
+    }
+    linksChannel = links
     let nc = NSWorkspace.shared.notificationCenter
     nc.addObserver(self, selector: #selector(willSleep), name: NSWorkspace.willSleepNotification, object: nil)
     nc.addObserver(self, selector: #selector(didWake), name: NSWorkspace.didWakeNotification, object: nil)
@@ -359,6 +371,8 @@ final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
     let wasOn = since != nil
     since = ms > 0 ? Date(timeIntervalSince1970: TimeInterval(ms) / 1000) : nil
     if since == nil || !wasOn { speedLine = ""; speedUp = ""; speedDown = "" } // a new connection starts from nothing
+    let end = (m["untilMs"] as? NSNumber)?.int64Value ?? 0
+    until = end > 0 ? Date(timeIntervalSince1970: TimeInterval(end) / 1000) : nil
     timeTitle = m["timeTitle"] as? String ?? "{time}"
     speedView = m["speedView"] as? Bool ?? false
     timeView = m["timeView"] as? Bool ?? false
@@ -373,33 +387,39 @@ final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
     // The clock runs here, not in Dart, and in the common run loop mode, so it keeps counting while the menu is open.
     clock?.invalidate()
     clock = nil
-    if since != nil {
+    if since != nil || until != nil {
       let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
       RunLoop.main.add(t, forMode: .common)
       clock = t
     }
   }
 
-  /// The time connected, `HH:MM:SS` like the app's own (format.dart `uptime`).
-  private var elapsed: String? {
+  /// The time connected, `HH:MM:SS`, or what is left of a pause, like the app's own (format.dart `uptime`, `countdown`).
+  private var clockText: String? {
+    if let until {
+      let s = max(0, Int(until.timeIntervalSinceNow))
+      return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60) : String(format: "%02d:%02d", s / 60, s % 60)
+    }
     guard let since else { return nil }
     let s = max(0, Int(Date().timeIntervalSince(since)))
     return String(format: "%02d:%02d:%02d", s / 3600, s % 3600 / 60, s % 60)
   }
 
   private func tick() {
-    guard let t = elapsed else { return }
-    statItems["stat.time"]?.title = timeTitle.replacingOccurrences(of: "{time}", with: t)
+    guard let t = clockText else { return }
+    let title = timeTitle.replacingOccurrences(of: "{time}", with: t)
+    statItems["stat.time"]?.title = title
+    if until != nil { item?.button?.toolTip = title }
     if timeView { drawButton() }
   }
 
-  /// The icon alone, or, while connected, with the time and the speeds beside it when those views are on.
+  /// The icon alone, or with the time (connected, or left of a pause) and, while connected, the speeds beside it when those views are on.
   private func drawButton() {
     guard let item else { return }
-    if (speedView || timeView) && since != nil {
+    if (speedView || timeView) && since != nil || timeView && until != nil {
       let img = Self.statusImage(
-        state: iconState, tip: tip, time: timeView ? elapsed : nil,
-        speeds: speedView ? (speedUp.isEmpty ? "0↑" : speedUp, speedDown.isEmpty ? "0↓" : speedDown) : nil)
+        state: iconState, tip: tip, time: timeView ? clockText : nil,
+        speeds: speedView && since != nil ? (speedUp.isEmpty ? "0↑" : speedUp, speedDown.isEmpty ? "0↓" : speedDown) : nil)
       item.length = img.size.width
       item.button?.image = img
     } else {
@@ -544,6 +564,12 @@ final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
     showWindow()
   }
 
+  /// Dart brings the window up when the link needs an answer.
+  func openLink(_ link: String) {
+    pendingLink = link
+    linksChannel?.invokeMethod("ping", arguments: nil)
+  }
+
   /// A click on a notification opens the window (it may be closed: the app lives in the menu bar).
   func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
     DispatchQueue.main.async { self.showWindow(); done() }
@@ -605,11 +631,12 @@ class AppDelegate: FlutterAppDelegate {
     return true
   }
 
-  /// Files opened with the app (Info.plist's document types): a double click or "Open With" in Finder, or a drop on the Dock icon.
+  /// Links (Info.plist's URL type), and files opened with the app (its document types): a double click or "Open With" in Finder, or a drop on the Dock icon.
   override func application(_ application: NSApplication, open urls: [URL]) {
     let files = urls.filter(\.isFileURL)
     if !files.isEmpty { NativeBridge.shared.openFiles(files.map(\.path)) }
-    let rest = urls.filter { !$0.isFileURL }
+    if let link = urls.last(where: { $0.scheme?.lowercased() == "splitroute" }) { NativeBridge.shared.openLink(link.absoluteString) }
+    let rest = urls.filter { !$0.isFileURL && $0.scheme?.lowercased() != "splitroute" }
     if !rest.isEmpty { super.application(application, open: rest) }
   }
 

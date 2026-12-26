@@ -67,7 +67,7 @@ class StopDialog extends StatelessWidget {
         children: [
           Text(blocks ? l.stopBlockedMsg : l.stopMsg, style: AppText.secondary.copyWith(color: c.inkSecondary)),
           const SizedBox(height: 14),
-          SprSection(gap: 0, children: [
+          SprSection(gap: 0, boxed: false, children: [
             for (final m in pauseChoices)
               SprFormRow(
                 // The clock's hand is where that many minutes end.

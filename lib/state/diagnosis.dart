@@ -1,16 +1,20 @@
 import 'dart:async';
 import 'dart:io' show Platform;
+import 'dart:math' show max;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
 
+import '../core/app_log.dart';
 import '../core/app_version.dart';
+import '../domain/log_line.dart';
 import '../domain/scrub.dart';
 import '../domain/warp.dart' show warpServer;
 import '../link/daemon_link.dart' show LinkState;
 import '../models/models.dart';
 import 'connection.dart';
 import 'latency.dart';
+import 'logs.dart';
 import 'prefs.dart';
 import 'rules.dart';
 import 'servers.dart';
@@ -50,8 +54,12 @@ class DiagnosisNotifier extends Notifier<Diagnosis> {
   @override
   Diagnosis build() => const Diagnosis();
 
-  Future<void> run() async {
-    if (state.running) return;
+  Future<void>? _run;
+
+  /// One at a time: asked again meanwhile, it is the same run.
+  Future<void> run() => _run ??= _runAll().whenComplete(() => _run = null);
+
+  Future<void> _runAll() async {
     final found = <CheckStep, Check>{};
     var error = '';
     void show({CheckStep? now, bool running = true}) => state = Diagnosis(
@@ -71,7 +79,7 @@ class DiagnosisNotifier extends Notifier<Diagnosis> {
         final (mark, why, detail) = r;
         if (!ref.mounted) return;
         found[s] = Check(s, mark, why);
-        if (detail != null && error.isEmpty) error = scrub(detail, known: ref.read(serversProvider).servers.map((s) => s.name));
+        if (detail != null && error.isEmpty) error = scrub(detail, known: ref.read(ownNamesProvider));
         // An internet that answers nothing but the VPN's server is a filtered one, not a broken one.
         final net = found[CheckStep.internet];
         if (s == CheckStep.connection && mark == CheckMark.ok && net?.why == 'offline') found[CheckStep.internet] = const Check(CheckStep.internet, CheckMark.warn, 'filtered');
@@ -152,18 +160,47 @@ class DiagnosisNotifier extends Notifier<Diagnosis> {
     }
   }
 
-  /// What a person can send to whoever helps them. No address, name, server or key: only what was found and which settings are on.
-  String report() {
-    final p = ref.read(prefsProvider), status = ref.read(syncProvider).status, server = ref.read(serversProvider).servers.where((s) => s.id == ref.read(effectiveServerIdProvider)).firstOrNull;
+  /// What a person can send to whoever helps them. No address, name, server or key: only what was found, which settings are on, and the
+  /// last lines of the logs, scrubbed. The checks run first when they have not.
+  Future<String> report() async {
+    if (!state.done) await run();
+    List<LogLine> log = const [];
+    var logs = true;
+    try {
+      final r = await ref.read(apiProvider).logs().timeout(const Duration(seconds: 5));
+      log = LogLine.parseAll(r.lines, [for (final t in r.atMs) t.toInt()]);
+    } catch (_) {
+      logs = false;
+    }
+    var network = '';
+    try {
+      network = (await ref.read(nativeProvider).networkNow().timeout(const Duration(seconds: 5))).kind; // the kind only: Wi-Fi, never which
+    } catch (_) {}
+    final p = ref.read(prefsProvider), status = ref.read(syncProvider).status, servers = ref.read(serversProvider), rules = ref.read(rulesProvider);
+    final server = servers.servers.where((s) => s.id == ref.read(effectiveServerIdProvider)).firstOrNull;
+    final names = ref.read(ownNamesProvider), app = AppLog.instance.lines;
+    String on(PrefKey<bool> k) => p.get(k) ? 'on' : 'off';
+    String set(PrefKey<String> k) => p.get(k).isEmpty ? 'default' : 'custom';
+    List<String> part(String title, List<LogLine> lines) => lines.isEmpty ? const [] : ['', title, scrubLines(lines, names)];
     return [
       'Split Route $kAppVersion, service ${status?.version ?? 'not running'} (${status?.apiRev ?? 0})',
       scrub('${Platform.operatingSystem} ${Platform.operatingSystemVersion}'),
+      'Network: ${network.isEmpty ? 'unknown' : network}',
       'Mode: ${p.get(D.proxyMode) ? 'proxy' : 'TUN'}, ${ref.read(connectionProvider).phase.name}',
-      'Server: ${server?.kind ?? 'none'}${p.get(D.autoGroup).isEmpty ? '' : ', auto'}',
+      'Server: ${server?.kind ?? 'none'}${p.get(D.autoGroup).isEmpty ? '' : ', auto'}, ${servers.servers.length} in all',
       'WARP: ${p.get(K.warp).isEmpty ? 'off' : p.get(K.warp)}, kill switch: ${!p.get(K.killSwitch) ? 'off' : (p.get(K.killSwitchAlways) ? 'always' : 'on')}',
+      'Rules: ${rules.rules.length}, the rest: ${rules.finalAction.name}',
+      'DNS: servers ${set(K.dnsList)}, direct ${set(K.dnsDirect)}, hosts ${set(K.dnsHosts)}, server\'s own ${on(K.preferServerDns)}, fake IP ${on(K.fakeIp)}, mDNS ${on(K.mdns)}, cache ${on(K.dnsCache)}, stale ${on(K.dnsStale)}',
+      'TUN: stack ${p.get(K.tunStack).isEmpty ? 'default' : p.get(K.tunStack)}, MTU ${p.get(K.tunMtu) == 0 ? 'default' : p.get(K.tunMtu)}, excluded networks ${p.get(K.tunExclude).trim().isEmpty ? 'none' : 'some'}',
+      'Blocked: STUN ${on(K.blockStun)}, QUIC ${on(K.blockQuic)}; TLS: fingerprint ${set(K.tlsFingerprint)}, fragment ${on(K.tlsFragment)}, record fragment ${on(K.tlsRecordFragment)}',
       '',
       for (final c in state.checks) '${c.step.name}: ${c.mark.name}${c.why.isEmpty ? '' : ' (${c.why})'}',
       if (state.error.isNotEmpty) ...['', 'Error: ${state.error}'],
+      ...part('App log', app.sublist(max(0, app.length - 50))),
+      // The first errors may be older than the last lines.
+      ...part('Recent errors', log.where((x) => x.level == LogLevel.error).toList().reversed.take(20).toList().reversed.toList()),
+      ...part('Service log', log.sublist(max(0, log.length - 200))),
+      if (!logs) ...['', 'Service log: not available'],
     ].join('\n');
   }
 }

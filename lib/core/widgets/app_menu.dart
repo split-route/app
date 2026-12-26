@@ -14,13 +14,21 @@ import 'controls.dart' show SprSearchField;
 
 /// The name a menu below it gets as the title of its phone sheet unless it is given one (a settings row gives its own title).
 class SprMenuTitle extends InheritedWidget {
-  const SprMenuTitle({super.key, required this.title, required super.child});
+  const SprMenuTitle({super.key, required this.title, this.opener, required super.child});
   final String title;
+
+  /// Set when a tap anywhere on the row opens the menu.
+  final SprMenuOpener? opener;
 
   static String? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SprMenuTitle>()?.title;
 
   @override
-  bool updateShouldNotify(SprMenuTitle old) => title != old.title;
+  bool updateShouldNotify(SprMenuTitle old) => title != old.title || opener != old.opener;
+}
+
+/// Lets a settings row open the dropdown inside it: the dropdown puts its own [open] here.
+class SprMenuOpener {
+  VoidCallback? open;
 }
 
 /// One line of an [SprMenuButton]'s menu.
@@ -89,7 +97,7 @@ Future<void> showSprMenuSheet<T>(
         // The keyboard of the search field pushes the sheet up.
         padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 36, height: 4, margin: const EdgeInsets.only(top: 8, bottom: 4), decoration: BoxDecoration(color: c.hairline, borderRadius: BorderRadius.circular(2))),
+          const SprSheetHandle(),
           if (title != null || sheetAction != null)
             Padding(
               padding: EdgeInsets.fromLTRB(24, 8, sheetAction != null ? 14 : 24, 10),
@@ -244,7 +252,7 @@ class SprContextMenu<T> extends StatelessWidget {
 /// A menu that opens under (or over, when there is no room below) its button: hover and hand cursor on every choice, headers, a
 /// search field when the list is long, and a short fade. Replaces Material's popup menu, which has none of these.
 class SprMenuButton<T> extends StatefulWidget {
-  const SprMenuButton({super.key, required this.entries, required this.onSelected, required this.builder, this.enabled = true, this.minWidth = 190, this.title, this.sheetAction});
+  const SprMenuButton({super.key, required this.entries, required this.onSelected, required this.builder, this.enabled = true, this.minWidth = 190, this.title, this.sheetAction, this.radius = 16});
   final List<SprMenuEntry<T>> entries;
   final ValueChanged<T> onSelected;
   final Widget Function(BuildContext context, bool open, bool hover) builder;
@@ -257,6 +265,9 @@ class SprMenuButton<T> extends StatefulWidget {
   /// A phone sheet's button in its top right corner (an info button), given the sheet's context.
   final Widget Function(BuildContext sheet)? sheetAction;
 
+  /// The button's corners, for the line around it while it has the keyboard's focus.
+  final double radius;
+
   /// Lists with more choices than this get a search field.
   static const searchFrom = 8;
 
@@ -267,7 +278,10 @@ class SprMenuButton<T> extends StatefulWidget {
 class _SprMenuButtonState<T> extends State<SprMenuButton<T>> {
   final _link = LayerLink();
   OverlayEntry? _entry;
-  bool _hover = false;
+  bool _hover = false, _focused = false;
+
+  /// Where the keyboard was before the menu took it.
+  FocusNode? _back;
 
   bool get _open => _entry != null;
 
@@ -281,7 +295,10 @@ class _SprMenuButtonState<T> extends State<SprMenuButton<T>> {
   void _close() {
     _entry?.remove();
     _entry = null;
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    if (_back?.context != null) _back!.requestFocus();
+    _back = null;
   }
 
   /// A phone: the choices are a sheet from the bottom, not a menu hanging off a small button.
@@ -337,24 +354,39 @@ class _SprMenuButtonState<T> extends State<SprMenuButton<T>> {
         ),
       ]),
     );
+    _back = FocusManager.instance.primaryFocus;
     Overlay.of(context).insert(_entry!);
     setState(() {});
   }
 
   @override
-  Widget build(BuildContext context) => CompositedTransformTarget(
-        link: _link,
-        child: MouseRegion(
-          cursor: widget.enabled ? SystemMouseCursors.click : MouseCursor.defer,
-          onEnter: (_) => setState(() => _hover = true),
-          onExit: (_) => setState(() => _hover = false),
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.enabled ? _show : null,
-            child: widget.builder(context, _open, _hover && widget.enabled),
+  Widget build(BuildContext context) {
+    // In a row that opens it, the row is what the keyboard reaches.
+    final opener = context.dependOnInheritedWidgetOfExactType<SprMenuTitle>()?.opener;
+    opener?.open = _show;
+    return CompositedTransformTarget(
+      link: _link,
+      child: Semantics(
+        button: true,
+        enabled: widget.enabled,
+        child: FocusableActionDetector(
+          enabled: widget.enabled && opener == null,
+          onShowFocusHighlight: (v) => setState(() => _focused = v),
+          actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => _show())},
+          child: MouseRegion(
+            cursor: widget.enabled ? SystemMouseCursors.click : MouseCursor.defer,
+            onEnter: (_) => setState(() => _hover = true),
+            onExit: (_) => setState(() => _hover = false),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: widget.enabled ? _show : null,
+              child: ExcludeFocus(child: focusRing(context, _focused, widget.builder(context, _open, _hover && widget.enabled), radius: widget.radius)),
+            ),
           ),
         ),
-      );
+      ),
+    );
+  }
 }
 
 class _Panel<T> extends StatefulWidget {
@@ -374,6 +406,7 @@ class _Panel<T> extends StatefulWidget {
 
 class _PanelState<T> extends State<_Panel<T>> {
   final _scope = FocusScopeNode();
+  final _scroll = ScrollController();
   String _q = '';
 
   @override
@@ -381,8 +414,23 @@ class _PanelState<T> extends State<_Panel<T>> {
     super.initState();
     // `autofocus` is skipped when the page below already has the focus, so ask for it once the panel is built.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _scope.requestFocus();
+      if (!mounted) return;
+      _scope.requestFocus();
+      _showChosen();
     });
+  }
+
+  /// A long list opens at the chosen one, not at its start.
+  void _showChosen() {
+    final at = widget.entries.indexWhere((e) => e is SprMenuOption<T> && e.selected);
+    if (at < 0 || !_scroll.hasClients) return;
+    double height(SprMenuEntry<T> e) => switch (e) {
+          SprMenuHeader<T>() => 26,
+          SprMenuDivider<T>() => 9,
+          SprMenuOption<T>() => _Row.heightOf(e, widget.sheet),
+        };
+    final p = _scroll.position, over = widget.entries.take(at).fold(0.0, (h, e) => h + height(e));
+    if (over + 60 > p.viewportDimension) p.jumpTo((over - p.viewportDimension / 2).clamp(0, p.maxScrollExtent));
   }
 
   bool get _searchable => widget.entries.whereType<SprMenuOption<T>>().where((o) => o.onTap == null).length > SprMenuButton.searchFrom;
@@ -390,6 +438,7 @@ class _PanelState<T> extends State<_Panel<T>> {
   @override
   void dispose() {
     _scope.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -429,6 +478,12 @@ class _PanelState<T> extends State<_Panel<T>> {
             widget.onClose();
             return KeyEventResult.handled;
           }
+          // The arrows walk the choices, from the search field too.
+          if (e is! KeyUpEvent && (e.logicalKey == LogicalKeyboardKey.arrowDown || e.logicalKey == LogicalKeyboardKey.arrowUp)) {
+            final from = _scope.focusedChild ?? _scope;
+            e.logicalKey == LogicalKeyboardKey.arrowDown ? from.nextFocus() : from.previousFocus();
+            return KeyEventResult.handled;
+          }
           return KeyEventResult.ignored;
         },
         child: Container(
@@ -463,7 +518,7 @@ class _PanelState<T> extends State<_Panel<T>> {
               Flexible(
                 child: shown.isEmpty
                     ? Padding(padding: const EdgeInsets.all(16), child: Text(l.nothingFound, style: AppText.secondary.copyWith(color: c.inkSecondary)))
-                    : ListView(shrinkWrap: true, padding: widget.sheet ? const EdgeInsets.all(14).copyWith(top: 6, bottom: 6) : const EdgeInsets.all(6), children: [
+                    : ListView(controller: _scroll, shrinkWrap: true, padding: widget.sheet ? const EdgeInsets.all(14).copyWith(top: 6, bottom: 6) : const EdgeInsets.all(6), children: [
                         for (final e in shown)
                           switch (e) {
                             SprMenuHeader<T>() => Padding(
@@ -474,7 +529,6 @@ class _PanelState<T> extends State<_Panel<T>> {
                             SprMenuOption<T>() => _Row<T>(
                                 option: e,
                                 tall: widget.sheet,
-                                tick: widget.entries.any((x) => x is SprMenuOption<T> && x.selected),
                                 onTap: () => widget.onPick(e),
                                 onAction: (a) => widget.onPick(SprMenuOption<T>(null, a.label, onTap: a.onTap)),
                               ),
@@ -506,38 +560,40 @@ class _PanelState<T> extends State<_Panel<T>> {
 }
 
 class _Row<T> extends StatelessWidget {
-  const _Row({required this.option, required this.onTap, required this.onAction, this.tall = false, this.tick = true});
+  const _Row({required this.option, required this.onTap, required this.onAction, this.tall = false});
   final SprMenuOption<T> option;
   final bool tall;
 
-  /// Room at the start for the check mark: only a menu that has a chosen option (not one of plain actions) keeps it.
-  final bool tick;
   final VoidCallback onTap;
   final ValueChanged<SprMenuAction> onAction;
+
+  static double heightOf(SprMenuOption<Object?> o, bool tall) => o.subtitle == null ? (tall ? 48 : 36) : (tall ? 58 : 50);
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     final o = option;
     final tone = o.tone ?? c.ink;
+    final name = o.selected ? AppText.bodyStrong : AppText.body;
     return SprPressable(
       onTap: onTap,
       semanticLabel: o.label,
       builder: (context, hover, pressed, focused) => Container(
-        height: o.subtitle == null ? (tall ? 48 : 36) : (tall ? 58 : 50),
+        height: heightOf(o, tall),
         padding: const EdgeInsets.symmetric(horizontal: 10),
         decoration: BoxDecoration(color: pressed ? c.control : (hover || focused ? c.hover : Colors.transparent), borderRadius: BorderRadius.circular(8)),
         child: Row(children: [
-          if (tick) SizedBox(width: 28, child: o.selected ? Icon(LucideIcons.check, size: 14, color: c.accent) : null),
           if (o.leading != null) ...[o.leading!, SizedBox(width: tall ? 14 : 8)] else if (o.icon != null) ...[Icon(o.icon, size: 16, color: o.tone ?? c.inkSecondary), SizedBox(width: tall ? 14 : 8)],
           Expanded(
             child: o.subtitle == null
-                ? Text(o.label, style: AppText.body.copyWith(color: o.tintLabel ? tone : c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)
+                ? Text(o.label, style: name.copyWith(color: o.tintLabel ? tone : c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)
                 : Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(o.label, style: AppText.body.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(o.label, style: name.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
                     Text(o.subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ]),
           ),
+          // The check is at the end, so every name starts on one line, the title's.
+          if (o.selected) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: Icon(LucideIcons.check, size: tall ? 18 : 15, color: c.accent)),
           for (final a in o.actions) ...[const SizedBox(width: 4), _ActionChip(a, large: tall, onTap: () => onAction(a))],
         ]),
       ),

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The home screen widgets', from the app's palette (lib/core/theme/colors.dart). -->
+<resources>
+    <color name="widget_surface">#FF17212B</color>
+    <color name="widget_ink">#FFF5F7FA</color>
+    <color name="widget_ink2">#FF9AABBD</color>
+    <color name="widget_chip">#14FFFFFF</color>
+    <color name="widget_on">#FF55D68B</color>
+    <color name="widget_busy">#FF52A5F5</color>
+    <color name="widget_bad">#FFFF7B72</color>
+    <color name="widget_glow_on">#5929C274</color>
+    <color name="widget_glow_busy">#4D3390EC</color>
+    <color name="widget_glow_off">#1F3390EC</color>
+    <color name="widget_glow_bad">#40E5484D</color>
+    <color name="widget_clear_on">#0029C274</color>
+    <color name="widget_clear_busy">#003390EC</color>
+    <color name="widget_clear_bad">#00E5484D</color>
+    <color name="widget_halo_on">#2E29C274</color>
+    <color name="widget_halo_busy">#2E3390EC</color>
+</resources>

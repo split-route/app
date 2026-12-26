@@ -49,6 +49,46 @@ LinkImport? parseDeepLink(String raw) {
   return (data: data, name: cleanLinkName(name ?? ''));
 }
 
+/// What a link or a shortcut can have the app do. [link] is the link's host and path.
+enum AppAction {
+  open('open'),
+  connect('connect'),
+  disconnect('disconnect'),
+  toggle('toggle'),
+  pause('pause'),
+  server('servers/use'),
+  profile('routing/profile'),
+  updateSubs('update-subs'),
+  test('test');
+
+  const AppAction(this.link);
+  final String link;
+
+  static AppAction? of(String link) => values.where((a) => a.link == link).firstOrNull;
+}
+
+/// [name] is the server's or the profile's, else ''; [minutes] is a pause's.
+typedef AppCommand = ({AppAction action, String name, int minutes});
+
+const defaultPauseMinutes = 15, maxPauseMinutes = 24 * 60;
+
+/// The command in a link of ours, or null when it is none: `splitroute://open` (shows the app), `connect`, `disconnect`, `toggle`, `pause?minutes=<1-1440>`,
+/// `servers/use?name=<name>`, `routing/profile?name=<name>`, `update-subs`, `test`.
+AppCommand? parseCommandLink(String raw) {
+  final text = raw.trim();
+  if (text.length > maxLinkBytes) return null;
+  final uri = Uri.tryParse(text);
+  if (uri == null || uri.scheme.toLowerCase() != 'splitroute') return null;
+  final action = AppAction.of('${uri.host}${uri.path}'.toLowerCase().replaceFirst(RegExp(r'/$'), ''));
+  if (action == null) return null;
+  final q = _query(uri);
+  final name = cleanLinkName(q['name'] ?? '');
+  if ((action == AppAction.server || action == AppAction.profile) && name.isEmpty) return null;
+  final minutes = q['minutes'] == null ? defaultPauseMinutes : int.tryParse(q['minutes']!);
+  if (minutes == null || minutes < 1 || minutes > maxPauseMinutes) return null;
+  return (action: action, name: name, minutes: minutes);
+}
+
 Map<String, String> _query(Uri uri) {
   try {
     return uri.queryParameters;

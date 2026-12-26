@@ -82,7 +82,7 @@ void main() {
       await t.pump(const Duration(seconds: 1));
       if (shots != null) await expectLater(find.byType(SplitrouteApp), matchesGoldenFile(Uri.file('$shots/paused.png')));
       expect((on(), until() > 0, c.read(connectionProvider).phase), (false, true, Phase.off));
-      expect(find.textContaining('00:14:5'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^14:5\d$')), findsOneWidget);
     }
 
     await pause();

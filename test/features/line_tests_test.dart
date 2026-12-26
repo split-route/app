@@ -14,6 +14,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
 import 'package:splitroute/core/app_version.dart' show failureText;
 import 'package:splitroute/core/responsive.dart' show kCardRowMin, kMediumMax;
+import 'package:splitroute/core/theme/colors.dart';
+import 'package:splitroute/core/theme/theme.dart';
 import 'package:splitroute/core/widgets/basics.dart';
 import 'package:splitroute/core/widgets/flag_icon.dart';
 import 'package:splitroute/domain/leak.dart';
@@ -282,6 +284,64 @@ void main() {
     });
   }
 
+  testWidgets('a packet loss that could not be measured says so, and why when it is tapped', (t) async {
+    const run = SpeedRun(phase: SpeedPhase.done, progress: 1, ping: 110, jitter: 3, down: 40, up: 8, at: 1);
+    t.view.physicalSize = const Size(393, 600);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    Widget page(SpeedRun run) => MaterialApp(
+      theme: buildTheme(Brightness.dark),
+      localizationsDelegates: AppL10n.localizationsDelegates,
+      home: Scaffold(body: Builder(builder: (context) => EvenRow(SpeedFigure.of(AppL10n.of(context), context.c, run, bytes: false, rest: 17).$2))),
+    );
+    await t.pumpWidget(page(run));
+    await t.pump(const Duration(seconds: 1));
+    await _shot('loss_failed');
+    await t.tap(find.text('Failed'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('No UDP answer'), findsOneWidget);
+    await t.tap(find.text('Close'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('No UDP answer'), findsNothing);
+    // Still being measured: neither.
+    await t.pumpWidget(page(const SpeedRun(ping: 110, jitter: 3)));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Failed'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('with the VPN off, the leak test says so where its button would be', (t) async {
+    final h = await t.runAsync(() => harness(prefsValues: {'locale': 'en', 'theme': 'dark', 'selectedServer': 's1'})) as Harness;
+    h.service.apiRev = lineTestApiRev;
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    t.view.physicalSize = const Size(393, 852);
+    Future<void> settle() async {
+      for (var i = 0; i < 8; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await t.pumpWidget(ProviderScope(overrides: h.overrides, child: const SplitrouteApp()));
+    await settle();
+    ProviderScope.containerOf(t.element(find.byType(SplitrouteApp))).read(navProvider.notifier).go(Destination.more);
+    await settle();
+    await t.tap(find.text('Leak test'));
+    await settle();
+    await _shot('leak_phone_off');
+    expect(find.text('Check for leaks'), findsNothing);
+    final message = t.getRect(find.text('Turn on the VPN to check'));
+    expect(message.center.dx, closeTo(393 / 2, 1));
+    expect(message.center.dy, closeTo(852 - 12 - 24, 1));
+    t.view.physicalSize = const Size(950, 700);
+    await settle();
+    expect(find.text('Turn on the VPN to check'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 6));
+  });
+
   testWidgets('a phone has the leak test button at the bottom, and checking again moves nothing', (t) async {
     final h = await t.runAsync(() => harness(prefsValues: {'locale': 'en', 'theme': 'dark', 'selectedServer': 's1', 'vpnOn': true})) as Harness;
     h.service.apiRev = lineTestApiRev;
@@ -352,6 +412,20 @@ void main() {
     expect(text(DateTime(2023, 10, 2, 12, 29)), '2 Oct 2023 12:29');
     expect(text(old), contains('${old.year}'));
     expect(agoText(lookupAppL10n(const Locale('fa')), DateTime(2023, 10, 2, 12, 29).millisecondsSinceEpoch), '۲ اکتبر ۲۰۲۳ ۱۲:۲۹');
+  });
+
+  test('a time to come says how long until it, a later one its date', () async {
+    await initializeDateFormatting();
+    final l = lookupAppL10n(const Locale('en'));
+    final now = DateTime.now();
+    String text(Duration d) => agoText(l, now.add(d).millisecondsSinceEpoch);
+    expect(text(const Duration(seconds: 10)), 'Soon');
+    expect(text(const Duration(minutes: 5)), 'In 5 minutes');
+    expect(text(const Duration(minutes: 61)), 'In 1 hour');
+    expect(text(const Duration(hours: 5, minutes: 58)), 'In 6 hours');
+    final later = now.add(const Duration(days: 3)), far = now.add(const Duration(days: 800));
+    expect(text(const Duration(days: 3)), DateFormat('d MMMM HH:mm', 'en').format(later));
+    expect(text(const Duration(days: 800)), DateFormat('d MMM y HH:mm', 'en').format(far));
   });
 
   testWidgets('the history keeps the last fifty, and Clear empties it, the store and the page', (t) async {

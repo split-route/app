@@ -1,4 +1,4 @@
-package io.github.aliraghebi.splitroute
+package io.splitroute.app
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -69,6 +69,7 @@ class CoreService : VpnService() {
             if (field == v) return
             field = v
             ConnectTile.refresh(this)
+            HomeWidget.refresh(this)
             if (!v) Engine.scheduleRelease()
         }
 

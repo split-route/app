@@ -23,7 +23,6 @@ import '../../state/app_state.dart';
 import '../../state/prefs.dart';
 import '../../state/services.dart';
 import '../../state/warp.dart';
-import '../../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import '../servers/warp_server.dart' show showWarpSetup;
 import 'speed_widgets.dart' show EvenRow, SpeedSkeleton;
 import 'tool_page.dart';
@@ -503,46 +502,108 @@ class _Account extends ConsumerWidget {
     final l = AppL10n.of(context);
     final asked = ref.watch(warpInfoProvider);
     final now = asked.isLoading ? null : asked.value;
-    final info = now?.info;
+    final info = now?.info ?? (now?.gone ?? false ? null : ref.watch(savedWarpInfoProvider));
     final type = info?.type ?? account?.type ?? '';
     final paid = type.isNotEmpty && type != 'free';
     final key = account?.license ?? '';
-    // An empty box while Cloudflare is asked, a dash when it didn't say.
-    String? value(String? Function(pb.WarpInfoResponse i) of) => asked.isLoading ? null : (info == null ? null : of(info)) ?? '–';
-    Widget button(String text, WarpTask of, VoidCallback onPressed, {SprButtonKind kind = SprButtonKind.outline}) =>
-        SprButton(text, kind: kind, compact: true, busy: task == of, onPressed: task != null && task != of ? null : onPressed);
+    final gone = now?.gone ?? false;
     if (account == null) {
       return SprSection(title: l.warpAccount, children: [
         SprFormRow(title: l.warpNoAccount, subtitle: l.warpNoAccountDesc, beside: true, trailing: SprButton(l.warpSetUp, compact: true, onPressed: () => showWarpSetup(context))),
       ]);
     }
+    final facts = [
+      if (info != null && info.createdMs > 0) l.warpCreatedOn(DateFormat.yMMMd(l.localeName).format(DateTime.fromMillisecondsSinceEpoch(info.createdMs.toInt()))),
+      if (info != null && info.devices > 0) l.warpDeviceCount(info.devices),
+    ].join(' · ');
+    // A free account has no WARP+ data to speak of.
+    final data = info == null ? '' : (info.type == 'unlimited' ? l.warpDataUnlimited : (info.quota > 0 ? bytesText(info.quota.toInt()) : ''));
     return SprSection(title: l.warpAccount, children: [
-      SprFormRow(
-        title: paid ? shownWarp('WARP+') : l.warpFree,
-        subtitle: now?.gone ?? false ? l.warpAccountGone : (key.isEmpty ? l.warpAccountDesc : l.warpLicenseEnds(key.substring(key.length - 4))),
-        fade: true,
-        beside: true,
-        trailing: key.isEmpty ? button(l.warpRenew, WarpTask.renew, onRenew) : button(l.warpLicenseRemove, WarpTask.license, onRemoveLicense, kind: SprButtonKind.danger),
-      ),
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: EvenRow([
-          _Figure(l.warpData, value((i) => i.type == 'unlimited' ? l.warpDataUnlimited : (i.quota > 0 ? bytesText(i.quota.toInt()) : l.warpDataNone))),
-          if (info != null && info.used > 0) _Figure(l.warpDataUsed, bytesText(info.used.toInt())),
-          _Figure(l.warpDevices, value((i) => i.devices > 0 ? '${i.devices}' : null)),
-          _Figure(l.warpCreated, value((i) => i.createdMs > 0 ? DateFormat.yMMMd(l.localeName).format(DateTime.fromMillisecondsSinceEpoch(i.createdMs.toInt())) : null)),
-        ]),
-      ),
-      if (key.isEmpty)
-        SprFormRow(title: l.warpLicense, subtitle: l.warpLicenseDesc, beside: true, trailing: button(l.warpLicenseAdd, WarpTask.license, onAddLicense)),
+      _AccountHead(paid: paid, title: paid ? shownWarp('WARP+') : l.warpFree, text: gone ? l.warpAccountGone : facts, loading: asked.isLoading && info == null, warn: gone),
+      if (data.isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: EvenRow([_Figure(l.warpData, data), if (info!.used > 0) _Figure(l.warpDataUsed, bytesText(info.used.toInt()))]),
+        ),
+      if (key.isEmpty) ...[
+        _Action(icon: LucideIcons.keyRound, title: l.warpLicenseAdd, text: l.warpLicenseDesc, busy: task == WarpTask.license, onTap: task == null ? onAddLicense : null),
+        _Action(icon: LucideIcons.refreshCw, title: l.warpRenew, text: l.warpRenewDesc, busy: task == WarpTask.renew, onTap: task == null ? onRenew : null),
+      ] else
+        SprFormRow(
+          icon: Icon(LucideIcons.keyRound, size: 18, color: context.c.inkSecondary),
+          title: l.warpLicense,
+          subtitle: l.warpLicenseEnding(key.substring(key.length - 4)),
+          beside: true,
+          trailing: SprButton(l.warpLicenseRemove, kind: SprButtonKind.danger, compact: true, busy: task == WarpTask.license, onPressed: task != null && task != WarpTask.license ? null : onRemoveLicense),
+        ),
     ]);
+  }
+}
+
+/// What the account is: its kind, since when, and on how many devices.
+class _AccountHead extends StatelessWidget {
+  const _AccountHead({required this.paid, required this.title, required this.text, required this.loading, required this.warn});
+  final bool paid, loading, warn;
+  final String title, text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    final style = AppText.secondary.copyWith(color: warn ? c.warning : c.inkSecondary);
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          SprIconTile(icon: paid ? LucideIcons.crown : LucideIcons.cloud, tone: warpOrange, size: 40),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SprFadeText(title, style: AppText.heading.copyWith(color: c.ink)),
+                if (loading || text.isNotEmpty) ...[const SizedBox(height: 3), loading ? SpeedSkeleton(style, 'Created Dec 26, 2026') : SprFadeText(text, style: style)],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Something to do with the account: the whole row is the button, and turns while it is done.
+class _Action extends StatelessWidget {
+  const _Action({required this.icon, required this.title, required this.text, required this.busy, required this.onTap});
+  final IconData icon;
+  final String title, text;
+  final bool busy;
+
+  /// Null while something else is being done.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Opacity(
+      opacity: onTap == null && !busy ? .5 : 1,
+      child: SprFormRow(
+        icon: Icon(icon, size: 18, color: c.inkSecondary),
+        title: title,
+        subtitle: text,
+        beside: true,
+        onTap: onTap,
+        trailing: SizedBox.square(
+          dimension: 16,
+          child: busy ? CircularProgressIndicator(strokeWidth: 1.8, color: c.inkSecondary) : Icon(context.isRtl ? LucideIcons.chevronLeft : LucideIcons.chevronRight, size: 16, color: c.inkSecondary),
+        ),
+      ),
+    );
   }
 }
 
 class _Figure extends StatelessWidget {
   const _Figure(this.label, this.value);
-  final String label;
-  final String? value;
+  final String label, value;
 
   @override
   Widget build(BuildContext context) {
@@ -555,7 +616,7 @@ class _Figure extends StatelessWidget {
         children: [
           fit(Text(label, style: AppText.secondary.copyWith(color: c.inkSecondary))),
           const SizedBox(height: 4),
-          fit(value == null ? SpeedSkeleton(style, '00.0 GB') : SprFadeText(value!, style: style)),
+          fit(SprFadeText(value, style: style)),
         ],
       ),
     );

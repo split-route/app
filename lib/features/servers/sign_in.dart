@@ -77,7 +77,7 @@ class _SignInState extends ConsumerState<_SignIn> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         if (widget.rejected)
           Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(l.signInRejected, style: AppText.body.copyWith(color: c.danger))),
-        Labeled(l.signInUser, SprTextField(controller: _user, hint: l.signInUserHint, autofocus: true, onChanged: (_) => setState(() {}))),
+        Labeled(l.signInUser, SprTextField(controller: _user, keyboard: TextInputType.emailAddress, hint: l.signInUserHint, autofocus: true, onChanged: (_) => setState(() {}))),
         Labeled(l.signInPassword, SprTextField(controller: _pass, hint: l.signInPasswordHint, obscure: true, onChanged: (_) => setState(() {}), onSubmitted: (_) => _go())),
         if (_keyNeeded) Labeled(l.signInKeyPassword, SprTextField(controller: _key, hint: l.signInKeyPasswordHint, obscure: true)),
         Row(children: [

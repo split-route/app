@@ -43,8 +43,9 @@ class HotkeysSection extends ConsumerWidget {
         SprFormRow(
           title: name(a),
           subtitle: refused.contains(a) ? l.hotkeyRefused : null,
-          beside: true,
-          trailing: SprButton(keys[a]?.label ?? l.hotkeySet, compact: true, onPressed: () => record(a)),
+          stack: false,
+          onTap: () => record(a),
+          trailing: SprRowValue(keys[a]?.label ?? l.hotkeySet),
         ),
     ]);
   }

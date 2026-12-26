@@ -815,6 +815,79 @@ class AppL10nFa extends AppL10n {
       'ترافیک ثبت‌شده حذف می‌شود. شمارش از همین لحظه ادامه می‌یابد.';
 
   @override
+  String get statsOptions => 'گزینه‌های آمار';
+
+  @override
+  String get statsRecord => 'ثبت آمار';
+
+  @override
+  String get statsRecordDesc =>
+      'حجم ترافیک را تا ۳ ماه ثبت می‌کند. با خاموش شدن، آنچه تا حالا ثبت شده می‌ماند.';
+
+  @override
+  String get statsOff => 'آمار خاموش است.';
+
+  @override
+  String serversSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سرور اضافه نشد',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get usageCardTitle => 'چه چیزی حجم را مصرف کرده';
+
+  @override
+  String get usageApps => 'برنامه‌ها';
+
+  @override
+  String get usageSites => 'سایت‌ها';
+
+  @override
+  String get usageServers => 'سرورها';
+
+  @override
+  String get usageEmpty =>
+      'هنوز چیزی در این بازه ثبت نشده است. ترافیک جدید تا چند ثانیه دیگر دیده می‌شود.';
+
+  @override
+  String get usageNoName => 'بدون نام (فقط آدرس)';
+
+  @override
+  String get usageOtherSites => 'سایت‌های دیگر';
+
+  @override
+  String get usageUnknownApp => 'برنامه نامشخص';
+
+  @override
+  String get usageDeletedServer => 'سرور حذف‌شده';
+
+  @override
+  String usageShowAll(int count) {
+    return 'نمایش همه ($count)';
+  }
+
+  @override
+  String get usageRange => 'بازه زمانی';
+
+  @override
+  String get usageNoMatchMsg => 'چیزی با جستجوی شما جور نیست.';
+
+  @override
+  String get usageRecord => 'ثبت برنامه‌ها، سایت‌ها و سرورها';
+
+  @override
+  String get usageRecordDesc =>
+      'سایت‌هایی را که استفاده می‌کنید روی همین دستگاه و تا ۳ ماه ذخیره می‌کند. در نسخه پشتیبان نمی‌آید. آیکون سایت‌ها از گوگل گرفته می‌شود و گوگل نام سایت‌ها را می‌بیند.';
+
+  @override
+  String get usageOldService =>
+      'سرویس برای این کار قدیمی است. آن را از تنظیمات پیشرفته به‌روزرسانی کنید.';
+
+  @override
   String tipAvg(String speed) {
     return 'میانگین $speed';
   }
@@ -1346,6 +1419,76 @@ class AppL10nFa extends AppL10n {
       'اندروید ممکن است برنامه را ببندد. «همه برنامه‌ها»، Split Route و سپس «بهینه‌سازی نشود» را انتخاب کنید.';
 
   @override
+  String get commandUnknown => 'این کار شناخته نشد.';
+
+  @override
+  String get commandNoServer => 'سروری با این نام نیست.';
+
+  @override
+  String get commandNoProfile => 'پروفایل مسیریابی با این نام نیست.';
+
+  @override
+  String get commandSlow => 'هنوز در حال اتصال است.';
+
+  @override
+  String get linkDisconnectTitle => 'اتصال قطع شود؟';
+
+  @override
+  String linkPauseTitle(int n) {
+    return '$n دقیقه مکث شود؟';
+  }
+
+  @override
+  String linkServerTitle(String name) {
+    return 'به «$name» بروید؟';
+  }
+
+  @override
+  String linkProfileTitle(String name) {
+    return 'پروفایل «$name» استفاده شود؟';
+  }
+
+  @override
+  String get linkSwitch => 'تغییر';
+
+  @override
+  String get linkCommandMsg =>
+      'یک لینک این را خواسته است. اگر خودتان بازش نکرده‌اید، لغو کنید.';
+
+  @override
+  String get appLinks => 'لینک‌ها';
+
+  @override
+  String get appLinksRow => 'کنترل با لینک';
+
+  @override
+  String get appLinksDesc =>
+      'برنامه‌های دیگر با باز کردن آن‌ها می‌توانند وصل یا قطع کنند و کارهای دیگر انجام دهند.';
+
+  @override
+  String get appLinksShow => 'نمایش';
+
+  @override
+  String get appLinksNoteMac =>
+      'همین کارها در برنامهٔ Shortcuts، زیر Split Route هم هستند.';
+
+  @override
+  String get appLinksAsk =>
+      'لینک‌هایی که قطع یا مکث می‌کنند یا سرور یا پروفایل را عوض می‌کنند، اول از شما می‌پرسند.';
+
+  @override
+  String get linkChooseServer => 'انتخاب سرور';
+
+  @override
+  String get linkChooseProfile => 'انتخاب پروفایل مسیریابی';
+
+  @override
+  String get linkUpdateSubs => 'به‌روزرسانی اشتراک‌ها';
+
+  @override
+  String get linkAddServers => 'افزودن سرور یا اشتراک';
+
+  @override
   String get linkAddSubscriptionTitle => 'این اشتراک اضافه شود؟';
 
   @override
@@ -1385,10 +1528,14 @@ class AppL10nFa extends AppL10n {
   String get afterTestDesc => 'پس از آزمون تأخیر، به سریع‌ترین سرور می‌رود.';
 
   @override
-  String get lastAttempt => 'آخرین تلاش برای به‌روزرسانی';
+  String lastAttempt(String time) {
+    return 'آخرین تلاش برای به‌روزرسانی: $time';
+  }
 
   @override
-  String get nextAttempt => 'تلاش بعدی برای به‌روزرسانی';
+  String nextAttempt(String time) {
+    return 'بعدی: $time';
+  }
 
   @override
   String get off => 'خاموش';
@@ -1430,11 +1577,6 @@ class AppL10nFa extends AppL10n {
   @override
   String get dnsValueError =>
       'نشانی‌ای مانند 1.1.1.1 یا https://dns.example.com/dns-query وارد کنید.';
-
-  @override
-  String mtuChoice(String value) {
-    return 'MTU: $value';
-  }
 
   @override
   String get mtuCustom => 'سفارشی…';
@@ -1803,13 +1945,10 @@ class AppL10nFa extends AppL10n {
   String get noProxyServers => 'سرور پروکسی‌ای نیست.';
 
   @override
-  String get tabConnection => 'اتصال';
+  String get editAsJson => 'ویرایش JSON';
 
   @override
-  String get tabTransport => 'انتقال';
-
-  @override
-  String get tabSecurity => 'امنیت';
+  String get editAsForm => 'ویرایش با فرم';
 
   @override
   String get subUdpRelay => 'رله UDP';
@@ -2249,6 +2388,12 @@ class AppL10nFa extends AppL10n {
   @override
   String get serviceRowNote =>
       'ترافیک شما را مسیریابی می‌کند. رمز عبور یک بار پرسیده می‌شود.';
+
+  @override
+  String get serviceInstallTitle => 'نصب سرویس';
+
+  @override
+  String get serviceNotInstalled => 'نصب نشده';
 
   @override
   String get serviceInstalled => 'نصب شد';
@@ -2773,6 +2918,26 @@ class AppL10nFa extends AppL10n {
   String get testHistoryDeleteMsg => 'از تاریخچه پاک می‌شود.';
 
   @override
+  String inMinutes(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n دقیقه دیگر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String inHours(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n ساعت دیگر',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String minutesAgo(int n) {
     String _temp0 = intl.Intl.pluralLogic(
       n,
@@ -2827,8 +2992,7 @@ class AppL10nFa extends AppL10n {
       'سایت آزمایش بیرون از VPN می‌رود چون مسیر پیش‌فرض شما مستقیم است.';
 
   @override
-  String get leakNeedsVpn =>
-      'اول VPN را روشن کنید. بدون آن همهٔ سایت‌ها آدرس خودتان را می‌بینند.';
+  String get leakNeedsVpn => 'برای بررسی، VPN را روشن کنید';
 
   @override
   String get leakProxyMode =>
@@ -2851,7 +3015,7 @@ class AppL10nFa extends AppL10n {
   String get moreLiveHint => 'آنچه الان باز است';
 
   @override
-  String get moreRouteHint => 'VPN، مستقیم یا مسدود';
+  String get moreRouteHint => 'پراکسی، مستقیم یا مسدود';
 
   @override
   String get moreBrowserHint => 'سایت‌های تست سرعت و نشت';
@@ -2864,7 +3028,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get speedNoLoss =>
-      'بستهٔ گم‌شده اندازه‌گیری نشد: از این مسیر هیچ پاسخ UDP برنگشت.';
+      'از این اتصال هیچ پاسخ UDP برنگشت. شاید سرور UDP را عبور نمی‌دهد یا چیزی در مسیر جلوی آن را می‌گیرد.';
 
   @override
   String get todayUsage => 'مصرف امروز';
@@ -3054,7 +3218,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get mdnsDesc =>
-      'نام‌هایی را که به .local ختم می‌شوند از دستگاه‌های شبکهٔ شما می‌پرسد.';
+      'نام‌هایی را که به .local ختم می‌شوند از دستگاه‌های شبکهٔ شما می‌پرسد. اگر دامنهٔ شرکت شما به .local ختم می‌شود، خاموشش کنید.';
 
   @override
   String get dnsCache => 'حافظهٔ DNS';
@@ -3335,7 +3499,88 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get whyReportDesc =>
-      'بدون نشانی، نام یا کلید. پیش از فرستادن آن را بخوانید.';
+      'نشانی‌ها، نام‌ها و کلیدها حذف شده‌اند. پیش از فرستادن آن را بخوانید.';
+
+  @override
+  String get logs => 'گزارش رویدادها';
+
+  @override
+  String get logsDesc => 'کارهایی که سرویس و این برنامه انجام داده‌اند.';
+
+  @override
+  String get logsSearch => 'جستجو در رویدادها…';
+
+  @override
+  String get logsAll => 'همه';
+
+  @override
+  String get logsWarnings => 'هشدارها و خطاها';
+
+  @override
+  String get logsErrors => 'فقط خطاها';
+
+  @override
+  String get logsApp => 'این برنامه';
+
+  @override
+  String get logsShow => 'نمایش';
+
+  @override
+  String get logsClear => 'پاک کردن صفحه';
+
+  @override
+  String get logsClearTitle => 'رویدادها پاک شوند؟';
+
+  @override
+  String get logsClearMsg =>
+      'رویدادهای فعلی از همه‌ی فیلترها پاک می‌شوند. رویدادهای تازه همچنان می‌آیند.';
+
+  @override
+  String get logsClearAppMsg =>
+      'پیام‌های برنامه پاک می‌شوند. رویدادهای سرویس می‌مانند.';
+
+  @override
+  String get logsClearConfirm => 'پاک کردن';
+
+  @override
+  String get logsLatest => 'رفتن به آخرین';
+
+  @override
+  String get logsLine => 'یک رویداد';
+
+  @override
+  String get logsTimes => 'زمان‌ها از شروع موتور شمرده می‌شوند.';
+
+  @override
+  String get logsNone => 'هنوز رویدادی نیست';
+
+  @override
+  String get logsNoneMsg => 'متصل شوید تا کارهای سرویس اینجا دیده شود.';
+
+  @override
+  String get logsNoneApp => 'پیامی از برنامه نیست';
+
+  @override
+  String get logsNoneAppMsg => 'مشکلات خود برنامه اینجا دیده می‌شود.';
+
+  @override
+  String get logsDown => 'سرویس پاسخ نمی‌دهد';
+
+  @override
+  String get logsDownMsg => 'وقتی سرویس اجرا شود، رویدادهایش خوانده می‌شود.';
+
+  @override
+  String get logsNoMatchMsg => 'هیچ رویدادی با جستجو یا فیلتر شما جور نیست.';
+
+  @override
+  String get logsAddresses => 'همراه با نشانی‌ها';
+
+  @override
+  String get logsAddressesDesc =>
+      'سایت‌ها، برنامه‌ها و نام‌هایی که استفاده کرده‌اید هم دیده می‌شود.';
+
+  @override
+  String get logsShareDesc => 'پیش از فرستادن آن را بخوانید.';
 
   @override
   String get whyOk => 'سالم';
@@ -3599,10 +3844,7 @@ class AppL10nFa extends AppL10n {
   String get warpAccount => 'حساب';
 
   @override
-  String get warpFree => 'رایگان';
-
-  @override
-  String get warpAccountDesc => 'روی همین دستگاه ساخته شده، بدون نام و ایمیل.';
+  String get warpFree => 'حساب رایگان';
 
   @override
   String get warpRenew => 'حساب جدید';
@@ -3620,21 +3862,16 @@ class AppL10nFa extends AppL10n {
   String get warpLicense => 'کلید مجوز';
 
   @override
-  String get warpLicenseDesc => 'برای WARP+‎، از برنامهٔ خود کلودفلر.';
+  String get warpLicenseDesc => 'دریافت WARP+‎ با کلیدی از برنامهٔ کلودفلر';
 
   @override
-  String get warpLicenseAdd => 'افزودن';
+  String get warpLicenseAdd => 'افزودن کلید مجوز';
 
   @override
   String get warpLicenseNote => 'از برنامهٔ 1.1.1.1 کلودفلر که WARP+‎ دارید.';
 
   @override
   String get warpLicenseError => 'کلید به شکل xxxxxxxx-xxxxxxxx-xxxxxxxx است.';
-
-  @override
-  String warpLicenseEnds(String end) {
-    return 'کلید مجوز با پایان $end';
-  }
 
   @override
   String get warpLicenseRemove => 'حذف مجوز';
@@ -3656,16 +3893,25 @@ class AppL10nFa extends AppL10n {
   String get warpDataUnlimited => 'نامحدود';
 
   @override
-  String get warpDataNone => 'ندارد';
-
-  @override
   String get warpDataUsed => 'مصرف‌شده';
 
   @override
-  String get warpDevices => 'دستگاه‌ها';
+  String warpCreatedOn(String date) {
+    return 'ساخته‌شده در $date';
+  }
 
   @override
-  String get warpCreated => 'ساخته‌شده';
+  String warpDeviceCount(int count) {
+    return '$count دستگاه';
+  }
+
+  @override
+  String get warpRenewDesc => 'جایگزین حساب این دستگاه می‌شود';
+
+  @override
+  String warpLicenseEnding(String end) {
+    return 'با پایان $end';
+  }
 
   @override
   String get warpLicenseDone => 'کلید مجوز اضافه شد';
@@ -3723,8 +3969,8 @@ class AppL10nFa extends AppL10n {
   String get homePaused => 'مکث شده';
 
   @override
-  String pausedUntil(String time) {
-    return 'مکث تا $time';
+  String pausedFor(String time) {
+    return 'مکث شده - $time';
   }
 
   @override

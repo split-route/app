@@ -19,6 +19,9 @@ abstract interface class ServiceApi {
   /// [test] with each result as it is ready (API rev 34). Cancelling the subscription stops the rest of the run.
   Stream<pb.TestEvent> testStream(List<String> ids, {String method = '', String url = '', int timeoutMs = 0});
   Future<pb.TrafficResponse> traffic({int sinceBucket = 0, int sinceSpeedMs = 0});
+
+  /// What each app, site and server carried from [sinceSlot] on; the service forgets what is before it (API rev 49).
+  Future<pb.UsageResponse> usage({int sinceSlot = 0});
   Future<pb.ExitIpResponse> exitIp();
 
   /// The address the internet sees outside the VPN (API rev 44).
@@ -96,6 +99,8 @@ class LinkedService implements ServiceApi {
   @override
   Future<pb.TrafficResponse> traffic({int sinceBucket = 0, int sinceSpeedMs = 0}) =>
       _call(() => link.supervisor.traffic(pb.TrafficRequest(sinceBucket: Int64(sinceBucket), sinceSpeedMs: Int64(sinceSpeedMs))));
+  @override
+  Future<pb.UsageResponse> usage({int sinceSlot = 0}) => _call(() => link.supervisor.usage(pb.UsageRequest(sinceSlot: Int64(sinceSlot))));
   @override
   Future<pb.ExitIpResponse> exitIp() => _call(() => link.supervisor.exitIp(pb.ExitIpRequest()));
   @override

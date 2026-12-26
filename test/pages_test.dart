@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/gestures.dart';
@@ -117,9 +118,9 @@ void main() {
     await settle();
     expect(find.byType(StatisticsPage), findsOneWidget);
     expect(t.getCenter(find.text('Statistics').last).dx, closeTo(393 / 2, 1), reason: 'one button on its left, two on its right');
-    // What is drawn of an icon starts at the content's edge, 16 in: a chevron has 8 of its 24 empty at each side, a bin 2.
+    // What is drawn of an icon starts at the content's edge, 16 in: a chevron has 8 of its 24 empty at each side, the dots 2.
     expect(t.getRect(find.byIcon(LucideIcons.chevronLeft).last).left + 8, 16);
-    expect(393 - t.getRect(find.byIcon(LucideIcons.trash2).last).right + 2, 16);
+    expect(393 - t.getRect(find.byIcon(LucideIcons.ellipsis).last).right + 2, 16);
     await t.sendKeyEvent(LogicalKeyboardKey.escape);
     await settle();
     expect(find.byType(StatisticsPage), findsNothing);
@@ -128,19 +129,18 @@ void main() {
     await t.pump(const Duration(milliseconds: 10));
   });
 
-  testWidgets('a phone-wide Home has Add on the right and on the left the QR scan where the device has a camera (a Mac), else Settings', (t) async {
-    await _pump(t, size: const Size(393, 852));
+  testWidgets('a phone-wide Home has only the app\'s name in its header, centered; adding servers is on the Servers page', (t) async {
+    final c = await _pump(t, size: const Size(393, 852));
     addTearDown(() => t.view.resetPhysicalSize());
-    final left = find.byTooltip(canScanQr ? 'Scan QR code' : 'Settings'), add = find.byTooltip('Add servers');
-    expect(left, findsOneWidget);
-    expect(find.byTooltip('QR code from an image'), findsNothing);
-    expect(t.getCenter(left).dx, lessThan(t.getCenter(add).dx));
-    if (!canScanQr) {
-      await t.tap(left);
-      await t.pump(); // the page's first frame is offstage
-      await t.pump(const Duration(milliseconds: 400));
-      expect(find.byType(SettingsScreen), findsOneWidget);
+    for (final tip in ['Add servers', 'Scan QR code', 'QR code from an image', 'Settings']) {
+      expect(find.byTooltip(tip), findsNothing, reason: tip);
     }
+    final icon = t.getRect(find.byWidgetPredicate((w) => w is Image && w.width == 34)), name = t.getRect(find.text('Split Route'));
+    expect((icon.left + name.right) / 2, closeTo(393 / 2, 1));
+    c.read(navProvider.notifier).go(Destination.servers);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.byTooltip('Add servers'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(milliseconds: 10)); // drift closes its streams on a zero-length timer
   });
@@ -191,6 +191,27 @@ void main() {
     await t.pump(const Duration(seconds: 1)); // the columns rise
     final chart = find.byType(BarChart);
     expect(chart, findsOneWidget);
+    // Each axis is labeled up to a line at or above its highest value, one line per label.
+    final traffic = t.widget<BarChart>(chart).data, speed = t.widget<LineChart>(find.byType(LineChart)).data;
+    final tops = [
+      (chart, traffic.maxY, traffic.gridData.horizontalInterval!, [for (final g in traffic.barGroups) g.barRods.first.toY]),
+      (find.byType(LineChart), speed.maxY, speed.gridData.horizontalInterval!, [for (final b in speed.lineBarsData) for (final s in b.spots) s.y]),
+    ];
+    for (final (chart, top, step, values) in tops) {
+      expect(values.every((v) => v <= top + 1e-6), isTrue);
+      final labels = find.descendant(of: chart, matching: find.textContaining(RegExp(r'^[\d.]+ (bps|Kbps|Mbps|Gbps|B|KB|MB|GB)$')));
+      expect(labels, findsNWidgets((top / step).round() + 1), reason: 'the top line is labeled too');
+      for (final e in labels.evaluate()) {
+        expect((e.widget as Text).data, isNot(matches(r'\.\d*0 ')));
+        final p = t.renderObject<RenderParagraph>(find.descendant(of: find.byWidget(e.widget), matching: find.byType(RichText)));
+        expect(p.getMaxIntrinsicWidth(double.infinity), lessThanOrEqualTo(p.size.width + 0.5), reason: 'not cut');
+      }
+      // The labels' column is no wider than they are, and the first time label stays within the chart.
+      final area = t.getRect(chart);
+      expect(area.right - labels.evaluate().map((e) => t.getRect(find.byWidget(e.widget)).right).reduce(math.max), inInclusiveRange(0, 1.5));
+      final times = find.descendant(of: chart, matching: find.textContaining(RegExp(r'^\d\d:\d\d$')));
+      expect(times.evaluate().map((e) => t.getRect(find.byWidget(e.widget)).left).reduce(math.min), greaterThanOrEqualTo(area.left));
+    }
     final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
     await mouse.addPointer(location: Offset.zero);
@@ -204,7 +225,7 @@ void main() {
     expect(opacity(), 1, reason: 'shown over a column');
     // Above a bar's top, and between two bars, the slot still answers: a line, the tooltip, and the other bars dimmed.
     double alphaOf(int i) => t.widget<BarChart>(chart).data.barGroups[i].barRods.first.rodStackItems.first.color!.a;
-    final share = (box.width - 56) / 24;
+    final share = (box.width - 68) / 24;
     for (final dx in [5.5, 5.95]) {
       await mouse.moveTo(Offset(box.left + share * dx, box.top + 4));
       await t.pump();
@@ -221,7 +242,7 @@ void main() {
       return b.dotData.getDotPainter(b.spots[slot], 0, b, slot) as FlDotCirclePainter;
     }
     expect([dot(2, 5).radius, dot(2, 5).color.a], [3, 1], reason: 'at rest');
-    await mouse.moveTo(Offset(speedBox.left + (speedBox.width - 56) * 5 / 23, speedBox.top + 60));
+    await mouse.moveTo(Offset(speedBox.left + (speedBox.width - 68) * 5 / 23, speedBox.top + 60));
     await t.pump();
     await t.pump(const Duration(milliseconds: 60));
     expect(dot(2, 5).radius, allOf(greaterThan(3), lessThan(4.5)), reason: 'on its way');
@@ -237,7 +258,7 @@ void main() {
       for (var i = 0; i < 4; i++) {
         await t.pump(const Duration(milliseconds: 100));
       }
-      final plot = line.width - 56;
+      final plot = line.width - speed.titlesData.rightTitles.sideTitles.reservedSize;
       final x = line.left + plot * (line.width * at / plot * 23).round() / 23;
       final tip = t.getRect(find.ancestor(of: find.textContaining('avg', findRichText: true).last, matching: find.byType(Container)).first);
       expect(right ? tip.left - x : x - tip.right, closeTo(12, 0.5), reason: 'at $at');

@@ -25,7 +25,6 @@ import '../../state/services.dart' show apiProvider, internetBlockedProvider, ki
 import '../../state/services.dart' show autoModeRowsProvider;
 import '../../store/repository.dart' show AutoModeWithServers;
 import '../more/warp_page.dart' show openWarp;
-import '../servers/add_flow.dart' show canAddFromQr, showAddFromQr, showAddServers;
 import '../servers/auto_select.dart' show autoModeLabel;
 import '../servers/sign_in.dart';
 import '../settings/kill_switch_section.dart' show showKillSwitch;
@@ -313,39 +312,18 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  /// A phone's title bar: the app's icon and name, centered.
-  /// A phone's Home header: the app's name in the middle, Add on the right, and on the left Scan QR where the device scans, QR from
-  /// an image on a Mac, else Settings.
-  Widget _phoneHeader(BuildContext context, AppL10n l) {
-    final c = context.c;
-    // Each end is as wide as one button, so the name stays centered.
-    Widget end(Widget child, AlignmentGeometry align) => SizedBox(width: 44, child: Align(alignment: align, child: child));
-    return Row(
-      children: [
-        end(
-          canAddFromQr
-              ? SprRoundButton(icon: LucideIcons.scanLine, tooltip: l.addScanQr, onPressed: () => showAddFromQr(context, ref))
-              : SprRoundButton(icon: LucideIcons.settings, tooltip: l.settingsGroup, onPressed: () => ref.read(navProvider.notifier).go(Destination.general)),
-          AlignmentDirectional.centerStart,
+  /// A phone's title bar: the app's icon and name, centered. Adding servers is the Servers page's.
+  Widget _phoneHeader(BuildContext context, AppL10n l) => SizedBox(
+        height: 44,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.asset('assets/app_icon.png', width: 34, height: 34)),
+            const SizedBox(width: 8),
+            Flexible(child: Text(l.appName, style: fontStyle(22, 800, context.c.ink, -0.3), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          ],
         ),
-        Expanded(
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.asset('assets/app_icon.png', width: 34, height: 34)),
-              const SizedBox(width: 8),
-              Flexible(child: Text(l.appName, style: fontStyle(22, 800, c.ink, -0.3), maxLines: 1, overflow: TextOverflow.ellipsis)),
-            ],
-          ),
-        ),
-        end(
-          SprRoundButton(icon: LucideIcons.plus, tooltip: l.addServers, onPressed: () => showAddServers(context, ref)),
-          AlignmentDirectional.centerEnd,
-        ),
-      ],
-    );
-  }
-
+      );
 
   Widget _hero(
       BuildContext context, {
@@ -373,8 +351,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final on = phase == Phase.on;
     final noServers = ref.watch(serversProvider).servers.isEmpty;
 
-    final chevron = Icon(
-      LucideIcons.chevronRight,
+    final chevron = SprChevron(
       size: 14,
       color: c.inkSecondary.withValues(alpha: 0.6),
     );
@@ -573,7 +550,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   Widget _buildTitle(String title, bool wide, AppColors c) {
     return FittedBox(
-      child: TextRoller(
+      child: SprRollText(
         title,
         style: fontStyle(wide ? 30 : 28, 700, c.ink),
         options: TextRollerOptions(

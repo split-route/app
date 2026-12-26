@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,7 +6,6 @@ import '../../app.dart' show setTheme;
 import '../../core/platform.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
-import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart' show SprButton, SprRoundButton;
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
@@ -20,10 +18,12 @@ import '../../state/automation.dart' show updateTimesProvider;
 import '../../state/native_events.dart' show launchAtLoginProvider;
 import '../../state/prefs.dart';
 import '../../state/services.dart';
+import '../more/speed_widgets.dart' show agoText, minuteProvider;
 import 'auto_connect_section.dart';
 import 'backup_section.dart';
 import 'hotkeys_section.dart';
 import 'kill_switch_section.dart';
+import 'links_section.dart';
 
 class GeneralPage extends ConsumerWidget {
   const GeneralPage({super.key});
@@ -35,10 +35,12 @@ class GeneralPage extends ConsumerWidget {
     final set = ref.read(prefsProvider.notifier).set;
 
     String hours(int h) => h == 1 ? l.hour1 : (h < 48 ? l.hoursChoice(h) : l.daysChoice(h ~/ 24));
-    String when(DateTime? t) => t == null ? l.never : DateFormat.yMMMd(Localizations.localeOf(context).toString()).add_Hm().format(t);
+    String when(DateTime? t) => t == null ? l.never : agoText(l, t.millisecondsSinceEpoch);
     // The next one of [times], "Soon" when that time has come (a failed one is tried again shortly).
-    String next(DateTime? t, bool auto) => !auto ? l.off : (t != null && !t.isAfter(DateTime.now()) ? l.soon : when(t));
+    String next(DateTime? t) => t != null && !t.isAfter(DateTime.now()) ? l.soon : when(t);
+    String attempts(({DateTime? last, DateTime? next}) t, bool auto) => [l.lastAttempt(when(t.last)), if (auto && t.next != null) l.nextAttempt(next(t.next))].join(' · ');
     final times = ref.watch(updateTimesProvider).value;
+    ref.watch(minuteProvider); // keeps them current
 
     final sync = ref.watch(syncProvider);
     final warnings = sync.status?.warnings ?? const <String>[];
@@ -55,7 +57,7 @@ class GeneralPage extends ConsumerWidget {
     }
 
     Future<void> editUrl() async {
-      final v = await showValueDialog(context, title: l.testUrl, hint: 'http://example.com/generate_204', note: l.testUrlNote, current: preset == null ? testUrl : p.get(K.testCustomUrl), mono: true, check: checkUrl);
+      final v = await showValueDialog(context, title: l.testUrl, hint: 'http://example.com/generate_204', note: l.testUrlNote, keyboard: TextInputType.url, current: preset == null ? testUrl : p.get(K.testCustomUrl), mono: true, check: checkUrl);
       if (v != null) {
         await set(K.testCustomUrl, v);
         await set(K.testUrl, v);
@@ -103,7 +105,6 @@ class GeneralPage extends ConsumerWidget {
             ),
           ),
         ]),
-        if (isMacOS) const HotkeysSection(),
         if (up) ...[
           const KillSwitchSection(),
           if (isMacOS || isAndroid) const AutoConnectSection(),
@@ -118,13 +119,14 @@ class GeneralPage extends ConsumerWidget {
               enabled: !p.get(K.killSwitch),
               onChanged: (v) => set(K.disconnectOnSleep, v),
             ),
-            SprToggleRow(title: l.showDisconnectMessage, value: p.get(K.showDisconnectMessage), enabled: p.get(K.disconnectOnSleep) && !p.get(K.killSwitch), onChanged: (v) => set(K.showDisconnectMessage, v)),
+            if (p.get(K.disconnectOnSleep) && !p.get(K.killSwitch)) SprToggleRow(title: l.showDisconnectMessage, value: p.get(K.showDisconnectMessage), onChanged: (v) => set(K.showDisconnectMessage, v)),
             ],
             SprFormRow(
               title: l.testUrl,
               subtitle: testUrl,
               subtitleLines: 2,
               beside: true,
+              opensMenu: true,
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 SprSelect<String>(
                   options: [for (final e in testUrlPresets) e.$1, l.testUrlCustom],
@@ -152,39 +154,35 @@ class GeneralPage extends ConsumerWidget {
             onChanged: (v) => ref.read(launchAtLoginProvider.notifier).set(v),
           ),
         ]),
-        SprSection(title: l.subUpdates, children: [
+        SprSection(title: l.subUpdates, footer: times == null ? null : attempts(times.subs, p.get(K.subAutoUpdate)), children: [
           SprToggleRow(title: l.updateAuto, subtitle: isAndroid || isMacOS ? l.updateClosed : null, value: p.get(K.subAutoUpdate), onChanged: (v) => set(K.subAutoUpdate, v)),
-          SprFormRow(
+          if (p.get(K.subAutoUpdate)) SprFormRow(
             title: l.updateEvery,
             trailing: SprSelect<int>(
               options: const [1, 3, 6, 12, 24, 48, 168],
               selected: p.get(K.subInterval),
-              enabled: p.get(K.subAutoUpdate),
               label: hours,
               onChanged: (v) => set(K.subInterval, v),
             ),
           ),
           SprToggleRow(title: l.updateOnOpen, value: p.get(K.subOnOpen), onChanged: (v) => set(K.subOnOpen, v)),
-          SprFormRow(title: l.lastAttempt, beside: true, trailing: Text(times == null ? '' : when(times.subs.last), style: AppText.body.copyWith(color: c.inkSecondary))),
-          SprFormRow(title: l.nextAttempt, beside: true, trailing: Text(times == null ? '' : next(times.subs.next, p.get(K.subAutoUpdate)), style: AppText.body.copyWith(color: c.inkSecondary))),
         ]),
-        SprSection(title: l.ruleUpdates, children: [
+        SprSection(title: l.ruleUpdates, footer: times == null ? null : attempts(times.rules, p.get(K.ruleAutoUpdate)), children: [
           SprToggleRow(title: l.updateAuto, value: p.get(K.ruleAutoUpdate), onChanged: (v) => set(K.ruleAutoUpdate, v)),
-          SprFormRow(
+          if (p.get(K.ruleAutoUpdate)) SprFormRow(
             title: l.updateEvery,
             trailing: SprSelect<int>(
               options: const [6, 12, 24, 48, 168],
               selected: p.get(K.ruleInterval),
-              enabled: p.get(K.ruleAutoUpdate),
               label: hours,
               onChanged: (v) => set(K.ruleInterval, v),
             ),
           ),
           SprToggleRow(title: l.updateOnOpen, value: p.get(K.ruleOnOpen), onChanged: (v) => set(K.ruleOnOpen, v)),
-          SprFormRow(title: l.lastAttempt, beside: true, trailing: Text(times == null ? '' : when(times.rules.last), style: AppText.body.copyWith(color: c.inkSecondary))),
-          SprFormRow(title: l.nextAttempt, beside: true, trailing: Text(times == null ? '' : next(times.rules.next, p.get(K.ruleAutoUpdate)), style: AppText.body.copyWith(color: c.inkSecondary))),
         ]),
+        if (isMacOS) const HotkeysSection(),
         const BackupSection(),
+        if (isMacOS || isAndroid) const LinksSection(),
       ],
     );
   }
