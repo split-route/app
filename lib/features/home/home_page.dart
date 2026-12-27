@@ -21,11 +21,13 @@ import '../../state/app_state.dart';
 import '../../state/pause.dart';
 import '../../state/pool_exits.dart';
 import '../../state/prefs.dart';
+import '../../state/server_down.dart';
 import '../../state/service_install.dart';
 import '../../state/services.dart' show apiProvider, internetBlockedProvider, killAlwaysProvider, syncProvider;
 import '../../state/services.dart' show autoModeRowsProvider;
 import '../../store/database.dart' show AutoMode;
 import '../../store/repository.dart' show AutoModeWithServers;
+import '../more/threats_page.dart' show ThreatBox;
 import '../more/warp_page.dart' show openWarp;
 import '../servers/auto_select.dart' show autoModeLabel;
 import '../servers/sign_in.dart';
@@ -179,6 +181,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       Phase.failed => (conn.error == 'auth_refused' ? l.pillSignInRejected : l.pillFailed, c.danger),
     };
 
+    final down = ref.watch(serverDownProvider);
     final alert = switch ((phase, conn.error)) {
       (Phase.failed, 'needs_auth' || 'no_server') => null,
       (Phase.failed, 'auth_refused') => l.signInRejected,
@@ -188,6 +191,7 @@ class _HomePageState extends ConsumerState<HomePage> {
       (Phase.connecting, 'warp_down') => l.homeWarpDown,
       (Phase.connecting, 'no_answer') => l.homeNoAnswer,
       (Phase.connecting, 'no_internet') => l.homeNoInternet,
+      (Phase.on, _) when down != null => down.auto ? l.serverDownAuto(down.name) : l.serverDownMsg(down.name),
       _ => null,
     };
 
@@ -275,6 +279,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const UpdateBanner(),
+                  const ThreatBox(),
                   hero,
                   const SizedBox(height: 14),
                   if (!stacked)
@@ -579,17 +584,20 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
   }
 
-  /// Why it isn't connected, across the card, with what can be done about it.
+  /// Why it isn't connected, or that the server doesn't answer, across the card, with what can be done about it.
   Widget _alert(BuildContext context, String text, {required Phase phase, required String? error}) {
     final l = AppL10n.of(context);
     final failed = phase == Phase.failed;
+    final noAnswer = phase == Phase.on || error == 'no_answer';
+    final down = noAnswer ? ref.read(serverDownProvider) : null;
     return HomeAlert(
       text,
       error: failed,
       icon: error == 'no_internet' ? LucideIcons.wifiOff : LucideIcons.triangleAlert,
       actions: [
         if (error == 'warp_down') (l.homeWarpSettings, () => openWarp(context, ref)),
-        if (error == 'no_answer') (l.goToServers, () => ref.read(navProvider.notifier).go(Destination.servers)),
+        if (down != null && down.auto) (l.serverDownSwitch, () => ref.read(serversProvider.notifier).selectAuto(down.groupId)),
+        if (noAnswer) (l.goToServers, () => ref.read(navProvider.notifier).go(Destination.servers)),
         // The engine's own message, for whoever needs the reason: the codes the app words itself have none.
         if (failed && error != null && !const {'auth_refused', 'service_down', 'service_old', 'failed'}.contains(error)) (l.details, () => _details(context, error)),
         if (failed) (error == 'service_down' ? l.serviceInstall : (error == 'service_old' ? l.serviceUpdate : l.retry), () => _retry(context)),

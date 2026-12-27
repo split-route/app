@@ -565,6 +565,7 @@ const ListSpec$json = {
       '10': 'rules'
     },
     {'1': 'data', '3': 8, '4': 1, '5': 12, '10': 'data'},
+    {'1': 'threat', '3': 9, '4': 1, '5': 8, '10': 'threat'},
   ],
 };
 
@@ -573,7 +574,8 @@ final $typed_data.Uint8List listSpecDescriptor = $convert.base64Decode(
     'CghMaXN0U3BlYxISCgRuYW1lGAEgASgJUgRuYW1lEhYKBmFjdGlvbhgCIAEoCVIGYWN0aW9uEh'
     'YKBnR1bm5lbBgDIAEoCVIGdHVubmVsEhYKBmZvcm1hdBgEIAEoCVIGZm9ybWF0EhgKB2VudHJp'
     'ZXMYBSADKAlSB2VudHJpZXMSEgoEdGV4dBgGIAEoCVIEdGV4dBItCgVydWxlcxgHIAEoCzIXLn'
-    'NwbGl0cm91dGUudjEuUnVsZVNwZWNSBXJ1bGVzEhIKBGRhdGEYCCABKAxSBGRhdGE=');
+    'NwbGl0cm91dGUudjEuUnVsZVNwZWNSBXJ1bGVzEhIKBGRhdGEYCCABKAxSBGRhdGESFgoGdGhy'
+    'ZWF0GAkgASgIUgZ0aHJlYXQ=');
 
 @$core.Deprecated('Use ruleSpecDescriptor instead')
 const RuleSpec$json = {
@@ -741,6 +743,14 @@ const StatusResponse$json = {
       '6': '.splitroute.v1.WarpStatus',
       '10': 'warp'
     },
+    {
+      '1': 'threats',
+      '3': 21,
+      '4': 3,
+      '5': 11,
+      '6': '.splitroute.v1.BlockedRequest',
+      '10': 'threats'
+    },
   ],
   '3': [
     StatusResponse_TunnelsEntry$json,
@@ -817,12 +827,13 @@ final $typed_data.Uint8List statusResponseDescriptor = $convert.base64Decode(
     'b3ISNgoHbGF0ZW5jeRgPIAEoCzIcLnNwbGl0cm91dGUudjEuTGF0ZW5jeVN0YXR1c1IHbGF0ZW'
     '5jeRI+CgVleGl0cxgSIAMoCzIoLnNwbGl0cm91dGUudjEuU3RhdHVzUmVzcG9uc2UuRXhpdHNF'
     'bnRyeVIFZXhpdHMSLQoEZXhpdBgRIAEoCzIZLnNwbGl0cm91dGUudjEuRXhpdFN0YXR1c1IEZX'
-    'hpdBItCgR3YXJwGBQgASgLMhkuc3BsaXRyb3V0ZS52MS5XYXJwU3RhdHVzUgR3YXJwGlcKDFR1'
-    'bm5lbHNFbnRyeRIQCgNrZXkYASABKAlSA2tleRIxCgV2YWx1ZRgCIAEoCzIbLnNwbGl0cm91dG'
-    'UudjEuVHVubmVsU3RhdHVzUgV2YWx1ZToCOAEaVAoLVGVzdGVkRW50cnkSEAoDa2V5GAEgASgJ'
-    'UgNrZXkSLwoFdmFsdWUYAiABKAsyGS5zcGxpdHJvdXRlLnYxLlRlc3RSZWNvcmRSBXZhbHVlOg'
-    'I4ARpRCgpFeGl0c0VudHJ5EhAKA2tleRgBIAEoCVIDa2V5Ei0KBXZhbHVlGAIgASgLMhcuc3Bs'
-    'aXRyb3V0ZS52MS5FeGl0SW5mb1IFdmFsdWU6AjgB');
+    'hpdBItCgR3YXJwGBQgASgLMhkuc3BsaXRyb3V0ZS52MS5XYXJwU3RhdHVzUgR3YXJwEjcKB3Ro'
+    'cmVhdHMYFSADKAsyHS5zcGxpdHJvdXRlLnYxLkJsb2NrZWRSZXF1ZXN0Ugd0aHJlYXRzGlcKDF'
+    'R1bm5lbHNFbnRyeRIQCgNrZXkYASABKAlSA2tleRIxCgV2YWx1ZRgCIAEoCzIbLnNwbGl0cm91'
+    'dGUudjEuVHVubmVsU3RhdHVzUgV2YWx1ZToCOAEaVAoLVGVzdGVkRW50cnkSEAoDa2V5GAEgAS'
+    'gJUgNrZXkSLwoFdmFsdWUYAiABKAsyGS5zcGxpdHJvdXRlLnYxLlRlc3RSZWNvcmRSBXZhbHVl'
+    'OgI4ARpRCgpFeGl0c0VudHJ5EhAKA2tleRgBIAEoCVIDa2V5Ei0KBXZhbHVlGAIgASgLMhcuc3'
+    'BsaXRyb3V0ZS52MS5FeGl0SW5mb1IFdmFsdWU6AjgB');
 
 @$core.Deprecated('Use warpStatusDescriptor instead')
 const WarpStatus$json = {
@@ -1488,6 +1499,7 @@ const BlockedRequest$json = {
     {'1': 'count', '3': 9, '4': 1, '5': 3, '10': 'count'},
     {'1': 'first_ms', '3': 10, '4': 1, '5': 3, '10': 'firstMs'},
     {'1': 'last_ms', '3': 11, '4': 1, '5': 3, '10': 'lastMs'},
+    {'1': 'protocol', '3': 12, '4': 1, '5': 9, '10': 'protocol'},
   ],
 };
 
@@ -1497,7 +1509,8 @@ final $typed_data.Uint8List blockedRequestDescriptor = $convert.base64Decode(
     '9yaxISCgRob3N0GAMgASgJUgRob3N0EhgKB2FkZHJlc3MYBCABKAlSB2FkZHJlc3MSEgoEcG9y'
     'dBgFIAEoDVIEcG9ydBIQCgNhcHAYBiABKAlSA2FwcBISCgRydWxlGAcgASgJUgRydWxlEhIKBG'
     'xpc3QYCCABKAlSBGxpc3QSFAoFY291bnQYCSABKANSBWNvdW50EhkKCGZpcnN0X21zGAogASgD'
-    'UgdmaXJzdE1zEhcKB2xhc3RfbXMYCyABKANSBmxhc3RNcw==');
+    'UgdmaXJzdE1zEhcKB2xhc3RfbXMYCyABKANSBmxhc3RNcxIaCghwcm90b2NvbBgMIAEoCVIIcH'
+    'JvdG9jb2w=');
 
 @$core.Deprecated('Use connectionDescriptor instead')
 const Connection$json = {

@@ -3,11 +3,15 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
+import '../../domain/release_notes.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/updates.dart';
+import '../../state/whats_new.dart';
+import 'whats_new_dialog.dart';
 
 /// What the update is doing, in one line (About's row, the subtitle of Home's box); null before a check found anything or failed.
 /// A failed download or install shows as before it (the button is the way to try again).
@@ -28,8 +32,9 @@ String updateTitle(AppL10n l, UpdateState u) {
 
 /// The next step for a found update: Download, then Install; the release page when the app can't install it itself.
 class UpdateButton extends ConsumerWidget {
-  const UpdateButton(this.u, {super.key});
+  const UpdateButton(this.u, {super.key, this.compact = true});
   final UpdateState u;
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -39,7 +44,7 @@ class UpdateButton extends ConsumerWidget {
       return SprButton(
         l.openReleasePage,
         kind: SprButtonKind.solid,
-        compact: true,
+        compact: compact,
         onPressed: () => launchUrl(Uri.parse(u.info!.url)),
       );
     }
@@ -47,7 +52,7 @@ class UpdateButton extends ConsumerWidget {
         ? SprButton(
             l.installUpdate,
             kind: SprButtonKind.solid,
-            compact: true,
+            compact: compact,
             busy: u.installing,
             onPressed: up.install,
           )
@@ -58,7 +63,7 @@ class UpdateButton extends ConsumerWidget {
                   ? '${((u.progress ?? 0) * 100).round()}%'
                   : l.downloadUpdate,
               kind: SprButtonKind.solid,
-              compact: true,
+              compact: compact,
               busy: u.downloading,
               busyIcon: u.downloading ? const _DownloadingIcon() : null,
               onPressed: up.download,
@@ -82,14 +87,15 @@ class UpdateBanner extends ConsumerWidget {
         duration: const Duration(milliseconds: 300),
         child: u.info == null
             ? const SizedBox(width: double.infinity)
-            : _box(context, u),
+            : _box(context, u, ref.watch(updateNotesProvider).value ?? const []),
       ),
     );
   }
 
-  Widget _box(BuildContext context, UpdateState u) {
+  Widget _box(BuildContext context, UpdateState u, List<ReleaseNotes> notes) {
     final l = AppL10n.of(context);
     final c = context.c;
+    final whatsNew = notes.isEmpty ? null : SprButton(l.whatsNew, compact: true, onPressed: () => showWhatsNew(context, notes, update: true));
     return Padding(
       key: const ValueKey('update-box'),
       padding: const EdgeInsets.only(bottom: 14),
@@ -125,9 +131,12 @@ class UpdateBanner extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
+                  // No room for two buttons beside the text on a phone.
+                  if (whatsNew != null && context.isCompact) Padding(padding: const EdgeInsets.only(top: 8), child: whatsNew),
                 ],
               ),
             ),
+            if (whatsNew != null && !context.isCompact) ...[const SizedBox(width: 12), whatsNew],
             const SizedBox(width: 12),
             UpdateButton(u),
           ],

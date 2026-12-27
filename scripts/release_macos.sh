@@ -42,6 +42,12 @@ for arch in arm64 amd64; do
 done
 lipo -create -output "$WORK/splitrouted" "$WORK/splitrouted-arm64" "$WORK/splitrouted-amd64"
 
+echo "==> the command line, both architectures"
+for arch in arm64 amd64; do
+  (cd "$ROOT/cli" && GOWORK=off CGO_ENABLED=0 GOOS=darwin GOARCH=$arch go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o "$WORK/splitroute-$arch" .)
+done
+lipo -create -output "$WORK/splitroute" "$WORK/splitroute-arm64" "$WORK/splitroute-amd64"
+
 echo "==> the app"
 # The sqlite3 package downloads its prebuilt library for both architectures at build time; that download fails now and then.
 n=0
@@ -54,10 +60,14 @@ done
 [ -d "$APP" ] || { echo "error: $APP was not built" >&2; exit 1; }
 mkdir -p "$APP/Contents/Resources"
 cp "$WORK/splitrouted" "$APP/Contents/Resources/splitrouted"
+# Not in Resources, where the old Swift app had a program of this name, nor in MacOS, where it is the app's own but for the case.
+mkdir -p "$APP/Contents/Helpers"
+cp "$WORK/splitroute" "$APP/Contents/Helpers/splitroute"
 
-# seal <app>: signs it inside out: the service program, then the app (which seals it). The entitlements are the app's own.
+# seal <app>: signs it inside out: the service program and the command line, then the app (which seals it). The entitlements are the app's own.
 seal() {
   codesign --force --sign "$ID" "$1/Contents/Resources/splitrouted"
+  codesign --force --sign "$ID" "$1/Contents/Helpers/splitroute"
   codesign --force --sign "$ID" --entitlements macos/Runner/Release.entitlements "$1"
   codesign --verify --deep --strict "$1"
   # "The same signature" is this: the same designated requirement as the app that is installed now. Anything else is a different app.

@@ -122,6 +122,7 @@ class WatchService : Service() {
         }
         if (paused > 0) b.addAction(Notification.Action.Builder(null, getString(R.string.pause_resume), action(ACTION_RESUME)).build())
         val title = getString(if (paused > 0) R.string.pause_title else R.string.watch_title)
+        if (paused == 0L) b.setContentText(getString(R.string.watch_text))
         // The system counts down to its end, beside the app's name.
         if (paused > 0) b.setWhen(paused).setUsesChronometer(true).setChronometerCountDown(true)
         return b.setSmallIcon(R.drawable.ic_stat_vpn).setContentTitle(title).setContentIntent(open).setOngoing(true).setShowWhen(paused > 0).build()

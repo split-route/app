@@ -15,7 +15,7 @@ class MainFlutterWindow: NSWindow {
         NativeBridge.shared.attach(flutterViewController.engine.binaryMessenger)
         CommandBridge.shared.attach(flutterViewController.engine)
         // The engine starts when its window shows, which it does not here.
-        if NativeBridge.shared.background { flutterViewController.engine.run(withEntrypoint: nil) }
+        if NativeBridge.shared.background || NativeBridge.shared.hidden { flutterViewController.engine.run(withEntrypoint: nil) }
 
         super.awakeFromNib()
 

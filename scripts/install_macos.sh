@@ -33,16 +33,24 @@ case $(uname -m) in arm64) GOARCH=arm64 ;; *) GOARCH=amd64 ;; esac
 BIN=$(mktemp -d)/splitrouted
 (cd "$CORE_DIR" && CGO_ENABLED=1 GOOS=darwin GOARCH=$GOARCH go build -trimpath -tags "$TAGS" -ldflags "-s -w -X main.version=$VERSION" -o "$BIN" ./cmd/splitrouted)
 
+echo "==> building the command line"
+CLI=$(dirname "$BIN")/splitroute
+(cd cli && CGO_ENABLED=0 GOOS=darwin GOARCH=$GOARCH go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o "$CLI" .)
+
 echo "==> building the app"
 flutter build macos --release
 APP="$APP_ROOT/build/macos/Build/Products/Release/Splitroute.app"
 [ -d "$APP" ] || { echo "error: $APP was not built" >&2; exit 1; }
 mkdir -p "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/Resources/splitrouted"
+# Not in Resources, where the old Swift app had a program of this name, nor in MacOS, where it is the app's own but for the case.
+mkdir -p "$APP/Contents/Helpers"
+cp "$CLI" "$APP/Contents/Helpers/splitroute"
 
 echo "==> signing with \"$ID\""
-# Inside out: the service program, then the app (which seals it). The entitlements are the app's own.
+# Inside out: the service program and the command line, then the app (which seals it). The entitlements are the app's own.
 codesign --force --sign "$ID" "$APP/Contents/Resources/splitrouted"
+codesign --force --sign "$ID" "$APP/Contents/Helpers/splitroute"
 codesign --force --sign "$ID" --entitlements macos/Runner/Release.entitlements "$APP"
 codesign --verify --strict "$APP"
 GOT=$(codesign -dr - "$APP" 2>&1 | sed -n 's/^designated => //p')

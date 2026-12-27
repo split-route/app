@@ -95,7 +95,7 @@ class RulesNotifier extends Notifier<RulesState> {
     return RulesState(
       rules: [
         for (final r in rows)
-          if (r.builtin == null || BuiltinRule.of(r.builtin)!.offered)
+          if (r.builtin == null || (BuiltinRule.of(r.builtin)?.offered ?? false))
             RoutingRule(
               id: r.id,
               name: r.name,
@@ -234,8 +234,8 @@ class RulesNotifier extends Notifier<RulesState> {
   }
 
   /// Adds a rule built from fields and rule-set addresses, after the service has checked every value; the addresses download after.
-  /// [after]: the rule it was copied from, which it follows. [before]: the rule it must be asked ahead of. Neither: it goes last.
-  Future<String?> addCustom(String name, Map<String, dynamic> spec, List<String> urls, {required RuleAction action, String? serverId, String? after, String? before}) async {
+  /// [after]: the rule it was copied from, which it follows. Without one it goes to the others of its action.
+  Future<String?> addCustom(String name, Map<String, dynamic> spec, List<String> urls, {required RuleAction action, String? serverId, String? after}) async {
     try {
       await _check(spec);
       final r = await _repo.addRule(
@@ -249,7 +249,6 @@ class RulesNotifier extends Notifier<RulesState> {
         entryCount: _specValues(spec),
       );
       if (after != null) await _placeAfter(after, r.id);
-      if (before != null) await _placeBefore(before, r.id);
       if (urls.isNotEmpty) unawaited(_fetch(r.id));
       return null;
     } on StoreError catch (e) {
@@ -259,11 +258,12 @@ class RulesNotifier extends Notifier<RulesState> {
     }
   }
 
-  /// Adds [m] to a custom rule, after the service has checked it.
-  Future<String?> addTo(String id, RuleMatch m) async {
+  /// Adds [matches] to a custom rule, after the service has checked them.
+  Future<String?> addTo(String id, List<RuleMatch> matches) async {
     try {
-      await _check({m.field: [m.value]});
-      await _repo.addToRule(id, m.field, m.value);
+      final fields = fieldsOf(matches);
+      await _check(fields);
+      await _repo.addToRule(id, fields);
       return null;
     } on StoreError catch (e) {
       return e.message;
@@ -271,10 +271,6 @@ class RulesNotifier extends Notifier<RulesState> {
       return e.message ?? 'The service refused the rule.';
     }
   }
-
-  /// Adds a rule with only [m], ahead of all others: what was picked by hand wins over the lists.
-  Future<String?> addFirst(String name, RuleMatch m, RuleAction action) async =>
-      addCustom(name, {m.field: [m.value]}, const [], action: action, before: (await _repo.rules(_profile)).firstOrNull?.id);
 
   /// Changes a custom rule: its name, fields and rule-set addresses, after the service has checked every value.
   Future<String?> editCustom(String id, String name, Map<String, dynamic> spec, List<String> urls) async {
@@ -322,11 +318,6 @@ class RulesNotifier extends Notifier<RulesState> {
   Future<void> _placeAfter(String id, String copy) async {
     final rows = await _repo.rules(_profile);
     await _repo.reorderRules(_profile, [for (final x in rows) if (x.id != copy) ...[x.id, if (x.id == id) copy]]);
-  }
-
-  Future<void> _placeBefore(String id, String added) async {
-    final rows = await _repo.rules(_profile);
-    await _repo.reorderRules(_profile, [for (final x in rows) if (x.id != added) ...[if (x.id == id) added, x.id]]);
   }
 
   /// Renames a rule of the person's own.

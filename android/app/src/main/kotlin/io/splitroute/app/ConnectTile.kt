@@ -89,6 +89,9 @@ class ConnectTile : TileService() {
         /** The notification [openApp] falls back on, and [alert]'s; the app removes it when it comes to the front. */
         const val SIGN_IN_NOTIFICATION = 2
 
+        /** The [alert] id of a server that stopped answering (lib/state/server_down.dart); removed when the app comes to the front too. */
+        const val SERVER_DOWN = "server_down"
+
         /**
          * Opens the app from the background (a sign-in the tile's connect needs). Android lets only a tile the panel still shows start an
          * activity from there; otherwise a notification does it when tapped. Without the notification permission there is only the app's
@@ -100,11 +103,13 @@ class ConnectTile : TileService() {
             post(ctx, title, text, CoreService.CHANNEL, R.string.notif_channel, NotificationManager.IMPORTANCE_LOW)
         }
 
-        /** A notification that opens the app, with a sound: the person is not looking at it. */
-        fun alert(ctx: Context, title: String, text: String) =
-            post(ctx, title, text, "alerts", R.string.alert_channel, NotificationManager.IMPORTANCE_DEFAULT)
+        /** A notification that opens the app, with a sound: the person is not looking at it. One with an [id] stands beside the others. */
+        fun alert(ctx: Context, title: String, text: String, id: String?) =
+            post(ctx, title, text, "alerts", R.string.alert_channel, NotificationManager.IMPORTANCE_DEFAULT, id)
 
-        private fun post(ctx: Context, title: String, text: String, channel: String, channelName: Int, importance: Int) {
+        fun cancelAlert(ctx: Context, id: String) = ctx.getSystemService(NotificationManager::class.java).cancel(id, SIGN_IN_NOTIFICATION)
+
+        private fun post(ctx: Context, title: String, text: String, channel: String, channelName: Int, importance: Int, tag: String? = null) {
             val i = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
             val nm = ctx.getSystemService(NotificationManager::class.java)
             val open = PendingIntent.getActivity(
@@ -118,6 +123,7 @@ class ConnectTile : TileService() {
                 Notification.Builder(ctx)
             }
             nm.notify(
+                tag,
                 SIGN_IN_NOTIFICATION,
                 builder.setSmallIcon(R.drawable.ic_stat_vpn).setContentTitle(title).setContentText(text).setStyle(Notification.BigTextStyle().bigText(text))
                     .setContentIntent(open).setAutoCancel(true).build(),

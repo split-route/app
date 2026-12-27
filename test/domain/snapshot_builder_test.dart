@@ -633,6 +633,21 @@ void overrideTests() {
     ];
 
     final set = Uint8List.fromList([1, 2, 3]);
+    test('only threat protection is marked, and only while it blocks', () {
+      List<bool> marked(String action) => [
+        for (final l in buildSnapshot(SnapshotInput(
+          vpn: true,
+          servers: const [],
+          rules: [rule('T', builtin: 'threats', source: 'builtin', action: action, url: 'https://example.com/t.srs'), rules[3]],
+          serviceRev: orderedRev,
+          listSets: (_) => [set],
+        )).snapshot.lists)
+          l.threat,
+      ];
+      expect(marked('block'), [true, false]);
+      expect(marked('direct'), [false, false]);
+    });
+
     test('a service that keeps the order gets the rules as they are; an older one by action, as it applies them', () {
       final now = buildSnapshot(SnapshotInput(vpn: true, servers: const [], rules: rules, serviceRev: orderedRev, listText: (r) => 'x.example\n', listSets: (_) => [set]));
       expect(names(now), ['Tunnel', 'LAN', 'Ads', 'Direct']);

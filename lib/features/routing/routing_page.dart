@@ -45,6 +45,7 @@ String ruleTitle(AppL10n l, RoutingRule r) => switch (BuiltinRule.of(r.builtin))
   BuiltinRule.apps => l.builtinApps,
   BuiltinRule.apple => l.builtinApple,
   BuiltinRule.ads => l.builtinAds,
+  BuiltinRule.threats => l.threatsTitle,
   BuiltinRule.country => l.builtinCountry,
   null => r.name,
 };
@@ -399,6 +400,7 @@ class _RuleRow extends ConsumerWidget {
         BuiltinRule.apps => LucideIcons.layoutGrid,
         BuiltinRule.apple => LucideIcons.apple,
         BuiltinRule.ads => LucideIcons.shieldBan,
+        BuiltinRule.threats => LucideIcons.shieldAlert,
         BuiltinRule.country => LucideIcons.earth,
         null => switch (rule.kind) {
             RuleKind.ready => LucideIcons.package,
@@ -530,7 +532,7 @@ class _FinalRow extends ConsumerWidget {
 
 /// Direct, Block or a server, as a menu in a capsule tinted by the action: a rule's, in its sheet, and the final route's.
 class RuleActionMenu extends ConsumerWidget {
-  const RuleActionMenu({super.key, required this.action, required this.serverId, required this.onPick, this.proxyWord = false});
+  const RuleActionMenu({super.key, required this.action, required this.serverId, required this.onPick, this.proxyWord = false, this.serversOnly = false});
   final RuleAction action;
   final String? serverId;
   final void Function(RuleAction action, String? serverId) onPick;
@@ -538,19 +540,22 @@ class RuleActionMenu extends ConsumerWidget {
   /// The active server is called Proxy (the final route's word for it).
   final bool proxyWord;
 
+  /// Only which server: Direct and Block are chosen beside it.
+  final bool serversOnly;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
     final l = AppL10n.of(context);
     final tone = actionTone(c, action);
-    final active = proxyWord ? l.actionTunnel : l.activeServer;
+    final active = serversOnly ? l.ruleActiveServer : proxyWord ? l.actionTunnel : l.activeServer;
     // Only the servers and their groups, not the pings and the tests that change all the time.
     final (servers, subscriptions) = ref.watch(serversProvider.select((s) => (s.servers, s.subscriptions)));
     final serverName = servers.where((s) => s.id == serverId).map((s) => s.name).firstOrNull;
     final text = action == RuleAction.tunnel ? (serverName ?? active) : actionLabel(l, action);
     return SprMenuButton<String>(
       minWidth: 220,
-      title: l.rulesAction,
+      title: serversOnly ? l.ruleServer : l.rulesAction,
       onSelected: (v) {
         if (v == 'direct') onPick(RuleAction.direct, null);
         if (v == 'block') onPick(RuleAction.block, null);
@@ -558,9 +563,11 @@ class RuleActionMenu extends ConsumerWidget {
         if (v.startsWith('s:')) onPick(RuleAction.tunnel, v.substring(2));
       },
       entries: [
-        SprMenuOption('direct', l.actionDirect, icon: actionIcon(RuleAction.direct), tone: c.accent, selected: action == RuleAction.direct),
-        SprMenuOption('block', l.actionBlock, icon: actionIcon(RuleAction.block), tone: c.danger, selected: action == RuleAction.block),
-        const SprMenuDivider(),
+        if (!serversOnly) ...[
+          SprMenuOption('direct', l.actionDirect, icon: actionIcon(RuleAction.direct), tone: c.accent, selected: action == RuleAction.direct),
+          SprMenuOption('block', l.actionBlock, icon: actionIcon(RuleAction.block), tone: c.danger, selected: action == RuleAction.block),
+          const SprMenuDivider(),
+        ],
         SprMenuOption('active', active, icon: actionIcon(RuleAction.tunnel), tone: c.success, selected: action == RuleAction.tunnel && serverId == null),
         for (final g in groupServers(servers, subscriptions)) ...[
           SprMenuHeader(g.title ?? l.addedServers),

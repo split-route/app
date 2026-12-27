@@ -218,6 +218,8 @@ class CoreService : VpnService() {
 
     /** The user revoked the VPN (or another VPN took over): bring the core down with it. */
     override fun onRevoke() {
+        Vpn.lost()
+        Engine.revoked()
         stopSelf()
     }
 
@@ -265,6 +267,9 @@ class CoreService : VpnService() {
 
     @Volatile private var killOn = false
     val killSwitchOn: Boolean get() = killOn
+
+    /** Whether the phone's VPN is this app's: its tunnel, or the kill switch's hole. */
+    val holdsTunnel: Boolean get() = synchronized(tunLock) { tun != null || hole != null }
     private var tunCoversAll = false
     private var holeRoutes: Pair<List<String>, List<String>> = emptyList<String>() to emptyList()
 

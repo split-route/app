@@ -71,7 +71,7 @@ class ServiceInstaller {
   /// Android: whether a connection is up or coming up in the running core (false when the core is not running, or only serves its API).
   static Future<bool> vpnActive() async => await _core.invokeMethod<bool>('vpnActive') ?? false;
 
-  /// Android: whether the VPN can start with no question (the permission is there, and no other VPN app has taken it).
+  /// Android: whether the VPN can start with no question (the permission is there, and no other app's VPN is up).
   static Future<bool> vpnAllowed() async => await _core.invokeMethod<bool>('vpnAllowed') ?? false;
 
   /// Runs `splitrouted <verb>` as root, after the OS asks the person. Returns why it failed, or null.

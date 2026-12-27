@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -18,6 +17,7 @@ import '../../core/widgets/basics.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/toast.dart';
 import '../../domain/deep_link.dart' show LinkImport, asciiHostOf, cleanLinkName, isSubscriptionLink;
+import '../../domain/server_file.dart';
 import '../../l10n/app_localizations.dart';
 import '../../native/native_api.dart' show ScreenCaptureDenied;
 import '../../state/app_state.dart';
@@ -435,21 +435,7 @@ Future<void> _importFile(BuildContext context, WidgetRef ref) async {
   if (paths.isNotEmpty && context.mounted) await importFiles(context, ref, paths);
 }
 
-const _maxFileBytes = 8 << 20;
 final _imageFile = RegExp(r'\.(png|jpe?g|heic|gif|tiff?|bmp|webp)$', caseSensitive: false);
-final _extension = RegExp(r'\.[^.]*$');
-String _fileName(String path) => path.split(RegExp(r'[\\/]')).last;
-
-/// An OpenVPN profile, by its name or, for a `.conf` (WireGuard's extension, and OpenVPN's on Linux), by what is in it.
-bool _isOpenVpn(String path, String text) =>
-    path.toLowerCase().endsWith('.ovpn') ||
-    (RegExp(r'^\s*remote\s+\S', multiLine: true).hasMatch(text) && !RegExp(r'^\s*\[Interface\]', multiLine: true, caseSensitive: false).hasMatch(text));
-
-Future<String> _readText(String path) async {
-  final f = File(path);
-  if (await f.length() > _maxFileBytes) throw const StoreError('The file is larger than 8 MB.');
-  return utf8.decode(await f.readAsBytes(), allowMalformed: true);
-}
 
 /// Files the system asked the app to open. Another app can send them too, so nothing is added before the person agrees: an OpenVPN
 /// profile by itself has its own dialog for that, anything else is asked here.
@@ -459,7 +445,7 @@ Future<void> importOpenedFiles(BuildContext context, WidgetRef ref, List<String>
     if (paths.length > 1 || !paths.single.toLowerCase().endsWith('.ovpn')) {
       final l = AppL10n.of(context);
       const shown = 8;
-      final names = [for (final p in paths.take(shown)) cleanLinkName(_fileName(p)), if (paths.length > shown) '…'].join('\n');
+      final names = [for (final p in paths.take(shown)) cleanLinkName(fileNameOf(p)), if (paths.length > shown) '…'].join('\n');
       final r = await showConfirm(context, title: l.openFilesTitle(paths.length), message: '${l.openFilesMsg}\n\n$names', confirmLabel: l.importBtn);
       if (!r.ok || !context.mounted) return;
     }
@@ -489,7 +475,7 @@ Future<void> importFiles(BuildContext context, WidgetRef ref, List<String> paths
     if (canReadQrImage && _imageFile.hasMatch(path)) return _importQrImage(context, ref, path);
     var openVpn = false;
     await _run(context, () async {
-      openVpn = _isOpenVpn(path, await _readText(path));
+      openVpn = isOpenVpnFile(path, await readServerFile(path));
       if (!openVpn) await _addFile(ref, path);
     });
     if (openVpn && context.mounted) await showOpenVpnImport(context, path);
@@ -501,11 +487,11 @@ Future<void> importFiles(BuildContext context, WidgetRef ref, List<String> paths
     try {
       ids.addAll(await _addFile(ref, path, test: false));
     } on StoreError catch (e) {
-      failed.add('${_fileName(path)}: ${e.message}');
+      failed.add('${fileNameOf(path)}: ${e.message}');
     } on GrpcError catch (e) {
-      failed.add('${_fileName(path)}: ${e.message ?? 'The service refused it.'}');
+      failed.add('${fileNameOf(path)}: ${e.message ?? 'The service refused it.'}');
     } on FileSystemException catch (e) {
-      failed.add('${_fileName(path)}: ${e.message}');
+      failed.add('${fileNameOf(path)}: ${e.message}');
     }
   }
   unawaited(ref.read(serversProvider.notifier).testAfterSync(ids));
@@ -531,10 +517,10 @@ Future<List<String>> _addFile(WidgetRef ref, String path, {bool test = true}) as
   if (canReadQrImage && _imageFile.hasMatch(path)) {
     text = (await _qrOfFile(ref, path) ?? const []).join('\n');
   } else {
-    text = await _readText(path);
+    text = await readServerFile(path);
   }
-  final name = _fileName(path).replaceFirst(_extension, '');
-  if (_isOpenVpn(path, text)) return [await n.addOpenVpn(name, text, test: test)];
+  final name = serverNameOf(path);
+  if (isOpenVpnFile(path, text)) return [await n.addOpenVpn(name, text, test: test)];
   // Share links, a WireGuard file, sing-box JSON: read like pasted text.
   final r = await n.addFromText(text, wireGuardName: name.isEmpty ? null : name, test: test);
   if (r.added == 0) throw StoreError(r.skipped.isEmpty ? 'No server found in the file.' : r.skipped.join('\n'));

@@ -51,6 +51,9 @@ final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
   /// opens the app. Dart ends it when it is done.
   private(set) var background = CommandLine.arguments.contains("--background")
 
+  /// Started by the command line (cli/main.go) to answer it: no window and no Dock icon until one is needed, but the menu bar item.
+  private(set) var hidden = CommandLine.arguments.contains("--hidden")
+
   var attached: Bool { channel != nil }
 
   func attach(_ messenger: FlutterBinaryMessenger) {
@@ -117,6 +120,9 @@ final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
     case "background.set":
       setBackgroundUpdates(call.arguments as? Bool ?? false)
       result(nil)
+    case "background.threats":
+      setThreatWake(call.arguments as? Bool ?? false)
+      result(nil)
     case "background.end":
       result(nil)
       if background {
@@ -151,7 +157,14 @@ final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
       let c = UNMutableNotificationContent()
       c.title = args?["title"] as? String ?? ""
       c.body = args?["body"] as? String ?? ""
-      UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
+      UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: args?["id"] as? String ?? UUID().uuidString, content: c, trigger: nil)) { _ in
+        DispatchQueue.main.async { result(nil) } // the system has it: an app started only for this may end now
+      }
+    case "notify.cancel":
+      if let id = call.arguments as? String {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [id])
+      }
       result(nil)
     case "qr.read":
       readQr(path: args?["path"] as? String, result)
@@ -179,22 +192,38 @@ final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
   /// app, out of sight. Not while the app runs: it updates by itself then, and a second start would bring its window up. When the app
   /// is gone the agent removes itself.
   private func setBackgroundUpdates(_ on: Bool) {
-    guard let id = Bundle.main.bundleIdentifier, let name = Bundle.main.executableURL?.lastPathComponent else { return }
-    let label = "\(id).updates"
-    let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/\(label).plist")
-    let script = """
+    guard let id = Bundle.main.bundleIdentifier else { return }
+    setAgent("updates", on, when: ["StartInterval": 3600], check: """
       due=$(/usr/bin/defaults read \(id) flutter.subDue 2>/dev/null) || exit 0
       [ "$(/bin/date +%s)" -ge "$((due / 1000))" ] || exit 0
+      """)
+  }
+
+  /// A launch agent that starts the app, out of sight, when the service has blocked a threat with no app there to tell of it: the service
+  /// writes the file then (`threatMark` in the core), and it was written just now, not when the Mac started.
+  private func setThreatWake(_ on: Bool) {
+    let mark = "/Library/Application Support/splitroute-next/threat"
+    setAgent("threats", on, when: ["WatchPaths": [mark]], check: """
+      at=$(/usr/bin/stat -f %m "\(mark)" 2>/dev/null) || exit 0
+      [ "$(($(/bin/date +%s) - at))" -lt 60 ] || exit 0
+      """)
+  }
+
+  /// Adds, changes or removes the launch agent [what], which runs [when] and starts the app in the background unless [check] ends first.
+  private func setAgent(_ what: String, _ on: Bool, when: [String: Any], check: String) {
+    guard let id = Bundle.main.bundleIdentifier, let name = Bundle.main.executableURL?.lastPathComponent else { return }
+    let label = "\(id).\(what)"
+    let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/LaunchAgents/\(label).plist")
+    let script = check + "\n" + """
       /usr/bin/pgrep -xq -U "$(/usr/bin/id -u)" \(name) && exit 0
       /usr/bin/open -gj -b \(id) --args --background || /bin/rm -f "$0"
       """
-    let agent: [String: Any] = [
+    let agent = when.merging([
       "Label": label,
       "ProgramArguments": ["/bin/sh", "-c", script, file.path],
-      "StartInterval": 3600,
       "ProcessType": "Background",
       "AssociatedBundleIdentifiers": [id],
-    ]
+    ]) { a, _ in a }
     let have = NSDictionary(contentsOf: file)
     if on ? have == agent as NSDictionary : have == nil { return }
     let domain = "gui/\(getuid())"
@@ -214,7 +243,7 @@ final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
         try PropertyListSerialization.data(fromPropertyList: agent, format: .xml, options: 0).write(to: file, options: .atomic)
         launchctl(["bootstrap", domain, file.path])
       } catch {
-        NSLog("updates with the app closed: %@", error.localizedDescription)
+        NSLog("the %@ launch agent: %@", what, error.localizedDescription)
       }
     }
   }
@@ -542,8 +571,9 @@ final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
   }
 
   func showWindow() {
-    if background {
+    if background || hidden {
       background = false
+      hidden = false
       NSApp.setActivationPolicy(.regular)
       NSApp.unhide(nil)
       if let m = hiddenTray { setTray(m) }
@@ -611,7 +641,7 @@ final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
 @main
 class AppDelegate: FlutterAppDelegate {
   override func applicationWillFinishLaunching(_ notification: Notification) {
-    if NativeBridge.shared.background { NSApp.setActivationPolicy(.accessory) }
+    if NativeBridge.shared.background || NativeBridge.shared.hidden { NSApp.setActivationPolicy(.accessory) }
     super.applicationWillFinishLaunching(notification)
   }
 

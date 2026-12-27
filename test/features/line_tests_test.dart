@@ -284,6 +284,24 @@ void main() {
     });
   }
 
+  testWidgets('before a test the empty boxes fill their columns; a number does not', (t) async {
+    t.view.physicalSize = const Size(300, 200);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    Widget page(SpeedRun? run) => MaterialApp(
+      theme: buildTheme(Brightness.dark),
+      localizationsDelegates: AppL10n.localizationsDelegates,
+      home: Scaffold(body: Builder(builder: (context) => EvenRow(SpeedFigure.of(AppL10n.of(context), context.c, run, bytes: false, wide: true).$1, gap: 10))),
+    );
+    await t.pumpWidget(page(null));
+    await t.pump(const Duration(seconds: 1));
+    expect([for (final i in [0, 1]) t.getSize(find.byType(SpeedSkeleton).at(i)).width], [145, 145]);
+    await t.pumpWidget(page(const SpeedRun(phase: SpeedPhase.done, progress: 1, down: 40, up: 8, at: 1)));
+    await t.pump(const Duration(seconds: 1));
+    expect(find.byType(SpeedSkeleton), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('a packet loss that could not be measured says so, and why when it is tapped', (t) async {
     const run = SpeedRun(phase: SpeedPhase.done, progress: 1, ping: 110, jitter: 3, down: 40, up: 8, at: 1);
     t.view.physicalSize = const Size(393, 600);

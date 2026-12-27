@@ -10,13 +10,15 @@ enum BuiltinRule {
   /// Not a list: IPv6 is refused as a whole (the service gives the tun an IPv6 address and answers IPv6 lookups empty), before any
   /// rule. Always first, never moved.
   ipv6(action: 'block', on: false, entries: 0),
-  // The order a new profile has them in: local traffic first (it never needs blocking, and it is the cheapest check), then the
-  // blocking before the direct lists, so an ad or malware name is refused even when a direct list has it.
-  lan(action: 'direct', on: true, entries: 14),
-  // Apps the person picks go direct (Android: they are left out of the VPN). Right after the LAN: a picked app is never blocked or
-  // proxied by a list after it.
-  apps(action: 'direct', on: false, entries: 0),
+  /// Known malware, phishing and crypto miner sites. Ahead of every other list, so none that goes direct lets one through; only the
+  /// person's own rules above it do. What it refuses is told of (`threatsProvider`).
+  threats(action: 'block', on: true, entries: 0),
+  // The blocking comes before the direct lists, so an ad is refused even when a direct list has it or a picked app asks for it.
   ads(action: 'block', on: false, entries: 0),
+  lan(action: 'direct', on: true, entries: 14),
+  // Apps the person picks go direct (Android: they are left out of the VPN). Right after the LAN: a picked app is never proxied by a
+  // list after it.
+  apps(action: 'direct', on: false, entries: 0),
   apple(action: 'direct', on: false, entries: 0),
   country(action: 'direct', on: true, entries: 0);
 
@@ -35,7 +37,8 @@ enum BuiltinRule {
     lan => 'Bypass LAN',
     apps => 'Bypass apps',
     apple => 'Apple services',
-    ads => 'Ads and malware',
+    threats => 'Threat protection',
+    ads => 'Block ads and trackers',
     country => 'Sites in a country',
   };
 
@@ -45,10 +48,11 @@ enum BuiltinRule {
   /// The rule-sets it downloads (one OR of them all), or null for one whose match is [spec]. The country rule's are its stored ones.
   List<String>? get ruleSets => switch (this) {
     apple => const ['$ruleSetBase/domain/apple.srs'],
-    ads => const [
-      '$ruleSetBase/domain/category-ads-all.srs',
+    ads => const ['$ruleSetBase/domain/category-ads-all.srs'],
+    threats => const [
       '$ruleSetBase/domain/malware.srs',
       '$ruleSetBase/domain/phishing.srs',
+      '$ruleSetBase/domain/cryptominers.srs',
       '$ruleSetBase/ip/malware.srs',
       '$ruleSetBase/ip/phishing.srs',
     ],

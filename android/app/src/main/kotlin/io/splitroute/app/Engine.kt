@@ -149,6 +149,11 @@ object Engine {
         get(ctx)
     }
 
+    /** The system ended the VPN (another app's took over): Dart turns the connection off, so that nothing takes it back. Any thread. */
+    fun revoked() {
+        main.post { if (ready) core?.invokeMethod("tile", "revoked") }
+    }
+
     /** The engine is let go again once Dart has decided (it stays when that was to connect). */
     private fun tell(what: String) {
         core?.invokeMethod("tile", what, object : MethodChannel.Result {
@@ -216,13 +221,15 @@ object Engine {
             "start" -> {
                 val ask = call.argument<Boolean>("ask") ?: true
                 // Proxy mode has no tunnel: nothing to ask the system for.
-                val consent = if (call.argument<Boolean>("vpn") ?: true) VpnService.prepare(ctx) else null
+                val vpn = call.argument<Boolean>("vpn") ?: true
+                val apiOnly = call.argument<Boolean>("api_only") ?: false
+                // Not asked for by the person: another app's VPN is left alone, and without the right to be the VPN the core still runs
+                // its control API (no tunnel), so servers can be added and tested.
+                if (!ask) return result.success(launch(ctx, call, apiOnly = (vpn && !Vpn.takeIfFree(ctx)) || apiOnly))
+                val consent = if (vpn) VpnService.prepare(ctx) else null
                 val a = activity
                 when {
-                    consent == null -> result.success(launch(ctx, call, apiOnly = call.argument<Boolean>("api_only") ?: false))
-                    // No permission yet and none to ask for: the core still runs its control API (no tunnel), so servers can be
-                    // added and tested before the first connection.
-                    !ask -> result.success(launch(ctx, call, apiOnly = call.argument<Boolean>("api_only") ?: true))
+                    consent == null -> result.success(launch(ctx, call, apiOnly = apiOnly))
                     // No screen to ask through (the tile opens the app when the permission is missing, so this is a rare race).
                     a == null -> result.success(false)
                     else -> a.askVpn(consent, call, result)
@@ -235,8 +242,9 @@ object Engine {
                 WatchService.refresh(ctx)
                 result.success(null)
             }
-            // Whether the VPN can start with no question: the permission is there, and no other app has taken it.
-            "vpnAllowed" -> result.success(VpnService.prepare(ctx) == null)
+            // Whether the VPN can start with no question: the permission is there, and no other app's VPN is up.
+            "vpnAllowed" -> result.success(Vpn.allowed(ctx) && !Vpn.other(ctx))
+            "vpnOther" -> result.success(Vpn.other(ctx))
             "background.set" -> {
                 UpdateJob.schedule(ctx, call.arguments as? Boolean ?: false)
                 result.success(null)
@@ -290,7 +298,12 @@ object Engine {
             }
             // Something the person should know while the app is not on screen (the server stopped answering).
             "alert" -> {
-                ConnectTile.alert(ctx, call.argument<String>("title") ?: "", call.argument<String>("text") ?: "")
+                ConnectTile.alert(ctx, call.argument<String>("title") ?: "", call.argument<String>("text") ?: "", call.argument<String>("id"))
+                result.success(null)
+            }
+            // It is over (the server answers again).
+            "alert.cancel" -> {
+                (call.arguments as? String)?.let { ConnectTile.cancelAlert(ctx, it) }
                 result.success(null)
             }
             // The Wi-Fi's name and access point, after asking for the permission it takes; null when that was refused.

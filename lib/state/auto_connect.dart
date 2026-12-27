@@ -70,9 +70,12 @@ class AutoConnectNotifier extends Notifier<void> {
     if (!ref.mounted || n.kind.isEmpty) return;
     final trusted = _trusted(n), stay = networkStay(n, trusted: trusted);
     if (!p().get(K.autoConnect) || stay == p().get(D.autoNetwork)) return;
+    final wants = autoConnectWants(n, trusted: trusted, mobile: p().get(K.autoConnectMobile), holdOn: p().get(K.killSwitch) && !p().get(D.proxyMode));
+    // Another app's VPN is the person's own choice: it is neither ended nor complained about, and this network is looked at again later.
+    if (wants == true && !p().get(D.proxyMode) && await native.otherVpn()) return;
+    if (!ref.mounted) return;
     final prefs = ref.read(prefsProvider.notifier);
     await prefs.set(D.autoNetwork, stay);
-    final wants = autoConnectWants(n, trusted: trusted, mobile: p().get(K.autoConnectMobile), holdOn: p().get(K.killSwitch) && !p().get(D.proxyMode));
     if (wants == null || wants == p().get(D.vpnOn)) return;
     final l = l10nFor(p().get(K.locale));
     if (wants) {

@@ -138,6 +138,10 @@ class _Amounts extends StatelessWidget {
   );
 }
 
+/// The network and what the traffic was read as: "TCP · TLS".
+String connectionKind(AppL10n l, String network, String protocol) =>
+    [network.toUpperCase(), if (network == 'icmp') l.connPing, if (protocol.isNotEmpty) protocol.toUpperCase()].join(' · ');
+
 /// What a row and the details say of a connection, in the app's words.
 class _Words {
   /// [watch] is for a build; an action reads.
@@ -157,7 +161,7 @@ class _Words {
 
   /// What a row says where the app's name goes. A ping (ICMP) has no port, so nothing says which app sent it.
   String sender(pb.Connection c) => c.app.isEmpty && _ping(c) ? l.connPing : appName(c);
-  String kind(pb.Connection c) => [c.network.toUpperCase(), if (_ping(c)) l.connPing, if (c.protocol.isNotEmpty) c.protocol.toUpperCase()].join(' · ');
+  String kind(pb.Connection c) => connectionKind(l, c.network, c.protocol);
   static bool _ping(pb.Connection c) => c.network == 'icmp';
 
   Server? server(pb.Connection c) => _servers[c.tunnel];

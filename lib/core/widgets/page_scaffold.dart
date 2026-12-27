@@ -22,7 +22,7 @@ mixin SprBack on Widget {}
 /// A page: a title with its buttons on top (a rule shows under it once the content scrolls) and the content below,
 /// centered and at most 860 wide. Choosing the open page in the sidebar again scrolls it to the top.
 class SprPageScaffold extends ConsumerStatefulWidget {
-  const SprPageScaffold({super.key, this.title, this.actions, this.header, this.leading, required this.children, this.maxWidth = 860, this.centerVertically = false, this.empty, this.body, this.footer});
+  const SprPageScaffold({super.key, this.title, this.actions, this.header, this.leading, required this.children, this.maxWidth = 860, this.centerVertically = false, this.empty, this.body, this.footer, this.titleOnScroll = false});
 
   final String? title;
   final Widget? actions;
@@ -47,6 +47,9 @@ class SprPageScaffold extends ConsumerStatefulWidget {
   /// Under the content and always in reach: a phone's page that has no navigation bar.
   final Widget? footer;
 
+  /// The content starts with a large heading of its own: [title] fades in once that has scrolled away.
+  final bool titleOnScroll;
+
   @override
   ConsumerState<SprPageScaffold> createState() => _SprPageScaffoldState();
 }
@@ -55,12 +58,21 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
   final _scroll = ScrollController();
   bool _scrolled = false;
 
+  /// The large heading at the top of the content is out of sight.
+  bool _past = false;
+
   @override
   void initState() {
     super.initState();
     _scroll.addListener(() {
       final s = _scroll.hasClients && _scroll.offset > 2;
-      if (s != _scrolled) setState(() => _scrolled = s);
+      final past = _scroll.hasClients && _scroll.offset > 40;
+      if (s != _scrolled || (widget.titleOnScroll && past != _past)) {
+        setState(() {
+          _scrolled = s;
+          _past = past;
+        });
+      }
     });
   }
 
@@ -82,15 +94,16 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
       leading: end(widget.leading, EdgeInsetsDirectional.only(start: widget.leading is SprBack ? 0 : 6)),
       middle: widget.title == null
           ? null
-          : Text(
-              widget.title!,
-              style: AppText.title.copyWith(color: c.ink),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+          : _title(c),
       trailing: end(widget.actions, const EdgeInsetsDirectional.only(end: 6)),
       middleSpacing: 8,
     );
+  }
+
+  Widget _title(AppColors c) {
+    final text = Text(widget.title!, style: AppText.title.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis);
+    if (!widget.titleOnScroll) return text;
+    return AnimatedOpacity(opacity: _past ? 1 : 0, duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : kMed, child: text);
   }
 
   @override
@@ -128,12 +141,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
                               alignment: AlignmentDirectional.centerStart,
                               child: widget.title == null
                                   ? const SizedBox.expand()
-                                  : Text(
-                                      widget.title!,
-                                      style: AppText.title.copyWith(color: c.ink),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
+                                  : _title(c),
                             ),
                           ),
                           if (widget.actions != null) _quiet(widget.actions)!,
@@ -195,9 +203,12 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
 
 /// A group of settings: a small title over a panel of rows.
 class SprSection extends StatelessWidget {
-  const SprSection({super.key, this.title, required this.children, this.footer, this.gap = 20, this.boxed = true});
+  const SprSection({super.key, this.title, this.action, required this.children, this.footer, this.gap = 20, this.boxed = true});
 
   final String? title;
+
+  /// At the end of the title's line: a small button for all the rows.
+  final Widget? action;
   final List<Widget> children;
   final String? footer;
 
@@ -228,11 +239,11 @@ class SprSection extends StatelessWidget {
         children: [
           if (title != null)
             Padding(
-              padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
-              child: Text(
-                title!,
-                style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600),
-              ),
+              padding: EdgeInsetsDirectional.only(start: 4, bottom: action == null ? 8 : 4),
+              child: Row(children: [
+                Expanded(child: Text(title!, style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
+                ?action,
+              ]),
             ),
           if (boxed) SprPanel(child: rows) else _RowEdge(child: rows),
           if (footer != null)

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../control/approvals.dart';
 import '../../core/platform.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
@@ -21,17 +22,21 @@ import '../../state/deep_links.dart';
 import '../../state/native_events.dart';
 import '../../state/opened_files.dart';
 import '../../state/prefs.dart';
-import '../../state/server_down.dart';
 import '../../state/service_install.dart' show serviceInstallProvider, serviceUpdateDueProvider;
 import '../../state/services.dart' show killAlwaysProvider, nativeProvider;
 import '../../state/speed_test.dart' show speedTestProvider;
 import '../../state/subscription_alert.dart';
+import '../../state/threats.dart';
+import '../../state/whats_new.dart';
 import '../connections/connections_page.dart';
 import '../home/home_page.dart';
+import '../more/approval_dialog.dart';
+import '../more/control_page.dart';
 import '../more/diagnosis_page.dart';
 import '../more/leak_page.dart';
 import '../more/more_page.dart';
 import '../more/speed_page.dart';
+import '../more/threats_page.dart';
 import '../more/tool_page.dart';
 import '../more/warp_page.dart';
 import '../routing/routing_page.dart';
@@ -46,6 +51,7 @@ import '../settings/licenses_page.dart';
 import '../settings/logs_page.dart';
 import '../settings/settings_tabs.dart';
 import '../shared/actions.dart' show setProxyMode;
+import '../shared/whats_new_dialog.dart';
 import '../statistics/statistics_page.dart';
 import '../statistics/usage_page.dart';
 import 'bottom_nav.dart';
@@ -94,6 +100,8 @@ class Shell extends ConsumerWidget {
           Destination.licenses => const LicensesPage(),
           Destination.logs => const LogsPage(),
           Destination.usage => const UsagePage(),
+          Destination.control => const ControlPage(),
+          Destination.threats => const ThreatsPage(),
         };
 
   /// A page change follows the navigation that was used. With the sidebar the pages are in a column, so the new page slides in from
@@ -166,25 +174,6 @@ class Shell extends ConsumerWidget {
     if (ok) then();
   }
 
-  /// The chosen server stopped answering: Auto is offered when its group has it, else the person is told and shown the servers.
-  Future<void> _askServerDown(BuildContext context, WidgetRef ref, ServerDown? s) async {
-    if (s == null) return;
-    ref.read(serverDownProvider.notifier).clear();
-    final l = AppL10n.of(context);
-    final yes = (await showConfirm(
-      context,
-      title: l.serverDownTitle,
-      message: s.auto ? l.serverDownAuto(s.name) : l.serverDownMsg(s.name),
-      confirmLabel: s.auto ? l.serverDownSwitch : l.goToServers,
-      cancelLabel: s.auto ? null : l.close,
-    )).ok;
-    if (!yes || !context.mounted) return;
-    if (!s.auto) return ref.read(navProvider.notifier).go(Destination.servers);
-    // Not when another server, or Auto, was chosen while the question was open (the menu bar item, the tile).
-    final p = ref.read(prefsProvider);
-    if (p.get(D.selectedServer) == s.id && p.get(D.autoGroup).isEmpty) await ref.read(serversProvider.notifier).selectAuto(s.groupId);
-  }
-
   /// Data or days running out: one subscription's own page is a tap away, where its provider named one.
   Future<void> _showSubscriptionAlerts(BuildContext context, WidgetRef ref, List<SubscriptionAlert> alerts) async {
     if (alerts.isEmpty) return;
@@ -209,6 +198,15 @@ class Shell extends ConsumerWidget {
     ref.listen(serviceUpdateDueProvider, (_, due) {
       if (due) ref.read(serviceInstallProvider.notifier).updateOnce();
     });
+    ref.listen(approvalsProvider, (_, a) {
+      if (a != null) showApprovals(context, ref);
+    });
+    // Asked while there was no window yet (the app started by the command line).
+    if (ref.read(approvalsProvider) != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) showApprovals(context, ref);
+      });
+    }
     ref.listen(modeAskProvider, (_, _) => setProxyMode(context, ref, true));
     // Wherever the person is by then: a test goes on while another page is open.
     ref.listen(speedTestProvider, (was, s) {
@@ -223,7 +221,25 @@ class Shell extends ConsumerWidget {
         if (context.mounted) _askWarpSetup(context, ref, ref.read(warpSetupProvider));
       });
     }
-    ref.listen(serverDownProvider, (_, s) => _askServerDown(context, ref, s));
+    ref.listen(unseenThreatsProvider, (_, t) {
+      if (t.isNotEmpty) unawaited(showUnseenThreats(context, ref));
+    });
+    // Those from before there was a Shell.
+    if (ref.read(unseenThreatsProvider).isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) unawaited(showUnseenThreats(context, ref));
+      });
+    }
+    ref.listen(threatWatchProvider, (_, t) {
+      if (t != null) showToast(context, AppL10n.of(context).threatToast(t.site));
+    });
+    ref.listen(whatsNewProvider, (_, s) async {
+      final notes = s.value ?? const [];
+      if (notes.isEmpty) return;
+      final prefs = ref.read(prefsProvider.notifier);
+      await showWhatsNew(context, notes);
+      await prefs.set(D.seenVersion, notes.first.version);
+    });
     ref.listen(subscriptionAlertProvider, (_, s) => _showSubscriptionAlerts(context, ref, s));
     // One asked for before there was a screen (Android: the tile's attempt, the app opened for it): asked once the first frame is up.
     if (ref.read(signInRequestProvider) != null) {

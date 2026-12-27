@@ -17,6 +17,8 @@ abstract final class K {
   static const onboarded = PrefKey<bool>('onboarded', false); // the first-run page was finished
   static const speedUnit = PrefKey<String>('speedUnit', 'bits'); // bits | bytes
   static const showDisconnectMessage = PrefKey<bool>('showDisconnectMessage', false);
+  static const serverDownNotice = PrefKey<bool>('serverDownNotice', false); // a notification when the chosen server stops answering
+  static const threatNotice = PrefKey<bool>('threatNotice', true); // a notification when a program tries to reach a known threat
   static const tlsFragment = PrefKey<bool>('tlsFragment', false);
   static const tlsRecordFragment = PrefKey<bool>('tlsRecordFragment', false);
   static const killSwitch = PrefKey<bool>('killSwitch', false);
@@ -77,6 +79,8 @@ abstract final class K {
   static const statistics = PrefKey<bool>('statistics', true); // keep how much went through
   static const usage = PrefKey<bool>('usage', true); // ... and which app, site and server it belonged to (only with statistics)
   static const collapsed = PrefKey<String>('collapsed', ''); // comma separated group ids
+  static const control = PrefKey<bool>('control', false); // other programs may drive the app: the command line and MCP (see lib/control)
+  static const controlPrivate = PrefKey<bool>('controlPrivate', false); // ... and read what was visited: connections, usage, logs
   static const hideDisabledRules = PrefKey<bool>('hideDisabledRules', false); // Routing leaves out rules that were off when it opened
 }
 
@@ -156,6 +160,9 @@ abstract final class D {
   /// The stay on a network auto-connect last acted on (see `networkStay`): it acts once on each.
   static const autoNetwork = PrefKey<String>('autoNetwork', '');
 
+  /// The version whose changes the person has seen (whats_new.dart).
+  static const seenVersion = PrefKey<String>('seenVersion', '');
+
   /// The speeds beside the menu bar icon while connected (macOS, like Shadowrocket's speed view).
   static const traySpeed = PrefKey<bool>('traySpeed', false);
 
@@ -185,6 +192,13 @@ abstract final class D {
 
   /// The stage of data and time each subscription's person was last told of (see `subscriptionAlerts`), as JSON.
   static const subAlerts = PrefKey<String>('subAlerts', '{}');
+
+  /// Threat protection came on with an update, and the person has not seen Home say so.
+  static const threatsNew = PrefKey<bool>('threatsNew', false);
+
+  /// Up to when (ms since 1970) the blocked threats were looked at, and up to when their history was cleared (the service still has it).
+  static const threatsSeen = PrefKey<int>('threatsSeen', 0);
+  static const threatsCleared = PrefKey<int>('threatsCleared', 0);
 
   /// When a paused connection comes back (ms since 1970); 0: no pause. Android's WatchService reads it too.
   static const pausedUntil = PrefKey<int>('pausedUntil', 0);

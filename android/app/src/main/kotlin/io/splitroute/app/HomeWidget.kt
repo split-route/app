@@ -7,7 +7,6 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -179,7 +178,7 @@ object HomeWidget {
     private fun tap(ctx: Context, up: Boolean, empty: Boolean): PendingIntent = when {
         up -> activity(ctx, 11, Intent(ctx, StopConfirmActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         empty -> activity(ctx, 10, app(ctx))
-        VpnService.prepare(ctx) != null -> activity(ctx, 12, app(ctx).putExtra(ConnectTile.EXTRA_CONNECT, true))
+        !Vpn.allowed(ctx) -> activity(ctx, 12, app(ctx).putExtra(ConnectTile.EXTRA_CONNECT, true))
         else -> broadcast(ctx, 13, ACTION_CONNECT)
     }
 

@@ -22,6 +22,8 @@ extension DestinationMeta on Destination {
         Destination.licenses => l.licenses,
         Destination.logs => l.logs,
         Destination.usage => l.usageCardTitle,
+        Destination.control => l.controlTitle,
+        Destination.threats => l.threatsTitle,
       };
 
   IconData get icon => switch (this) {
@@ -41,5 +43,7 @@ extension DestinationMeta on Destination {
         Destination.licenses => LucideIcons.scale,
         Destination.logs => LucideIcons.scrollText,
         Destination.usage => LucideIcons.chartNoAxesColumn,
+        Destination.control => LucideIcons.bot,
+        Destination.threats => LucideIcons.shieldAlert,
       };
 }

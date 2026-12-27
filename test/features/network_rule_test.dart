@@ -32,7 +32,9 @@ void main() {
     await settle();
     unawaited(showAddRule(t.element(find.text('Final route'))));
     await settle();
-    await t.tap(find.text('Add manually').last);
+    await t.tap(find.text('Add sites or addresses').last);
+    await settle();
+    await t.tap(find.widgetWithText(SprButton, 'Advanced').last);
     await settle();
     await t.enterText(find.descendant(of: find.byType(SprDialog), matching: find.byType(EditableText)).first, 'At home');
     final fold = find.text('Network you are on');

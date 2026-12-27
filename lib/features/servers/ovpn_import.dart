@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -12,6 +11,8 @@ import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/dialogs.dart';
+import '../../domain/credentials.dart' show takeOvpnSignIn;
+import '../../domain/server_file.dart';
 import '../../domain/snapshot_builder.dart' show Secret;
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
@@ -62,17 +63,19 @@ class _OpenVpnImportState extends ConsumerState<_OpenVpnImport> {
       _error = null;
     });
     try {
-      final f = File(path);
-      if (await f.length() > 8 << 20) throw const StoreError('The file is larger than 8 MB.');
-      final text = utf8.decode(await f.readAsBytes(), allowMalformed: true);
-      final file = path.split(RegExp(r'[\\/]')).last;
+      final text = await readServerFile(path);
       final check = await ref.read(apiProvider).checkProfile(text);
       if (!mounted) return;
       setState(() {
-        _file = file;
+        _file = fileNameOf(path);
         _text = text;
         _check = check;
-        _name.text = file.replaceFirst(RegExp(r'\.[^.]*$'), '');
+        _name.text = serverNameOf(path);
+        // The profile's own sign-in, for the person to see, change or clear.
+        final own = takeOvpnSignIn(text);
+        _user.text = own?.username ?? '';
+        _pass.text = own?.password ?? '';
+        _key.text = '';
         if (check.refused.isNotEmpty) _error = check.refused;
       });
     } on StoreError catch (e) {
@@ -98,7 +101,7 @@ class _OpenVpnImportState extends ConsumerState<_OpenVpnImport> {
           .addOpenVpn(
             _name.text.trim().isEmpty ? _file : _name.text.trim(),
             _text,
-            signIn: _saving ? Secret(username: _user.text, password: _pass.text, keyPassword: _key.text) : null,
+            signIn: Secret(username: _user.text, password: _pass.text, keyPassword: _key.text),
           );
       if (mounted) Navigator.pop(context);
     } on StoreError catch (e) {

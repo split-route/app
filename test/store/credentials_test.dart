@@ -115,4 +115,15 @@ void main() {
       expect(secrets.hasCredentials('t9', 'wireguard', text), isFalse, reason: 'a server whose credentials are gone');
     });
   });
+
+  test("an OpenVPN profile's own sign-in is taken out of it, and the profile still asks for one", () {
+    for (final nl in ['\n', '\r\n']) {
+      final own = takeOvpnSignIn(['client', '<auth-user-pass>', 'me@x.example', 'p a:ss ', '</auth-user-pass>', 'verb 3', ''].join(nl))!;
+      expect((own.username, own.password), ('me@x.example', 'p a:ss '));
+      expect(own.profile.split(RegExp(r'\r?\n')), ['client', 'auth-user-pass', 'verb 3', '']);
+    }
+    for (final none in ['client\nauth-user-pass\n', '<auth-user-pass>\nonly\n</auth-user-pass>\n', '<auth-user-pass>\n</auth-user-pass>\n', '# <auth-user-pass>\n# u\n# p\n# </auth-user-pass>\n']) {
+      expect(takeOvpnSignIn(none), isNull, reason: none);
+    }
+  });
 }
