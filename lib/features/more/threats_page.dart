@@ -97,7 +97,6 @@ class _ThreatsPageState extends ConsumerState<ThreatsPage> {
           action: threats.isEmpty
               ? null
               : SprButton(l.testHistoryClear, icon: LucideIcons.trash2, kind: SprButtonKind.plain, tone: c.inkSecondary, compact: true, onPressed: _clear),
-          footer: threats.isEmpty ? null : l.threatsHistoryNote,
           children: [
             if (threats.isEmpty) SprFormRow(title: l.threatsNone),
             for (final t in threats.take(200))

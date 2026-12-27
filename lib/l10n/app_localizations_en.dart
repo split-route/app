@@ -4589,9 +4589,6 @@ class AppL10nEn extends AppL10n {
   String get threatsBlocked => 'Blocked in the last 30 days';
 
   @override
-  String get threatsHistoryNote => 'This list stays on this device.';
-
-  @override
   String get threatsNone => 'No threats blocked in the last 30 days.';
 
   @override
