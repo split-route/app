@@ -60,6 +60,32 @@ in CI).
   `Chip2`), and it reads as ours at the call site. Feature widgets are named for what they show (`ServerRow`), without the prefix.
 - Generated code (`*.g.dart`, `lib/l10n/app_localizations*.dart`, `lib/wire/`) is never edited and not linted; run its generator.
 
+## Adding rules
+
+- Every place that adds sites, addresses or apps to a rule uses the same dialog (`lib/features/routing/add_to_rule.dart`): the Rules page types them (`showAddSites`), Live connections and Statistics bring theirs (`showAddToRule`). A rule that is a plain list opens in the simple editor, any other in the full one, which is also behind Advanced.
+- What is typed goes through `parseSites` (`lib/domain/rule_match.dart`): a site is taken with everything under it and a subdomain alone, until the person changes it on its row.
+- `Repository.addRule` alone decides where a new rule goes: block, then direct, then tunnel. One that names sites, addresses or apps goes ahead of the built-in rules, so that a site of the country rule can be sent through the VPN; any other goes after them.
+
+## Threat protection
+
+- The built-in rule `threats` blocks known malware, phishing and miner sites and is on by default. It is ahead of the other built-in rules, so none of them lets a threat through; only the person's own rules above it do ("Allow this site").
+- Its list is sent with `threat` set, and the service's status then has what it refused (`threats`, API rev 50). `ThreatWatchNotifier` (`lib/state/threats.dart`) keeps it 30 days in `threat_rows` and tells the person: a browser's blocked site is only named in passing, any other program's is a notification, and a dialog in the app, unless the person turned that off.
+- The rows say which sites were asked for: they are not in a backup, not in a log, and `list_threats` is `private`.
+- On a Mac with the app closed, the service writes a file when it blocks a threat (`threatMark` in the core); a launch agent (`setThreatWake`) then starts the app out of sight to say so.
+- Say "blocks known threats", never "protects from malware": it sees connections, not files.
+
+## Agents and the command line
+
+`lib/control/` is what other programs can have the app do (macOS). `controlActions` lists the actions once; the MCP server and the command line (`cli/`, Go, no dependencies, in the app at `Contents/Helpers/splitroute`) both offer exactly these.
+
+- The app listens on a Unix socket in a folder only the user can open, and only while MCP server on More > Agents and command line is on (off by default). Any program the user runs can then connect, so nothing it asks for is trusted.
+- An action checks its arguments in `prepare`, before anything changes. One that takes protection away, moves traffic or deletes gives an `Ask`: the person answers it in the program that calls when it can show a question (MCP's elicitation; the command line at a terminal), else in the app. An answer from the program is only as good as the program.
+- An action with `cuts` that the person was not asked about is undone after 60 seconds unless `keep_changes` is called (`undo.dart`); one they approved stays. The command line keeps its changes at once.
+- Never return a secret (password, key, subscription address). What tells which sites were visited is `private`: it needs its own switch.
+- An answer says what is, not what was asked for: `use_server` waits for the server to come up, a server that was never tried is `not_tested` and not failed, and a question nobody answered is `timed_out` and not `declined`. `recent_changes` (`changes.dart`) tells who changed what.
+- A new setting goes in `controlSettings` too, with the check its page has.
+- `cd cli && go test ./...` tests the command line; `SPLITROUTE_SOCKET` points it at another socket.
+
 ## Upgrading the person's data
 
 At every start `AppUpgrader` (`lib/store/app_upgrader.dart`) opens the database, which runs drift's schema migration, then each

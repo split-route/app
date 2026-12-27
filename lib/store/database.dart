@@ -188,6 +188,37 @@ class UsageRows extends Table {
   bool get withoutRowId => true;
 }
 
+/// A request that the threat protection rule refused, as the service reports it: one app's to one site. Merged by the service's id, so one
+/// that is reported again never counts twice. They say which sites were asked for: kept [Repository.threatDays] days, and never in a backup.
+class ThreatRows extends Table {
+  /// The service's, new for every run of its engine.
+  TextColumn get id => text()();
+
+  /// The program's path, the package on Android; empty when unknown.
+  TextColumn get app => text()();
+
+  /// The name asked for, or the address when only that is known.
+  TextColumn get site => text()();
+  IntColumn get port => integer()();
+
+  /// tcp, udp or icmp (a ping), and what the traffic was read as (tls, http, quic, ...), empty when it was not.
+  TextColumn get network => text().withDefault(const Constant(''))();
+  TextColumn get protocol => text().withDefault(const Constant(''))();
+
+  /// Empty when only the name is known.
+  TextColumn get address => text().withDefault(const Constant(''))();
+  IntColumn get attempts => integer()();
+
+  /// In milliseconds since 1970, as is [last].
+  IntColumn get first => integer()();
+  IntColumn get last => integer()();
+
+  /// When the person was told of it; 0: not.
+  IntColumn get told => integer().withDefault(const Constant(0))();
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// A finished speed or leak test, as JSON (`SpeedRun`, `LeakState`). The person's own address is
 /// masked in it.
 class TestRuns extends Table {
@@ -247,11 +278,11 @@ class AutoModeServers extends Table {
 }
 
 @DriftDatabase(
-  tables: [Subscriptions, Servers, Profiles, Rules, TrafficBuckets, Meta, AutoModes, AutoModeServers, TestRuns, UsageRows],
+  tables: [Subscriptions, Servers, Profiles, Rules, TrafficBuckets, Meta, AutoModes, AutoModeServers, TestRuns, UsageRows, ThreatRows],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
-  static const version = 17;
+  static const version = 19;
 
   /// The database in [file], created 0600: it holds what a server needs that is not a secret (its keys and passwords are in
   /// `Secrets`), and the person's rules. Opening is lazy: the first query opens it and runs any migration ([AppUpgrader] does that
@@ -298,6 +329,8 @@ class AppDatabase extends _$AppDatabase {
       await customStatement('PRAGMA foreign_keys = ON');
       // A built-in rule a newer app has (or one this system now offers) is added to every profile; a no-op once they have them all.
       await transaction(() async {
+        // Only development builds had this one. Any other the app does not know is a newer version's, kept for when the person is back on it.
+        await (delete(rules)..where((r) => r.builtin.equals('dns'))).go();
         for (final p in await select(profiles).get()) {
           await addBuiltinRules(p.id, fresh: false);
         }
@@ -327,7 +360,8 @@ class AppDatabase extends _$AppDatabase {
   Future<void> _builtinIndex() => customStatement('CREATE UNIQUE INDEX IF NOT EXISTS rules_builtin ON rules (profile_id, builtin) WHERE builtin IS NOT NULL');
 
   /// Gives [profileId] the built-in rules it does not have, before its own rules, each as a new profile starts it ([fresh]) or, for a
-  /// profile that already routes ([fresh] false), so that nothing changes: the LAN direct (the service always kept it so), the rest off.
+  /// profile that already routes ([fresh] false), so that nothing routes differently: the LAN direct (the service always kept it so), the
+  /// rest off. Threat protection is on in those too, and noted in [Meta], for the app to say so once.
   /// [ipv6] is the Block IPv6 rule's state (the setting it replaces).
   Future<void> addBuiltinRules(String profileId, {bool fresh = true, bool? ipv6}) async {
     final have = {for (final r in await (select(rules)..where((r) => r.profileId.equals(profileId))).get()) ?r.builtin};
@@ -335,23 +369,27 @@ class AppDatabase extends _$AppDatabase {
     if (add.isEmpty) return;
     // A rule of the person's own named like a built-in is renamed (names are unique per profile).
     for (final b in add) {
-      await customStatement(
-        "UPDATE rules SET name = substr(name, 1, 52) || ' (own)' WHERE profile_id = ? AND builtin IS NULL AND lower(name) = lower(?)",
-        [profileId, b.storedName],
-      );
+      await _freeName(b.storedName, profileId);
     }
     // Each goes right after the built-in before it in the enum's order (first when there is none), so a rule a newer app adds lands
     // where a new profile would have it, before the person's own.
     for (final b in add) {
       final before = BuiltinRule.values.take(b.index).map((x) => x.name).toList();
-      final at = before.isEmpty
+      // Threat protection goes ahead of the other built-in rules, but after the person's own ahead of those: they are its exceptions.
+      final first = b != BuiltinRule.threats
+          ? null
+          : (await customSelect(
+              "SELECT MIN(position) AS p FROM rules WHERE profile_id = ? AND builtin IS NOT NULL AND builtin <> 'ipv6'",
+              variables: [Variable<String>(profileId)],
+            ).getSingle()).read<int?>('p');
+      final at = first ?? (before.isEmpty
           ? 0
           : (await customSelect(
                       'SELECT MAX(position) + 1 AS p FROM rules WHERE profile_id = ? AND builtin IN (${List.filled(before.length, '?').join(',')})',
                       variables: [Variable<String>(profileId), for (final n in before) Variable<String>(n)],
                     ).getSingle())
                   .read<int?>('p') ??
-              0;
+              0);
       await customStatement('UPDATE rules SET position = position + 1 WHERE profile_id = ? AND position >= ?', [profileId, at]);
       await into(rules).insert(RulesCompanion.insert(
         id: b.idIn(profileId),
@@ -360,13 +398,49 @@ class AppDatabase extends _$AppDatabase {
         source: 'builtin',
         builtin: Value(b.name),
         action: b.action,
-        enabled: Value(b == BuiltinRule.ipv6 ? (ipv6 ?? b.on) : (fresh ? b.on : b == BuiltinRule.lan)),
+        enabled: Value(b == BuiltinRule.ipv6 ? (ipv6 ?? b.on) : (fresh ? b.on : b == BuiltinRule.lan || b == BuiltinRule.threats)),
         url: Value(b.ruleSets?.join('\n')),
         entryCount: Value(b.entries),
         position: at,
       ));
     }
+    if (!fresh && add.contains(BuiltinRule.threats)) await customStatement("INSERT OR REPLACE INTO meta (key, value) VALUES ('threats_added', 1)");
     await _renumber(profileId);
+  }
+
+  /// Renames the rules of the person's own that are named [name] (in [profileId], or in every profile), which a built-in rule takes.
+  Future<void> _freeName(String name, [String? profileId]) async {
+    final rows = await customSelect('SELECT id, profile_id, name, builtin FROM rules').get();
+    for (final r in rows) {
+      final profile = r.read<String>('profile_id'), own = r.read<String>('name');
+      if (r.readNullable<String>('builtin') != null || own.toLowerCase() != name.toLowerCase() || (profileId != null && profile != profileId)) continue;
+      // Another can have the new name already, and two of one name would keep the database from opening.
+      final taken = {for (final x in rows) if (x.read<String>('profile_id') == profile) x.read<String>('name').toLowerCase()};
+      var free = '${capName(own, 52)} (own)';
+      for (var n = 2; taken.contains(free.toLowerCase()); n++) {
+        free = '${capName(own, 52)} (own $n)';
+      }
+      await customStatement('UPDATE rules SET name = ? WHERE id = ?', [free, r.read<String>('id')]);
+    }
+  }
+
+  /// Moves the ads rule up to where a new profile has it, right after threat protection (first of the built-in ones where that is still to
+  /// be added: it goes ahead of them). Only past built-in rules: with one of the person's own between, or after the country rule, the order
+  /// is theirs.
+  Future<void> _adsUp(String profileId) async {
+    final rows = await customSelect(
+      "SELECT id, builtin FROM rules WHERE profile_id = ? ORDER BY builtin IS NOT 'ipv6', position, rowid",
+      variables: [Variable<String>(profileId)],
+    ).get();
+    final kinds = [for (final r in rows) r.readNullable<String>('builtin')];
+    final ads = kinds.indexOf('ads'), threats = kinds.indexOf('threats');
+    final to = threats >= 0 ? threats + 1 : kinds.indexWhere((k) => k != null && k != 'ipv6');
+    if (ads <= to || kinds.sublist(to, ads).any((k) => k == null || k == 'country')) return;
+    final ids = [for (final r in rows) r.read<String>('id')];
+    ids.insert(to, ids.removeAt(ads));
+    for (final (i, id) in ids.indexed) {
+      await customStatement('UPDATE rules SET position = ? WHERE id = ?', [i, id]);
+    }
   }
 
   /// Numbers [profileId]'s rules 0, 1, 2... in their order, Block IPv6 first (it applies before any rule).
@@ -527,6 +601,21 @@ class AppDatabase extends _$AppDatabase {
       """);
       // OpenConnect servers were never marked as signing in, so a saved sign-in was not sent.
       await customStatement("UPDATE servers SET needs_auth = 1 WHERE protocol = 'openconnect' AND instr(options, 'client_certificate') = 0");
+    }
+    if (from < 18) {
+      if (!await _hasTable('threat_rows')) await m.createTable(threatRows);
+      // Malware and phishing are a rule of their own now (added below, with the built-in rules a profile lacks), so the ads rule's name is
+      // about ads. A rule of the person's own with that name is renamed: names are unique per profile.
+      await _freeName(BuiltinRule.ads.storedName);
+      await customStatement("UPDATE rules SET name = ? WHERE builtin = 'ads'", [BuiltinRule.ads.storedName]);
+    }
+    if (from < 19) {
+      for (final c in [threatRows.network, threatRows.protocol, threatRows.address]) {
+        await add(threatRows, c);
+      }
+      for (final p in await customSelect('SELECT id FROM profiles').get()) {
+        await _adsUp(p.read<String>('id'));
+      }
     }
     if (from < 16 && !await _hasTable('usage_rows')) await m.createTable(usageRows);
     if (from < 14 && !await _hasTable('test_runs')) await m.createTable(testRuns);

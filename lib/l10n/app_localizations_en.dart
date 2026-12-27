@@ -678,11 +678,11 @@ class AppL10nEn extends AppL10n {
       'Use a text list or a sing-box rule-set from your device.';
 
   @override
-  String get ruleAddCustom => 'Add manually';
+  String get ruleAddCustom => 'Add sites or addresses';
 
   @override
   String get ruleAddCustomHelp =>
-      'Build a rule from domains, addresses, ports or apps.';
+      'Type or paste them, then choose what happens.';
 
   @override
   String get addRule => 'Add rule';
@@ -1338,6 +1338,9 @@ class AppL10nEn extends AppL10n {
   }
 
   @override
+  String get whatsNew => 'What\'s new';
+
+  @override
   String updateReady(String version) {
     return 'Version $version is ready to install';
   }
@@ -1747,9 +1750,6 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get ruleNameLong => 'Use at most 64 characters.';
-
-  @override
-  String get ruleLogic => 'Logic';
 
   @override
   String get ruleLogicOr =>
@@ -2404,7 +2404,7 @@ class AppL10nEn extends AppL10n {
   String get builtinApple => 'Apple services';
 
   @override
-  String get builtinAds => 'Ads and malware';
+  String get builtinAds => 'Ads and trackers';
 
   @override
   String get builtinCountry => 'Sites in a country';
@@ -2421,7 +2421,7 @@ class AppL10nEn extends AppL10n {
       'iCloud, the App Store, notifications, updates and Maps.';
 
   @override
-  String get builtinAdsDesc => 'Ads, trackers, malware and phishing.';
+  String get builtinAdsDesc => 'Ads and trackers in apps and on websites.';
 
   @override
   String get builtinCountryDesc => 'A country\'s websites and addresses.';
@@ -2751,7 +2751,10 @@ class AppL10nEn extends AppL10n {
   String get ruleStartFirst => 'Start your first rule with it';
 
   @override
-  String get ruleStartNew => 'Or start a new rule with it';
+  String get ruleStartNew => 'Create a new rule';
+
+  @override
+  String get ruleStartNewHelp => 'Direct, Block, Proxy or one server';
 
   @override
   String get ruleDoesDirect => 'Connects without the VPN';
@@ -2781,12 +2784,6 @@ class AppL10nEn extends AppL10n {
   String get ruleQuickBlock => 'Custom Block List';
 
   @override
-  String get ruleByHand => 'Create manually';
-
-  @override
-  String get ruleByHandHelp => 'Set everything yourself';
-
-  @override
   String get ruleIsOff => 'this rule is off';
 
   @override
@@ -2804,11 +2801,6 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get connRuleWhat => 'What should the rule match?';
-
-  @override
-  String ruleGoesBefore(String rule) {
-    return 'Goes above “$rule”, which decides this now.';
-  }
 
   @override
   String get tunStack => 'TUN stack';
@@ -3253,6 +3245,12 @@ class AppL10nEn extends AppL10n {
   String get serverDownSwitch => 'Switch to Auto';
 
   @override
+  String get serverDownNotify => 'Notify when the server stops answering';
+
+  @override
+  String get serverDownNotifyDesc => 'Only while the app isn\'t on screen.';
+
+  @override
   String serverDownNoticeAuto(String server) {
     return '“$server” stopped answering. Open the app to switch to Auto.';
   }
@@ -3448,7 +3446,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get autoConnectNoteAndroid =>
-      'Works with the app closed. Trusted Wi-Fi needs location allowed all the time, and can be faked.';
+      'Works with the app closed, so a quiet notification stays while it is on. Another app\'s VPN is left alone. Trusted Wi-Fi needs location allowed all the time, and can be faked.';
 
   @override
   String get autoConnectNoAccess =>
@@ -4205,4 +4203,461 @@ class AppL10nEn extends AppL10n {
   @override
   String get serviceBlocking =>
       'Traffic is blocked until your connection is back.';
+
+  @override
+  String get controlTitle => 'Agents and command line';
+
+  @override
+  String get moreControlHint => 'Let AI agents and scripts run the app';
+
+  @override
+  String get controlHero => 'Let your AI run your VPN';
+
+  @override
+  String get controlHeroText =>
+      'Say what you want in your own words. Your agent adds the rules, picks the servers and changes the settings, and asks you before anything risky.';
+
+  @override
+  String get controlSwitchHint =>
+      'Lets AI agents and the command line use the app.';
+
+  @override
+  String get controlSwitchOn =>
+      'AI agents and the command line can use the app now.';
+
+  @override
+  String get controlStateOn => 'Ready for agents';
+
+  @override
+  String get controlStateFailed => 'Could not start';
+
+  @override
+  String get controlSwitch => 'MCP server';
+
+  @override
+  String controlFailed(String why) {
+    return 'It could not start: $why';
+  }
+
+  @override
+  String get controlChatAllowed => 'You allowed it';
+
+  @override
+  String get controlChatDone => 'Done. Your bank now goes past the VPN.';
+
+  @override
+  String get controlSetUp => 'Set it up';
+
+  @override
+  String get controlSetUpHint =>
+      'It takes a minute, and works with any agent that speaks MCP.';
+
+  @override
+  String get controlAgent1 => 'Claude Code';
+
+  @override
+  String get controlAgent2 => 'Codex';
+
+  @override
+  String get controlAgent3 => 'Cursor';
+
+  @override
+  String get controlAgentOther => 'Other';
+
+  @override
+  String controlAgent1Command(String program) {
+    return 'claude mcp add --scope user splitroute -- $program mcp';
+  }
+
+  @override
+  String controlAgent2Command(String program) {
+    return 'codex mcp add splitroute -- $program mcp';
+  }
+
+  @override
+  String get controlAgent3File => '~/.cursor/mcp.json';
+
+  @override
+  String get controlStepOn => 'Turn on the MCP server at the top.';
+
+  @override
+  String get controlStepRun => 'Run this in a terminal:';
+
+  @override
+  String controlStepFile(String file) {
+    return 'Add this to $file:';
+  }
+
+  @override
+  String get controlStepConfig => 'Add this to your agent\'s MCP settings:';
+
+  @override
+  String get controlStepAsk => 'Start a new session and ask for something.';
+
+  @override
+  String get controlTry => 'Try asking';
+
+  @override
+  String get controlTryHint => 'Click one to copy it.';
+
+  @override
+  String get controlPrompt1 => 'Send my bank\'s website past the VPN.';
+
+  @override
+  String get controlPrompt2 => 'Test my servers and use the fastest one.';
+
+  @override
+  String get controlPrompt3 => 'Block ads and trackers in every app.';
+
+  @override
+  String get controlPrompt4 =>
+      'The VPN doesn\'t connect. Find out why and fix it.';
+
+  @override
+  String get controlTerminal => 'Or type it yourself';
+
+  @override
+  String get controlTerminalHint =>
+      'The same actions as commands, for a terminal and your scripts.';
+
+  @override
+  String get controlPath =>
+      'Run this once to have the command in every terminal:';
+
+  @override
+  String get controlCmdConnect => 'Connect';
+
+  @override
+  String get controlCmdSub => 'Add a subscription';
+
+  @override
+  String get controlCmdRule => 'Send a site past the VPN';
+
+  @override
+  String get controlCmdRoute => 'See where a site goes';
+
+  @override
+  String get controlCmdSet => 'Change a setting';
+
+  @override
+  String get controlCmdHelp => 'See every command';
+
+  @override
+  String get controlSafety => 'You stay in control';
+
+  @override
+  String get controlSafetyHint => 'What other programs can do has limits.';
+
+  @override
+  String get controlAskTitle => 'Risky changes ask you';
+
+  @override
+  String get controlAskText =>
+      'Disconnecting, switching servers, deleting, and turning protection off wait for your answer, in your agent or terminal if it can ask, or here.';
+
+  @override
+  String get controlUndoTitle => 'Mistakes undo themselves';
+
+  @override
+  String get controlUndoText =>
+      'What you approve stays. If an agent changes routing without asking and then loses its connection, the change is undone after a minute.';
+
+  @override
+  String get controlSecretTitle => 'Secrets are never shown';
+
+  @override
+  String get controlSecretText =>
+      'Passwords, keys and subscription addresses can\'t be read, only replaced.';
+
+  @override
+  String get controlLocalTitle => 'Only on this Mac';
+
+  @override
+  String get controlLocalText =>
+      'Nothing opens to the network. But any program you run on this Mac can use it while it is on.';
+
+  @override
+  String get controlPrivate => 'Private activity';
+
+  @override
+  String get controlPrivateHint =>
+      'Let agents read connections, usage and logs. These show the sites you visit, and may be sent to the agent\'s provider.';
+
+  @override
+  String askFrom(String client) {
+    return '“$client” wants to do this.';
+  }
+
+  @override
+  String get askFromCli => 'The command line wants to do this.';
+
+  @override
+  String get askForGood => 'It can\'t be undone.';
+
+  @override
+  String get askAllow => 'Allow';
+
+  @override
+  String get askDeny => 'Don\'t allow';
+
+  @override
+  String askAuto(String name) {
+    return 'Let Auto choose in “$name”?';
+  }
+
+  @override
+  String askDefaultRoute(String name) {
+    return 'Send everything else by “$name”?';
+  }
+
+  @override
+  String askAddRule(String name) {
+    return 'Add the rule “$name”?';
+  }
+
+  @override
+  String askChangeRule(String name) {
+    return 'Change the rule “$name”?';
+  }
+
+  @override
+  String askRemove(String name) {
+    return 'Remove “$name”?';
+  }
+
+  @override
+  String askAddSubscription(String name) {
+    return 'Add a subscription from $name?';
+  }
+
+  @override
+  String askChange(String name) {
+    return 'Change “$name”?';
+  }
+
+  @override
+  String askRemoveServers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Remove $count servers?',
+      one: 'Remove 1 server?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askSignInSave(String name) {
+    return 'Save a sign-in for “$name”?';
+  }
+
+  @override
+  String get askSettings => 'Change these settings?';
+
+  @override
+  String get askWarp => 'Change Cloudflare WARP?';
+
+  @override
+  String get askServiceInstall => 'Install the service?';
+
+  @override
+  String get askServiceRestart => 'Restart the service?';
+
+  @override
+  String get askServiceUninstall => 'Uninstall the service?';
+
+  @override
+  String askAppUpdate(String name) {
+    return 'Install version $name?';
+  }
+
+  @override
+  String get askResetStatistics => 'Delete all statistics?';
+
+  @override
+  String askCloseConnections(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Close $count connections?',
+      one: 'Close 1 connection?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleNext => 'Next';
+
+  @override
+  String get ruleQuickProxy => 'Custom Proxy List';
+
+  @override
+  String get ruleNewDirect => 'New Direct List';
+
+  @override
+  String get ruleNewBlock => 'New Block List';
+
+  @override
+  String get ruleNewProxy => 'New Proxy List';
+
+  @override
+  String get ruleNewNamed => 'New rule…';
+
+  @override
+  String get ruleNewNamedHelp => 'Choose its name, or one server to use';
+
+  @override
+  String get ruleNewTitle => 'New rule';
+
+  @override
+  String get ruleActiveServer => 'Active server';
+
+  @override
+  String get ruleServer => 'Server';
+
+  @override
+  String get ruleThen => 'What happens';
+
+  @override
+  String get ruleSites => 'Sites and addresses';
+
+  @override
+  String get ruleSitesHelp =>
+      'Type or paste sites, links or IP addresses. You can add several at once.';
+
+  @override
+  String get ruleSitesNone => 'Add at least one site or address.';
+
+  @override
+  String ruleSitesRefused(String what) {
+    return 'Not a site or an IP address: $what. Write it like example.com or 203.0.113.7.';
+  }
+
+  @override
+  String get ruleMatchRange => 'Every address in this range';
+
+  @override
+  String ruleShowAll(int count) {
+    return 'Show all $count';
+  }
+
+  @override
+  String get ruleCombine => 'How fields combine';
+
+  @override
+  String get ruleAnyField => 'Any field';
+
+  @override
+  String get ruleEveryField => 'Every field';
+
+  @override
+  String get ruleEveryWarning =>
+      'This rule needs every field to match at the same time, so it will hardly ever match. For a list of sites, use “Any field”.';
+
+  @override
+  String get ruleSetIsSite =>
+      'This is a website, not a rule-set file. Add it as a domain instead.';
+
+  @override
+  String get ruleSetMove => 'Move to domains';
+
+  @override
+  String get threatsTitle => 'Threat protection';
+
+  @override
+  String get moreThreatsHint => 'Blocks known malware and phishing';
+
+  @override
+  String get threatsPageDesc =>
+      'Blocks known malware, phishing and crypto miner sites while the VPN is on. It is not an antivirus: it does not scan or remove files.';
+
+  @override
+  String get threatsBlock => 'Block known threats';
+
+  @override
+  String get threatsNoLists =>
+      'Not blocking yet: its lists are still to be downloaded.';
+
+  @override
+  String get threatsNotify => 'Notify me about programs';
+
+  @override
+  String get threatsNotifyDesc =>
+      'When a program other than a browser tries to reach a threat';
+
+  @override
+  String get threatsBlocked => 'Blocked in the last 30 days';
+
+  @override
+  String get threatsHistoryNote => 'This list stays on this device.';
+
+  @override
+  String get threatsNone => 'No threats blocked in the last 30 days.';
+
+  @override
+  String get threatsClearMsg => 'Every blocked threat in this list is deleted.';
+
+  @override
+  String get threatAlertTitle => 'Threat blocked';
+
+  @override
+  String threatAlert(String app, String site) {
+    return 'Blocked $app from reaching $site, a known threat.';
+  }
+
+  @override
+  String threatAlertUnknown(String site) {
+    return 'Blocked a program from reaching $site, a known threat.';
+  }
+
+  @override
+  String threatAlertMany(int n) {
+    return 'Blocked $n programs from reaching known threats.';
+  }
+
+  @override
+  String threatToast(String site) {
+    return 'Blocked $site, a known threat.';
+  }
+
+  @override
+  String get threatsNewNotice =>
+      'Threat protection is on. It blocks known malware and phishing sites.';
+
+  @override
+  String get threatUnknownApp => 'Unknown program';
+
+  @override
+  String threatAttempts(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n attempts',
+      one: '1 attempt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get threatSignedBy => 'Signed by';
+
+  @override
+  String get threatUnsigned => 'No verified developer';
+
+  @override
+  String get threatChecking => 'Checking…';
+
+  @override
+  String get threatShowFile => 'Show in Finder';
+
+  @override
+  String get threatAllow => 'Allow this site…';
+
+  @override
+  String get threatAdviceProgram =>
+      'If you don\'t recognize this program, quit it, delete it and scan this device with an antivirus app.';
+
+  @override
+  String get threatAdviceBrowser =>
+      'This was most likely a link or an ad on a web page. Close the page and don\'t enter passwords there.';
 }

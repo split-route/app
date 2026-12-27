@@ -1252,13 +1252,13 @@ abstract class AppL10n {
   /// No description provided for @ruleAddCustom.
   ///
   /// In en, this message translates to:
-  /// **'Add manually'**
+  /// **'Add sites or addresses'**
   String get ruleAddCustom;
 
   /// No description provided for @ruleAddCustomHelp.
   ///
   /// In en, this message translates to:
-  /// **'Build a rule from domains, addresses, ports or apps.'**
+  /// **'Type or paste them, then choose what happens.'**
   String get ruleAddCustomHelp;
 
   /// No description provided for @addRule.
@@ -2419,6 +2419,12 @@ abstract class AppL10n {
   /// **'Downloading version {version}…'**
   String updateDownloading(String version);
 
+  /// No description provided for @whatsNew.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get whatsNew;
+
   /// No description provided for @updateReady.
   ///
   /// In en, this message translates to:
@@ -3132,12 +3138,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Use at most 64 characters.'**
   String get ruleNameLong;
-
-  /// No description provided for @ruleLogic.
-  ///
-  /// In en, this message translates to:
-  /// **'Logic'**
-  String get ruleLogic;
 
   /// No description provided for @ruleLogicOr.
   ///
@@ -4294,7 +4294,7 @@ abstract class AppL10n {
   /// No description provided for @builtinAds.
   ///
   /// In en, this message translates to:
-  /// **'Ads and malware'**
+  /// **'Ads and trackers'**
   String get builtinAds;
 
   /// No description provided for @builtinCountry.
@@ -4324,7 +4324,7 @@ abstract class AppL10n {
   /// No description provided for @builtinAdsDesc.
   ///
   /// In en, this message translates to:
-  /// **'Ads, trackers, malware and phishing.'**
+  /// **'Ads and trackers in apps and on websites.'**
   String get builtinAdsDesc;
 
   /// No description provided for @builtinCountryDesc.
@@ -4906,8 +4906,14 @@ abstract class AppL10n {
   /// No description provided for @ruleStartNew.
   ///
   /// In en, this message translates to:
-  /// **'Or start a new rule with it'**
+  /// **'Create a new rule'**
   String get ruleStartNew;
+
+  /// No description provided for @ruleStartNewHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct, Block, Proxy or one server'**
+  String get ruleStartNewHelp;
 
   /// No description provided for @ruleDoesDirect.
   ///
@@ -4963,18 +4969,6 @@ abstract class AppL10n {
   /// **'Custom Block List'**
   String get ruleQuickBlock;
 
-  /// No description provided for @ruleByHand.
-  ///
-  /// In en, this message translates to:
-  /// **'Create manually'**
-  String get ruleByHand;
-
-  /// No description provided for @ruleByHandHelp.
-  ///
-  /// In en, this message translates to:
-  /// **'Set everything yourself'**
-  String get ruleByHandHelp;
-
   /// No description provided for @ruleIsOff.
   ///
   /// In en, this message translates to:
@@ -5004,12 +4998,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'What should the rule match?'**
   String get connRuleWhat;
-
-  /// No description provided for @ruleGoesBefore.
-  ///
-  /// In en, this message translates to:
-  /// **'Goes above “{rule}”, which decides this now.'**
-  String ruleGoesBefore(String rule);
 
   /// No description provided for @tunStack.
   ///
@@ -5737,6 +5725,18 @@ abstract class AppL10n {
   /// **'Switch to Auto'**
   String get serverDownSwitch;
 
+  /// No description provided for @serverDownNotify.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify when the server stops answering'**
+  String get serverDownNotify;
+
+  /// No description provided for @serverDownNotifyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Only while the app isn\'t on screen.'**
+  String get serverDownNotifyDesc;
+
   /// No description provided for @serverDownNoticeAuto.
   ///
   /// In en, this message translates to:
@@ -6064,7 +6064,7 @@ abstract class AppL10n {
   /// No description provided for @autoConnectNoteAndroid.
   ///
   /// In en, this message translates to:
-  /// **'Works with the app closed. Trusted Wi-Fi needs location allowed all the time, and can be faked.'**
+  /// **'Works with the app closed, so a quiet notification stays while it is on. Another app\'s VPN is left alone. Trusted Wi-Fi needs location allowed all the time, and can be faked.'**
   String get autoConnectNoteAndroid;
 
   /// No description provided for @autoConnectNoAccess.
@@ -7422,6 +7422,750 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Traffic is blocked until your connection is back.'**
   String get serviceBlocking;
+
+  /// No description provided for @controlTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Agents and command line'**
+  String get controlTitle;
+
+  /// No description provided for @moreControlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Let AI agents and scripts run the app'**
+  String get moreControlHint;
+
+  /// No description provided for @controlHero.
+  ///
+  /// In en, this message translates to:
+  /// **'Let your AI run your VPN'**
+  String get controlHero;
+
+  /// No description provided for @controlHeroText.
+  ///
+  /// In en, this message translates to:
+  /// **'Say what you want in your own words. Your agent adds the rules, picks the servers and changes the settings, and asks you before anything risky.'**
+  String get controlHeroText;
+
+  /// No description provided for @controlSwitchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets AI agents and the command line use the app.'**
+  String get controlSwitchHint;
+
+  /// No description provided for @controlSwitchOn.
+  ///
+  /// In en, this message translates to:
+  /// **'AI agents and the command line can use the app now.'**
+  String get controlSwitchOn;
+
+  /// No description provided for @controlStateOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for agents'**
+  String get controlStateOn;
+
+  /// No description provided for @controlStateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start'**
+  String get controlStateFailed;
+
+  /// No description provided for @controlSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP server'**
+  String get controlSwitch;
+
+  /// No description provided for @controlFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not start: {why}'**
+  String controlFailed(String why);
+
+  /// No description provided for @controlChatAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'You allowed it'**
+  String get controlChatAllowed;
+
+  /// No description provided for @controlChatDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done. Your bank now goes past the VPN.'**
+  String get controlChatDone;
+
+  /// No description provided for @controlSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set it up'**
+  String get controlSetUp;
+
+  /// No description provided for @controlSetUpHint.
+  ///
+  /// In en, this message translates to:
+  /// **'It takes a minute, and works with any agent that speaks MCP.'**
+  String get controlSetUpHint;
+
+  /// No description provided for @controlAgent1.
+  ///
+  /// In en, this message translates to:
+  /// **'Claude Code'**
+  String get controlAgent1;
+
+  /// No description provided for @controlAgent2.
+  ///
+  /// In en, this message translates to:
+  /// **'Codex'**
+  String get controlAgent2;
+
+  /// No description provided for @controlAgent3.
+  ///
+  /// In en, this message translates to:
+  /// **'Cursor'**
+  String get controlAgent3;
+
+  /// No description provided for @controlAgentOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get controlAgentOther;
+
+  /// No description provided for @controlAgent1Command.
+  ///
+  /// In en, this message translates to:
+  /// **'claude mcp add --scope user splitroute -- {program} mcp'**
+  String controlAgent1Command(String program);
+
+  /// No description provided for @controlAgent2Command.
+  ///
+  /// In en, this message translates to:
+  /// **'codex mcp add splitroute -- {program} mcp'**
+  String controlAgent2Command(String program);
+
+  /// No description provided for @controlAgent3File.
+  ///
+  /// In en, this message translates to:
+  /// **'~/.cursor/mcp.json'**
+  String get controlAgent3File;
+
+  /// No description provided for @controlStepOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on the MCP server at the top.'**
+  String get controlStepOn;
+
+  /// No description provided for @controlStepRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Run this in a terminal:'**
+  String get controlStepRun;
+
+  /// No description provided for @controlStepFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this to {file}:'**
+  String controlStepFile(String file);
+
+  /// No description provided for @controlStepConfig.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this to your agent\'s MCP settings:'**
+  String get controlStepConfig;
+
+  /// No description provided for @controlStepAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a new session and ask for something.'**
+  String get controlStepAsk;
+
+  /// No description provided for @controlTry.
+  ///
+  /// In en, this message translates to:
+  /// **'Try asking'**
+  String get controlTry;
+
+  /// No description provided for @controlTryHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Click one to copy it.'**
+  String get controlTryHint;
+
+  /// No description provided for @controlPrompt1.
+  ///
+  /// In en, this message translates to:
+  /// **'Send my bank\'s website past the VPN.'**
+  String get controlPrompt1;
+
+  /// No description provided for @controlPrompt2.
+  ///
+  /// In en, this message translates to:
+  /// **'Test my servers and use the fastest one.'**
+  String get controlPrompt2;
+
+  /// No description provided for @controlPrompt3.
+  ///
+  /// In en, this message translates to:
+  /// **'Block ads and trackers in every app.'**
+  String get controlPrompt3;
+
+  /// No description provided for @controlPrompt4.
+  ///
+  /// In en, this message translates to:
+  /// **'The VPN doesn\'t connect. Find out why and fix it.'**
+  String get controlPrompt4;
+
+  /// No description provided for @controlTerminal.
+  ///
+  /// In en, this message translates to:
+  /// **'Or type it yourself'**
+  String get controlTerminal;
+
+  /// No description provided for @controlTerminalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The same actions as commands, for a terminal and your scripts.'**
+  String get controlTerminalHint;
+
+  /// No description provided for @controlPath.
+  ///
+  /// In en, this message translates to:
+  /// **'Run this once to have the command in every terminal:'**
+  String get controlPath;
+
+  /// No description provided for @controlCmdConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get controlCmdConnect;
+
+  /// No description provided for @controlCmdSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a subscription'**
+  String get controlCmdSub;
+
+  /// No description provided for @controlCmdRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a site past the VPN'**
+  String get controlCmdRule;
+
+  /// No description provided for @controlCmdRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'See where a site goes'**
+  String get controlCmdRoute;
+
+  /// No description provided for @controlCmdSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Change a setting'**
+  String get controlCmdSet;
+
+  /// No description provided for @controlCmdHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'See every command'**
+  String get controlCmdHelp;
+
+  /// No description provided for @controlSafety.
+  ///
+  /// In en, this message translates to:
+  /// **'You stay in control'**
+  String get controlSafety;
+
+  /// No description provided for @controlSafetyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What other programs can do has limits.'**
+  String get controlSafetyHint;
+
+  /// No description provided for @controlAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Risky changes ask you'**
+  String get controlAskTitle;
+
+  /// No description provided for @controlAskText.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnecting, switching servers, deleting, and turning protection off wait for your answer, in your agent or terminal if it can ask, or here.'**
+  String get controlAskText;
+
+  /// No description provided for @controlUndoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Mistakes undo themselves'**
+  String get controlUndoTitle;
+
+  /// No description provided for @controlUndoText.
+  ///
+  /// In en, this message translates to:
+  /// **'What you approve stays. If an agent changes routing without asking and then loses its connection, the change is undone after a minute.'**
+  String get controlUndoText;
+
+  /// No description provided for @controlSecretTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Secrets are never shown'**
+  String get controlSecretTitle;
+
+  /// No description provided for @controlSecretText.
+  ///
+  /// In en, this message translates to:
+  /// **'Passwords, keys and subscription addresses can\'t be read, only replaced.'**
+  String get controlSecretText;
+
+  /// No description provided for @controlLocalTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Only on this Mac'**
+  String get controlLocalTitle;
+
+  /// No description provided for @controlLocalText.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing opens to the network. But any program you run on this Mac can use it while it is on.'**
+  String get controlLocalText;
+
+  /// No description provided for @controlPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Private activity'**
+  String get controlPrivate;
+
+  /// No description provided for @controlPrivateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Let agents read connections, usage and logs. These show the sites you visit, and may be sent to the agent\'s provider.'**
+  String get controlPrivateHint;
+
+  /// No description provided for @askFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'“{client}” wants to do this.'**
+  String askFrom(String client);
+
+  /// No description provided for @askFromCli.
+  ///
+  /// In en, this message translates to:
+  /// **'The command line wants to do this.'**
+  String get askFromCli;
+
+  /// No description provided for @askForGood.
+  ///
+  /// In en, this message translates to:
+  /// **'It can\'t be undone.'**
+  String get askForGood;
+
+  /// No description provided for @askAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get askAllow;
+
+  /// No description provided for @askDeny.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t allow'**
+  String get askDeny;
+
+  /// No description provided for @askAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Let Auto choose in “{name}”?'**
+  String askAuto(String name);
+
+  /// No description provided for @askDefaultRoute.
+  ///
+  /// In en, this message translates to:
+  /// **'Send everything else by “{name}”?'**
+  String askDefaultRoute(String name);
+
+  /// No description provided for @askAddRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the rule “{name}”?'**
+  String askAddRule(String name);
+
+  /// No description provided for @askChangeRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the rule “{name}”?'**
+  String askChangeRule(String name);
+
+  /// No description provided for @askRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove “{name}”?'**
+  String askRemove(String name);
+
+  /// No description provided for @askAddSubscription.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a subscription from {name}?'**
+  String askAddSubscription(String name);
+
+  /// No description provided for @askChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change “{name}”?'**
+  String askChange(String name);
+
+  /// No description provided for @askRemoveServers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Remove 1 server?} other{Remove {count} servers?}}'**
+  String askRemoveServers(int count);
+
+  /// No description provided for @askSignInSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a sign-in for “{name}”?'**
+  String askSignInSave(String name);
+
+  /// No description provided for @askSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Change these settings?'**
+  String get askSettings;
+
+  /// No description provided for @askWarp.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Cloudflare WARP?'**
+  String get askWarp;
+
+  /// No description provided for @askServiceInstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Install the service?'**
+  String get askServiceInstall;
+
+  /// No description provided for @askServiceRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart the service?'**
+  String get askServiceRestart;
+
+  /// No description provided for @askServiceUninstall.
+  ///
+  /// In en, this message translates to:
+  /// **'Uninstall the service?'**
+  String get askServiceUninstall;
+
+  /// No description provided for @askAppUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Install version {name}?'**
+  String askAppUpdate(String name);
+
+  /// No description provided for @askResetStatistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all statistics?'**
+  String get askResetStatistics;
+
+  /// No description provided for @askCloseConnections.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Close 1 connection?} other{Close {count} connections?}}'**
+  String askCloseConnections(int count);
+
+  /// No description provided for @ruleNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get ruleNext;
+
+  /// No description provided for @ruleQuickProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Proxy List'**
+  String get ruleQuickProxy;
+
+  /// No description provided for @ruleNewDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'New Direct List'**
+  String get ruleNewDirect;
+
+  /// No description provided for @ruleNewBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'New Block List'**
+  String get ruleNewBlock;
+
+  /// No description provided for @ruleNewProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'New Proxy List'**
+  String get ruleNewProxy;
+
+  /// No description provided for @ruleNewNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'New rule…'**
+  String get ruleNewNamed;
+
+  /// No description provided for @ruleNewNamedHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose its name, or one server to use'**
+  String get ruleNewNamedHelp;
+
+  /// No description provided for @ruleNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New rule'**
+  String get ruleNewTitle;
+
+  /// No description provided for @ruleActiveServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Active server'**
+  String get ruleActiveServer;
+
+  /// No description provided for @ruleServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get ruleServer;
+
+  /// No description provided for @ruleThen.
+  ///
+  /// In en, this message translates to:
+  /// **'What happens'**
+  String get ruleThen;
+
+  /// No description provided for @ruleSites.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites and addresses'**
+  String get ruleSites;
+
+  /// No description provided for @ruleSitesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Type or paste sites, links or IP addresses. You can add several at once.'**
+  String get ruleSitesHelp;
+
+  /// No description provided for @ruleSitesNone.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one site or address.'**
+  String get ruleSitesNone;
+
+  /// No description provided for @ruleSitesRefused.
+  ///
+  /// In en, this message translates to:
+  /// **'Not a site or an IP address: {what}. Write it like example.com or 203.0.113.7.'**
+  String ruleSitesRefused(String what);
+
+  /// No description provided for @ruleMatchRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Every address in this range'**
+  String get ruleMatchRange;
+
+  /// No description provided for @ruleShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count}'**
+  String ruleShowAll(int count);
+
+  /// No description provided for @ruleCombine.
+  ///
+  /// In en, this message translates to:
+  /// **'How fields combine'**
+  String get ruleCombine;
+
+  /// No description provided for @ruleAnyField.
+  ///
+  /// In en, this message translates to:
+  /// **'Any field'**
+  String get ruleAnyField;
+
+  /// No description provided for @ruleEveryField.
+  ///
+  /// In en, this message translates to:
+  /// **'Every field'**
+  String get ruleEveryField;
+
+  /// No description provided for @ruleEveryWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This rule needs every field to match at the same time, so it will hardly ever match. For a list of sites, use “Any field”.'**
+  String get ruleEveryWarning;
+
+  /// No description provided for @ruleSetIsSite.
+  ///
+  /// In en, this message translates to:
+  /// **'This is a website, not a rule-set file. Add it as a domain instead.'**
+  String get ruleSetIsSite;
+
+  /// No description provided for @ruleSetMove.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to domains'**
+  String get ruleSetMove;
+
+  /// No description provided for @threatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Threat protection'**
+  String get threatsTitle;
+
+  /// No description provided for @moreThreatsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks known malware and phishing'**
+  String get moreThreatsHint;
+
+  /// No description provided for @threatsPageDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocks known malware, phishing and crypto miner sites while the VPN is on. It is not an antivirus: it does not scan or remove files.'**
+  String get threatsPageDesc;
+
+  /// No description provided for @threatsBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block known threats'**
+  String get threatsBlock;
+
+  /// No description provided for @threatsNoLists.
+  ///
+  /// In en, this message translates to:
+  /// **'Not blocking yet: its lists are still to be downloaded.'**
+  String get threatsNoLists;
+
+  /// No description provided for @threatsNotify.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify me about programs'**
+  String get threatsNotify;
+
+  /// No description provided for @threatsNotifyDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'When a program other than a browser tries to reach a threat'**
+  String get threatsNotifyDesc;
+
+  /// No description provided for @threatsBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked in the last 30 days'**
+  String get threatsBlocked;
+
+  /// No description provided for @threatsHistoryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This list stays on this device.'**
+  String get threatsHistoryNote;
+
+  /// No description provided for @threatsNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No threats blocked in the last 30 days.'**
+  String get threatsNone;
+
+  /// No description provided for @threatsClearMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Every blocked threat in this list is deleted.'**
+  String get threatsClearMsg;
+
+  /// No description provided for @threatAlertTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Threat blocked'**
+  String get threatAlertTitle;
+
+  /// No description provided for @threatAlert.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked {app} from reaching {site}, a known threat.'**
+  String threatAlert(String app, String site);
+
+  /// No description provided for @threatAlertUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked a program from reaching {site}, a known threat.'**
+  String threatAlertUnknown(String site);
+
+  /// No description provided for @threatAlertMany.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked {n} programs from reaching known threats.'**
+  String threatAlertMany(int n);
+
+  /// No description provided for @threatToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked {site}, a known threat.'**
+  String threatToast(String site);
+
+  /// No description provided for @threatsNewNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Threat protection is on. It blocks known malware and phishing sites.'**
+  String get threatsNewNotice;
+
+  /// No description provided for @threatUnknownApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown program'**
+  String get threatUnknownApp;
+
+  /// No description provided for @threatAttempts.
+  ///
+  /// In en, this message translates to:
+  /// **'{n, plural, =1{1 attempt} other{{n} attempts}}'**
+  String threatAttempts(int n);
+
+  /// No description provided for @threatSignedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Signed by'**
+  String get threatSignedBy;
+
+  /// No description provided for @threatUnsigned.
+  ///
+  /// In en, this message translates to:
+  /// **'No verified developer'**
+  String get threatUnsigned;
+
+  /// No description provided for @threatChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get threatChecking;
+
+  /// No description provided for @threatShowFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in Finder'**
+  String get threatShowFile;
+
+  /// No description provided for @threatAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow this site…'**
+  String get threatAllow;
+
+  /// No description provided for @threatAdviceProgram.
+  ///
+  /// In en, this message translates to:
+  /// **'If you don\'t recognize this program, quit it, delete it and scan this device with an antivirus app.'**
+  String get threatAdviceProgram;
+
+  /// No description provided for @threatAdviceBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'This was most likely a link or an ad on a web page. Close the page and don\'t enter passwords there.'**
+  String get threatAdviceBrowser;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

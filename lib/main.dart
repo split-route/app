@@ -9,6 +9,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'control/server.dart';
 import 'core/app_log.dart';
 import 'core/app_window.dart';
 import 'core/licenses.dart';
@@ -32,6 +33,7 @@ import 'state/server_down.dart';
 import 'state/services.dart';
 import 'state/site_icons.dart' show siteIconsDirProvider;
 import 'state/speed_test.dart' show speedHistoryProvider;
+import 'state/threats.dart';
 import 'state/updates.dart';
 import 'state/warp.dart' show warpRepairProvider, warpTitleProvider;
 import 'store/app_upgrader.dart';
@@ -53,7 +55,9 @@ Future<void> main(List<String> args) async {
   // Started by the system to update the subscriptions, with the app closed (see AutomationNotifier.update).
   final background = isAndroid ? await const MethodChannel('splitroute/core').invokeMethod<bool>('background') ?? false : args.contains('--background');
   // The window is a computer's: Android has the whole screen and no window to size, place or drag.
-  if (isDesktop) AppWindow.open(prefs, hideTitleBar: isMacOS, show: !background);
+  // Started by the command line, or by an agent's (cli/main.go): the app as always, but with its window closed until it is needed.
+  final hidden = isMacOS && args.contains('--hidden');
+  if (isDesktop) AppWindow.open(prefs, hideTitleBar: isMacOS, show: !background && !hidden);
   final support = await getApplicationSupportDirectory();
   androidSocketDir = support.path;
   // The core is part of the app on Android. Opening the app only starts its control API (servers can be added and tested): the VPN starts
@@ -183,8 +187,10 @@ Future<void> _startApp({
   container.listen(androidNotificationProvider, (_, _) {});
   container.listen(homeWidgetProvider, (_, _) {});
   container.listen(serverDownProvider, (_, _) {});
+  container.listen(threatWatchProvider, (_, _) {});
   container.listen(warpRepairProvider, (_, _) {});
   container.listen(warpTitleProvider, (_, _) {});
+  if (controlSupported) container.listen(controlServerProvider, (_, _) {});
   // The app's own updates wait until it is opened.
   if (!background) {
     container.listen(updateProvider, (_, _) {});

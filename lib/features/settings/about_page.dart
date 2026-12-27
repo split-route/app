@@ -12,7 +12,9 @@ import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/prefs.dart';
 import '../../state/updates.dart';
+import '../../state/whats_new.dart';
 import '../shared/update_widgets.dart';
+import '../shared/whats_new_dialog.dart';
 import 'licenses_page.dart';
 
 export '../../core/app_version.dart' show kAppVersion;
@@ -106,6 +108,12 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                 ],
               ),
             ),
+            if (u.info != null && (ref.watch(updateNotesProvider).value ?? const []).isNotEmpty)
+              SprFormRow(
+                title: l.whatsNew,
+                trailing: const SprChevron(),
+                onTap: () => showWhatsNew(context, ref.read(updateNotesProvider).value!, update: true),
+              ),
             SprToggleRow(
               title: l.autoCheck,
               value: p.get(K.autoUpdateCheck),

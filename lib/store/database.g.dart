@@ -5536,6 +5536,655 @@ class UsageRowsCompanion extends UpdateCompanion<UsageRow> {
   }
 }
 
+class $ThreatRowsTable extends ThreatRows
+    with TableInfo<$ThreatRowsTable, ThreatRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ThreatRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _appMeta = const VerificationMeta('app');
+  @override
+  late final GeneratedColumn<String> app = GeneratedColumn<String>(
+    'app',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _siteMeta = const VerificationMeta('site');
+  @override
+  late final GeneratedColumn<String> site = GeneratedColumn<String>(
+    'site',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _portMeta = const VerificationMeta('port');
+  @override
+  late final GeneratedColumn<int> port = GeneratedColumn<int>(
+    'port',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _networkMeta = const VerificationMeta(
+    'network',
+  );
+  @override
+  late final GeneratedColumn<String> network = GeneratedColumn<String>(
+    'network',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _protocolMeta = const VerificationMeta(
+    'protocol',
+  );
+  @override
+  late final GeneratedColumn<String> protocol = GeneratedColumn<String>(
+    'protocol',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _addressMeta = const VerificationMeta(
+    'address',
+  );
+  @override
+  late final GeneratedColumn<String> address = GeneratedColumn<String>(
+    'address',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _attemptsMeta = const VerificationMeta(
+    'attempts',
+  );
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _firstMeta = const VerificationMeta('first');
+  @override
+  late final GeneratedColumn<int> first = GeneratedColumn<int>(
+    'first',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastMeta = const VerificationMeta('last');
+  @override
+  late final GeneratedColumn<int> last = GeneratedColumn<int>(
+    'last',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toldMeta = const VerificationMeta('told');
+  @override
+  late final GeneratedColumn<int> told = GeneratedColumn<int>(
+    'told',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    app,
+    site,
+    port,
+    network,
+    protocol,
+    address,
+    attempts,
+    first,
+    last,
+    told,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'threat_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ThreatRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('app')) {
+      context.handle(
+        _appMeta,
+        app.isAcceptableOrUnknown(data['app']!, _appMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_appMeta);
+    }
+    if (data.containsKey('site')) {
+      context.handle(
+        _siteMeta,
+        site.isAcceptableOrUnknown(data['site']!, _siteMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_siteMeta);
+    }
+    if (data.containsKey('port')) {
+      context.handle(
+        _portMeta,
+        port.isAcceptableOrUnknown(data['port']!, _portMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_portMeta);
+    }
+    if (data.containsKey('network')) {
+      context.handle(
+        _networkMeta,
+        network.isAcceptableOrUnknown(data['network']!, _networkMeta),
+      );
+    }
+    if (data.containsKey('protocol')) {
+      context.handle(
+        _protocolMeta,
+        protocol.isAcceptableOrUnknown(data['protocol']!, _protocolMeta),
+      );
+    }
+    if (data.containsKey('address')) {
+      context.handle(
+        _addressMeta,
+        address.isAcceptableOrUnknown(data['address']!, _addressMeta),
+      );
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(
+        _attemptsMeta,
+        attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_attemptsMeta);
+    }
+    if (data.containsKey('first')) {
+      context.handle(
+        _firstMeta,
+        first.isAcceptableOrUnknown(data['first']!, _firstMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_firstMeta);
+    }
+    if (data.containsKey('last')) {
+      context.handle(
+        _lastMeta,
+        last.isAcceptableOrUnknown(data['last']!, _lastMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lastMeta);
+    }
+    if (data.containsKey('told')) {
+      context.handle(
+        _toldMeta,
+        told.isAcceptableOrUnknown(data['told']!, _toldMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ThreatRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ThreatRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      app: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}app'],
+      )!,
+      site: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}site'],
+      )!,
+      port: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}port'],
+      )!,
+      network: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}network'],
+      )!,
+      protocol: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}protocol'],
+      )!,
+      address: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}address'],
+      )!,
+      attempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempts'],
+      )!,
+      first: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}first'],
+      )!,
+      last: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last'],
+      )!,
+      told: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}told'],
+      )!,
+    );
+  }
+
+  @override
+  $ThreatRowsTable createAlias(String alias) {
+    return $ThreatRowsTable(attachedDatabase, alias);
+  }
+}
+
+class ThreatRow extends DataClass implements Insertable<ThreatRow> {
+  /// The service's, new for every run of its engine.
+  final String id;
+
+  /// The program's path, the package on Android; empty when unknown.
+  final String app;
+
+  /// The name asked for, or the address when only that is known.
+  final String site;
+  final int port;
+
+  /// tcp, udp or icmp (a ping), and what the traffic was read as (tls, http, quic, ...), empty when it was not.
+  final String network;
+  final String protocol;
+
+  /// Empty when only the name is known.
+  final String address;
+  final int attempts;
+
+  /// In milliseconds since 1970, as is [last].
+  final int first;
+  final int last;
+
+  /// When the person was told of it; 0: not.
+  final int told;
+  const ThreatRow({
+    required this.id,
+    required this.app,
+    required this.site,
+    required this.port,
+    required this.network,
+    required this.protocol,
+    required this.address,
+    required this.attempts,
+    required this.first,
+    required this.last,
+    required this.told,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['app'] = Variable<String>(app);
+    map['site'] = Variable<String>(site);
+    map['port'] = Variable<int>(port);
+    map['network'] = Variable<String>(network);
+    map['protocol'] = Variable<String>(protocol);
+    map['address'] = Variable<String>(address);
+    map['attempts'] = Variable<int>(attempts);
+    map['first'] = Variable<int>(first);
+    map['last'] = Variable<int>(last);
+    map['told'] = Variable<int>(told);
+    return map;
+  }
+
+  ThreatRowsCompanion toCompanion(bool nullToAbsent) {
+    return ThreatRowsCompanion(
+      id: Value(id),
+      app: Value(app),
+      site: Value(site),
+      port: Value(port),
+      network: Value(network),
+      protocol: Value(protocol),
+      address: Value(address),
+      attempts: Value(attempts),
+      first: Value(first),
+      last: Value(last),
+      told: Value(told),
+    );
+  }
+
+  factory ThreatRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ThreatRow(
+      id: serializer.fromJson<String>(json['id']),
+      app: serializer.fromJson<String>(json['app']),
+      site: serializer.fromJson<String>(json['site']),
+      port: serializer.fromJson<int>(json['port']),
+      network: serializer.fromJson<String>(json['network']),
+      protocol: serializer.fromJson<String>(json['protocol']),
+      address: serializer.fromJson<String>(json['address']),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      first: serializer.fromJson<int>(json['first']),
+      last: serializer.fromJson<int>(json['last']),
+      told: serializer.fromJson<int>(json['told']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'app': serializer.toJson<String>(app),
+      'site': serializer.toJson<String>(site),
+      'port': serializer.toJson<int>(port),
+      'network': serializer.toJson<String>(network),
+      'protocol': serializer.toJson<String>(protocol),
+      'address': serializer.toJson<String>(address),
+      'attempts': serializer.toJson<int>(attempts),
+      'first': serializer.toJson<int>(first),
+      'last': serializer.toJson<int>(last),
+      'told': serializer.toJson<int>(told),
+    };
+  }
+
+  ThreatRow copyWith({
+    String? id,
+    String? app,
+    String? site,
+    int? port,
+    String? network,
+    String? protocol,
+    String? address,
+    int? attempts,
+    int? first,
+    int? last,
+    int? told,
+  }) => ThreatRow(
+    id: id ?? this.id,
+    app: app ?? this.app,
+    site: site ?? this.site,
+    port: port ?? this.port,
+    network: network ?? this.network,
+    protocol: protocol ?? this.protocol,
+    address: address ?? this.address,
+    attempts: attempts ?? this.attempts,
+    first: first ?? this.first,
+    last: last ?? this.last,
+    told: told ?? this.told,
+  );
+  ThreatRow copyWithCompanion(ThreatRowsCompanion data) {
+    return ThreatRow(
+      id: data.id.present ? data.id.value : this.id,
+      app: data.app.present ? data.app.value : this.app,
+      site: data.site.present ? data.site.value : this.site,
+      port: data.port.present ? data.port.value : this.port,
+      network: data.network.present ? data.network.value : this.network,
+      protocol: data.protocol.present ? data.protocol.value : this.protocol,
+      address: data.address.present ? data.address.value : this.address,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      first: data.first.present ? data.first.value : this.first,
+      last: data.last.present ? data.last.value : this.last,
+      told: data.told.present ? data.told.value : this.told,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ThreatRow(')
+          ..write('id: $id, ')
+          ..write('app: $app, ')
+          ..write('site: $site, ')
+          ..write('port: $port, ')
+          ..write('network: $network, ')
+          ..write('protocol: $protocol, ')
+          ..write('address: $address, ')
+          ..write('attempts: $attempts, ')
+          ..write('first: $first, ')
+          ..write('last: $last, ')
+          ..write('told: $told')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    app,
+    site,
+    port,
+    network,
+    protocol,
+    address,
+    attempts,
+    first,
+    last,
+    told,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ThreatRow &&
+          other.id == this.id &&
+          other.app == this.app &&
+          other.site == this.site &&
+          other.port == this.port &&
+          other.network == this.network &&
+          other.protocol == this.protocol &&
+          other.address == this.address &&
+          other.attempts == this.attempts &&
+          other.first == this.first &&
+          other.last == this.last &&
+          other.told == this.told);
+}
+
+class ThreatRowsCompanion extends UpdateCompanion<ThreatRow> {
+  final Value<String> id;
+  final Value<String> app;
+  final Value<String> site;
+  final Value<int> port;
+  final Value<String> network;
+  final Value<String> protocol;
+  final Value<String> address;
+  final Value<int> attempts;
+  final Value<int> first;
+  final Value<int> last;
+  final Value<int> told;
+  final Value<int> rowid;
+  const ThreatRowsCompanion({
+    this.id = const Value.absent(),
+    this.app = const Value.absent(),
+    this.site = const Value.absent(),
+    this.port = const Value.absent(),
+    this.network = const Value.absent(),
+    this.protocol = const Value.absent(),
+    this.address = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.first = const Value.absent(),
+    this.last = const Value.absent(),
+    this.told = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ThreatRowsCompanion.insert({
+    required String id,
+    required String app,
+    required String site,
+    required int port,
+    this.network = const Value.absent(),
+    this.protocol = const Value.absent(),
+    this.address = const Value.absent(),
+    required int attempts,
+    required int first,
+    required int last,
+    this.told = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       app = Value(app),
+       site = Value(site),
+       port = Value(port),
+       attempts = Value(attempts),
+       first = Value(first),
+       last = Value(last);
+  static Insertable<ThreatRow> custom({
+    Expression<String>? id,
+    Expression<String>? app,
+    Expression<String>? site,
+    Expression<int>? port,
+    Expression<String>? network,
+    Expression<String>? protocol,
+    Expression<String>? address,
+    Expression<int>? attempts,
+    Expression<int>? first,
+    Expression<int>? last,
+    Expression<int>? told,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (app != null) 'app': app,
+      if (site != null) 'site': site,
+      if (port != null) 'port': port,
+      if (network != null) 'network': network,
+      if (protocol != null) 'protocol': protocol,
+      if (address != null) 'address': address,
+      if (attempts != null) 'attempts': attempts,
+      if (first != null) 'first': first,
+      if (last != null) 'last': last,
+      if (told != null) 'told': told,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ThreatRowsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? app,
+    Value<String>? site,
+    Value<int>? port,
+    Value<String>? network,
+    Value<String>? protocol,
+    Value<String>? address,
+    Value<int>? attempts,
+    Value<int>? first,
+    Value<int>? last,
+    Value<int>? told,
+    Value<int>? rowid,
+  }) {
+    return ThreatRowsCompanion(
+      id: id ?? this.id,
+      app: app ?? this.app,
+      site: site ?? this.site,
+      port: port ?? this.port,
+      network: network ?? this.network,
+      protocol: protocol ?? this.protocol,
+      address: address ?? this.address,
+      attempts: attempts ?? this.attempts,
+      first: first ?? this.first,
+      last: last ?? this.last,
+      told: told ?? this.told,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (app.present) {
+      map['app'] = Variable<String>(app.value);
+    }
+    if (site.present) {
+      map['site'] = Variable<String>(site.value);
+    }
+    if (port.present) {
+      map['port'] = Variable<int>(port.value);
+    }
+    if (network.present) {
+      map['network'] = Variable<String>(network.value);
+    }
+    if (protocol.present) {
+      map['protocol'] = Variable<String>(protocol.value);
+    }
+    if (address.present) {
+      map['address'] = Variable<String>(address.value);
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (first.present) {
+      map['first'] = Variable<int>(first.value);
+    }
+    if (last.present) {
+      map['last'] = Variable<int>(last.value);
+    }
+    if (told.present) {
+      map['told'] = Variable<int>(told.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ThreatRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('app: $app, ')
+          ..write('site: $site, ')
+          ..write('port: $port, ')
+          ..write('network: $network, ')
+          ..write('protocol: $protocol, ')
+          ..write('address: $address, ')
+          ..write('attempts: $attempts, ')
+          ..write('first: $first, ')
+          ..write('last: $last, ')
+          ..write('told: $told, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -5551,6 +6200,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   );
   late final $TestRunsTable testRuns = $TestRunsTable(this);
   late final $UsageRowsTable usageRows = $UsageRowsTable(this);
+  late final $ThreatRowsTable threatRows = $ThreatRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5566,6 +6216,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     autoModeServers,
     testRuns,
     usageRows,
+    threatRows,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -9756,6 +10407,324 @@ typedef $$UsageRowsTableProcessedTableManager =
       UsageRow,
       PrefetchHooks Function()
     >;
+typedef $$ThreatRowsTableCreateCompanionBuilder = ThreatRowsCompanion Function({
+  required String id,
+  required String app,
+  required String site,
+  required int port,
+  Value<String> network,
+  Value<String> protocol,
+  Value<String> address,
+  required int attempts,
+  required int first,
+  required int last,
+  Value<int> told,
+  Value<int> rowid,
+});
+typedef $$ThreatRowsTableUpdateCompanionBuilder = ThreatRowsCompanion Function({
+  Value<String> id,
+  Value<String> app,
+  Value<String> site,
+  Value<int> port,
+  Value<String> network,
+  Value<String> protocol,
+  Value<String> address,
+  Value<int> attempts,
+  Value<int> first,
+  Value<int> last,
+  Value<int> told,
+  Value<int> rowid,
+});
+
+class $$ThreatRowsTableFilterComposer
+    extends Composer<_$AppDatabase, $ThreatRowsTable> {
+  $$ThreatRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get app => $composableBuilder(
+    column: $table.app,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get site => $composableBuilder(
+    column: $table.site,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get port => $composableBuilder(
+    column: $table.port,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get network => $composableBuilder(
+    column: $table.network,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get protocol => $composableBuilder(
+    column: $table.protocol,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get first => $composableBuilder(
+    column: $table.first,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get last => $composableBuilder(
+    column: $table.last,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get told => $composableBuilder(
+    column: $table.told,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ThreatRowsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ThreatRowsTable> {
+  $$ThreatRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get app => $composableBuilder(
+    column: $table.app,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get site => $composableBuilder(
+    column: $table.site,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get port => $composableBuilder(
+    column: $table.port,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get network => $composableBuilder(
+    column: $table.network,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get protocol => $composableBuilder(
+    column: $table.protocol,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get first => $composableBuilder(
+    column: $table.first,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get last => $composableBuilder(
+    column: $table.last,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get told => $composableBuilder(
+    column: $table.told,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ThreatRowsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ThreatRowsTable> {
+  $$ThreatRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get app =>
+      $composableBuilder(column: $table.app, builder: (column) => column);
+
+  GeneratedColumn<String> get site =>
+      $composableBuilder(column: $table.site, builder: (column) => column);
+
+  GeneratedColumn<int> get port =>
+      $composableBuilder(column: $table.port, builder: (column) => column);
+
+  GeneratedColumn<String> get network =>
+      $composableBuilder(column: $table.network, builder: (column) => column);
+
+  GeneratedColumn<String> get protocol =>
+      $composableBuilder(column: $table.protocol, builder: (column) => column);
+
+  GeneratedColumn<String> get address =>
+      $composableBuilder(column: $table.address, builder: (column) => column);
+
+  GeneratedColumn<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<int> get first =>
+      $composableBuilder(column: $table.first, builder: (column) => column);
+
+  GeneratedColumn<int> get last =>
+      $composableBuilder(column: $table.last, builder: (column) => column);
+
+  GeneratedColumn<int> get told =>
+      $composableBuilder(column: $table.told, builder: (column) => column);
+}
+
+class $$ThreatRowsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ThreatRowsTable,
+          ThreatRow,
+          $$ThreatRowsTableFilterComposer,
+          $$ThreatRowsTableOrderingComposer,
+          $$ThreatRowsTableAnnotationComposer,
+          $$ThreatRowsTableCreateCompanionBuilder,
+          $$ThreatRowsTableUpdateCompanionBuilder,
+          (
+            ThreatRow,
+            BaseReferences<_$AppDatabase, $ThreatRowsTable, ThreatRow>,
+          ),
+          ThreatRow,
+          PrefetchHooks Function()
+        > {
+  $$ThreatRowsTableTableManager(_$AppDatabase db, $ThreatRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ThreatRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ThreatRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ThreatRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> app = const Value.absent(),
+                Value<String> site = const Value.absent(),
+                Value<int> port = const Value.absent(),
+                Value<String> network = const Value.absent(),
+                Value<String> protocol = const Value.absent(),
+                Value<String> address = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<int> first = const Value.absent(),
+                Value<int> last = const Value.absent(),
+                Value<int> told = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ThreatRowsCompanion(
+                id: id,
+                app: app,
+                site: site,
+                port: port,
+                network: network,
+                protocol: protocol,
+                address: address,
+                attempts: attempts,
+                first: first,
+                last: last,
+                told: told,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String app,
+                required String site,
+                required int port,
+                Value<String> network = const Value.absent(),
+                Value<String> protocol = const Value.absent(),
+                Value<String> address = const Value.absent(),
+                required int attempts,
+                required int first,
+                required int last,
+                Value<int> told = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ThreatRowsCompanion.insert(
+                id: id,
+                app: app,
+                site: site,
+                port: port,
+                network: network,
+                protocol: protocol,
+                address: address,
+                attempts: attempts,
+                first: first,
+                last: last,
+                told: told,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ThreatRowsTable, ThreatRow>(table),
+                  BaseReferences<_$AppDatabase, $ThreatRowsTable, ThreatRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ThreatRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ThreatRowsTable,
+      ThreatRow,
+      $$ThreatRowsTableFilterComposer,
+      $$ThreatRowsTableOrderingComposer,
+      $$ThreatRowsTableAnnotationComposer,
+      $$ThreatRowsTableCreateCompanionBuilder,
+      $$ThreatRowsTableUpdateCompanionBuilder,
+      (ThreatRow, BaseReferences<_$AppDatabase, $ThreatRowsTable, ThreatRow>),
+      ThreatRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -9779,4 +10748,6 @@ class $AppDatabaseManager {
       $$TestRunsTableTableManager(_db, _db.testRuns);
   $$UsageRowsTableTableManager get usageRows =>
       $$UsageRowsTableTableManager(_db, _db.usageRows);
+  $$ThreatRowsTableTableManager get threatRows =>
+      $$ThreatRowsTableTableManager(_db, _db.threatRows);
 }

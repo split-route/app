@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart' show setTheme;
+import '../../core/app_version.dart';
 import '../../core/platform.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
@@ -73,6 +74,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> with SingleTick
     if (_countrySets case final sets?) {
       await ref.read(rulesProvider.notifier).setCountryEverywhere(sets);
     }
+    await prefs.set(D.seenVersion, kAppVersion); // new here: nothing has changed for them
     await prefs.set(K.onboarded, true);
   }
 

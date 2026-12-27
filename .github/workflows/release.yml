@@ -1,6 +1,7 @@
 name: release
 # Tag vX.Y.Z: build the signed macOS app (the service program inside), publish the DMG and the zip as a GitHub release, then build the
 # Android APK and add it to that release (signed when the Android secrets are set; see the android job).
+# What changed is written first, in changes/X.Y.Z.md (English and Persian): it goes on the release page and is shown in the app.
 # A tag with a dash (v1.2.0-rc1) is a pre-release. Run by hand (Actions > release > Run workflow) with "publish" off to rehearse:
 # it builds and signs exactly as a tag does, checks the signature, and keeps the files as a workflow artifact without publishing.
 on:
@@ -62,6 +63,17 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           case "$version" in *-*) echo "pre=true" >> "$GITHUB_OUTPUT" ;; *) echo "pre=false" >> "$GITHUB_OUTPUT" ;; esac
           if [ "${GITHUB_REF_TYPE}" = tag ] || [ "${{ inputs.publish }}" = true ]; then echo "publish=true" >> "$GITHUB_OUTPUT"; else echo "publish=false" >> "$GITHUB_OUTPUT"; fi
+
+      # Before the long build. A pre-release uses the notes of the version it leads to.
+      - name: What changed
+        if: steps.v.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          f="changes/${VERSION%%-*}.md"
+          for h in '## English' '## فارسی'; do
+            awk -v h="$h" '/^## /{on=($0==h)} on&&/^- ./{n++} END{exit !n}' "$f" || { echo "::error::$f needs a \"$h\" heading with \"- \" lines under it"; exit 1; }
+          done
 
       # The app is signed with the self-signed certificate of the Swift app, so every release has the same identity (an ad hoc one
       # changes with every build, and macOS treats it as another app). Secrets: SIGNING_P12_BASE64 (`base64 -i backup.p12`) and
@@ -126,9 +138,8 @@ jobs:
           System Settings > Privacy & Security > "Open Anyway", and allow the service under General > Login Items.
           Needs macOS 14 or later.
 
-          ## Changes
-
           NOTES
+          cat "changes/${VERSION%%-*}.md" >> notes.md
           flags=""
           [ "${{ steps.v.outputs.pre }}" = true ] && flags="--prerelease"
           tag="v$VERSION"

@@ -60,6 +60,9 @@ class FakeService implements ServiceApi {
   /// What status reports as the last measurement of the default server.
   pb.LatencyStatus? measured;
 
+  /// What status reports as blocked threats.
+  final threats = <pb.BlockedRequest>[];
+
   /// What status says of WARP; `down` until there is another account than the one named in [warpGone].
   pb.WarpStatus? warpState;
   String? warpGone;
@@ -82,6 +85,7 @@ class FakeService implements ServiceApi {
     final r = pb.StatusResponse(version: version, apiRev: apiRev, bootId: _bootId, running: s?.vpn ?? false, killSwitch: pb.KillSwitchStatus(armed: s != null && s.killSwitch && (s.vpn || s.killSwitchAlways)));
     r.exits.addAll(exits);
     if (measured != null) r.latency = measured!;
+    r.threats.addAll(threats);
     if (warpState != null) r.warp = warpState!;
     if (s != null && s.vpn) {
       for (final t in s.tunnels) {
@@ -104,9 +108,11 @@ class FakeService implements ServiceApi {
     history.add(s);
   }
 
+  /// What [test] answers for a server, whatever [latency] says.
+  final results = <String, pb.TestResult>{};
   @override
   Future<pb.TestResponse> test(List<String> ids, {String method = '', String url = '', int timeoutMs = 0}) async => testError != null ? throw testError! : pb.TestResponse(results: [
-        for (final id in ids) MapEntry(id, latency.containsKey(id) ? (latency[id] == null ? pb.TestResult(error: 'Timeout') : pb.TestResult(ms: latency[id]!)) : _rnd.nextInt(10) == 0 ? pb.TestResult(error: 'Timeout') : pb.TestResult(ms: 40 + _rnd.nextInt(500))),
+        for (final id in ids) MapEntry(id, results.containsKey(id) ? results[id]! : latency.containsKey(id) ? (latency[id] == null ? pb.TestResult(error: 'Timeout') : pb.TestResult(ms: latency[id]!)) : _rnd.nextInt(10) == 0 ? pb.TestResult(error: 'Timeout') : pb.TestResult(ms: 40 + _rnd.nextInt(500))),
       ]);
 
   @override
@@ -346,6 +352,8 @@ class FakeNative implements NativeApi {
   final quits = StreamController<void>.broadcast();
   final quitReplies = <bool>[];
   final notices = <(String, String)>[];
+  final cancelled = <String>[];
+  var otherVpnUp = false;
   var windowShown = 0;
   List<TrayItem> items = const [];
   String icon = '';
@@ -382,7 +390,15 @@ class FakeNative implements NativeApi {
   Future<void> setBackgroundUpdates(bool on) async => backgroundUpdates = on;
   bool? backgroundUpdates;
   @override
-  Future<void> endBackground() async => backgroundEnds++;
+  Future<void> setThreatWake(bool on) async => threatWake = on;
+  bool? threatWake;
+  @override
+  Future<void> endBackground() async {
+    backgroundEnds++;
+    onEnd?.call();
+  }
+
+  void Function()? onEnd;
   var backgroundEnds = 0;
   @override
   Future<void> replyQuit(bool allow) async => quitReplies.add(allow);
@@ -405,9 +421,13 @@ class FakeNative implements NativeApi {
   @override
   Future<String?> setLaunchAtLogin(bool on) async => null;
   @override
-  Future<void> notify(String title, String body) async => notices.add((title, body));
+  Future<void> notify(String title, String body, {String? id}) async => notices.add((title, body));
+  @override
+  Future<void> cancelNotice(String id) async => cancelled.add(id);
   @override
   Future<void> requestNotifications() async {}
+  @override
+  Future<bool> otherVpn() async => otherVpnUp;
 
   /// What [readQr] answers, and the paths it was asked about (null: the clipboard).
   List<String>? qr;

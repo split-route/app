@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../control/server.dart' show controlSupported;
 import '../../core/format.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
@@ -20,13 +21,16 @@ import '../../state/leak_test.dart';
 import '../../state/prefs.dart';
 import '../../state/speed_test.dart';
 import '../../state/statistics.dart';
+import '../../state/threats.dart';
 import '../connections/connections_page.dart' show openConnections;
 import '../routing/rule_dialogs.dart' show showRouteTest;
 import '../statistics/statistics_page.dart' show openStatistics;
+import 'control_page.dart';
 import 'diagnosis_page.dart';
 import 'leak_page.dart';
 import 'speed_page.dart';
 import 'speed_widgets.dart';
+import 'threats_page.dart';
 import 'warp_page.dart';
 
 /// The websites that test the browser itself, which only it can show.
@@ -78,6 +82,23 @@ class MorePage extends ConsumerWidget {
       flat: true,
       onTap: () => showAppDialog<void>(context, (_) => const _InBrowser()),
     );
+    final control = _Tile(
+      icon: LucideIcons.bot,
+      tone: c.pink,
+      title: l.controlTitle,
+      hint: l.moreControlHint,
+      glimpse: _Pill(ref.pref(K.control) ? l.on : l.off, ref.pref(K.control) ? c.success : c.inkSecondary),
+      onTap: () => openControl(context, ref),
+    );
+    final protected = ref.watch(threatsBlockedProvider);
+    final threats = _Tile(
+      icon: LucideIcons.shieldAlert,
+      tone: c.danger,
+      title: l.threatsTitle,
+      hint: l.moreThreatsHint,
+      glimpse: _Pill(protected ? l.on : l.off, protected ? c.success : c.inkSecondary),
+      onTap: () => openThreats(context, ref),
+    );
     return SprPageScaffold(
       title: l.more,
       children: [
@@ -86,8 +107,8 @@ class MorePage extends ConsumerWidget {
           builder: (context, box) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: box.maxWidth >= kCardRowMin
-                ? [pair(1, const _Speed(), 1, const _Leaks()), gap, pair(2, warp, 3, why), gap, pair(3, site, 2, live), gap, browser]
-                : [const _Speed(), gap, const _Leaks(), gap, pair(1, warp, 1, live), gap, why, gap, site, gap, browser],
+                ? [pair(1, const _Speed(), 1, const _Leaks()), gap, pair(2, warp, 3, why), gap, pair(3, site, 2, live), gap, if (controlSupported) pair(1, threats, 1, control) else threats, gap, browser]
+                : [const _Speed(), gap, const _Leaks(), gap, pair(1, warp, 1, live), gap, threats, gap, why, gap, site, gap, if (controlSupported) ...[control, gap], browser],
           ),
         ),
       ],
@@ -358,7 +379,7 @@ class _Speed extends ConsumerWidget {
     final l = AppL10n.of(context);
     final s = ref.watch(speedTestProvider);
     final run = s.run;
-    final (speeds, _) = SpeedFigure.of(l, context.c, run, bytes: ref.pref(K.speedUnit) == 'bytes', speeds: 28);
+    final (speeds, _) = SpeedFigure.of(l, context.c, run, bytes: ref.pref(K.speedUnit) == 'bytes', speeds: 28, wide: true);
     return _Card(
       onTap: () => openSpeedTest(context, ref),
       label: l.toolSpeedTest,

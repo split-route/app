@@ -43,6 +43,7 @@ class MainActivity : FlutterActivity() {
         super.onResume()
         // On screen, the app asks for the refused sign-in itself: the notification that would have opened it is done.
         getSystemService(NotificationManager::class.java).cancel(ConnectTile.SIGN_IN_NOTIFICATION)
+        ConnectTile.cancelAlert(this, ConnectTile.SERVER_DOWN)
     }
 
     override fun onNewIntent(intent: Intent) {

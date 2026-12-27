@@ -7,7 +7,7 @@ import 'package:splitroute/features/shell/shell.dart';
 import 'package:splitroute/state/automation.dart';
 import 'package:splitroute/state/background.dart';
 import 'package:splitroute/state/prefs.dart';
-import 'package:splitroute/store/database.dart' show SubscriptionsCompanion;
+import 'package:splitroute/store/database.dart' show RulesCompanion, SubscriptionsCompanion;
 
 import '../support/harness.dart';
 
@@ -20,6 +20,7 @@ void main() {
     // Nothing due, one of them nearly out of data and with two days left.
     await t.runAsync(() async {
       await h.db.update(h.db.subscriptions).write(SubscriptionsCompanion(updatedAt: Value(DateTime.now()), lastError: const Value(''), usedBytes: const Value(null), expiresAt: const Value(null)));
+      await h.db.update(h.db.rules).write(RulesCompanion(fetchedAt: Value(DateTime.now()), checkedAt: Value(DateTime.now())));
       final id = (await h.db.select(h.db.subscriptions).get()).first.id;
       await (h.db.update(h.db.subscriptions)..where((s) => s.id.equals(id))).write(SubscriptionsCompanion(
           usedBytes: const Value(98000000000), totalBytes: const Value(100000000000), expiresAt: Value(DateTime.now().add(const Duration(days: 2, hours: 1)))));

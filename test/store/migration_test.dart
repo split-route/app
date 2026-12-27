@@ -402,13 +402,13 @@ void main() {
     final rules = await (db.select(db.rules)..orderBy([(x) => OrderingTerm.asc(x.position)])).get();
     // Block IPv6 first (its state comes from the old setting, at the app upgrade), the built-ins, then block, direct, tunnel.
     expect([for (final x in rules) x.builtin ?? x.id], [
-      'ipv6', 'lan', if (Platform.isMacOS) 'apps', 'ads', if (Platform.isMacOS) 'apple', 'country', //
+      'ipv6', 'threats', 'ads', 'lan', if (Platform.isMacOS) 'apps', if (Platform.isMacOS) 'apple', 'country', //
       'r4', 'r2', 'r1', 'r3',
     ]);
     expect({for (final x in rules) x.builtin ?? x.id: x.enabled}, {
-      'ipv6': false, 'lan': true, if (Platform.isMacOS) 'apps': false, if (Platform.isMacOS) 'apple': false, 'ads': false, 'country': false, //
+      'ipv6': false, 'threats': true, 'lan': true, if (Platform.isMacOS) 'apps': false, if (Platform.isMacOS) 'apple': false, 'ads': false, 'country': false, //
       'r4': true, 'r2': true, 'r1': true, 'r3': false,
-    }, reason: 'only the LAN rule, which the service always applied, is on among the new ones');
+    }, reason: 'only the LAN rule, which the service always applied, and threat protection are on among the new ones');
     expect(rules.firstWhere((x) => x.id == 'r3').action, 'tunnel', reason: 'no action is a rule turned off');
     expect(rules.firstWhere((x) => x.id == 'r2').name, 'Bypass LAN (own)');
     expect((await db.select(db.profiles).getSingle()).finalAction, 'tunnel');
@@ -431,5 +431,97 @@ void main() {
     expect(order.indexOf('apps'), order.indexOf('lan') + 1);
     expect(order.last, 'mine');
     expect(rules.firstWhere((x) => x.builtin == 'apps').enabled, isFalse);
+  });
+
+  test('version 18 adds threat protection, on, after the rules ahead of the built-in ones, and says so once', () async {
+    final dir = Directory.systemTemp.createTempSync('mig');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/t.db');
+    var db = AppDatabase(NativeDatabase(file));
+    await db.select(db.profiles).get();
+    expect(await db.customSelect("SELECT 1 FROM meta WHERE key = 'threats_added'").get(), isEmpty, reason: 'a new install has nothing to be told');
+    await db.close();
+    // What version 17 left: no such rule or table, the ads rule by its old name, and the person's own rules, some with the names now taken.
+    final r = raw.sqlite3.open(file.path);
+    r.execute('DROP TABLE threat_rows');
+    r.execute("DELETE FROM rules WHERE builtin = 'threats'");
+    r.execute("UPDATE rules SET name = 'Ads and malware', enabled = 1 WHERE builtin = 'ads'");
+    r.execute('UPDATE rules SET position = position + 10');
+    r.execute("UPDATE rules SET position = 0 WHERE builtin = 'ipv6'");
+    for (final (id, name, pos) in const [
+      ('own1', 'Mine', 1),
+      ('own2', 'Threat protection', 50), ('own3', 'threat protection (OWN)', 51), //
+      ('own4', 'Block ads and trackers', 52), ('own5', 'Block ads and trackers (own)', 53),
+    ]) {
+      r.execute("INSERT INTO rules (id, profile_id, name, source, action, position) VALUES ('$id', 'p1', '$name', 'custom', 'direct', $pos)");
+    }
+    r.execute('PRAGMA user_version = 17');
+    r.close();
+    for (var i = 0; i < 2; i++) {
+      db = AppDatabase(NativeDatabase(file));
+      final rules = await (db.select(db.rules)..orderBy([(x) => OrderingTerm.asc(x.position)])).get();
+      expect([for (final x in rules) x.builtin ?? x.id].take(4), ['ipv6', 'own1', 'threats', 'ads'], reason: "the person's own rule ahead of the built-in ones stays an exception");
+      final byId = {for (final x in rules) x.builtin ?? x.id: x};
+      expect(byId['threats']!.enabled, isTrue);
+      expect(byId['ads']!.name, BuiltinRule.ads.storedName);
+      expect(byId['ads']!.enabled, isTrue);
+      expect([byId['own2']!.name, byId['own4']!.name], ['Threat protection (own 2)', 'Block ads and trackers (own 2)']);
+      expect(await db.select(db.threatRows).get(), isEmpty);
+      expect(await db.customSelect("SELECT 1 FROM meta WHERE key = 'threats_added'").get(), hasLength(1));
+      await db.close();
+    }
+  });
+
+  // Versions 17 and 18: without and with threat protection.
+  for (final version in [17, 18]) {
+    for (final (what, order, want) in [
+      ('moves up past the direct ones', ['mine', 'lan', 'apple', 'ads', 'country'], ['mine', 'threats', 'ads', 'lan', 'apple', 'country']),
+      ("stays under one of the person's own", ['lan', 'mine', 'ads', 'country'], ['threats', 'lan', 'mine', 'ads', 'country']),
+      ('stays after the country rule, where it was dragged', ['lan', 'country', 'ads'], ['threats', 'lan', 'country', 'ads']),
+    ]) {
+      test('from version $version the ads rule $what, keeping its state', () async {
+        final dir = Directory.systemTemp.createTempSync('mig');
+        addTearDown(() => dir.deleteSync(recursive: true));
+        final file = File('${dir.path}/t.db');
+        var db = AppDatabase(NativeDatabase(file));
+        await db.select(db.profiles).get();
+        await db.close();
+        final r = raw.sqlite3.open(file.path);
+        r.execute("INSERT INTO rules (id, profile_id, name, source, action, position) VALUES ('mine', 'p1', 'Mine', 'custom', 'direct', 9)");
+        if (version == 17) r.execute("DELETE FROM rules WHERE builtin = 'threats'");
+        r.execute("UPDATE rules SET enabled = 1 WHERE builtin = 'ads'");
+        r.execute('UPDATE rules SET position = 90');
+        for (final (i, k) in ['ipv6', if (version == 18 && order.first != 'mine') 'threats', for (final k in order) ...[k, if (version == 18 && k == 'mine' && order.first == k) 'threats']].indexed) {
+          r.execute("UPDATE rules SET position = $i WHERE ifnull(builtin, id) = '$k'");
+        }
+        // What a development build of 18 had.
+        for (final c in ['network', 'protocol', 'address']) {
+          r.execute('ALTER TABLE threat_rows DROP COLUMN $c');
+        }
+        r.execute("INSERT INTO threat_rows (id, app, site, port, attempts, first, last) VALUES ('t', '/x', 'bad.example', 443, 1, 1, 2)");
+        r.execute('PRAGMA user_version = $version');
+        r.close();
+        db = AppDatabase(NativeDatabase(file));
+        addTearDown(db.close);
+        expect((await db.select(db.threatRows).getSingle()).network, '');
+        final rules = await (db.select(db.rules)..orderBy([(x) => OrderingTerm.asc(x.position)])).get();
+        expect(rules.first.builtin, 'ipv6');
+        expect([for (final x in rules) if (want.contains(x.builtin ?? x.id)) x.builtin ?? x.id], want);
+        expect(rules.firstWhere((x) => x.builtin == 'ads').enabled, isTrue);
+      });
+    }
+  }
+
+  test('the encrypted DNS rule of development builds is removed at the start, and no other, a newer version\'s included', () async {
+    final file = File('${Directory.systemTemp.createTempSync('sr').path}/db.sqlite');
+    var db = AppDatabase(NativeDatabase(file));
+    final before = [for (final x in await db.select(db.rules).get()) x.id];
+    await db.customStatement("INSERT INTO rules (id, profile_id, name, source, action, position) VALUES ('mine', 'p1', 'Mine', 'custom', 'direct', 9)");
+    await db.customStatement("INSERT INTO rules (id, profile_id, name, source, builtin, action, position) VALUES ('p1-dns', 'p1', 'Encrypted DNS', 'builtin', 'dns', 'block', 4)");
+    await db.customStatement("INSERT INTO rules (id, profile_id, name, source, builtin, action, position) VALUES ('p1-later', 'p1', 'Later', 'builtin', 'later', 'block', 5)");
+    await db.close();
+    db = AppDatabase(NativeDatabase(file));
+    addTearDown(db.close);
+    expect({for (final x in await db.select(db.rules).get()) x.id}, {...before, 'mine', 'p1-later'});
   });
 }

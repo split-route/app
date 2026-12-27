@@ -66,4 +66,42 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(milliseconds: 10));
   });
+
+  testWidgets('the sign-in in the file is filled in and saved; cleared, it is not', (t) async {
+    final h = await t.runAsync(() => harness(seeded: false)) as Harness;
+    final dir = (await t.runAsync(() => Directory.systemTemp.createTemp('ovpn')))!;
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/office.ovpn')..writeAsStringSync('client\nremote vpn.example.net 8120\n<auth-user-pass>\nu\np\n</auth-user-pass>\n');
+    t.view.physicalSize = const Size(1100, 900);
+    t.view.devicePixelRatio = 1;
+    await t.pumpWidget(ProviderScope(overrides: [...h.overrides], child: const SplitrouteApp()));
+    await t.pump(const Duration(milliseconds: 500));
+    final c = ProviderScope.containerOf(t.element(find.byType(Shell)));
+    for (final clear in [false, true]) {
+      unawaited(showOpenVpnImport(t.element(find.byType(Shell)), file.path));
+      await settle(t);
+      String field(int i) => t.widget<EditableText>(find.byType(EditableText).at(i)).controller.text;
+      expect((field(1), field(2)), ('u', 'p'));
+      if (clear) {
+        await t.enterText(find.byType(EditableText).at(1), '');
+        await t.enterText(find.byType(EditableText).at(2), '');
+        await t.pump();
+      }
+      await t.tap(find.text('Import'));
+      // Writing takes as long as the computer needs: the dialog closes once it is done.
+      for (var i = 0; i < 20 && find.text('Import an OpenVPN profile').evaluate().isNotEmpty; i++) {
+        await settle(t);
+      }
+      final rows = (await t.runAsync(() => c.read(repoProvider).servers()))!;
+      expect(rows, hasLength(clear ? 2 : 1));
+      final row = rows.last;
+      final secrets = c.read(secretsProvider), saved = secrets.serverSecret(row.id);
+      expect((saved?.username, saved?.password), clear ? (null, null) : ('u', 'p'));
+      expect(row.needsAuth, isTrue);
+      expect(secrets.withCredentials(row.id, 'openvpn', row.options), 'client\nremote vpn.example.net 8120\nauth-user-pass\n', reason: 'the password is kept in one place');
+    }
+    await t.pump(const Duration(seconds: 40));
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(milliseconds: 10));
+  });
 }

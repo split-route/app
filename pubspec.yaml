@@ -44,6 +44,7 @@ dependencies:
   cryptography: ^2.9.0
   qr: ^4.0.1
   share_plus: ^13.3.1
+  dart_mcp: ^0.5.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -63,6 +64,8 @@ flutter:
     - assets/fonts/OFL-Inter.txt
     - assets/fonts/OFL-Vazirmatn.txt
     - assets/app_icon.png
+    # What changed in each version, shown once after an update
+    - changes/
     # Logos of the networks an exit address can belong to (Simple Icons, CC0)
     - assets/images/orgs/
 

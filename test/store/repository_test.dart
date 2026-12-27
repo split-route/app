@@ -251,19 +251,67 @@ void main() {
     expect((await repo.addProfile('Next')).id, isNot(copy.id));
   });
 
+  test('a new rule goes with its kind: block, direct, tunnel; what the person put elsewhere stays there', () async {
+    var n = 0;
+    Future<String> rule(String action) async => (await repo.addRule(profileId: 'p1', name: '$action ${n++}', source: 'custom', action: action)).name;
+    Future<List<String>> names() async => [for (final r in await own('p1')) r.name];
+    await rule('tunnel');
+    await rule('direct');
+    await rule('block');
+    await rule('tunnel');
+    await rule('direct');
+    await rule('block');
+    expect(await names(), ['block 2', 'block 5', 'direct 1', 'direct 4', 'tunnel 0', 'tunnel 3']);
+
+    // An exception dragged above everything, and one ahead of the direct ones: new rules go under both.
+    final ids = {for (final r in await repo.rules('p1')) r.name: r.id};
+    final rest = [for (final r in await repo.rules('p1')) if (!{'tunnel 0', 'tunnel 3'}.contains(r.name)) r.id];
+    rest.insert(rest.indexOf(ids['block 5']!) + 1, ids['tunnel 3']!);
+    await repo.reorderRules('p1', [ids['tunnel 0']!, ...rest]);
+    await rule('block');
+    await rule('tunnel');
+    expect(await names(), ['tunnel 0', 'block 2', 'block 5', 'block 6', 'tunnel 3', 'tunnel 7', 'direct 1', 'direct 4']);
+
+    // Only the exception is there: the first block does not go above it.
+    for (final r in await own('p1')) {
+      if (r.name != 'tunnel 0') await repo.removeRule(r.id);
+    }
+    await rule('block');
+    expect(await names(), ['tunnel 0', 'block 8']);
+    final all = await repo.rules('p1');
+    expect({for (final r in all) r.position}.length, all.length);
+    expect(all.first.builtin, 'ipv6');
+  });
+
+  test('a rule that names sites goes ahead of the built-in rules, by its action; a list goes after them', () async {
+    Future<void> rule(String name, String action, {String spec = '{"domain_suffix":["x.example"]}', String? url}) =>
+        repo.addRule(profileId: 'p1', name: name, source: 'custom', action: action, spec: spec, url: url);
+    await rule('list', 'block', spec: '{}', url: 'https://x.example/a.srs');
+    await rule('port', 'direct', spec: '{"port":[443]}');
+    await rule('proxy', 'tunnel');
+    await rule('direct', 'direct');
+    await rule('block', 'block');
+    await rule('direct 2', 'direct');
+    await rule('both', 'tunnel', spec: '{"mode":"and","domain":["x.example"],"port":[443]}');
+    await rule('not', 'tunnel', spec: '{"invert":true,"domain":["x.example"]}');
+    final all = [for (final r in await repo.rules('p1')) if (r.builtin == null) r.name else '-${r.builtin}'];
+    expect(all.take(7), ['-ipv6', 'block', 'direct', 'direct 2', 'proxy', 'both', '-threats']);
+    expect(all.skip(all.length - 3), ['list', 'port', 'not']);
+  });
+
   test('every profile has the built-in rules once, Block IPv6 first, and its own rules after them in the order dragged', () async {
     final work = await repo.addProfile('Work');
     for (final p in ['p1', work.id]) {
       final rules = await repo.rules(p);
       expect(rules.first.builtin, 'ipv6');
-      expect([for (final r in rules) r.builtin], containsAll(['ipv6', 'lan', 'ads', 'country']));
+      expect([for (final r in rules) r.builtin], containsAll(['ipv6', 'threats', 'lan', 'ads', 'country']));
       expect({for (final r in rules) r.position}.length, rules.length, reason: 'no two rules share a place');
-      expect([for (final r in rules) if (r.builtin != null) r.enabled], [for (final r in rules) if (r.builtin != null) r.builtin == 'lan' || r.builtin == 'country']);
+      expect([for (final r in rules) if (r.builtin != null) r.enabled], [for (final r in rules) if (r.builtin != null) const {'threats', 'lan', 'country'}.contains(r.builtin)]);
     }
     final a = await repo.addRule(profileId: 'p1', name: 'A', source: 'custom', action: 'direct');
     final b = await repo.addRule(profileId: 'p1', name: 'B', source: 'custom', action: 'block');
     var ids = [for (final r in await repo.rules('p1')) r.id];
-    expect(ids.sublist(ids.length - 2), [a.id, b.id], reason: 'a new rule goes last');
+    expect(ids.sublist(ids.length - 2), [b.id, a.id], reason: 'after the built-in ones, block before direct');
     // Dragged: B to the top. Block IPv6 stays first wherever it is sent.
     await repo.reorderRules('p1', [b.id, 'p1-ipv6', ...ids.where((id) => id != b.id && id != 'p1-ipv6')]);
     ids = [for (final r in await repo.rules('p1')) r.id];

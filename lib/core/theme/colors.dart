@@ -14,7 +14,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.success,
     required this.warning,
     required this.violet,
-    required this.coral,
+    required this.pink,
     required this.onSuccess,
     required this.accent,
     required this.accentLight,
@@ -45,8 +45,8 @@ class AppColors extends ThemeExtension<AppColors> {
   /// The upload series in charts, beside the accent's download.
   final Color violet;
 
-  /// Home's Auto Select card.
-  final Color coral;
+  /// The agents' card in More: not a red, which is the threats' beside it.
+  final Color pink;
   final Color onSuccess;
   final Color accent;
   final Color accentLight;
@@ -77,7 +77,7 @@ class AppColors extends ThemeExtension<AppColors> {
     success: Color(0xFF1B7A3D),
     warning: Color(0xFFC2570C),
     violet: Color(0xFF6D3FD1),
-    coral: Color(0xFFB8432F),
+    pink: Color(0xFFB02A83),
     onSuccess: Color(0xFFFFFFFF),
     accent: Color(0xFF1F78C2),
     accentLight: Color(0xFF3A92DC),
@@ -101,7 +101,7 @@ class AppColors extends ThemeExtension<AppColors> {
     success: Color(0xFF55D68B),
     warning: Color(0xFFF5BA3E),
     violet: Color(0xFFB794FF),
-    coral: Color(0xFFFF8C78),
+    pink: Color(0xFFF283CB),
     onSuccess: Color(0xFF07140D),
     accent: Color(0xFF3390EC),
     accentLight: Color(0xFF52A5F5),
@@ -124,7 +124,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? success,
     Color? warning,
     Color? violet,
-    Color? coral,
+    Color? pink,
     Color? onSuccess,
     Color? accent,
     Color? accentLight,
@@ -145,7 +145,7 @@ class AppColors extends ThemeExtension<AppColors> {
         success: success ?? this.success,
         warning: warning ?? this.warning,
         violet: violet ?? this.violet,
-        coral: coral ?? this.coral,
+        pink: pink ?? this.pink,
         onSuccess: onSuccess ?? this.onSuccess,
         accent: accent ?? this.accent,
         accentLight: accentLight ?? this.accentLight,
@@ -171,7 +171,7 @@ class AppColors extends ThemeExtension<AppColors> {
       success: l(success, other.success),
       warning: l(warning, other.warning),
       violet: l(violet, other.violet),
-      coral: l(coral, other.coral),
+      pink: l(pink, other.pink),
       onSuccess: l(onSuccess, other.onSuccess),
       accent: l(accent, other.accent),
       accentLight: l(accentLight, other.accentLight),

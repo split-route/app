@@ -318,7 +318,7 @@ void main() {
         await t.tap(find.text(choose).last);
         await settle();
       }
-      await t.tap(find.text('Create manually'));
+      await t.tap(find.text('Advanced').last);
       await settle();
     }
 
@@ -330,12 +330,11 @@ void main() {
     }
 
     await create('www.example.com', choose: 'example.com');
-    expect(find.textContaining('above “Bypass LAN”'), findsOneWidget);
     await _shot(t, 'connections_rule');
     await add();
     final rules = c.read(rulesProvider).rules;
     final i = names().indexOf('example.com');
-    expect(names()[i + 1], 'Bypass LAN');
+    expect(names()[i + 1], 'Threat protection');
     expect(rules[i].action, RuleAction.tunnel, reason: 'the other route than the direct one it took');
     expect((await c.read(rulesProvider.notifier).builderOf(rules[i].id))!.$1, {'domain_suffix': ['example.com']});
 
@@ -343,12 +342,11 @@ void main() {
     await add();
     expect((await c.read(rulesProvider.notifier).builderOf(c.read(rulesProvider).rules.firstWhere((r) => r.name == 'Bank').id))!.$1, {'applications': ['/Applications/Bank.app']});
 
-    // The default route decided: the rule goes last. Only the address is known, so nothing is asked.
+    // The default route decided. Only the address is known, so nothing is asked. It goes by its action: direct, ahead of the VPN's.
     await create('203.0.113.9');
-    expect(find.textContaining('right above'), findsNothing);
     await add();
-    expect(names().last, '203.0.113.9');
-    expect(c.read(rulesProvider).rules.last.action, RuleAction.direct);
+    expect(names().take(5), ['Block IPv6', '203.0.113.9', 'example.com', 'Bank', 'Threat protection']);
+    expect(c.read(rulesProvider).rules[1].action, RuleAction.direct);
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 6));
@@ -453,14 +451,14 @@ void main() {
       expect(find.text('Only this address'), findsOneWidget);
       expect(find.text('This address and all its subdomains'), findsOneWidget);
       await _shot(t, 'connections_add_to_rule_${size.width.toInt()}');
-      await t.tap(find.text('Create manually'));
+      await t.tap(find.text('Advanced').last);
       await settle();
       await t.tap(find.text('Add').last);
       await settle();
       final rules = c.read(rulesProvider).rules;
       final i = rules.indexWhere((r) => r.name == 'ads.example.com');
       expect(rules[i].action, RuleAction.tunnel);
-      expect(rules[i + 1].name, 'Bypass LAN', reason: 'ahead of the rule that blocked it');
+      expect(rules[i + 1].name, 'Threat protection', reason: 'ahead of the rule that blocked it');
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 6));

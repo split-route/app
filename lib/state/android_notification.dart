@@ -95,6 +95,8 @@ class AndroidNotificationNotifier extends Notifier<void> {
         _sync();
       case 'tile' when c.arguments == 'update': // the system's hourly look found a subscription due
         await ref.read(automationProvider.notifier).update();
+      case 'tile' when c.arguments == 'revoked': // another app's VPN took over: still wanted, this one would take it back
+        await ref.read(prefsProvider.notifier).set(D.vpnOn, false);
       case 'tile' when c.arguments == 'network':
         await ref.read(autoConnectProvider.notifier).check();
       case 'tile' when c.arguments == 'resume': // a pause has ended

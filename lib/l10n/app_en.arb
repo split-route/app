@@ -270,8 +270,8 @@
   "ruleAddUrlHelp": "Download a list from a web address.",
   "ruleAddFile": "Import from file",
   "ruleAddFileHelp": "Use a text list or a sing-box rule-set from your device.",
-  "ruleAddCustom": "Add manually",
-  "ruleAddCustomHelp": "Build a rule from domains, addresses, ports or apps.",
+  "ruleAddCustom": "Add sites or addresses",
+  "ruleAddCustomHelp": "Type or paste them, then choose what happens.",
   "addRule": "Add rule",
   "routingEmptyTitle": "Choose where traffic goes",
   "routingEmptyMsg": "Add a rule to send some sites or apps through a server, directly, or nowhere.",
@@ -587,6 +587,7 @@
       }
     }
   },
+  "whatsNew": "What's new",
   "updateReady": "Version {version} is ready to install",
   "@updateReady": {
     "placeholders": {
@@ -797,7 +798,6 @@
   "ruleNameTaken": "Another rule already has this name.",
   "ruleNameEmpty": "Enter a name.",
   "ruleNameLong": "Use at most 64 characters.",
-  "ruleLogic": "Logic",
   "ruleLogicOr": "A connection matches when it matches any field below.",
   "ruleLogicAnd": "A connection matches only when it matches every field below.",
   "ruleInvert": "Invert",
@@ -1096,12 +1096,12 @@
   "upgradeCopyDetails": "Copy details",
   "builtinLan": "Bypass LAN",
   "builtinApple": "Apple services",
-  "builtinAds": "Ads and malware",
+  "builtinAds": "Ads and trackers",
   "builtinCountry": "Sites in a country",
   "builtinIpv6Desc": "Blocks IPv6, so nothing leaves around the VPN over it.",
   "builtinLanDesc": "Your local network's addresses.",
   "builtinAppleDesc": "iCloud, the App Store, notifications, updates and Maps.",
-  "builtinAdsDesc": "Ads, trackers, malware and phishing.",
+  "builtinAdsDesc": "Ads and trackers in apps and on websites.",
   "builtinCountryDesc": "A country's websites and addresses.",
   "country": "Country",
   "editRules": "Edit rules",
@@ -1233,7 +1233,8 @@
   "ruleAddToHelp": "Choose how it should connect.",
   "ruleYours": "Add it to one of your rules",
   "ruleStartFirst": "Start your first rule with it",
-  "ruleStartNew": "Or start a new rule with it",
+  "ruleStartNew": "Create a new rule",
+  "ruleStartNewHelp": "Direct, Block, Proxy or one server",
   "ruleDoesDirect": "Connects without the VPN",
   "ruleDoesBlock": "Can't connect at all",
   "ruleDoesTunnel": "Connects through the VPN",
@@ -1243,8 +1244,6 @@
   "ruleAddTo": "Add to a rule",
   "ruleQuickDirect": "Custom Direct List",
   "ruleQuickBlock": "Custom Block List",
-  "ruleByHand": "Create manually",
-  "ruleByHandHelp": "Set everything yourself",
   "ruleIsOff": "this rule is off",
   "ruleHasIt": "Already in this rule",
   "ruleAskedAfter": "May have no effect: “{rule}” comes first.",
@@ -1264,14 +1263,6 @@
     }
   },
   "connRuleWhat": "What should the rule match?",
-  "ruleGoesBefore": "Goes above “{rule}”, which decides this now.",
-  "@ruleGoesBefore": {
-    "placeholders": {
-      "rule": {
-        "type": "String"
-      }
-    }
-  },
   "tunStack": "TUN stack",
   "tunStackDesc": "Try gVisor if nothing loads. It uses more CPU.",
   "tunStackSystem": "System",
@@ -1505,6 +1496,8 @@
     }
   },
   "serverDownSwitch": "Switch to Auto",
+  "serverDownNotify": "Notify when the server stops answering",
+  "serverDownNotifyDesc": "Only while the app isn't on screen.",
   "serverDownNoticeAuto": "“{server}” stopped answering. Open the app to switch to Auto.",
   "@serverDownNoticeAuto": {
     "placeholders": {
@@ -1594,7 +1587,7 @@
   "autoConnectDescKill": "Connects on other Wi-Fi. The kill switch keeps it on in trusted networks too.",
   "autoConnectMobile": "Also on mobile data",
   "autoConnectNote": "Works while the app is running. A network is known by its router's address, which can be faked.",
-  "autoConnectNoteAndroid": "Works with the app closed. Trusted Wi-Fi needs location allowed all the time, and can be faked.",
+  "autoConnectNoteAndroid": "Works with the app closed, so a quiet notification stays while it is on. Another app's VPN is left alone. Trusted Wi-Fi needs location allowed all the time, and can be faked.",
   "autoConnectNoAccess": "Allow location all the time to trust a Wi-Fi.",
   "autoConnectFailed": "Split Route couldn't connect by itself",
   "autoConnectFailedTap": "You are on a network you don't trust. Open the app to connect.",
@@ -1867,5 +1860,185 @@
   "quitBlockedMsg": "If you turn it off, the kill switch keeps the internet blocked.",
   "confirmKillSwitchAlwaysMsg": "Traffic will leave unprotected whenever the VPN is off or drops.",
   "serviceUpdatePassword": "This version of the app needs it. Enter your password if asked.",
-  "serviceBlocking": "Traffic is blocked until your connection is back."
+  "serviceBlocking": "Traffic is blocked until your connection is back.",
+  "controlTitle": "Agents and command line",
+  "moreControlHint": "Let AI agents and scripts run the app",
+  "controlHero": "Let your AI run your VPN",
+  "controlHeroText": "Say what you want in your own words. Your agent adds the rules, picks the servers and changes the settings, and asks you before anything risky.",
+  "controlSwitchHint": "Lets AI agents and the command line use the app.",
+  "controlSwitchOn": "AI agents and the command line can use the app now.",
+  "controlStateOn": "Ready for agents",
+  "controlStateFailed": "Could not start",
+  "controlSwitch": "MCP server",
+  "controlFailed": "It could not start: {why}",
+  "@controlFailed": {"placeholders": {"why": {"type": "String"}}},
+  "controlChatAllowed": "You allowed it",
+  "controlChatDone": "Done. Your bank now goes past the VPN.",
+  "controlSetUp": "Set it up",
+  "controlSetUpHint": "It takes a minute, and works with any agent that speaks MCP.",
+  "controlAgent1": "Claude Code",
+  "controlAgent2": "Codex",
+  "controlAgent3": "Cursor",
+  "controlAgentOther": "Other",
+  "controlAgent1Command": "claude mcp add --scope user splitroute -- {program} mcp",
+  "@controlAgent1Command": {"placeholders": {"program": {"type": "String"}}},
+  "controlAgent2Command": "codex mcp add splitroute -- {program} mcp",
+  "@controlAgent2Command": {"placeholders": {"program": {"type": "String"}}},
+  "controlAgent3File": "~/.cursor/mcp.json",
+  "controlStepOn": "Turn on the MCP server at the top.",
+  "controlStepRun": "Run this in a terminal:",
+  "controlStepFile": "Add this to {file}:",
+  "@controlStepFile": {"placeholders": {"file": {"type": "String"}}},
+  "controlStepConfig": "Add this to your agent's MCP settings:",
+  "controlStepAsk": "Start a new session and ask for something.",
+  "controlTry": "Try asking",
+  "controlTryHint": "Click one to copy it.",
+  "controlPrompt1": "Send my bank's website past the VPN.",
+  "controlPrompt2": "Test my servers and use the fastest one.",
+  "controlPrompt3": "Block ads and trackers in every app.",
+  "controlPrompt4": "The VPN doesn't connect. Find out why and fix it.",
+  "controlTerminal": "Or type it yourself",
+  "controlTerminalHint": "The same actions as commands, for a terminal and your scripts.",
+  "controlPath": "Run this once to have the command in every terminal:",
+  "controlCmdConnect": "Connect",
+  "controlCmdSub": "Add a subscription",
+  "controlCmdRule": "Send a site past the VPN",
+  "controlCmdRoute": "See where a site goes",
+  "controlCmdSet": "Change a setting",
+  "controlCmdHelp": "See every command",
+  "controlSafety": "You stay in control",
+  "controlSafetyHint": "What other programs can do has limits.",
+  "controlAskTitle": "Risky changes ask you",
+  "controlAskText": "Disconnecting, switching servers, deleting, and turning protection off wait for your answer, in your agent or terminal if it can ask, or here.",
+  "controlUndoTitle": "Mistakes undo themselves",
+  "controlUndoText": "What you approve stays. If an agent changes routing without asking and then loses its connection, the change is undone after a minute.",
+  "controlSecretTitle": "Secrets are never shown",
+  "controlSecretText": "Passwords, keys and subscription addresses can't be read, only replaced.",
+  "controlLocalTitle": "Only on this Mac",
+  "controlLocalText": "Nothing opens to the network. But any program you run on this Mac can use it while it is on.",
+  "controlPrivate": "Private activity",
+  "controlPrivateHint": "Let agents read connections, usage and logs. These show the sites you visit, and may be sent to the agent's provider.",
+  "askFrom": "“{client}” wants to do this.",
+  "@askFrom": {"placeholders": {"client": {"type": "String"}}},
+  "askFromCli": "The command line wants to do this.",
+  "askForGood": "It can't be undone.",
+  "askAllow": "Allow",
+  "askDeny": "Don't allow",
+  "askAuto": "Let Auto choose in “{name}”?",
+  "@askAuto": {"placeholders": {"name": {"type": "String"}}},
+  "askDefaultRoute": "Send everything else by “{name}”?",
+  "@askDefaultRoute": {"placeholders": {"name": {"type": "String"}}},
+  "askAddRule": "Add the rule “{name}”?",
+  "@askAddRule": {"placeholders": {"name": {"type": "String"}}},
+  "askChangeRule": "Change the rule “{name}”?",
+  "@askChangeRule": {"placeholders": {"name": {"type": "String"}}},
+  "askRemove": "Remove “{name}”?",
+  "@askRemove": {"placeholders": {"name": {"type": "String"}}},
+  "askAddSubscription": "Add a subscription from {name}?",
+  "@askAddSubscription": {"placeholders": {"name": {"type": "String"}}},
+  "askChange": "Change “{name}”?",
+  "@askChange": {"placeholders": {"name": {"type": "String"}}},
+  "askRemoveServers": "{count, plural, =1{Remove 1 server?} other{Remove {count} servers?}}",
+  "@askRemoveServers": {"placeholders": {"count": {"type": "int"}}},
+  "askSignInSave": "Save a sign-in for “{name}”?",
+  "@askSignInSave": {"placeholders": {"name": {"type": "String"}}},
+  "askSettings": "Change these settings?",
+  "askWarp": "Change Cloudflare WARP?",
+  "askServiceInstall": "Install the service?",
+  "askServiceRestart": "Restart the service?",
+  "askServiceUninstall": "Uninstall the service?",
+  "askAppUpdate": "Install version {name}?",
+  "@askAppUpdate": {"placeholders": {"name": {"type": "String"}}},
+  "askResetStatistics": "Delete all statistics?",
+  "askCloseConnections": "{count, plural, =1{Close 1 connection?} other{Close {count} connections?}}",
+  "@askCloseConnections": {"placeholders": {"count": {"type": "int"}}},
+  "ruleNext": "Next",
+  "ruleQuickProxy": "Custom Proxy List",
+  "ruleNewDirect": "New Direct List",
+  "ruleNewBlock": "New Block List",
+  "ruleNewProxy": "New Proxy List",
+  "ruleNewNamed": "New rule…",
+  "ruleNewNamedHelp": "Choose its name, or one server to use",
+  "ruleNewTitle": "New rule",
+  "ruleActiveServer": "Active server",
+  "ruleServer": "Server",
+  "ruleThen": "What happens",
+  "ruleSites": "Sites and addresses",
+  "ruleSitesHelp": "Type or paste sites, links or IP addresses. You can add several at once.",
+  "ruleSitesNone": "Add at least one site or address.",
+  "ruleSitesRefused": "Not a site or an IP address: {what}. Write it like example.com or 203.0.113.7.",
+  "@ruleSitesRefused": {"placeholders": {"what": {"type": "String"}}},
+  "ruleMatchRange": "Every address in this range",
+  "ruleShowAll": "Show all {count}",
+  "@ruleShowAll": {"placeholders": {"count": {"type": "int"}}},
+  "ruleCombine": "How fields combine",
+  "ruleAnyField": "Any field",
+  "ruleEveryField": "Every field",
+  "ruleEveryWarning": "This rule needs every field to match at the same time, so it will hardly ever match. For a list of sites, use “Any field”.",
+  "ruleSetIsSite": "This is a website, not a rule-set file. Add it as a domain instead.",
+  "ruleSetMove": "Move to domains",
+  "threatsTitle": "Threat protection",
+  "moreThreatsHint": "Blocks known malware and phishing",
+  "threatsPageDesc": "Blocks known malware, phishing and crypto miner sites while the VPN is on. It is not an antivirus: it does not scan or remove files.",
+  "threatsBlock": "Block known threats",
+  "threatsNoLists": "Not blocking yet: its lists are still to be downloaded.",
+  "threatsNotify": "Notify me about programs",
+  "threatsNotifyDesc": "When a program other than a browser tries to reach a threat",
+  "threatsBlocked": "Blocked in the last 30 days",
+  "threatsHistoryNote": "This list stays on this device.",
+  "threatsNone": "No threats blocked in the last 30 days.",
+  "threatsClearMsg": "Every blocked threat in this list is deleted.",
+  "threatAlertTitle": "Threat blocked",
+  "threatAlert": "Blocked {app} from reaching {site}, a known threat.",
+  "@threatAlert": {
+    "placeholders": {
+      "app": {
+        "type": "String"
+      },
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "threatAlertUnknown": "Blocked a program from reaching {site}, a known threat.",
+  "@threatAlertUnknown": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "threatAlertMany": "Blocked {n} programs from reaching known threats.",
+  "@threatAlertMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "threatToast": "Blocked {site}, a known threat.",
+  "@threatToast": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "threatsNewNotice": "Threat protection is on. It blocks known malware and phishing sites.",
+  "threatUnknownApp": "Unknown program",
+  "threatAttempts": "{n, plural, =1{1 attempt} other{{n} attempts}}",
+  "@threatAttempts": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "threatSignedBy": "Signed by",
+  "threatUnsigned": "No verified developer",
+  "threatChecking": "Checking…",
+  "threatShowFile": "Show in Finder",
+  "threatAllow": "Allow this site…",
+  "threatAdviceProgram": "If you don't recognize this program, quit it, delete it and scan this device with an antivirus app.",
+  "threatAdviceBrowser": "This was most likely a link or an ad on a web page. Close the page and don't enter passwords there."
 }

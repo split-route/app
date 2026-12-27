@@ -227,6 +227,19 @@ class SupervisorSync {
     markDirty();
   }
 
+  /// Sends what the app holds now and waits for the answer. Null once the service has taken it, else why not.
+  Future<String?> flush() async {
+    if (_rev == null || state.link != LinkState.up) return 'The service is not running.';
+    _timer?.cancel();
+    _dirty = true;
+    // A push on its way sends again by itself, as what it holds may be older than this.
+    while (_pushing && !_disposed) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    if (_dirty) await _push();
+    return _dirty ? state.error ?? 'The service did not answer.' : null;
+  }
+
   /// One round: ask the service how it is and push what is due. Call it every few seconds.
   Future<void> poll() async {
     if (_disposed) return;

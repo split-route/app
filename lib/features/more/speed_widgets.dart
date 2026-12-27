@@ -185,11 +185,12 @@ class _TracePainter extends CustomPainter {
   bool shouldRepaint(_TracePainter old) => old.downs != downs || old.ups != ups || old.downTone != downTone || old.upTone != upTone || old.fade != fade || old.rtl != rtl;
 }
 
-/// The place of a text that is not known yet, as large as [like] would be, so nothing moves when it comes.
+/// The place of a text that is not known yet, as large as [like] would be, so nothing moves when it comes; [wide] fills the width it has.
 class SpeedSkeleton extends StatelessWidget {
-  const SpeedSkeleton(this.style, this.like, {super.key});
+  const SpeedSkeleton(this.style, this.like, {super.key, this.wide = false});
   final TextStyle style;
   final String like;
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
@@ -197,7 +198,7 @@ class SpeedSkeleton extends StatelessWidget {
     return ExcludeSemantics(
       child: Stack(
         children: [
-          Text(like, style: style.copyWith(color: Colors.transparent)),
+          SizedBox(width: wide ? double.infinity : null, child: Text(like, maxLines: 1, style: style.copyWith(color: Colors.transparent))),
           Positioned.fill(
             top: size * .15,
             bottom: size * .15,
@@ -213,7 +214,7 @@ class SpeedSkeleton extends StatelessWidget {
 
 /// One number of a test under its name: an empty box until it is known, "Failed" if the test ended without it.
 class SpeedFigure extends StatelessWidget {
-  const SpeedFigure(this.label, this.value, this.unit, {super.key, this.tone, this.size = 24, this.failure});
+  const SpeedFigure(this.label, this.value, this.unit, {super.key, this.tone, this.size = 24, this.failure, this.wide = false});
   final String label, unit;
   final String? value;
 
@@ -224,14 +225,17 @@ class SpeedFigure extends StatelessWidget {
   /// Why the test ended without this number, told when it is tapped.
   final String? failure;
 
+  /// The empty box is as wide as the figure's column, not as a number.
+  final bool wide;
+
   /// Download and upload, then ping, jitter and packet loss, in the given sizes.
-  static (List<Widget>, List<Widget>) of(AppL10n l, AppColors c, SpeedRun? r, {required bool bytes, double speeds = 24, double rest = 24}) {
+  static (List<Widget>, List<Widget>) of(AppL10n l, AppColors c, SpeedRun? r, {required bool bytes, double speeds = 24, double rest = 24, bool wide = false}) {
     final unit = bytes ? 'MB/s' : 'Mbps';
     final pinged = r != null && r.ping > 0;
     return (
       [
-        SpeedFigure(l.speedDown, r == null || r.down == 0 ? null : testSpeed(r.down, bytes: bytes), unit, tone: c.accent, size: speeds),
-        SpeedFigure(l.speedUp, r == null || r.up == 0 ? null : testSpeed(r.up, bytes: bytes), unit, tone: c.violet, size: speeds),
+        SpeedFigure(l.speedDown, r == null || r.down == 0 ? null : testSpeed(r.down, bytes: bytes), unit, tone: c.accent, size: speeds, wide: wide),
+        SpeedFigure(l.speedUp, r == null || r.up == 0 ? null : testSpeed(r.up, bytes: bytes), unit, tone: c.violet, size: speeds, wide: wide),
       ],
       [
         SpeedFigure(l.speedPing, pinged ? msText(r.ping) : null, 'ms', size: rest),
@@ -259,14 +263,16 @@ class SpeedFigure extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 2),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              layoutBuilder: (current, previous) => Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?current]),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            layoutBuilder: (current, previous) => Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?current]),
+            child: value == null && failure == null && wide
+                ? SpeedSkeleton(style, '00.0', wide: true)
+                : FittedBox(
+              key: ValueKey(failure != null ? 'failed' : value == null ? 'none' : 'value'),
+              fit: BoxFit.scaleDown,
               child: failure != null
                   ? Row(
-                      key: const ValueKey('failed'),
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(AppL10n.of(context).testFailed, style: style.copyWith(color: c.warning)),
@@ -277,7 +283,6 @@ class SpeedFigure extends StatelessWidget {
                   : value == null
                   ? SpeedSkeleton(style, '00.0')
                   : Row(
-                      key: const ValueKey('value'),
                       mainAxisSize: MainAxisSize.min,
                       textDirection: TextDirection.ltr,
                       crossAxisAlignment: CrossAxisAlignment.baseline,

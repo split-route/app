@@ -343,7 +343,7 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
       if (i.listsOn) excludeApps.addAll(appsOf(r.spec)); // routing off: everything goes through the VPN, these apps too
       continue;
     }
-    final l = pb.ListSpec(name: capName(r.name), action: r.action);
+    final l = pb.ListSpec(name: capName(r.name), action: r.action, threat: r.builtin == BuiltinRule.threats.name && r.action == 'block');
     if (r.action == 'tunnel' && r.serverId != null) {
       l.tunnel = names[r.serverId] ?? '';
     }

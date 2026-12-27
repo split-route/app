@@ -82,11 +82,20 @@ abstract interface class NativeApi {
 
   /// Null when it worked, else why not.
   Future<String?> setLaunchAtLogin(bool on);
-  Future<void> notify(String title, String body);
+
+  /// With an [id] it takes the place of the last one with that id, and [cancelNotice] can take it away.
+  Future<void> notify(String title, String body, {String? id});
+  Future<void> cancelNotice(String id);
   Future<void> requestNotifications();
+
+  /// Android: whether another app's VPN is up. Connecting would end it.
+  Future<bool> otherVpn();
 
   /// Whether the system looks every hour, with the app closed, for a subscription that is due (`D.subDue`) and starts the app for it.
   Future<void> setBackgroundUpdates(bool on);
+
+  /// macOS: whether the system starts the app out of sight when the service blocks a threat with the app closed.
+  Future<void> setThreatWake(bool on);
 
   /// The update the system started the app for is done: the app closes again, unless the person has opened it meanwhile.
   Future<void> endBackground();
@@ -181,11 +190,17 @@ class MethodChannelNative implements NativeApi {
   @override
   Future<String?> setLaunchAtLogin(bool on) => _ch.invokeMethod<String>('login.set', on);
   @override
-  Future<void> notify(String title, String body) => _ch.invokeMethod('notify', {'title': title, 'body': body});
+  Future<void> notify(String title, String body, {String? id}) => _ch.invokeMethod('notify', {'title': title, 'body': body, 'id': id});
+  @override
+  Future<void> cancelNotice(String id) => _ch.invokeMethod('notify.cancel', id);
   @override
   Future<void> requestNotifications() => _ch.invokeMethod('notify.request');
   @override
+  Future<bool> otherVpn() async => false;
+  @override
   Future<void> setBackgroundUpdates(bool on) => _ch.invokeMethod('background.set', on);
+  @override
+  Future<void> setThreatWake(bool on) => _ch.invokeMethod('background.threats', on);
   @override
   Future<void> endBackground() => _ch.invokeMethod('background.end');
   @override
@@ -241,11 +256,17 @@ class NoNative implements NativeApi {
   @override
   Future<String?> setLaunchAtLogin(bool on) async => null;
   @override
-  Future<void> notify(String title, String body) async {}
+  Future<void> notify(String title, String body, {String? id}) async {}
+  @override
+  Future<void> cancelNotice(String id) async {}
   @override
   Future<void> requestNotifications() async {}
   @override
+  Future<bool> otherVpn() async => false;
+  @override
   Future<void> setBackgroundUpdates(bool on) async {}
+  @override
+  Future<void> setThreatWake(bool on) async {}
   @override
   Future<void> endBackground() async {}
   @override
@@ -267,17 +288,28 @@ class AndroidNative extends NoNative {
   static const _ch = MethodChannel('splitroute/core');
 
   @override
-  Future<void> notify(String title, String body) async {
+  Future<void> notify(String title, String body, {String? id}) async {
     try {
-      await _ch.invokeMethod<void>('alert', {'title': title, 'text': body});
+      await _ch.invokeMethod<void>('alert', {'title': title, 'text': body, 'id': id});
     } catch (_) {} // a notice is never worth an error
+  }
+
+  @override
+  Future<void> cancelNotice(String id) async {
+    try {
+      await _ch.invokeMethod<void>('alert.cancel', id);
+    } catch (_) {}
   }
 
   @override
   Future<void> setBackgroundUpdates(bool on) => _ch.invokeMethod('background.set', on);
   @override
+  Future<void> setThreatWake(bool on) async {}
+  @override
   Future<void> endBackground() => _ch.invokeMethod('background.end');
 
+  @override
+  Future<bool> otherVpn() async => await _ch.invokeMethod<bool>('vpnOther') ?? false;
   @override
   Future<NetworkNow> networkNow() async => _networkNow(await _ch.invokeMapMethod<String, String>('network.now'));
   @override

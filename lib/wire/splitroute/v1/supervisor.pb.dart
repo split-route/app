@@ -2430,6 +2430,7 @@ class ListSpec extends $pb.GeneratedMessage {
     $core.String? text,
     RuleSpec? rules,
     $core.List<$core.int>? data,
+    $core.bool? threat,
   }) {
     final result = ListSpec._();
     if (name != null) result.name = name;
@@ -2440,6 +2441,7 @@ class ListSpec extends $pb.GeneratedMessage {
     if (text != null) result.text = text;
     if (rules != null) result.rules = rules;
     if (data != null) result.data = data;
+    if (threat != null) result.threat = threat;
     return result;
   }
 
@@ -2466,6 +2468,7 @@ class ListSpec extends $pb.GeneratedMessage {
         subBuilder: RuleSpec.$_createMessage)
     ..a<$core.List<$core.int>>(
         8, _omitFieldNames ? '' : 'data', $pb.PbFieldType.OY)
+    ..aOB(9, _omitFieldNames ? '' : 'threat')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2555,6 +2558,15 @@ class ListSpec extends $pb.GeneratedMessage {
   $core.bool hasData() => $_has(7);
   @$pb.TagNumber(8)
   void clearData() => $_clearField(8);
+
+  @$pb.TagNumber(9)
+  $core.bool get threat => $_getBF(8);
+  @$pb.TagNumber(9)
+  set threat($core.bool value) => $_setBool(8, value);
+  @$pb.TagNumber(9)
+  $core.bool hasThreat() => $_has(8);
+  @$pb.TagNumber(9)
+  void clearThreat() => $_clearField(9);
 }
 
 class RuleSpec extends $pb.GeneratedMessage {
@@ -2817,6 +2829,7 @@ class StatusResponse extends $pb.GeneratedMessage {
     $core.Iterable<$core.MapEntry<$core.String, ExitInfo>>? exits,
     $core.String? proxyError,
     WarpStatus? warp,
+    $core.Iterable<BlockedRequest>? threats,
   }) {
     final result = StatusResponse._();
     if (version != null) result.version = version;
@@ -2839,6 +2852,7 @@ class StatusResponse extends $pb.GeneratedMessage {
     if (exits != null) result.exits.addEntries(exits);
     if (proxyError != null) result.proxyError = proxyError;
     if (warp != null) result.warp = warp;
+    if (threats != null) result.threats.addAll(threats);
     return result;
   }
 
@@ -2900,6 +2914,8 @@ class StatusResponse extends $pb.GeneratedMessage {
     ..aOS(19, _omitFieldNames ? '' : 'proxyError')
     ..aOM<WarpStatus>(20, _omitFieldNames ? '' : 'warp',
         subBuilder: WarpStatus.$_createMessage)
+    ..pPM<BlockedRequest>(21, _omitFieldNames ? '' : 'threats',
+        subBuilder: BlockedRequest.$_createMessage)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -3087,6 +3103,9 @@ class StatusResponse extends $pb.GeneratedMessage {
   void clearWarp() => $_clearField(20);
   @$pb.TagNumber(20)
   WarpStatus ensureWarp() => $_ensure(19);
+
+  @$pb.TagNumber(21)
+  $pb.PbList<BlockedRequest> get threats => $_getList(20);
 }
 
 class WarpStatus extends $pb.GeneratedMessage {
@@ -5836,6 +5855,7 @@ class BlockedRequest extends $pb.GeneratedMessage {
     $fixnum.Int64? count,
     $fixnum.Int64? firstMs,
     $fixnum.Int64? lastMs,
+    $core.String? protocol,
   }) {
     final result = BlockedRequest._();
     if (id != null) result.id = id;
@@ -5849,6 +5869,7 @@ class BlockedRequest extends $pb.GeneratedMessage {
     if (count != null) result.count = count;
     if (firstMs != null) result.firstMs = firstMs;
     if (lastMs != null) result.lastMs = lastMs;
+    if (protocol != null) result.protocol = protocol;
     return result;
   }
 
@@ -5876,6 +5897,7 @@ class BlockedRequest extends $pb.GeneratedMessage {
     ..aInt64(9, _omitFieldNames ? '' : 'count')
     ..aInt64(10, _omitFieldNames ? '' : 'firstMs')
     ..aInt64(11, _omitFieldNames ? '' : 'lastMs')
+    ..aOS(12, _omitFieldNames ? '' : 'protocol')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -5998,6 +6020,15 @@ class BlockedRequest extends $pb.GeneratedMessage {
   $core.bool hasLastMs() => $_has(10);
   @$pb.TagNumber(11)
   void clearLastMs() => $_clearField(11);
+
+  @$pb.TagNumber(12)
+  $core.String get protocol => $_getSZ(11);
+  @$pb.TagNumber(12)
+  set protocol($core.String value) => $_setString(11, value);
+  @$pb.TagNumber(12)
+  $core.bool hasProtocol() => $_has(11);
+  @$pb.TagNumber(12)
+  void clearProtocol() => $_clearField(12);
 }
 
 class Connection extends $pb.GeneratedMessage {

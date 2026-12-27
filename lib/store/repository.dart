@@ -6,6 +6,7 @@ import '../domain/builtin_rules.dart';
 import '../domain/credentials.dart' show splitCredentials;
 import '../domain/describe.dart' show needsSignIn;
 import '../domain/names.dart';
+import '../domain/rule_match.dart';
 import '../domain/subscription_sync.dart' show hashOptions;
 import '../domain/usage.dart';
 import '../domain/warp.dart' show warpServer;
@@ -273,13 +274,28 @@ class Repository {
   /// Puts [profileId]'s own rules in the order an older service applied them (block, then direct, then tunnel; each kind in its own
   /// order), after the built-in ones, which keep theirs.
   Future<void> orderOwnRulesByAction(String profileId) async {
-    const tier = {'block': 0, 'direct': 1};
     final rows = await rules(profileId);
     final own = [for (final r in rows) if (r.builtin == null) r];
-    final sorted = own.indexed.toList()..sort((a, b) => (tier[a.$2.action] ?? 2) != (tier[b.$2.action] ?? 2) ? (tier[a.$2.action] ?? 2) - (tier[b.$2.action] ?? 2) : a.$1 - b.$1);
+    final sorted = own.indexed.toList()..sort((a, b) => actionTier(a.$2.action) != actionTier(b.$2.action) ? actionTier(a.$2.action) - actionTier(b.$2.action) : a.$1 - b.$1);
     await reorderRules(profileId, [for (final r in rows) if (r.builtin != null) r.id, for (final (_, r) in sorted) r.id]);
   }
 
+  /// Where a new rule goes among [have] by its [action]: block, then direct, then tunnel. It follows the last of its kind, else of a kind
+  /// before it, else it goes ahead of the kinds after it. The others stay where the person has them.
+  /// One that names its targets (see [namesTargets]) goes among those ahead of the built-in rules: after them, a site of the country rule
+  /// sent through the VPN would never be asked about. Any other goes after the built-in ones.
+  static int _placeFor(String action, List<Rule> have, {required bool names}) {
+    final first = have.indexWhere((r) => r.builtin != null && r.builtin != 'ipv6'), tier = actionTier(action);
+    final from = names ? 0 : first + 1, to = names && first >= 0 ? first : have.length;
+    for (var t = tier; t >= 0; t--) {
+      final i = to <= from ? -1 : have.lastIndexWhere((r) => r.builtin == null && actionTier(r.action) == t, to - 1);
+      if (i >= from) return i + 1;
+    }
+    final later = have.indexWhere((r) => r.builtin == null, from);
+    return later < 0 || later > to ? to : later;
+  }
+
+  /// Adds a rule at its place by [action] (see [_placeFor]).
   Future<Rule> addRule({
     required String profileId,
     required String name,
@@ -310,20 +326,27 @@ class Repository {
               entryCount: Value(entryCount),
               position: have.isEmpty ? 0 : have.last.position + 1, // after the last: positions may have gaps
             ));
+        final names = source == 'custom' && spec != null && namesTargets(jsonDecode(spec) as Map<String, dynamic>, [?url]);
+        final at = _placeFor(action, have, names: names);
+        if (at < have.length) await reorderRules(profileId, [for (final r in have) r.id]..insert(at, id));
         return (db.select(db.rules)..where((r) => r.id.equals(id))).getSingle();
       });
 
   Future<void> updateRule(String id, RulesCompanion c) => (db.update(db.rules)..where((r) => r.id.equals(id))).write(c);
 
-  /// Adds [value] to a [field] of a custom rule, in one step with reading what it has.
-  Future<void> addToRule(String id, String field, String value) => db.transaction(() async {
+  /// Adds [fields] (values by field) to a custom rule, in one step with reading what it has.
+  Future<void> addToRule(String id, Map<String, List<String>> fields) => db.transaction(() async {
         final r = await (db.select(db.rules)..where((r) => r.id.equals(id))).getSingleOrNull();
         if (r?.spec == null) throw StoreError('The rule is gone.');
         final spec = jsonDecode(r!.spec!) as Map<String, dynamic>;
-        final values = [...?spec[field] as List?];
-        if (values.contains(value)) return;
-        spec[field] = [...values, value];
-        await updateRule(id, RulesCompanion(spec: Value(jsonEncode(spec)), entryCount: Value(r.entryCount + 1)));
+        var added = 0;
+        for (final MapEntry(key: field, value: values) in fields.entries) {
+          final have = [...?spec[field] as List?], fresh = [for (final v in values) if (!have.contains(v)) v];
+          if (fresh.isEmpty) continue;
+          spec[field] = [...have, ...fresh];
+          added += fresh.length;
+        }
+        if (added > 0) await updateRule(id, RulesCompanion(spec: Value(jsonEncode(spec)), entryCount: Value(r.entryCount + added)));
       });
 
   /// Removes a rule of the person's own; a built-in one stays (it can be turned off).
@@ -444,6 +467,23 @@ class Repository {
 
   Future<void> clearUsage() => db.delete(db.usageRows).go();
   Future<void> pruneUsage(int oldestSlot) => (db.delete(db.usageRows)..where((t) => t.slot.isSmallerThanValue(oldestSlot))).go();
+
+  // ───────────── blocked threats
+
+  static const threatDays = 30;
+
+  Stream<List<ThreatRow>> watchThreats() => (db.select(db.threatRows)..orderBy([(t) => OrderingTerm.desc(t.last)])).watch();
+  Future<List<ThreatRow>> threats() => (db.select(db.threatRows)..orderBy([(t) => OrderingTerm.desc(t.last)])).get();
+
+  /// Keeps [rows], each in place of what was known of it (but when the person was told), and drops what is before [oldest].
+  Future<void> saveThreats(List<ThreatRowsCompanion> rows, int oldest) => db.transaction(() async {
+    for (final r in rows) {
+      await db.into(db.threatRows).insert(r, onConflict: DoUpdate((_) => ThreatRowsCompanion(attempts: r.attempts, last: r.last)));
+    }
+    await (db.delete(db.threatRows)..where((t) => t.last.isSmallerThanValue(oldest))).go();
+  });
+  Future<void> threatsTold(Iterable<String> ids, int at) => (db.update(db.threatRows)..where((t) => t.id.isIn(ids))).write(ThreatRowsCompanion(told: Value(at)));
+  Future<void> clearThreats() => db.delete(db.threatRows).go();
 
   // ───────────── speed and leak tests
 

@@ -18,8 +18,8 @@ import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/toast.dart';
 import '../../domain/builtin_rules.dart';
-import '../../domain/names.dart';
 import '../../domain/releases.dart' show catalog, describeRelease, releaseNames;
+import '../../domain/rule_match.dart';
 import '../../domain/snapshot_builder.dart' show networkRev;
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
@@ -29,10 +29,25 @@ import '../../state/services.dart' show apiProvider, fetcherProvider, nativeProv
 import '../../store/repository.dart' show StoreError;
 import '../servers/add_flow.dart' show HowRow;
 import '../servers/server_dialogs.dart' show Labeled;
+import 'add_to_rule.dart' show showAddSites;
 import 'country_select.dart';
-import 'routing_page.dart' show RuleActionMenu, actionIcon, actionLabel, actionTone, ruleTitle, storedRuleTitle;
+import 'routing_page.dart' show actionIcon, actionLabel, actionTone, ruleTitle, storedRuleTitle;
+import 'rule_parts.dart';
 
-Future<void> showEditRule(BuildContext context, RoutingRule rule) => showAppDialog<void>(context, (_) => _RuleDialog(editing: rule));
+Future<void> showEditRule(BuildContext context, RoutingRule rule) => _open(context, editing: rule);
+
+/// Opens a rule, or a copy of one: a custom one that is a plain list of sites, addresses and apps in the simple editor, any other in the full
+/// one.
+Future<void> _open(BuildContext context, {RoutingRule? editing, RoutingRule? copyOf}) async {
+  final rule = (editing ?? copyOf)!;
+  List<RuleMatch>? plain;
+  if (rule.kind == RuleKind.custom) {
+    final saved = await ProviderScope.containerOf(context, listen: false).read(rulesProvider.notifier).builderOf(rule.id);
+    if (saved != null) plain = plainMatches(saved.$1, saved.$2);
+    if (!context.mounted) return;
+  }
+  await showAppDialog<void>(context, (_) => plain == null ? _RuleDialog(editing: editing, copyOf: copyOf) : _ListDialog(rule: rule, copying: copyOf != null, matches: plain));
+}
 
 /// Whether a rule downloads its lists, so an update fetches them again (a custom rule's URLs are known only in its editor).
 bool ruleDownloads(RoutingRule r) => r.kind == RuleKind.url || r.kind == RuleKind.ready || BuiltinRule.of(r.builtin)?.ruleSets != null;
@@ -51,6 +66,7 @@ Future<bool> confirmDeleteRule(BuildContext context, WidgetRef ref, String id) a
 Future<void> showAddRule(BuildContext context) async {
   final kind = await showAppDialog<_Kind>(context, (_) => const _AddRuleHowDialog());
   if (kind == null || !context.mounted) return;
+  if (kind == _Kind.custom) return showAddSites(context);
   _File? file;
   if (kind == _Kind.file) {
     try {
@@ -64,9 +80,8 @@ Future<void> showAddRule(BuildContext context) async {
   await showAppDialog<void>(context, (_) => _RuleDialog(kind: kind, file: file));
 }
 
-/// A custom rule already filled in: its name, its values by field (sing-box's names), what it does, and the rule it must come before to
-/// have a say (the first match wins); null puts it last.
-typedef RuleDraft = ({String name, Map<String, List<String>> fields, RuleAction action, RoutingRule? before});
+/// A custom rule already filled in: its name, its values by field (sing-box's names) and what it does.
+typedef RuleDraft = ({String name, Map<String, List<String>> fields, RuleAction action, String? serverId});
 
 /// Opens the custom rule's dialog with [draft] filled in, to check and add.
 Future<void> showDraftRule(BuildContext context, RuleDraft draft) => showAppDialog<void>(context, (_) => _RuleDialog(kind: _Kind.custom, draft: draft));
@@ -78,10 +93,10 @@ class _AddRuleHowDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final options = <(_Kind, IconData, String, String)>[
+      (_Kind.custom, LucideIcons.listPlus, l.ruleAddCustom, l.ruleAddCustomHelp),
       (_Kind.ready, LucideIcons.library, l.ruleAddReady, l.ruleAddReadyHelp),
       (_Kind.url, LucideIcons.link, l.ruleAddUrl, l.ruleAddUrlHelp),
       (_Kind.file, LucideIcons.fileDown, l.ruleAddFile, l.ruleAddFileHelp),
-      (_Kind.custom, LucideIcons.pencil, l.ruleAddCustom, l.ruleAddCustomHelp),
     ];
     return SprDialog(
       title: l.addHow,
@@ -207,7 +222,7 @@ class _RuleDialog extends ConsumerStatefulWidget {
   /// The file already picked, for [_Kind.file].
   final _File? file;
 
-  /// What an added custom rule starts with.
+  /// What an added custom rule starts with, or what was changed of an edited one before this dialog was opened for it.
   final RuleDraft? draft;
   @override
   ConsumerState<_RuleDialog> createState() => _RuleDialogState();
@@ -222,12 +237,16 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     null => widget.kind,
     _ => _Kind.ready,
   };
-  late final _name = TextEditingController(text: _copying ? _freeName(ruleTitle(AppL10n.of(context), widget.copyOf!)) : widget.editing?.name ?? (widget.draft == null ? '' : _freeName(widget.draft!.name)));
+  late final _name = TextEditingController(text: switch (widget.draft) {
+    final draft? => _editing ? draft.name : freeRuleName(ref.read(rulesProvider).rules, draft.name),
+    null when _copying => freeRuleName(ref.read(rulesProvider).rules, ruleTitle(AppL10n.of(context), widget.copyOf!)),
+    null => widget.editing?.name ?? '',
+  });
   final _url = TextEditingController();
   final _query = TextEditingController();
   final _fieldCtl = <String, TextEditingController>{};
-  late RuleAction _action = _src?.action ?? widget.draft?.action ?? RuleAction.tunnel;
-  late String? _serverId = _src?.serverId;
+  late RuleAction _action = widget.draft?.action ?? _src?.action ?? usualAction(ref.read(rulesProvider));
+  late String? _serverId = widget.draft == null ? _src?.serverId : widget.draft!.serverId;
   late String? _country = widget.editing?.country;
   List<String>? _countrySets; // the country rule's new rule-sets, once another country is picked
   late final _apps = {...?widget.editing?.apps}; // the apps rule's apps
@@ -248,17 +267,6 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   bool get _adding => !_editing && !_copying;
   RoutingRule? get _src => widget.editing ?? widget.copyOf;
 
-  /// [wanted], then with ` 2`, ` 3`, ... until no rule has it.
-  String _freeName(String wanted) {
-    final taken = {for (final r in ref.read(rulesProvider).rules) r.name.toLowerCase()};
-    final base = capName(wanted);
-    var n = 1, name = base;
-    while (taken.contains(name.toLowerCase())) {
-      final suffix = ' ${++n}';
-      name = '${capName(base, maxNameBytes - suffix.length)}$suffix';
-    }
-    return name;
-  }
   BuiltinRule? get _builtin => BuiltinRule.of(widget.editing?.builtin);
 
   TextEditingController _ctl(String key) => _fieldCtl.putIfAbsent(key, TextEditingController.new);
@@ -266,7 +274,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   @override
   void initState() {
     super.initState();
-    if (!_adding && _kind == _Kind.custom) {
+    if (!_adding && _kind == _Kind.custom && widget.draft == null) {
       unawaited(_loadEditing());
     } else if (_adding && _kind == _Kind.ready) {
       unawaited(_loadReleases());
@@ -332,14 +340,34 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   List<String> _lines(String key) => [for (final x in _ctl(key).text.split('\n')) if (x.trim().isNotEmpty) x.trim()];
 
   List<String> get _urls => _lines(_urlsKey);
-  bool get _urlsValid => _urls.every((u) => Uri.tryParse(u)?.hasAuthority == true && u.toLowerCase().startsWith(RegExp('https?://')));
+  bool get _urlsValid => _urls.every((u) => Uri.tryParse(u)?.hasAuthority == true && u.toLowerCase().startsWith(RegExp('https?://')) && !_isSite(u));
+
+  /// Whether [url] is a website's own address, which is never a file of rules: a site put in the wrong field.
+  static bool _isSite(String url) => switch (Uri.tryParse(url)) { final u? => u.hasAuthority && u.path.length < 2 && !u.hasQuery, null => false };
+
+  void _moveSites() => setState(() {
+    final sites = [for (final u in _urls) if (_isSite(u)) ...parseSites(u).matches];
+    _ctl(_urlsKey).text = [for (final u in _urls) if (!_isSite(u)) u].join('\n');
+    for (final MapEntry(key: field, value: values) in fieldsOf(sites).entries) {
+      _ctl(field).text = {..._lines(field), ...values}.join('\n');
+    }
+  });
+
+  /// A field's values as they are saved: a name pasted as a link is the name in it.
+  List<Object> _values(String key) => [
+    for (final x in _lines(key))
+      switch (key) { 'port' => int.tryParse(x) ?? -1, 'domain' || 'domain_suffix' when x.contains('/') => hostIn(x), _ => x },
+  ];
+
+  /// "Every field" with several ways to name a site or an address: hardly any connection is all of them.
+  bool get _neverMatches => _mode == 'and' && [for (final k in const ['domain', 'domain_suffix', 'domain_keyword', 'domain_regex', 'ip_cidr', _urlsKey]) if (_lines(k).isNotEmpty) k].length > 1;
 
   Map<String, dynamic> _spec() => {
         if (_mode != 'or') 'mode': _mode,
         if (_invert) 'invert': true,
         for (final g in _fieldGroups(AppL10n.of(context)))
           for (final f in g.$2)
-            if (_lines(f.key).isNotEmpty) f.key: f.key == 'port' ? [for (final x in _lines(f.key)) int.tryParse(x) ?? -1] : _lines(f.key),
+            if (_lines(f.key).isNotEmpty) f.key: _values(f.key),
         if (_networkType.isNotEmpty) 'network_type': _networkType.toList(),
         if (_network.isNotEmpty) 'network': _network.toList(),
         if (_protocol.isNotEmpty) 'protocol': _protocol.toList(),
@@ -347,13 +375,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
         if (_ipVersion != 0) 'ip_version': _ipVersion,
       };
 
-  String? _nameProblem(AppL10n l) {
-    final n = _name.text.trim();
-    if (n.isEmpty) return l.ruleNameEmpty;
-    if (nameBytes(n) > maxNameBytes) return l.ruleNameLong;
-    final taken = ref.read(rulesProvider).rules.where((r) => r.id != widget.editing?.id).any((r) => r.name.toLowerCase() == n.toLowerCase());
-    return taken ? l.ruleNameTaken : null;
-  }
+  String? _nameProblem(AppL10n l) => ruleNameProblem(l, ref.read(rulesProvider).rules, _name.text, except: widget.editing?.id);
 
   bool get _valid {
     final l = AppL10n.of(context);
@@ -391,7 +413,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   void _duplicate() {
     final nav = Navigator.of(context);
     nav.pop();
-    unawaited(showAppDialog<void>(nav.context, (_) => _RuleDialog(copyOf: widget.editing)));
+    unawaited(_open(nav.context, copyOf: widget.editing));
   }
 
   Future<void> _save() async {
@@ -436,9 +458,9 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
               : await n.addRuleSet(name, bytes, action: _action, serverId: serverId);
           if (why != null && !isText) why = l.ruleFileNotText;
         case _Kind.custom:
-          // A built-in rule's copy goes after the person's own rules, where an added one goes.
+          // A built-in rule's copy goes where an added one goes.
           final after = widget.copyOf?.builtin == null ? widget.copyOf?.id : null;
-          why = await n.addCustom(name, _spec(), _urls, action: _action, serverId: serverId, after: after, before: widget.draft?.before?.id);
+          why = await n.addCustom(name, _spec(), _urls, action: _action, serverId: serverId, after: after);
       }
     }
     if (!mounted) return;
@@ -500,17 +522,13 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           ),
       ]);
 
-  Widget _actionRow(AppL10n l) => _row(
-        l.action,
-        l.actionHint,
-        RuleActionMenu(
-          action: _action,
-          serverId: _serverId,
-          onPick: (a, id) => setState(() {
-            _action = a;
-            _serverId = id;
-          }),
-        ),
+  Widget _actionRow(AppL10n l) => RuleActionField(
+        action: _action,
+        serverId: _serverId,
+        onPick: (a, id) => setState(() {
+          _action = a;
+          _serverId = id;
+        }),
       );
 
   Widget _field(_Field f, AppL10n l) {
@@ -529,23 +547,33 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     final traffic = _network.length + _protocol.length + _client.length + (_ipVersion == 0 ? 0 : 1);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Labeled(l.name, SprTextField(controller: _name, hint: l.ruleNameHint, onChanged: (_) => setState(() {}))),
-      _row(l.ruleLogic, _mode == 'or' ? l.ruleLogicOr : l.ruleLogicAnd, SprSelect<String>(options: const ['or', 'and'], selected: _mode, label: (v) => v.toUpperCase(), onChanged: (v) => setState(() => _mode = v), width: 90)),
-      _row(l.ruleInvert, l.ruleInvertDesc, SprSwitch(value: _invert, onChanged: (v) => setState(() => _invert = v), label: l.ruleInvert)),
       _actionRow(l),
-      if (widget.draft?.before case final before?)
-        Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(l.ruleGoesBefore(ruleTitle(l, before)), style: AppText.secondary.copyWith(color: c.inkSecondary))),
-      const SizedBox(height: 2),
-      _Fold(
-        title: l.ruleSetUrls,
-        count: _urls.length,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(l.ruleSetUrlsHint, style: AppText.secondary.copyWith(color: _urlsValid ? c.inkSecondary : c.danger))),
-          SprTextField(controller: _ctl(_urlsKey), invalid: !_urlsValid, mono: true, hint: 'https://example.com/rules.srs', minLines: 2, maxLines: 6, onChanged: (_) => setState(() {})),
+      Labeled(
+        l.ruleCombine,
+        Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SprSegmentTabs<String>(options: const ['or', 'and'], selected: _mode, label: (v) => v == 'or' ? l.ruleAnyField : l.ruleEveryField, expand: true, onChanged: (v) => setState(() => _mode = v)),
+          Padding(
+            padding: const EdgeInsets.only(top: 14, bottom: 6),
+            child: _neverMatches ? SprNote(l.ruleEveryWarning) : Text(_mode == 'or' ? l.ruleLogicOr : l.ruleLogicAnd, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+          ),
         ]),
       ),
+      _row(l.ruleInvert, l.ruleInvertDesc, SprSwitch(value: _invert, onChanged: (v) => setState(() => _invert = v), label: l.ruleInvert)),
+      // Said up here, not in the field's fold far below: Save is off until it is put right.
+      if (_urls.any(_isSite))
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SprNote('${l.ruleSetUrls}: ${_urls.where(_isSite).take(3).join(', ')}\n${l.ruleSetIsSite}', error: true),
+            const SizedBox(height: 8),
+            SprButton(l.ruleSetMove, compact: true, onPressed: _moveSites),
+          ]),
+        ),
       for (final g in _fieldGroups(l).where((g) => g.$1 != l.ruleGroupNetwork))
         _Fold(
           title: g.$1,
+          // What most rules are about: ready to type in.
+          startOpen: g.$1 == l.ruleGroupDomain && _adding ? true : null,
           count: [for (final f in g.$2) _lines(f.key).length].fold(0, (a, b) => a + b),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             if (g.$1 == l.ruleGroupProgram) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.ruleProgramNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
@@ -562,6 +590,15 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           _row(l.fClient, l.fClientHint, _chips(_clients, _client), below: true),
           _row(l.fIpVersion, l.fIpVersionHint, SprSelect<int>(options: const [0, 4, 6], selected: _ipVersion, label: (v) => v == 0 ? l.any : 'IPv$v', onChanged: (v) => setState(() => _ipVersion = v), width: 100)),
           Text(l.ruleTrafficNote, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+        ]),
+      ),
+      _Fold(
+        title: l.ruleSetUrls,
+        count: _urls.length,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(l.ruleSetUrlsHint, style: AppText.secondary.copyWith(color: _urlsValid || _urls.any(_isSite) ? c.inkSecondary : c.danger))),
+          SprTextField(controller: _ctl(_urlsKey), invalid: !_urlsValid, mono: true, hint: 'https://example.com/rules.srs', minLines: 2, maxLines: 6, onChanged: (_) => setState(() {})),
+          const SizedBox(height: 10),
         ]),
       ),
       Text(l.ruleOneValuePerLine, style: AppText.secondary.copyWith(color: c.inkSecondary)),
@@ -728,7 +765,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           ? ruleTitle(l, widget.editing!)
           : _copying
           ? l.duplicate
-          : switch (_kind) { _Kind.ready => l.ruleAddReady, _Kind.url => l.ruleAddUrl, _Kind.file => l.ruleAddFile, _Kind.custom => widget.draft == null ? l.ruleAddCustom : l.ruleCreate },
+          : switch (_kind) { _Kind.ready => l.ruleAddReady, _Kind.url => l.ruleAddUrl, _Kind.file => l.ruleAddFile, _Kind.custom => l.ruleCreate },
       width: 620,
       // The apps rule keeps its sentence and search in place: only the list of apps scrolls.
       scrollable: builtin != BuiltinRule.apps,
@@ -768,6 +805,111 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   }
 }
 
+/// A custom rule that is a plain list: its name, what it does, and its sites, addresses and apps. Everything else a rule can match is in
+/// the full editor, a tap away with what was changed here.
+class _ListDialog extends ConsumerStatefulWidget {
+  const _ListDialog({required this.rule, required this.copying, required this.matches});
+  final RoutingRule rule;
+
+  /// Adds a copy of [rule] on save.
+  final bool copying;
+  final List<RuleMatch> matches;
+
+  @override
+  ConsumerState<_ListDialog> createState() => _ListDialogState();
+}
+
+class _ListDialogState extends ConsumerState<_ListDialog> {
+  late final _name = TextEditingController(text: widget.copying ? freeRuleName(ref.read(rulesProvider).rules, widget.rule.name) : widget.rule.name);
+  late RuleAction _action = widget.rule.action;
+  late String? _serverId = widget.rule.serverId;
+  late List<RuleMatch> _matches = widget.matches;
+  final _sites = GlobalKey<SiteListState>();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _advanced() {
+    _matches = _sites.currentState?.commit() ?? _matches;
+    final nav = Navigator.of(context);
+    final draft = (name: _name.text, fields: fieldsOf(_matches), action: _action, serverId: _serverId);
+    nav.pop();
+    unawaited(showAppDialog<void>(nav.context, (_) => _RuleDialog(editing: widget.copying ? null : widget.rule, copyOf: widget.copying ? widget.rule : null, draft: draft)));
+  }
+
+  /// Closes this dialog (its unsaved changes too) for one adding a copy of the rule as saved.
+  void _duplicate() {
+    final nav = Navigator.of(context);
+    nav.pop();
+    unawaited(_open(nav.context, copyOf: widget.rule));
+  }
+
+  Future<void> _delete() async {
+    if (await confirmDeleteRule(context, ref, widget.rule.id) && mounted) Navigator.pop(context);
+  }
+
+  Future<void> _save() async {
+    final matches = _sites.currentState?.commit();
+    if (matches == null) return;
+    final n = ref.read(rulesProvider.notifier), r = widget.rule, name = _name.text.trim();
+    var why = ruleNameProblem(AppL10n.of(context), ref.read(rulesProvider).rules, name, except: widget.copying ? null : r.id);
+    setState(() {
+      _error = why;
+      _busy = why == null;
+    });
+    if (why != null) return;
+    final serverId = _action == RuleAction.tunnel ? _serverId : null;
+    if (widget.copying) {
+      why = await n.addCustom(name, fieldsOf(matches), const [], action: _action, serverId: serverId, after: r.id);
+    } else {
+      why = await n.editCustom(r.id, name, fieldsOf(matches), const []);
+      if (why == null) await n.setAction(r.id, _action, serverId: serverId);
+    }
+    if (!mounted) return;
+    if (why == null) return Navigator.pop(context);
+    setState(() {
+      _busy = false;
+      _error = why;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppL10n.of(context);
+    return SprDialog(
+      title: widget.copying ? l.duplicate : widget.rule.name,
+      width: 520,
+      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+        if (!widget.copying) ...[SprRoundButton(icon: LucideIcons.copyPlus, size: 30, tooltip: l.duplicate, onPressed: _busy ? null : _duplicate), const SizedBox(width: 4)],
+        SprButton(l.advanced, compact: true, kind: SprButtonKind.plain, onPressed: _busy ? null : _advanced),
+      ]),
+      actions: [
+        if (!widget.copying) SprButton(l.delete, kind: SprButtonKind.danger, onPressed: _busy ? null : _delete),
+        SprButton(l.cancel, onPressed: () => Navigator.pop(context)),
+        SprButton(l.save, kind: SprButtonKind.solid, onPressed: _busy ? null : _save),
+      ],
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Labeled(l.name, SprTextField(controller: _name, hint: l.ruleNameHint, onChanged: (_) => setState(() => _error = null))),
+        RuleActionField(
+          action: _action,
+          serverId: _serverId,
+          onPick: (a, id) => setState(() {
+            _action = a;
+            _serverId = id;
+          }),
+        ),
+        SiteList(key: _sites, matches: _matches, onChanged: (v) => _matches = v),
+        if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: AppText.secondary.copyWith(color: context.c.danger))),
+      ]),
+    );
+  }
+}
+
 /// The rule-set addresses' field in [_RuleDialogState]'s controllers.
 const _urlsKey = 'rule_set_urls';
 
@@ -778,6 +920,7 @@ String builtinDescription(AppL10n l, BuiltinRule b) => switch (b) {
   BuiltinRule.apps => isAndroid ? l.builtinAppsDescAndroid : l.builtinAppsDesc,
   BuiltinRule.apple => l.builtinAppleDesc,
   BuiltinRule.ads => l.builtinAdsDesc,
+  BuiltinRule.threats => l.threatsPageDesc,
   BuiltinRule.country => l.builtinCountryDesc,
 };
 

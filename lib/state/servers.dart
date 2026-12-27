@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
 
 import '../core/app_version.dart' show failureText;
+import '../domain/credentials.dart' show takeOvpnSignIn;
 import '../domain/describe.dart';
 import '../domain/server_form.dart' as form;
 import '../domain/snapshot_builder.dart' show Secret, autoMembers;
@@ -530,11 +531,16 @@ class ServersNotifier extends Notifier<ServersState> {
     return (added: added, ids: ids, skipped: [for (final s in nodes.skipped) '${s.label}: ${s.reason}']);
   }
 
-  /// Adds an OpenVPN profile after the core has checked it, and returns its ID. [signIn], when it has anything, is saved with it; without
-  /// one it is asked for when the server connects. [test] as in [addFromText].
+  /// Adds an OpenVPN profile after the core has checked it, and returns its ID. [signIn] is saved with it, or without one, the profile's own;
+  /// with neither, or an empty one, it is asked for when the server connects. [test] as in [addFromText].
   Future<String> addOpenVpn(String name, String profile, {Secret? signIn, bool test = true}) async {
     final check = await ref.read(apiProvider).checkProfile(profile);
     if (check.refused.isNotEmpty) throw StoreError(check.refused);
+    final own = takeOvpnSignIn(profile);
+    if (own != null) {
+      profile = own.profile;
+      signIn ??= Secret(username: own.username, password: own.password);
+    }
     final s = await _repo.addServer(
       name: name,
       protocol: 'openvpn',

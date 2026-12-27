@@ -120,7 +120,7 @@ final internetBlockedProvider = Provider<bool>((ref) =>
     ref.watch(killAlwaysProvider) && !ref.watch(prefsProvider.select((p) => p.get(D.vpnOn))) && ref.watch(syncProvider.select((s) => s.status?.killSwitch.armed ?? false)));
 
 /// The preferences whose change reaches the service: everything the snapshot is built from.
-const _snapshotPrefs = <PrefKey<dynamic>>[
+const snapshotPrefs = <PrefKey<dynamic>>[
   D.vpnOn,
   D.selectedServer,
   D.autoGroup,
@@ -213,10 +213,10 @@ class SyncNotifier extends Notifier<SyncState> {
     // A new proxy password (or any sign-in) must reach the service, which holds the one it was last sent.
     ref.listen(secretsChangesProvider, dirty);
     // Prefs reads the live store, so the old and the new object can't be compared: keep the values last seen.
-    List<Object?> seen(Prefs p) => [for (final k in _snapshotPrefs) p.get(k)];
+    List<Object?> seen(Prefs p) => [for (final k in snapshotPrefs) p.get(k)];
     var last = seen(ref.read(prefsProvider));
     ref.listen(prefsProvider, (_, p) {
-      final now = seen(p), vpn = _snapshotPrefs.indexOf(D.vpnOn);
+      final now = seen(p), vpn = snapshotPrefs.indexOf(D.vpnOn);
       if (last[vpn] == true && now[vpn] == false) sync.turnedOff();
       for (var i = 0; i < now.length; i++) {
         if (now[i] != last[i]) {

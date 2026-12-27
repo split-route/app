@@ -50,7 +50,7 @@ final _listName = RegExp(r'^[a-z0-9][a-z0-9_-]{0,63}\.(txt|srs|sets)$');
 
 /// Never in a backup, and kept as they are by a restore.
 const _deviceKeys = {
-  'windowBounds', 'onboarded', 'launchAtLogin', 'subLast', 'vpnOn', 'autoNetwork', 'pausedUntil', 'warpInfo', 'subDue', 'legacyHandled',
+  'windowBounds', 'onboarded', 'launchAtLogin', 'subLast', 'vpnOn', 'autoNetwork', 'pausedUntil', 'warpInfo', 'subDue', 'legacyHandled', 'seenVersion',
   // It needs a permission of the system, which is asked where it is turned on.
   'autoConnect',
   // Which sites were used on this device: neither the choice to record them nor what was recorded leaves it.
@@ -66,6 +66,7 @@ Future<BackupContents> readForBackup({required AppDatabase db, required Secrets 
     final cut = sqlite.sqlite3.open(copy.path);
     try {
       cut.execute('DELETE FROM usage_rows');
+      cut.execute('DELETE FROM threat_rows');
       cut.execute('VACUUM'); // or the deleted rows would still be in the file
     } finally {
       cut.close();

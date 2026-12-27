@@ -672,10 +672,11 @@ class AppL10nFa extends AppL10n {
       'استفاده از فهرست متنی یا rule-set سینگ‌باکس از دستگاه شما.';
 
   @override
-  String get ruleAddCustom => 'افزودن دستی';
+  String get ruleAddCustom => 'افزودن سایت یا آدرس';
 
   @override
-  String get ruleAddCustomHelp => 'ساخت قانون با دامنه، آدرس، پورت یا برنامه.';
+  String get ruleAddCustomHelp =>
+      'آن‌ها را بنویسید یا بچسبانید، بعد بگویید چه اتفاقی بیفتد.';
 
   @override
   String get addRule => 'افزودن قانون';
@@ -1326,6 +1327,9 @@ class AppL10nFa extends AppL10n {
   }
 
   @override
+  String get whatsNew => 'تازه‌ها';
+
+  @override
   String updateReady(String version) {
     return 'نسخه $version آماده نصب است';
   }
@@ -1734,9 +1738,6 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get ruleNameLong => 'حداکثر ۶۴ نویسه.';
-
-  @override
-  String get ruleLogic => 'منطق';
 
   @override
   String get ruleLogicOr =>
@@ -2384,7 +2385,7 @@ class AppL10nFa extends AppL10n {
   String get builtinApple => 'سرویس‌های اپل';
 
   @override
-  String get builtinAds => 'تبلیغات و بدافزار';
+  String get builtinAds => 'تبلیغات و ردیاب‌ها';
 
   @override
   String get builtinCountry => 'سایت‌های یک کشور';
@@ -2401,7 +2402,7 @@ class AppL10nFa extends AppL10n {
       'iCloud، App Store، اعلان‌ها، به‌روزرسانی‌ها و Maps.';
 
   @override
-  String get builtinAdsDesc => 'تبلیغات، ردیاب‌ها، بدافزار و فیشینگ.';
+  String get builtinAdsDesc => 'تبلیغات و ردیاب‌ها در برنامه‌ها و وب‌سایت‌ها.';
 
   @override
   String get builtinCountryDesc => 'وب‌سایت‌ها و نشانی‌های یک کشور.';
@@ -2724,7 +2725,10 @@ class AppL10nFa extends AppL10n {
   String get ruleStartFirst => 'اولین قانونتان را با آن بسازید';
 
   @override
-  String get ruleStartNew => 'یا قانون تازه‌ای با آن بسازید';
+  String get ruleStartNew => 'ساخت قانون تازه';
+
+  @override
+  String get ruleStartNewHelp => 'مستقیم، مسدود، پراکسی یا یک سرور مشخص';
 
   @override
   String get ruleDoesDirect => 'بدون VPN وصل می‌شود';
@@ -2754,12 +2758,6 @@ class AppL10nFa extends AppL10n {
   String get ruleQuickBlock => 'فهرست مسدود من';
 
   @override
-  String get ruleByHand => 'ساخت دستی';
-
-  @override
-  String get ruleByHandHelp => 'همه چیز را خودتان تنظیم کنید';
-
-  @override
   String get ruleIsOff => 'این قانون خاموش است';
 
   @override
@@ -2777,11 +2775,6 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get connRuleWhat => 'قانون با چه چیزی مطابقت کند؟';
-
-  @override
-  String ruleGoesBefore(String rule) {
-    return 'بالای «$rule» قرار می‌گیرد که اکنون تصمیم می‌گیرد.';
-  }
 
   @override
   String get tunStack => 'پشتهٔ TUN';
@@ -3224,6 +3217,12 @@ class AppL10nFa extends AppL10n {
   String get serverDownSwitch => 'رفتن به خودکار';
 
   @override
+  String get serverDownNotify => 'اعلان هنگام پاسخ ندادن سرور';
+
+  @override
+  String get serverDownNotifyDesc => 'فقط وقتی برنامه روی صفحه نیست.';
+
+  @override
   String serverDownNoticeAuto(String server) {
     return '«$server» دیگر پاسخ نمی‌دهد. برای رفتن به حالت خودکار، برنامه را باز کنید.';
   }
@@ -3422,7 +3421,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get autoConnectNoteAndroid =>
-      'با برنامهٔ بسته هم کار می‌کند. Wi-Fi مورد اعتماد به اجازهٔ همیشگی مکان نیاز دارد و قابل جعل است.';
+      'با برنامهٔ بسته هم کار می‌کند، برای همین تا وقتی روشن است یک اعلان بی‌صدا می‌ماند. به وی‌پی‌ان برنامه‌های دیگر کاری ندارد. Wi-Fi مورد اعتماد به اجازهٔ همیشگی مکان نیاز دارد و قابل جعل است.';
 
   @override
   String get autoConnectNoAccess =>
@@ -4165,4 +4164,458 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get serviceBlocking => 'تا برگشت اتصال، ترافیک مسدود است.';
+
+  @override
+  String get controlTitle => 'دستیارها و خط فرمان';
+
+  @override
+  String get moreControlHint => 'کنترل برنامه با هوش مصنوعی و اسکریپت';
+
+  @override
+  String get controlHero => 'VPN را به هوش مصنوعی بسپارید';
+
+  @override
+  String get controlHeroText =>
+      'با زبان خودتان بگویید چه می‌خواهید. دستیار قانون‌ها را اضافه می‌کند، سرور را انتخاب می‌کند و تنظیمات را تغییر می‌دهد، و پیش از هر کار پرخطر از شما می‌پرسد.';
+
+  @override
+  String get controlSwitchHint =>
+      'به دستیارهای هوش مصنوعی و خط فرمان اجازه می‌دهد از برنامه استفاده کنند.';
+
+  @override
+  String get controlSwitchOn =>
+      'دستیارهای هوش مصنوعی و خط فرمان حالا می‌توانند از برنامه استفاده کنند.';
+
+  @override
+  String get controlStateOn => 'آمادهٔ دستیارها';
+
+  @override
+  String get controlStateFailed => 'راه‌اندازی نشد';
+
+  @override
+  String get controlSwitch => 'سرور MCP';
+
+  @override
+  String controlFailed(String why) {
+    return 'راه‌اندازی نشد: $why';
+  }
+
+  @override
+  String get controlChatAllowed => 'شما اجازه دادید';
+
+  @override
+  String get controlChatDone => 'انجام شد. بانک شما حالا از بیرون VPN می‌رود.';
+
+  @override
+  String get controlSetUp => 'راه‌اندازی';
+
+  @override
+  String get controlSetUpHint =>
+      'یک دقیقه طول می‌کشد و با هر دستیاری که MCP را می‌شناسد کار می‌کند.';
+
+  @override
+  String get controlAgent1 => 'Claude Code';
+
+  @override
+  String get controlAgent2 => 'Codex';
+
+  @override
+  String get controlAgent3 => 'Cursor';
+
+  @override
+  String get controlAgentOther => 'دیگر';
+
+  @override
+  String controlAgent1Command(String program) {
+    return 'claude mcp add --scope user splitroute -- $program mcp';
+  }
+
+  @override
+  String controlAgent2Command(String program) {
+    return 'codex mcp add splitroute -- $program mcp';
+  }
+
+  @override
+  String get controlAgent3File => '~/.cursor/mcp.json';
+
+  @override
+  String get controlStepOn => 'سرور MCP را در بالای صفحه روشن کنید.';
+
+  @override
+  String get controlStepRun => 'این را در ترمینال اجرا کنید:';
+
+  @override
+  String controlStepFile(String file) {
+    return 'این را به ⁦$file⁩ اضافه کنید:';
+  }
+
+  @override
+  String get controlStepConfig => 'این را به تنظیمات MCP دستیارتان اضافه کنید:';
+
+  @override
+  String get controlStepAsk => 'یک گفت‌وگوی تازه شروع کنید و چیزی بخواهید.';
+
+  @override
+  String get controlTry => 'این‌ها را امتحان کنید';
+
+  @override
+  String get controlTryHint => 'برای کپی، روی یکی کلیک کنید.';
+
+  @override
+  String get controlPrompt1 => 'سایت بانکم را از بیرون VPN بفرست.';
+
+  @override
+  String get controlPrompt2 => 'سرورهایم را تست کن و سریع‌ترین را انتخاب کن.';
+
+  @override
+  String get controlPrompt3 =>
+      'تبلیغات و ردیاب‌ها را در همهٔ برنامه‌ها مسدود کن.';
+
+  @override
+  String get controlPrompt4 => 'VPN وصل نمی‌شود. علتش را پیدا و درستش کن.';
+
+  @override
+  String get controlTerminal => 'یا خودتان بنویسید';
+
+  @override
+  String get controlTerminalHint =>
+      'همان کارها به شکل دستور، برای ترمینال و اسکریپت‌های شما.';
+
+  @override
+  String get controlPath =>
+      'این را یک بار اجرا کنید تا دستور در همهٔ ترمینال‌ها باشد:';
+
+  @override
+  String get controlCmdConnect => 'اتصال';
+
+  @override
+  String get controlCmdSub => 'افزودن اشتراک';
+
+  @override
+  String get controlCmdRule => 'فرستادن یک سایت از بیرون VPN';
+
+  @override
+  String get controlCmdRoute => 'دیدن مسیر یک سایت';
+
+  @override
+  String get controlCmdSet => 'تغییر یک تنظیم';
+
+  @override
+  String get controlCmdHelp => 'دیدن همهٔ دستورها';
+
+  @override
+  String get controlSafety => 'اختیار با شماست';
+
+  @override
+  String get controlSafetyHint => 'کارهای برنامه‌های دیگر محدودیت دارد.';
+
+  @override
+  String get controlAskTitle => 'کارهای پرخطر از شما می‌پرسند';
+
+  @override
+  String get controlAskText =>
+      'قطع اتصال، تغییر سرور، حذف و خاموش کردن محافظت، منتظر پاسخ شما می‌مانند: در خود دستیار یا ترمینال اگر بتواند بپرسد، وگرنه همین‌جا.';
+
+  @override
+  String get controlUndoTitle => 'اشتباه‌ها خودشان برمی‌گردند';
+
+  @override
+  String get controlUndoText =>
+      'آنچه تأیید کنید می‌ماند. اگر دستیار بدون پرسیدن مسیر ترافیک را تغییر دهد و ارتباطش قطع شود، تغییر پس از یک دقیقه برمی‌گردد.';
+
+  @override
+  String get controlSecretTitle => 'رازها هرگز نشان داده نمی‌شوند';
+
+  @override
+  String get controlSecretText =>
+      'گذرواژه‌ها، کلیدها و نشانی اشتراک‌ها خواندنی نیستند و فقط می‌توان آن‌ها را عوض کرد.';
+
+  @override
+  String get controlLocalTitle => 'فقط روی همین مک';
+
+  @override
+  String get controlLocalText =>
+      'چیزی به شبکه باز نمی‌شود. ولی تا وقتی روشن است، هر برنامه‌ای که روی این مک اجرا کنید می‌تواند از آن استفاده کند.';
+
+  @override
+  String get controlPrivate => 'فعالیت خصوصی';
+
+  @override
+  String get controlPrivateHint =>
+      'دستیارها اتصال‌ها، مصرف و گزارش‌ها را بخوانند. این‌ها سایت‌هایی را که می‌بینید نشان می‌دهند و ممکن است برای ارائه‌دهندهٔ دستیار فرستاده شوند.';
+
+  @override
+  String askFrom(String client) {
+    return '«$client» می‌خواهد این کار را انجام دهد.';
+  }
+
+  @override
+  String get askFromCli => 'خط فرمان می‌خواهد این کار را انجام دهد.';
+
+  @override
+  String get askForGood => 'این کار برگشت‌پذیر نیست.';
+
+  @override
+  String get askAllow => 'اجازه می‌دهم';
+
+  @override
+  String get askDeny => 'اجازه نمی‌دهم';
+
+  @override
+  String askAuto(String name) {
+    return 'انتخاب خودکار در «$name» روشن شود؟';
+  }
+
+  @override
+  String askDefaultRoute(String name) {
+    return 'بقیهٔ ترافیک با «$name» برود؟';
+  }
+
+  @override
+  String askAddRule(String name) {
+    return 'قانون «$name» اضافه شود؟';
+  }
+
+  @override
+  String askChangeRule(String name) {
+    return 'قانون «$name» تغییر کند؟';
+  }
+
+  @override
+  String askRemove(String name) {
+    return '«$name» حذف شود؟';
+  }
+
+  @override
+  String askAddSubscription(String name) {
+    return 'اشتراکی از $name اضافه شود؟';
+  }
+
+  @override
+  String askChange(String name) {
+    return '«$name» تغییر کند؟';
+  }
+
+  @override
+  String askRemoveServers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سرور حذف شود؟',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String askSignInSave(String name) {
+    return 'اطلاعات ورود «$name» ذخیره شود؟';
+  }
+
+  @override
+  String get askSettings => 'این تنظیمات تغییر کنند؟';
+
+  @override
+  String get askWarp => 'Cloudflare WARP تغییر کند؟';
+
+  @override
+  String get askServiceInstall => 'سرویس نصب شود؟';
+
+  @override
+  String get askServiceRestart => 'سرویس دوباره راه‌اندازی شود؟';
+
+  @override
+  String get askServiceUninstall => 'سرویس حذف شود؟';
+
+  @override
+  String askAppUpdate(String name) {
+    return 'نسخهٔ $name نصب شود؟';
+  }
+
+  @override
+  String get askResetStatistics => 'همهٔ آمار پاک شود؟';
+
+  @override
+  String askCloseConnections(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count اتصال بسته شود؟',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleNext => 'بعدی';
+
+  @override
+  String get ruleQuickProxy => 'فهرست پراکسی من';
+
+  @override
+  String get ruleNewDirect => 'فهرست مستقیم تازه';
+
+  @override
+  String get ruleNewBlock => 'فهرست مسدود تازه';
+
+  @override
+  String get ruleNewProxy => 'فهرست پراکسی تازه';
+
+  @override
+  String get ruleNewNamed => 'قانون تازه…';
+
+  @override
+  String get ruleNewNamedHelp => 'نام دلخواه یا یک سرور مشخص';
+
+  @override
+  String get ruleNewTitle => 'قانون تازه';
+
+  @override
+  String get ruleActiveServer => 'سرور فعال';
+
+  @override
+  String get ruleServer => 'سرور';
+
+  @override
+  String get ruleThen => 'چه اتفاقی بیفتد';
+
+  @override
+  String get ruleSites => 'سایت‌ها و آدرس‌ها';
+
+  @override
+  String get ruleSitesHelp =>
+      'سایت، لینک یا آدرس IP را بنویسید یا بچسبانید. می‌توانید چند مورد را با هم اضافه کنید.';
+
+  @override
+  String get ruleSitesNone => 'دست‌کم یک سایت یا آدرس اضافه کنید.';
+
+  @override
+  String ruleSitesRefused(String what) {
+    return 'سایت یا آدرس IP نیست: $what. مانند example.com یا 203.0.113.7 بنویسید.';
+  }
+
+  @override
+  String get ruleMatchRange => 'همهٔ آدرس‌های این بازه';
+
+  @override
+  String ruleShowAll(int count) {
+    return 'نمایش همهٔ $count مورد';
+  }
+
+  @override
+  String get ruleCombine => 'ترکیب فیلدها';
+
+  @override
+  String get ruleAnyField => 'هر کدام';
+
+  @override
+  String get ruleEveryField => 'همه با هم';
+
+  @override
+  String get ruleEveryWarning =>
+      'در این قانون همهٔ فیلدها باید هم‌زمان منطبق باشند، پس تقریباً هیچ‌وقت اثر نمی‌کند. برای فهرست سایت‌ها «هر کدام» را انتخاب کنید.';
+
+  @override
+  String get ruleSetIsSite =>
+      'این یک وب‌سایت است، نه فایل rule-set. آن را به‌عنوان دامنه اضافه کنید.';
+
+  @override
+  String get ruleSetMove => 'انتقال به دامنه‌ها';
+
+  @override
+  String get threatsTitle => 'محافظت در برابر تهدید';
+
+  @override
+  String get moreThreatsHint => 'مسدود کردن بدافزار و فیشینگ شناخته‌شده';
+
+  @override
+  String get threatsPageDesc =>
+      'تا وقتی VPN روشن است، سایت‌های شناخته‌شدهٔ بدافزار، فیشینگ و استخراج رمزارز را مسدود می‌کند. آنتی‌ویروس نیست: فایل‌ها را بررسی یا حذف نمی‌کند.';
+
+  @override
+  String get threatsBlock => 'مسدود کردن تهدیدهای شناخته‌شده';
+
+  @override
+  String get threatsNoLists =>
+      'هنوز مسدود نمی‌کند: فهرست‌های آن دانلود نشده‌اند.';
+
+  @override
+  String get threatsNotify => 'اعلان دربارهٔ برنامه‌ها';
+
+  @override
+  String get threatsNotifyDesc =>
+      'وقتی برنامه‌ای غیر از مرورگر بخواهد به یک تهدید وصل شود';
+
+  @override
+  String get threatsBlocked => 'مسدودشده در ۳۰ روز گذشته';
+
+  @override
+  String get threatsHistoryNote => 'این فهرست فقط روی همین دستگاه می‌ماند.';
+
+  @override
+  String get threatsNone => 'در ۳۰ روز گذشته تهدیدی مسدود نشده است.';
+
+  @override
+  String get threatsClearMsg => 'همهٔ تهدیدهای این فهرست حذف می‌شوند.';
+
+  @override
+  String get threatAlertTitle => 'تهدید مسدود شد';
+
+  @override
+  String threatAlert(String app, String site) {
+    return 'اتصال $app به $site که تهدیدی شناخته‌شده است مسدود شد.';
+  }
+
+  @override
+  String threatAlertUnknown(String site) {
+    return 'اتصال یک برنامه به $site که تهدیدی شناخته‌شده است مسدود شد.';
+  }
+
+  @override
+  String threatAlertMany(int n) {
+    return 'اتصال $n برنامه به تهدیدهای شناخته‌شده مسدود شد.';
+  }
+
+  @override
+  String threatToast(String site) {
+    return '$site مسدود شد؛ تهدیدی شناخته‌شده است.';
+  }
+
+  @override
+  String get threatsNewNotice =>
+      'محافظت در برابر تهدید روشن است و سایت‌های شناخته‌شدهٔ بدافزار و فیشینگ را مسدود می‌کند.';
+
+  @override
+  String get threatUnknownApp => 'برنامهٔ ناشناس';
+
+  @override
+  String threatAttempts(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n تلاش',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get threatSignedBy => 'امضاکننده';
+
+  @override
+  String get threatUnsigned => 'سازندهٔ تأییدشده ندارد';
+
+  @override
+  String get threatChecking => 'در حال بررسی…';
+
+  @override
+  String get threatShowFile => 'نمایش در Finder';
+
+  @override
+  String get threatAllow => 'اجازه به این سایت…';
+
+  @override
+  String get threatAdviceProgram =>
+      'اگر این برنامه را نمی‌شناسید، آن را ببندید، حذف کنید و دستگاه را با یک آنتی‌ویروس بررسی کنید.';
+
+  @override
+  String get threatAdviceBrowser =>
+      'به احتمال زیاد پیوند یا تبلیغی در یک صفحهٔ وب بوده است. صفحه را ببندید و در آن گذرواژه وارد نکنید.';
 }

@@ -84,4 +84,15 @@ void main() {
     native.now = cafe;
     expect(await c.read(autoConnectProvider.notifier).keepsOff(), isFalse);
   });
+
+  test("another app's VPN is left alone, without a notice; once it is gone the network is looked at again", () async {
+    final (native, c) = await setup(home);
+    native.otherVpnUp = true;
+    await move(native, c, cafe);
+    expect(on(c), isFalse);
+    expect(native.notices, isEmpty);
+    native.otherVpnUp = false;
+    await move(native, c, cafe);
+    expect(on(c), isTrue);
+  });
 }

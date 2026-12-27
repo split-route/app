@@ -737,8 +737,10 @@ class SprTextField extends StatelessWidget {
     this.textAlign = TextAlign.start,
     this.keyboard,
     this.invalid = false,
+    this.focusNode,
   });
   final TextEditingController? controller;
+  final FocusNode? focusNode;
   final String? hint;
   final bool obscure;
   final ValueChanged<String>? onChanged;
@@ -770,6 +772,7 @@ class SprTextField extends StatelessWidget {
     final direction = mono || keyboard != null ? TextDirection.ltr : null;
     return TextField(
       controller: controller,
+      focusNode: focusNode,
       keyboardType: keyboard ?? (maxLines == 1 ? null : TextInputType.multiline),
       textDirection: direction,
       autocorrect: !exact,

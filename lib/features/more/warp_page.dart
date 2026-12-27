@@ -72,6 +72,7 @@ class WarpPage extends ConsumerWidget {
 
     return SprPageScaffold(
       title: 'WARP',
+      titleOnScroll: account == null, // the welcome has a heading of its own
       leading: const ToolBack(),
       centerVertically: account == null,
       children: [

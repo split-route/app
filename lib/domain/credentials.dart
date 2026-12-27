@@ -92,6 +92,16 @@ String mergeCredentials(String protocol, String options, Map<String, String> par
   return jsonEncode(o);
 }
 
+final _ovpnSignIn = RegExp(r'^[ \t]*<auth-user-pass>[ \t]*\r?\n([\s\S]*?)^[ \t]*</auth-user-pass>[ \t]*\r?$', multiLine: true);
+
+/// The sign-in an OpenVPN [profile] brings in its `<auth-user-pass>` block (the username's line, then the password's), and the profile
+/// that asks for one instead, so the password is kept in one place. Null without a block that has both.
+({String username, String password, String profile})? takeOvpnSignIn(String profile) {
+  final lines = const LineSplitter().convert(_ovpnSignIn.firstMatch(profile)?[1] ?? '');
+  if (lines.length < 2 || lines[0].isEmpty || lines[1].isEmpty) return null;
+  return (username: lines[0], password: lines[1], profile: profile.replaceAll(_ovpnSignIn, 'auth-user-pass'));
+}
+
 final _ovpnBlock = RegExp('<(${ovpnCredentialBlocks.map(RegExp.escape).join('|')})>[\\s\\S]*?</\\1>[ \\t]*\\r?\\n?');
 
 ({String options, Map<String, String> parts}) _splitOvpn(String profile) {

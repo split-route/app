@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/automation.dart';
+import '../domain/builtin_rules.dart';
 import '../link/daemon_link.dart';
 import 'app_state.dart';
 import 'auto_connect.dart';
@@ -10,6 +11,7 @@ import 'background.dart';
 import 'prefs.dart';
 import 'services.dart';
 import 'subscription_alert.dart';
+import 'threats.dart';
 
 /// What the app does by itself while it runs, driven by a one-minute tick: subscription and list updates when they are due, and
 /// "always on". With the app closed the system looks every hour whether a subscription is due, and starts the app out of sight for it
@@ -36,13 +38,17 @@ class AutomationNotifier extends Notifier<void> {
   /// One at a time: a second call waits for the one that runs.
   Future<void> tick() => _running ??= _tick().whenComplete(() => _running = null);
 
-  /// The update the system started the app for (or woke it for): once the service answers, then the app may go again.
+  /// What the system started the app for (or woke it for), an update or a threat to tell of: once the service answers, then the app may go
+  /// again.
   Future<void> update() async {
     for (var i = 0; i < 120 && ref.read(syncProvider).link != LinkState.up; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 500));
     }
     try {
-      if (ref.read(syncProvider).link == LinkState.up) await tick();
+      if (ref.read(syncProvider).link == LinkState.up) {
+        await tick();
+        await ref.read(threatWatchProvider.notifier).idle;
+      }
     } finally {
       await ref.read(nativeProvider).endBackground();
     }
@@ -94,9 +100,10 @@ class AutomationNotifier extends Notifier<void> {
     await ref.read(subscriptionAlertProvider.notifier).check();
     await _planClosed(p);
 
-    if (p.get(K.ruleAutoUpdate) && !closed) {
-      final rules = await repo.rules(p.get(D.profile));
-      final due = dueRules(rules, now, defaultHours: p.get(K.ruleInterval), onOpen: p.get(K.ruleOnOpen) && !_rulesOpened);
+    if (!closed) {
+      final auto = p.get(K.ruleAutoUpdate), rules = await repo.rules(p.get(D.profile));
+      // Threat protection came turned on, so its lists are fetched the first time whatever that setting says: without them it blocks nothing.
+      final due = dueRules(auto ? rules : [for (final r in rules) if (r.builtin == BuiltinRule.threats.name && r.fetchedAt == null) r], now, defaultHours: p.get(K.ruleInterval), onOpen: auto && p.get(K.ruleOnOpen) && !_rulesOpened);
       for (final id in due) {
         await ref.read(rulesProvider.notifier).download(id);
       }
