@@ -178,7 +178,7 @@ void main() {
       await expectLater(call('set_settings', {'values': bad}), throwsA(isA<ControlError>()), reason: '$bad');
     }
     expect(asked, isEmpty);
-    await call('set_settings', {'values': {'tun_mtu': 1400, 'shortcut_toggle': 'cmd+opt+k'}, 'revert_after': 0});
+    await call('set_settings', {'values': {'tun_mtu': 1400, if (Platform.isMacOS) 'shortcut_toggle': 'cmd+opt+k'}, 'revert_after': 0});
     expect(pref(K.tunMtu), 1400);
     expect(h.service.applied!.tun.mtu, 1400, reason: 'the answer comes once the service has it');
   });

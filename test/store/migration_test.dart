@@ -475,7 +475,7 @@ void main() {
   // Versions 17 and 18: without and with threat protection.
   for (final version in [17, 18]) {
     for (final (what, order, want) in [
-      ('moves up past the direct ones', ['mine', 'lan', 'apple', 'ads', 'country'], ['mine', 'threats', 'ads', 'lan', 'apple', 'country']),
+      ('moves up past the direct ones', ['mine', 'lan', 'apple', 'ads', 'country'], ['mine', 'threats', 'ads', 'lan', if (Platform.isMacOS) 'apple', 'country']),
       ("stays under one of the person's own", ['lan', 'mine', 'ads', 'country'], ['threats', 'lan', 'mine', 'ads', 'country']),
       ('stays after the country rule, where it was dragged', ['lan', 'country', 'ads'], ['threats', 'lan', 'country', 'ads']),
     ]) {

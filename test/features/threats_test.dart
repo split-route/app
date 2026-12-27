@@ -162,6 +162,7 @@ void main() {
     await app.blocked('3', 'bad.example', app: '/tmp/third');
     expect(box, findsNothing);
     expect(app.c.read(threatsProvider).value, hasLength(3));
+    if (!Platform.isMacOS) return app.end(); // no notifications elsewhere, so no switch for them
     app.c.read(navProvider.notifier).go(Destination.threats);
     await app.settle();
     await t.tap(find.descendant(of: find.widgetWithText(SprToggleRow, app.l.threatsNotify), matching: find.byType(SprSwitch)));
