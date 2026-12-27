@@ -8059,12 +8059,6 @@ abstract class AppL10n {
   /// **'Blocked in the last 30 days'**
   String get threatsBlocked;
 
-  /// No description provided for @threatsHistoryNote.
-  ///
-  /// In en, this message translates to:
-  /// **'This list stays on this device.'**
-  String get threatsHistoryNote;
-
   /// No description provided for @threatsNone.
   ///
   /// In en, this message translates to:

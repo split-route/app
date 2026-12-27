@@ -4548,9 +4548,6 @@ class AppL10nFa extends AppL10n {
   String get threatsBlocked => 'مسدودشده در ۳۰ روز گذشته';
 
   @override
-  String get threatsHistoryNote => 'این فهرست فقط روی همین دستگاه می‌ماند.';
-
-  @override
   String get threatsNone => 'در ۳۰ روز گذشته تهدیدی مسدود نشده است.';
 
   @override

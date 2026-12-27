@@ -1985,7 +1985,6 @@
   "threatsNotify": "Notify me about programs",
   "threatsNotifyDesc": "When a program other than a browser tries to reach a threat",
   "threatsBlocked": "Blocked in the last 30 days",
-  "threatsHistoryNote": "This list stays on this device.",
   "threatsNone": "No threats blocked in the last 30 days.",
   "threatsClearMsg": "Every blocked threat in this list is deleted.",
   "threatAlertTitle": "Threat blocked",
