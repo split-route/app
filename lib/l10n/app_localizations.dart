@@ -8248,7 +8248,7 @@ abstract class AppL10n {
   /// No description provided for @leakWatchDesc.
   ///
   /// In en, this message translates to:
-  /// **'After connecting, when the server changes and every hour. You are told if something leaks. Each check asks the sites named in “About this test”.'**
+  /// **'After connecting, on a server change and every hour.'**
   String get leakWatchDesc;
 
   /// No description provided for @threatsNotify.

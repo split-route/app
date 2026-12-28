@@ -2021,7 +2021,7 @@
   },
   "threatsRetrying": "Download failed. It is tried again automatically.",
   "leakWatch": "Check for leaks automatically",
-  "leakWatchDesc": "After connecting, when the server changes and every hour. You are told if something leaks. Each check asks the sites named in “About this test”.",
+  "leakWatchDesc": "After connecting, on a server change and every hour.",
   "threatsNotify": "Notify me about programs",
   "threatsNotifyDesc": "When a program other than a browser tries to reach a threat",
   "threatsBlocked": "Blocked in the last 30 days",

@@ -4704,7 +4704,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get leakWatchDesc =>
-      'After connecting, when the server changes and every hour. You are told if something leaks. Each check asks the sites named in “About this test”.';
+      'After connecting, on a server change and every hour.';
 
   @override
   String get threatsNotify => 'Notify me about programs';

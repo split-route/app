@@ -4658,8 +4658,7 @@ class AppL10nFa extends AppL10n {
   String get leakWatch => 'بررسی خودکار نشت';
 
   @override
-  String get leakWatchDesc =>
-      'پس از اتصال، با تغییر سرور و هر ساعت. اگر چیزی نشت کند به شما گفته می‌شود. هر بررسی از سایت‌هایی می‌پرسد که در «دربارهٔ این آزمایش» آمده‌اند.';
+  String get leakWatchDesc => 'پس از اتصال، با تغییر سرور و هر ساعت.';
 
   @override
   String get threatsNotify => 'اعلان دربارهٔ برنامه‌ها';
