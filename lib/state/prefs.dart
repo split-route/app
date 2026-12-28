@@ -206,6 +206,10 @@ abstract final class D {
   /// The servers in use that the person was told are not safe, with the risks they had then, as JSON (see `RiskWatchNotifier`).
   static const risksTold = PrefKey<String>('risksTold', '{}');
 
+  /// The last speed and leak test, as JSON (`SpeedRun`, `LeakState`).
+  static const lastSpeedTest = PrefKey<String>('lastSpeedTest', '');
+  static const lastLeakTest = PrefKey<String>('lastLeakTest', '');
+
   /// When a paused connection comes back (ms since 1970); 0: no pause. Android's WatchService reads it too.
   static const pausedUntil = PrefKey<int>('pausedUntil', 0);
 

@@ -241,8 +241,7 @@ class Secrets {
     return _set({for (final k in _values.keys) if (!keep.contains(k)) k: null, ...values});
   }
 
-  /// The speed and leak tests a development build kept here (`Repository.moveTestRuns`).
-  String tests(String kind) => _values[kind] ?? '';
+  /// The speed and leak tests a development build kept here (`Repository.dropTestRuns`).
   Future<void> dropTests(String kind) => _set({kind: null});
 
   // ───────────── upkeep

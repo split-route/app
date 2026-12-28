@@ -1386,12 +1386,8 @@
   "leakAddress": "IP address",
   "leakDns": "DNS",
   "leakWebrtc": "WebRTC",
-  "testHistory": "History",
   "testHistoryClear": "Clear history",
-  "testHistoryClearMsg": "Every result in this list is deleted.",
   "leakAbout": "About the leak test",
-  "testHistoryDelete": "Delete this result?",
-  "testHistoryDeleteMsg": "It is removed from the history.",
   "inMinutes": "{n, plural, one{In {n} minute} other{In {n} minutes}}",
   "@inMinutes": {
     "placeholders": {
@@ -1646,7 +1642,6 @@
   "checkSteps": "Step by step",
   "checkSettings": "Settings in order",
   "checkBelow": "See what needs attention below.",
-  "checkOld": "An earlier leak test, from the history.",
   "noticesTitle": "Notify me about",
   "noticesDesc": "With Leaks chosen, they are also tested for automatically.",
   "noticeServerDown": "Server down",

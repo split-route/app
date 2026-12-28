@@ -3014,22 +3014,10 @@ class AppL10nFa extends AppL10n {
   String get leakWebrtc => 'WebRTC';
 
   @override
-  String get testHistory => 'تاریخچه';
-
-  @override
   String get testHistoryClear => 'پاک کردن تاریخچه';
 
   @override
-  String get testHistoryClearMsg => 'همهٔ نتیجه‌های این فهرست حذف می‌شوند.';
-
-  @override
   String get leakAbout => 'دربارهٔ آزمایش نشت';
-
-  @override
-  String get testHistoryDelete => 'این نتیجه حذف شود؟';
-
-  @override
-  String get testHistoryDeleteMsg => 'از تاریخچه پاک می‌شود.';
 
   @override
   String inMinutes(int n) {
@@ -3591,9 +3579,6 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get checkBelow => 'موارد نیازمند توجه را در پایین ببینید.';
-
-  @override
-  String get checkOld => 'یک آزمایش نشت قدیمی‌تر، از تاریخچه.';
 
   @override
   String get noticesTitle => 'به من اطلاع بده دربارهٔ';

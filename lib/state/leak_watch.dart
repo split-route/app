@@ -34,8 +34,8 @@ SecurityCheck? leakFix(LeakCheck k) => switch (k) {
 String leakFixName(AppL10n l, SecurityCheck fix) => fix == SecurityCheck.stun ? l.blockStun : l.blockIpv6;
 
 /// Runs the leak test by itself (`K.leakWatch`): after connecting, when the server changes and every hour. Only a leak that a second test
-/// finds too is told of; what a rule explains or a test can't say is not one. The security page shows the last result, and the history
-/// keeps only the leaks told of. Held by main().
+/// finds too is told of; what a rule explains or a test can't say is not one. Its result is the last
+/// one, which the check's page shows. Held by main().
 class LeakWatchNotifier extends Notifier<void> {
   static const settle = Duration(seconds: 10); // the connection has just come up, or moved
   static const gap = Duration(minutes: 1); // Auto may move often
@@ -110,11 +110,11 @@ class LeakWatchNotifier extends Notifier<void> {
         if (found.isEmpty) return; // two tests that disagree say nothing
       }
       if (found.isEmpty) {
-        test.show(result);
+        test.keep(result);
         if (_told.every((k) => const {LeakVerdict.safe, LeakVerdict.byRule}.contains(result!.answers[k]?.verdict))) _forget();
         return;
       }
-      if (_toldOf == result.tunnel && _told.containsAll(found) && DateTime.now().difference(_toldAt) < again) return test.show(result);
+      if (_toldOf == result.tunnel && _told.containsAll(found) && DateTime.now().difference(_toldAt) < again) return test.keep(result);
       test.keep(result);
       _told = found;
       _toldOf = result.tunnel;

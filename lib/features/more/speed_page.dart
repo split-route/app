@@ -18,7 +18,6 @@ import '../../state/app_state.dart';
 import '../../state/prefs.dart';
 import '../../state/services.dart';
 import '../../state/speed_test.dart';
-import 'history.dart';
 import 'speed_widgets.dart';
 import 'tool_page.dart';
 
@@ -39,16 +38,11 @@ class SpeedPage extends ConsumerStatefulWidget {
 }
 
 class _SpeedPageState extends ConsumerState<SpeedPage> {
-  /// The earlier one chosen from the history, until a test starts or it is deleted.
-  SpeedRun? _old;
-
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
-    final now = ref.watch(speedTestProvider);
-    final old = !now.running && ref.watch(speedHistoryProvider).contains(_old) ? _old : null;
-    final s = old == null ? now : SpeedTestState(run: old);
+    final s = ref.watch(speedTestProvider);
     final able = ref.watch(lineTestsProvider);
     final run = s.run;
     final still = MediaQuery.disableAnimationsOf(context);
@@ -59,12 +53,6 @@ class _SpeedPageState extends ConsumerState<SpeedPage> {
     return SprPageScaffold(
       title: l.toolSpeedTest,
       leading: const ToolBack(),
-      actions: HistoryButton<SpeedRun>(
-        history: speedHistoryProvider,
-        enabled: !s.running,
-        onPick: (r) => setState(() => _old = r),
-        row: (context, r) => _HistoryRow(r),
-      ),
       centerVertically: true,
       children: [
         LayoutBuilder(
@@ -72,7 +60,7 @@ class _SpeedPageState extends ConsumerState<SpeedPage> {
             tween: Tween(end: run == null ? 0 : 1),
             duration: still ? Duration.zero : _move,
             curve: Curves.easeInOutCubic,
-            builder: (context, t, _) => _layout(box.maxWidth, t, s, able ? _start : null),
+            builder: (context, t, _) => _layout(box.maxWidth, t, s, able ? ref.read(speedTestProvider.notifier).start : null),
           ),
         ),
         const SizedBox(height: 16),
@@ -95,11 +83,6 @@ class _SpeedPageState extends ConsumerState<SpeedPage> {
         ),
       ],
     );
-  }
-
-  void _start() {
-    setState(() => _old = null);
-    ref.read(speedTestProvider.notifier).start();
   }
 
   /// [t] of the way from Start alone to the dial with everything.
@@ -303,41 +286,6 @@ class _Connection extends ConsumerWidget {
         // Both from the start, so the card doesn't grow during the test.
         Detail(LucideIcons.radioTower, l.speedServer, where.isNotEmpty ? where : (run?.phase == SpeedPhase.done ? '–' : null), mark: (run?.provider ?? '').isEmpty ? null : SprNetworkMark(run!.provider, size: 16)),
         Detail(LucideIcons.arrowDownUp, l.speedData, bytesText(run?.used ?? 0)),
-      ],
-    );
-  }
-}
-
-class _HistoryRow extends ConsumerWidget {
-  const _HistoryRow(this.run);
-  final SpeedRun run;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.c;
-    final bytes = ref.pref(K.speedUnit) == 'bytes';
-    Widget speed(IconData icon, Color tone, double v) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: IconSize.s, color: tone),
-        const SizedBox(width: 4),
-        Text(testSpeed(v, bytes: bytes), style: context.t.bodyStrong.copyWith(color: c.ink)),
-      ],
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            speed(LucideIcons.arrowDown, c.dataDown, run.down),
-            const SizedBox(width: 12),
-            speed(LucideIcons.arrowUp, c.dataUp, run.up),
-            const SizedBox(width: 6),
-            Text(bytes ? 'MB/s' : 'Mbps', style: context.t.label.copyWith(color: c.inkSecondary)),
-          ],
-        ),
-        const SizedBox(height: 4),
-        TestedWith(tunnel: run.tunnel, direct: run.direct, at: run.at),
       ],
     );
   }

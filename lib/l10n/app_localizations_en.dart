@@ -3039,22 +3039,10 @@ class AppL10nEn extends AppL10n {
   String get leakWebrtc => 'WebRTC';
 
   @override
-  String get testHistory => 'History';
-
-  @override
   String get testHistoryClear => 'Clear history';
 
   @override
-  String get testHistoryClearMsg => 'Every result in this list is deleted.';
-
-  @override
   String get leakAbout => 'About the leak test';
-
-  @override
-  String get testHistoryDelete => 'Delete this result?';
-
-  @override
-  String get testHistoryDeleteMsg => 'It is removed from the history.';
 
   @override
   String inMinutes(int n) {
@@ -3617,9 +3605,6 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get checkBelow => 'See what needs attention below.';
-
-  @override
-  String get checkOld => 'An earlier leak test, from the history.';
 
   @override
   String get noticesTitle => 'Notify me about';

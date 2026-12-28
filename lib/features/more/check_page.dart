@@ -10,7 +10,6 @@ import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/controls.dart';
-import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../domain/leak.dart';
 import '../../l10n/app_localizations.dart';
@@ -28,10 +27,9 @@ import '../servers/sign_in.dart' show showSignIn;
 import '../servers/unsafe_server.dart' show showUnsafeServers;
 import '../shared/actions.dart' show setKillSwitch;
 import 'diagnosis_widgets.dart';
-import 'history.dart';
 import 'leak_widgets.dart';
 import 'speed_page.dart' show lineTestsProvider;
-import 'speed_widgets.dart' show CardPair, TestedWith;
+import 'speed_widgets.dart' show CardPair;
 import 'text_report.dart';
 import 'tool_page.dart';
 import 'warp_page.dart' show openWarp;
@@ -50,9 +48,6 @@ class CheckPage extends ConsumerStatefulWidget {
 typedef _Verdict = ({IconData icon, Color tone, String title, String text});
 
 class _CheckPageState extends ConsumerState<CheckPage> {
-  /// The earlier leak test chosen from the history, until one starts or it is deleted.
-  LeakState? _old;
-
   @override
   void initState() {
     super.initState();
@@ -62,7 +57,6 @@ class _CheckPageState extends ConsumerState<CheckPage> {
 
   /// The steps, then the leak test: what leaks from a connection that doesn't work says nothing.
   Future<void> _check() async {
-    setState(() => _old = null);
     await ref.read(diagnosisProvider.notifier).run();
     if (!mounted || ref.read(diagnosisProvider).finding?.mark == CheckMark.fail || !ref.read(lineTestsProvider)) return;
     if (ref.read(connectionProvider).phase != Phase.on || ref.read(prefsProvider).get(D.proxyMode)) return;
@@ -99,7 +93,6 @@ class _CheckPageState extends ConsumerState<CheckPage> {
       return (v(LucideIcons.activity, c.accent, l.whyChecking, d.done ? l.leakTest : (now == null ? l.whyCheckingDesc : stepName(l, now.step))), told: null);
     }
     final leak = leakMark(c, s.verdict);
-    if (_old != null && s == _old) return (v(leak.$1, leak.$2, leakTitle(l, s.verdict), l.checkOld), told: null);
     if (known?.mark == CheckMark.fail) return (v(LucideIcons.circleAlert, c.danger, l.whyFound, findingText(l, known!)), told: known.step);
     if (s.done && s.verdict == LeakVerdict.leak) {
       final k = LeakCheck.values.firstWhere((k) => s.answers[k]?.verdict == LeakVerdict.leak);
@@ -117,8 +110,7 @@ class _CheckPageState extends ConsumerState<CheckPage> {
     final l = AppL10n.of(context);
     final c = context.c;
     final d = ref.watch(diagnosisProvider);
-    final now = ref.watch(leakProvider);
-    final s = (!now.running && ref.watch(leakHistoryProvider).contains(_old) ? _old : null) ?? now;
+    final s = ref.watch(leakProvider);
     final all = ref.watch(securityProvider);
     final leakFix = leakFixes(s, all);
     final open = [for (final r in all) if (r.isOpen && !leakFix.containsValue(r.check)) r]; // the leak it stops has its button
@@ -134,7 +126,7 @@ class _CheckPageState extends ConsumerState<CheckPage> {
     final again = SprButton(
       l.whyAgain,
       kind: fix == null && d.fixes.isEmpty ? SprButtonKind.solid : SprButtonKind.outline,
-      busy: d.running || busy || now.running,
+      busy: d.running || busy || s.running,
       onPressed: _check,
     );
     final mend = fix == null ? null : SprButton(fix.$1, kind: SprButtonKind.solid, onPressed: fix.$2);
@@ -166,7 +158,8 @@ class _CheckPageState extends ConsumerState<CheckPage> {
         const SizedBox(height: Space.xl),
         if (problems.isNotEmpty) SprSection(title: l.secAttention, children: problems),
         if (tips.isNotEmpty) SprSection(title: l.secTips, children: [for (final r in tips) _Row(r)]),
-        ..._leakTest(l, c, s),
+        LeakCard(s),
+        const SizedBox(height: Space.xl),
         CardPair(
           _card(l.checkSteps, [for (final step in CheckStep.values) CheckRow.step(l, c, d.checks.where((x) => x.step == step).firstOrNull ?? Check(step, CheckMark.waiting))]),
           fine.isEmpty
@@ -264,33 +257,6 @@ class _CheckPageState extends ConsumerState<CheckPage> {
     );
   }
 
-  /// What the leak test saw, of which connection and when, or why there is nothing.
-  List<Widget> _leakTest(AppL10n l, AppColors c, LeakState s) {
-    final blocker = s.running ? null : leakBlocker(l, ref);
-    final open = s.running || s.done;
-    return [
-      Row(
-        children: [
-          Text(l.leakTest, style: context.t.labelStrong.copyWith(color: c.inkSecondary)),
-          const SizedBox(width: Space.m),
-          Expanded(child: s.done ? TestedWith(tunnel: s.tunnel, at: s.at) : const SizedBox()),
-          _about(l),
-          _history(l, enabled: !s.running),
-        ],
-      ),
-      const SizedBox(height: Space.xs),
-      if (blocker != null || !open)
-        Padding(
-          padding: EdgeInsets.only(bottom: open ? Space.m : Space.xl),
-          child: SprPanel(
-            padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.s),
-            child: CheckRow(LucideIcons.circleMinus, c.inkSecondary, blocker ?? l.leakNever),
-          ),
-        ),
-      if (open) Padding(padding: const EdgeInsets.only(bottom: Space.xl), child: LeakDetails(s)),
-    ];
-  }
-
   Widget _card(String title, List<Widget> rows) => SprPanel(
     radius: Radii.card,
     padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.l, Space.s),
@@ -298,43 +264,6 @@ class _CheckPageState extends ConsumerState<CheckPage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [Text(title, style: context.t.heading.copyWith(color: context.c.ink)), const SizedBox(height: Space.tight), ...rows],
     ),
-  );
-
-  Widget _about(AppL10n l) => SprRoundButton(
-    icon: LucideIcons.info,
-    tooltip: l.leakAbout,
-    onPressed: () => showAppDialog<void>(
-      context,
-      (ctx) => SprDialog(
-        title: l.leakAbout,
-        width: 420,
-        actions: [SprButton(l.close, onPressed: () => Navigator.pop(ctx))],
-        child: Text(l.leakNote, style: context.t.body.copyWith(color: ctx.c.inkSecondary, height: 1.45)),
-      ),
-    ),
-  );
-
-  Widget _history(AppL10n l, {required bool enabled}) => HistoryButton<LeakState>(
-    history: leakHistoryProvider,
-    enabled: enabled,
-    onPick: (r) => setState(() => _old = r),
-    row: (context, r) {
-      final (icon, tone) = leakMark(context.c, r.verdict);
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(icon, size: 15, color: tone),
-              const SizedBox(width: 6),
-              Expanded(child: Text(leakTitle(l, r.verdict), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.t.bodyStrong.copyWith(color: context.c.ink))),
-            ],
-          ),
-          const SizedBox(height: 4),
-          TestedWith(tunnel: r.tunnel, at: r.at),
-        ],
-      );
-    },
   );
 }
 

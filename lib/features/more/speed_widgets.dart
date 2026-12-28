@@ -391,7 +391,7 @@ class CardPair extends StatelessWidget {
         );
 }
 
-/// Facts under a title, each with its icon and name.
+/// Facts under a title, in a card of their own.
 class DetailCard extends StatelessWidget {
   const DetailCard({super.key, required this.title, required this.rows});
   final String title;
@@ -401,19 +401,30 @@ class DetailCard extends StatelessWidget {
   Widget build(BuildContext context) => SprPanel(
     radius: Radii.card,
     padding: const EdgeInsets.fromLTRB(Space.l, Space.l, Space.l, Space.s),
-    child: AnimatedSize(
-      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.medium,
-      curve: Curves.easeOut,
-      alignment: Alignment.topCenter,
-      child: SelectionArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(title, style: context.t.heading.copyWith(color: context.c.ink)),
-            const SizedBox(height: Space.tight),
-            for (final d in rows) _row(context, d),
-          ],
-        ),
+    child: DetailRows(title: title, titleStyle: context.t.heading.copyWith(color: context.c.ink), rows: rows),
+  );
+}
+
+/// Facts under a title, each with its icon and name.
+class DetailRows extends StatelessWidget {
+  const DetailRows({super.key, required this.title, required this.titleStyle, required this.rows});
+  final String title;
+  final TextStyle titleStyle;
+  final List<Detail> rows;
+
+  @override
+  Widget build(BuildContext context) => AnimatedSize(
+    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.medium,
+    curve: Curves.easeOut,
+    alignment: Alignment.topCenter,
+    child: SelectionArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: titleStyle),
+          const SizedBox(height: Space.tight),
+          for (final d in rows) _row(context, d),
+        ],
       ),
     ),
   );

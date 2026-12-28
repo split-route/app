@@ -287,12 +287,14 @@ class _Speed extends ConsumerWidget {
       label: l.toolSpeedTest,
       padding: EdgeInsets.zero,
       child: Stack(
+        fit: StackFit.passthrough, // as tall as the card beside it
         children: [
           Positioned.fill(top: 48, child: SpeedTrace(run: run, fade: .35)),
           Padding(
             padding: const EdgeInsets.all(Space.l),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween, // the speeds are at the bottom
               children: [
                 _Heading(l.toolSpeedTest, at: run == null || s.running ? null : run.at, status: s.running ? l.leakRunning : l.speedNever),
                 const SizedBox(height: 16),

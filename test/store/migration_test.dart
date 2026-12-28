@@ -253,22 +253,26 @@ void main() {
     expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), AppDatabase.version);
   });
 
-  test('an upgrade from version 13 adds the test runs, again when a build already made the table', () async {
+  test('an upgrade to version 20 drops the kept speed and leak tests, also where there never were any, and nothing else', () async {
     final dir = Directory.systemTemp.createTempSync('mig');
     addTearDown(() => dir.deleteSync(recursive: true));
-    final file = File('${dir.path}/v13.db');
+    final file = File('${dir.path}/v19.db');
     var db = AppDatabase(NativeDatabase(file));
     await db.select(db.profiles).get();
     await db.close();
-    for (final had in [false, true]) {
+    for (final (from, had) in [(19, true), (14, true), (13, false)]) {
       final r = raw.sqlite3.open(file.path);
-      if (!had) r.execute('DROP TABLE test_runs');
-      r.execute('PRAGMA user_version = 13');
+      if (had) {
+        r.execute('CREATE TABLE test_runs (kind TEXT NOT NULL, at INTEGER NOT NULL, result TEXT NOT NULL, PRIMARY KEY (kind, at))');
+        r.execute("INSERT INTO test_runs VALUES ('speed_test', 1, '{}')");
+      }
+      r.execute("INSERT OR REPLACE INTO servers (id, name, protocol, options, position) VALUES ('t1', 'A', 'vless', '{}', 0)");
+      r.execute('PRAGMA user_version = $from');
       r.close();
       db = AppDatabase(NativeDatabase(file));
-      expect((await db.select(db.testRuns).get()).length, had ? 1 : 0);
-      await db.into(db.testRuns).insertOnConflictUpdate(TestRunsCompanion.insert(kind: 'speed_test', at: 1, result: '{}'));
+      expect((await db.select(db.servers).get()).single.name, 'A');
       expect((await db.select(db.profiles).get()).single.id, 'p1');
+      expect(await db.customSelect("SELECT 1 FROM sqlite_master WHERE name = 'test_runs'").get(), isEmpty, reason: 'from $from');
       expect((await db.customSelect('PRAGMA user_version').getSingle()).read<int>('user_version'), AppDatabase.version);
       await db.close();
     }

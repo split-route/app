@@ -7,6 +7,7 @@ import 'package:splitroute/app.dart';
 import 'package:splitroute/core/widgets/basics.dart';
 import 'package:splitroute/core/widgets/dialogs.dart';
 import 'package:splitroute/domain/deep_link.dart';
+import 'package:splitroute/domain/leak.dart';
 import 'package:splitroute/features/more/check_page.dart';
 import 'package:splitroute/features/shell/shell.dart';
 import 'package:splitroute/link/daemon_link.dart' show lineTestApiRev;
@@ -94,7 +95,7 @@ void main() {
     await t.tap(find.text('Details'));
     await app.wait(const Duration(seconds: 2));
     expect(app.c.read(navProvider).page, Destination.check);
-    expect(app.c.read(leakHistoryProvider), hasLength(1));
+    expect(app.c.read(lastLeakProvider)!.verdict, LeakVerdict.leak);
     // What stops it is with the leak, and not a second time under the suggestions.
     expect(find.textContaining('Blocking it can stop calls'), findsNothing);
     await t.tap(find.text('Turn on Block STUN'));
@@ -106,7 +107,7 @@ void main() {
     await app.wait(const Duration(seconds: 20));
     expect(app.probe.tests, 4);
     expect(dialog, findsNothing);
-    expect(app.c.read(leakHistoryProvider), hasLength(1));
+    expect(app.c.read(lastLeakProvider)!.verdict, LeakVerdict.leak);
     await app.end();
   });
 
@@ -123,7 +124,7 @@ void main() {
     await app.end();
   });
 
-  testWidgets('one that a second test does not see is not told of, and a clean test is shown but not kept', (t) async {
+  testWidgets('one that a second test does not see is not told of, and a clean test is the last one too', (t) async {
     final app = await _connected(t, stunned: [_own, _exit]);
     await app.wait(const Duration(seconds: 20));
     expect(app.probe.tests, 2);
@@ -132,7 +133,7 @@ void main() {
     await app.wait(const Duration(seconds: 5));
     expect(app.probe.tests, 3);
     expect(app.c.read(leakProvider).done, isTrue);
-    expect(app.c.read(leakHistoryProvider), isEmpty);
+    expect(app.c.read(lastLeakProvider)!.verdict, LeakVerdict.safe, reason: 'the last one, with its time');
     await app.end();
   });
 

@@ -34,31 +34,15 @@ void main() {
     }
   });
 
-  test('test runs: the last fifty of each kind, and those of the secure store move in once', () async {
+  test('the speed and leak tests a build kept in the secure store are removed, and nothing else', () async {
     final file = File('${Directory.systemTemp.createTempSync('repo').path}/secrets.json')
-      ..writeAsStringSync(jsonEncode({'speed_test': '[{"at":3,"x":"new"},{"at":2}]', 'leak_test': '{"at":9}', 'proxy.password': 'p'}));
+      ..writeAsStringSync(jsonEncode({'speed_test': '[{"at":3}]', 'leak_test': '{"at":9}', 'proxy.password': 'p'}));
     final secrets = Secrets(file);
     final r = Repository(db, secrets);
-    await r.moveTestRuns();
-    await r.moveTestRuns();
-    expect(await r.testRuns('speed_test'), ['{"at":3,"x":"new"}', '{"at":2}']);
-    expect(await r.testRuns('leak_test'), ['{"at":9}']);
-    expect((secrets.tests('speed_test'), secrets.tests('leak_test'), secrets.proxyPassword), ('', '', 'p'));
-
-    for (var i = 10; i < 70; i++) {
-      await r.addTestRun('speed_test', i, '$i');
-    }
-    final kept = await r.testRuns('speed_test');
-    expect((kept.length, kept.first, kept.last), (50, '69', '20'));
-    expect(await r.testRuns('leak_test'), hasLength(1), reason: 'each kind has its own');
-    await r.addTestRun('speed_test', 5, 'clock set back');
-    expect(await r.testRuns('speed_test'), allOf(hasLength(50), contains('clock set back'), isNot(contains('20'))));
-    await r.deleteTestRuns('speed_test', at: 40);
-    await r.updateTestRun('speed_test', 40, 'gone');
-    expect(await r.testRuns('speed_test'), allOf(hasLength(49), isNot(contains('gone'))));
-    await r.deleteTestRuns('speed_test');
-    expect(await r.testRuns('speed_test'), isEmpty);
-    expect(await r.testRuns('leak_test'), hasLength(1));
+    await r.dropTestRuns();
+    await r.dropTestRuns();
+    expect(secrets.proxyPassword, 'p');
+    expect(file.readAsStringSync(), allOf(isNot(contains('speed_test')), isNot(contains('leak_test')), contains('proxy.password')));
   });
 
   test('removing a server sends what used it to the active one', () async {

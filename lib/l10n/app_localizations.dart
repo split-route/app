@@ -5401,41 +5401,17 @@ abstract class AppL10n {
   /// **'WebRTC'**
   String get leakWebrtc;
 
-  /// No description provided for @testHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'History'**
-  String get testHistory;
-
   /// No description provided for @testHistoryClear.
   ///
   /// In en, this message translates to:
   /// **'Clear history'**
   String get testHistoryClear;
 
-  /// No description provided for @testHistoryClearMsg.
-  ///
-  /// In en, this message translates to:
-  /// **'Every result in this list is deleted.'**
-  String get testHistoryClearMsg;
-
   /// No description provided for @leakAbout.
   ///
   /// In en, this message translates to:
   /// **'About the leak test'**
   String get leakAbout;
-
-  /// No description provided for @testHistoryDelete.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete this result?'**
-  String get testHistoryDelete;
-
-  /// No description provided for @testHistoryDeleteMsg.
-  ///
-  /// In en, this message translates to:
-  /// **'It is removed from the history.'**
-  String get testHistoryDeleteMsg;
 
   /// No description provided for @inMinutes.
   ///
@@ -6372,12 +6348,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'See what needs attention below.'**
   String get checkBelow;
-
-  /// No description provided for @checkOld.
-  ///
-  /// In en, this message translates to:
-  /// **'An earlier leak test, from the history.'**
-  String get checkOld;
 
   /// No description provided for @noticesTitle.
   ///

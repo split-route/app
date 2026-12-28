@@ -4,7 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
+import '../../core/theme/text_styles.dart';
+import '../../core/widgets/basics.dart';
+import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/flag_icon.dart';
 import '../../domain/describe.dart' show flagOf;
 import '../../domain/leak.dart';
@@ -17,7 +21,7 @@ import '../../state/prefs.dart';
 import '../../state/security.dart';
 import '../routing/routing_page.dart' show storedRuleTitle;
 import 'speed_page.dart' show lineTestsProvider;
-import 'speed_widgets.dart' show CardPair, Detail, DetailCard, addressOf;
+import 'speed_widgets.dart' show Detail, DetailRows, TestAge, addressOf;
 
 /// Why the test can't run now, or null.
 String? leakBlocker(AppL10n l, WidgetRef ref) {
@@ -68,14 +72,61 @@ String leakWhy(AppL10n l, WidgetRef ref, LeakCheck k, LeakAnswer a) => switch (a
   _ => l.leakCheckUnknown,
 };
 
-/// The connection that was tested, and beside it what each check saw, in the color of its verdict.
-class LeakDetails extends ConsumerWidget {
-  const LeakDetails(this.s, {super.key});
+/// The leak test: when it was, the connection it was of, and beside it what each check saw, in the color of its verdict.
+class LeakCard extends ConsumerWidget {
+  const LeakCard(this.s, {super.key});
   final LeakState s;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
+    final c = context.c;
+    final blocker = s.running ? null : leakBlocker(l, ref), open = s.running || s.done;
+    return SprPanel(
+      radius: Radii.card,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(Space.l, Space.s, Space.s, Space.s),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(child: Text(l.leakTest, style: context.t.heading.copyWith(color: c.ink))),
+                      const SizedBox(width: Space.s),
+                      if (s.done) Flexible(child: TestAge(s.at)),
+                    ],
+                  ),
+                ),
+                SprRoundButton(icon: LucideIcons.info, tooltip: l.leakAbout, onPressed: () => _about(context, l)),
+              ],
+            ),
+          ),
+          // Why it can't run now; an earlier result stays under it.
+          if (blocker != null || !open)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Space.l, 0, Space.l, Space.m),
+              child: Text(blocker ?? l.leakNever, style: context.t.label.copyWith(color: c.inkSecondary)),
+            ),
+          if (open) ...[const SprHairline(), _halves(context, ref, l)],
+        ],
+      ),
+    );
+  }
+
+  void _about(BuildContext context, AppL10n l) => showAppDialog<void>(
+    context,
+    (ctx) => SprDialog(
+      title: l.leakAbout,
+      width: 420,
+      actions: [SprButton(l.close, onPressed: () => Navigator.pop(ctx))],
+      child: Text(l.leakNote, style: ctx.t.body.copyWith(color: ctx.c.inkSecondary, height: 1.45)),
+    ),
+  );
+
+  Widget _halves(BuildContext context, WidgetRef ref, AppL10n l) {
     final c = context.c;
     final id = s.running ? (ref.watch(autoPooledProvider) ? '' : ref.watch(effectiveServerIdProvider)) : s.tunnel;
     final server = ref.watch(serversProvider.select((x) => x.servers.where((e) => e.id == id).firstOrNull));
@@ -94,9 +145,11 @@ class LeakDetails extends ConsumerWidget {
     }
 
     final country = s.own?.country ?? '';
-    final connection = DetailCard(title: l.connection, rows: Detail.connection(l, server: server, direct: false, address: addressOf(s.exit), loading: asking && s.exit == null, gone: id.isNotEmpty));
-    final outside = DetailCard(
+    final title = context.t.labelStrong.copyWith(color: c.inkSecondary);
+    final connection = DetailRows(title: l.connection, titleStyle: title, rows: Detail.connection(l, server: server, direct: false, address: addressOf(s.exit), loading: asking && s.exit == null, gone: id.isNotEmpty));
+    final outside = DetailRows(
       title: l.leakSeen,
+      titleStyle: title,
       rows: [
         seen(LeakCheck.address, LucideIcons.globe),
         seen(LeakCheck.ipv6, LucideIcons.network),
@@ -106,7 +159,17 @@ class LeakDetails extends ConsumerWidget {
         Detail(LucideIcons.building2, l.leakOwnProvider, own(networkName(s.own?.provider ?? '')), networks: true),
       ],
     );
-    return CardPair(connection, outside);
+    Widget half(Widget child) => Padding(padding: const EdgeInsets.fromLTRB(Space.l, Space.m, Space.l, Space.s), child: child);
+    return LayoutBuilder(
+      builder: (context, box) => box.maxWidth < kCardRowMin
+          ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [half(connection), const SprHairline(indent: Space.l), half(outside)])
+          : IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [Expanded(child: half(connection)), VerticalDivider(width: 1, thickness: 1, color: c.hairline), Expanded(child: half(outside))],
+              ),
+            ),
+    );
   }
 
   /// "CLOUDFLARENET, DE" as "Cloudflare, DE".

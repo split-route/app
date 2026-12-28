@@ -24,12 +24,11 @@ import 'package:splitroute/features/more/check_page.dart' show CheckPage;
 import 'package:splitroute/features/more/speed_widgets.dart';
 import 'package:splitroute/l10n/app_localizations.dart';
 import 'package:splitroute/link/daemon_link.dart' show lineTestApiRev;
+import 'package:splitroute/state/last_test.dart' show maskAddress;
 import 'package:splitroute/state/leak_test.dart';
 import 'package:splitroute/state/navigation.dart';
-import 'package:splitroute/state/prefs.dart' show sharedPrefsProvider;
-import 'package:splitroute/state/services.dart' show repoProvider;
+import 'package:splitroute/state/prefs.dart';
 import 'package:splitroute/state/speed_test.dart';
-import 'package:splitroute/state/test_history.dart' show maskAddress;
 import 'package:splitroute/store/database.dart' show TrafficBucketsCompanion;
 import 'package:splitroute/wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'package:text_roller/text_roller.dart';
@@ -230,25 +229,21 @@ void main() {
       expect(probe.names, contains('3.abcd1234.bash.ws'));
       await _shot('leak_$tag');
 
-      // All that the page shows is there after a restart, from the database, where the person's own address is masked.
-      final kept = LeakState.fromJson(jsonDecode((await t.runAsync(() => c.read(repoProvider).testRuns('leak_test')))!.single))!;
+      // All that the page shows is there after a restart, from the preferences, where the person's own address is masked.
+      final kept = LeakState.fromJson(jsonDecode(c.read(prefsProvider).get(D.lastLeakTest)))!;
       expect((kept.done, kept.tunnel, kept.at > 0, kept.answers[LeakCheck.dns]!.rule!.kind), (true, 's1', true, 'default'));
       expect((kept.own!.ip, kept.exit!.ip, kept.exit!.provider, kept.answers[LeakCheck.webrtc]!.seen.single), ('198.51.*.*', '185.1.2.3', 'hetzner', '198.51.*.*'));
       expect([for (final a in ['203.0.113.9', '2a01:4f8::1', '203.0.*.*', '2a01:4f8:*', 'Home Net, FI']) maskAddress(a)], ['203.0.*.*', '2a01:4f8:*', '203.0.*.*', '2a01:4f8:*', 'Home Net, FI']);
       final direct = SpeedRun(phase: SpeedPhase.done, direct: true, at: 1, address: pb.ExitIpResponse(ip: '198.51.100.7'));
       expect(SpeedRun.fromJson(direct.toJson())!.address!.ip, '198.51.*.*');
-      // One kept whole, by an earlier build, is masked where it is kept once it is read.
-      final whole = {...leaks.toJson(), 'own': {'ip': '198.51.100.7', 'country': 'FI', 'provider': ''}};
-      await t.runAsync(() => c.read(repoProvider).updateTestRun('leak_test', leaks.at, jsonEncode(whole)));
       final prefs = c.read(sharedPrefsProvider);
       expect('${prefs.getKeys().map(prefs.get)}', isNot(contains('198.51.100.7')));
-      c.invalidate(leakHistoryProvider);
+      c.invalidate(lastLeakProvider);
       c.invalidate(leakProvider);
       await settle();
       // The details are under what needs attention.
       await _see(t, find.text('198.51.*.*'));
       expect(find.text('198.51.*.*'), findsWidgets);
-      expect((await t.runAsync(() => c.read(repoProvider).testRuns('leak_test')))!.single, isNot(contains('198.51.100.7')));
       expect(LeakState.fromJson({'at': 1}), isNull);
 
       h.service.route = pb.RouteResult(kind: 'default', action: 'tunnel');
@@ -256,32 +251,10 @@ void main() {
       await settle();
       expect(c.read(leakProvider).verdict, LeakVerdict.leak, reason: 'the rules send it through the VPN, and it was seen outside');
 
-      // The first one is opened from the history; deleting it there brings the last one back.
-      final historyIcon = find.byIcon(LucideIcons.history);
-      final allowed = locale == 'en' ? 'Visible only where your rules allow it' : 'فقط جایی دیده می‌شود که قانون‌های شما اجازه داده‌اند';
-      await _see(t, historyIcon);
-      await t.tap(historyIcon);
-      await settle();
-      await _shot('history_leak_$tag');
-      expect(find.byIcon(LucideIcons.trash2), findsNWidgets(3), reason: 'one for each, and Clear');
-      await t.tap(find.text(allowed).last);
-      await settle();
-      await _see(t, find.text(allowed));
-      expect(find.text(allowed), findsOneWidget);
-      expect(c.read(leakProvider).verdict, LeakVerdict.leak, reason: 'the last one is still the last');
-      await _see(t, historyIcon);
-      await t.tap(historyIcon);
-      await settle();
-      await t.tap(find.byIcon(LucideIcons.trash2).last);
-      await settle();
-      expect(c.read(leakHistoryProvider), hasLength(2), reason: 'asked first');
-      await t.tap(find.text(locale == 'en' ? 'Delete' : 'حذف'));
-      await settle();
-      expect(c.read(leakHistoryProvider).map((r) => r.verdict), [LeakVerdict.leak]);
-      await t.sendKeyEvent(LogicalKeyboardKey.escape);
-      await settle();
+      // Only the last is kept, and the page has no list of them.
+      expect(LeakState.fromJson(jsonDecode(c.read(prefsProvider).get(D.lastLeakTest)))!.verdict, LeakVerdict.leak);
       await _see(t, find.text(locale == 'en' ? 'Your own connection is visible' : 'اتصال خودتان دیده می‌شود'));
-      expect(find.text(allowed), findsNothing);
+      expect(find.byIcon(LucideIcons.history), findsNothing);
 
       c.read(navProvider.notifier).go(Destination.more);
       await settle();
@@ -454,6 +427,8 @@ void main() {
     await _shot('leak_phone');
     expect(find.textContaining('ipify.org'), findsNothing);
     await _see(t, find.byIcon(LucideIcons.info));
+    final about = find.widgetWithIcon(SprRoundButton, LucideIcons.info).first;
+    expect(t.getRect(find.ancestor(of: about, matching: find.byType(SprPanel)).first).right - t.getRect(about).right, closeTo(Space.s, 1.5), reason: "at the card's end");
     await t.tap(find.byIcon(LucideIcons.info).first);
     await settle();
     expect(find.textContaining('ipify.org'), findsOneWidget);
@@ -464,7 +439,7 @@ void main() {
     List<Rect> cards() => [for (final e in find.descendant(of: find.byType(CheckPage), matching: find.byType(SprPanel)).evaluate()) t.getRect(find.byWidget(e.widget))];
     await _see(t, find.text('Seen from outside'));
     final before = cards();
-    expect(before, hasLength(greaterThanOrEqualTo(3)), reason: 'what could be safer, the two of what was seen, and the steps');
+    expect(before, hasLength(greaterThanOrEqualTo(3)), reason: 'what could be safer, the leak test, and the steps');
     probe.gate = Completer();
     await t.tap(find.text('Check again'));
     for (var i = 0; i < 20; i++) {
@@ -513,10 +488,9 @@ void main() {
     expect(text(const Duration(days: 800)), DateFormat('d MMM y HH:mm', 'en').format(far));
   });
 
-  testWidgets('the history keeps the last fifty, and Clear empties it, the store and the page', (t) async {
+  testWidgets('only the last speed test is kept, for the next start, with its own address and time', (t) async {
     final h = await t.runAsync(() => harness(prefsValues: {'locale': 'en', 'selectedServer': 's1', 'vpnOn': true})) as Harness;
     h.service.apiRev = lineTestApiRev;
-    h.service.latency['s1'] = 80;
     t.view.physicalSize = const Size(1000, 760);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -531,34 +505,24 @@ void main() {
     final c = ProviderScope.containerOf(t.element(find.byType(SplitrouteApp)));
     c.read(navProvider.notifier).go(Destination.speedTest);
     await settle();
-    expect(find.byIcon(LucideIcons.history), findsNothing);
-    final now = DateTime.now().millisecondsSinceEpoch;
-    for (var i = 1; i <= 53; i++) {
-      c.read(speedHistoryProvider.notifier).add(SpeedRun(phase: SpeedPhase.done, ping: 20, jitter: 1, down: i * 125000, up: 2e6, tunnel: 's1', address: pb.ExitIpResponse(ip: '203.0.113.$i', country: 'FI'), at: now - (53 - i) * 3600000));
-    }
-    await settle();
-    expect(c.read(speedHistoryProvider).length, 50);
-    final kept = (await t.runAsync(() => c.read(repoProvider).testRuns('speed_test')))!.map((r) => SpeedRun.fromJson(jsonDecode(r))!.address!.ip);
-    expect((kept.length, kept.first, kept.last), (50, '203.0.113.53', '203.0.113.4'));
-    expect(c.read(speedTestProvider).run!.down, 53 * 125000);
-    await t.tap(find.byIcon(LucideIcons.history));
-    await settle();
-    await _shot('history_speed');
-    await t.tap(find.text('51.0'));
-    await settle();
-    expect(find.byWidgetPredicate((w) => w is TextRoller && w.text == '51.0'), findsNWidgets(2));
-    expect(find.text('203.0.113.51').evaluate().length + find.byWidgetPredicate((w) => w is TextRoller && w.text == '203.0.113.51').evaluate().length, 1, reason: 'its own address, not the one now');
-
-    await t.tap(find.byIcon(LucideIcons.history));
-    await settle();
-    await t.tap(find.text('Clear history'));
-    await settle();
-    await t.tap(find.text('Delete'));
-    await settle();
-    expect(c.read(speedHistoryProvider), isEmpty);
-    expect(await t.runAsync(() => c.read(repoProvider).testRuns('speed_test')), isEmpty);
     expect(find.text('Start'), findsOneWidget);
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (var i = 1; i <= 3; i++) {
+      c.read(lastSpeedProvider.notifier).set(SpeedRun(phase: SpeedPhase.done, ping: 20, jitter: 1, down: i * 125000, up: 2e6, tunnel: 's1', address: pb.ExitIpResponse(ip: '203.0.113.$i', country: 'FI'), at: now - (4 - i) * 3600000));
+      await settle();
+    }
+    c.invalidate(lastSpeedProvider); // as at the next start
+    c.invalidate(speedTestProvider);
+    await settle();
+    final run = c.read(speedTestProvider).run!;
+    expect((run.down, run.address!.ip, run.at), (3 * 125000, '203.0.113.3', now - 3600000));
+    expect(find.text('1 hour ago'), findsOneWidget);
     expect(find.byIcon(LucideIcons.history), findsNothing);
+    await c.read(prefsProvider.notifier).set(D.lastSpeedTest, 'broken');
+    c.invalidate(lastSpeedProvider);
+    c.invalidate(speedTestProvider);
+    await settle();
+    expect(find.text('Start'), findsOneWidget);
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(minutes: 1));

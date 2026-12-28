@@ -4,9 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:grpc/grpc.dart' show GrpcError;
 
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
+import 'last_test.dart';
 import 'latency.dart' show effectiveServerIdProvider;
+import 'prefs.dart';
 import 'services.dart';
-import 'test_history.dart';
 
 enum SpeedPhase { ping, download, upload, done }
 
@@ -108,7 +109,7 @@ class SpeedRun {
   }
 }
 
-final speedHistoryProvider = NotifierProvider<TestHistory<SpeedRun>, List<SpeedRun>>(() => TestHistory('speed_test', at: (r) => r.at, toJson: (r) => r.toJson(), fromJson: SpeedRun.fromJson));
+final lastSpeedProvider = NotifierProvider<LastTest<SpeedRun>, SpeedRun?>(() => LastTest(D.lastSpeedTest, toJson: (r) => r.toJson(), fromJson: SpeedRun.fromJson));
 
 class SpeedTestState {
   const SpeedTestState({this.run, this.running = false, this.error});
@@ -123,12 +124,12 @@ class SpeedTestState {
 class SpeedTestNotifier extends Notifier<SpeedTestState> {
   StreamSubscription<pb.SpeedTestEvent>? _sub;
 
-  SpeedRun? get _last => ref.read(speedHistoryProvider).firstOrNull;
+  SpeedRun? get _last => ref.read(lastSpeedProvider);
 
   @override
   SpeedTestState build() {
     ref.onDispose(() => unawaited(_sub?.cancel()));
-    ref.listen(speedHistoryProvider, (_, _) {
+    ref.listen(lastSpeedProvider, (_, _) {
       if (!state.running) state = SpeedTestState(run: _last, error: state.error);
     });
     return SpeedTestState(run: _last);
@@ -148,7 +149,7 @@ class SpeedTestNotifier extends Notifier<SpeedTestState> {
         if (run.phase != SpeedPhase.done) return _end(error: '');
         _sub = null;
         state = SpeedTestState(run: run);
-        ref.read(speedHistoryProvider.notifier).add(run);
+        ref.read(lastSpeedProvider.notifier).set(run);
         unawaited(_locate(run));
       },
       cancelOnError: true,
@@ -161,8 +162,8 @@ class SpeedTestNotifier extends Notifier<SpeedTestState> {
     try {
       final api = ref.read(apiProvider);
       final address = await (run.direct ? api.directIp() : api.exitIp());
-      if (!ref.mounted || (!run.direct && ref.read(effectiveServerIdProvider) != run.tunnel)) return;
-      ref.read(speedHistoryProvider.notifier).replace(run, SpeedRun.fromJson({...run.toJson(), 'address': addressToJson(address)})!);
+      if (!ref.mounted || !identical(_last, run) || (!run.direct && ref.read(effectiveServerIdProvider) != run.tunnel)) return;
+      ref.read(lastSpeedProvider.notifier).set(SpeedRun.fromJson({...run.toJson(), 'address': addressToJson(address)})!);
     } catch (_) {}
   }
 

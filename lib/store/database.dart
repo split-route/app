@@ -219,19 +219,6 @@ class ThreatRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
-/// A finished speed or leak test, as JSON (`SpeedRun`, `LeakState`). The person's own address is
-/// masked in it.
-class TestRuns extends Table {
-  /// speed_test | leak_test
-  TextColumn get kind => text()();
-
-  /// When it finished, in milliseconds.
-  IntColumn get at => integer()();
-  TextColumn get result => text()();
-  @override
-  Set<Column> get primaryKey => {kind, at};
-}
-
 /// A way auto select works on one group of servers (a subscription, or null: the servers with none). The built-in ones are rows too
 /// (made when a group first needs them, `builtin`), so the person's choice among them is stored the same way; they are read-only in
 /// the UI. `chosen` marks the mode the group's Auto row uses; at most one per group (the repository keeps it so).
@@ -278,11 +265,11 @@ class AutoModeServers extends Table {
 }
 
 @DriftDatabase(
-  tables: [Subscriptions, Servers, Profiles, Rules, TrafficBuckets, Meta, AutoModes, AutoModeServers, TestRuns, UsageRows, ThreatRows],
+  tables: [Subscriptions, Servers, Profiles, Rules, TrafficBuckets, Meta, AutoModes, AutoModeServers, UsageRows, ThreatRows],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
-  static const version = 19;
+  static const version = 20;
 
   /// The database in [file], created 0600: it holds what a server needs that is not a secret (its keys and passwords are in
   /// `Secrets`), and the person's rules. Opening is lazy: the first query opens it and runs any migration ([AppUpgrader] does that
@@ -617,7 +604,8 @@ class AppDatabase extends _$AppDatabase {
       }
     }
     if (from < 16 && !await _hasTable('usage_rows')) await m.createTable(usageRows);
-    if (from < 14 && !await _hasTable('test_runs')) await m.createTable(testRuns);
+    // Versions 14 to 19 kept every speed and leak test; only the last of each is kept now, in the preferences.
+    if (from < 20) await customStatement('DROP TABLE IF EXISTS test_runs');
     if (from < 3) {
       // Names are counted in bytes by the service: one too long for it makes it refuse the whole snapshot. Cut the rows already stored.
       for (final table in ['servers', 'rules']) {
