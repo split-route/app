@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show listEquals, visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -197,8 +197,28 @@ class _StatCard extends StatelessWidget {
       );
 }
 
-/// How the numbers of a range went, each line on the scale of the highest value of them all. Straight from slot to slot: a curve would
-/// say what nothing measured. Time runs left to right in every language, as in the charts under it.
+/// A smooth line through all of [points], which are evenly apart. Between two of them it stays between their heights, so that it shows no
+/// peak and no dip that was not measured.
+@visibleForTesting
+Path smoothLine(List<Offset> points) {
+  final path = Path()..moveTo(points.first.dx, points.first.dy);
+  double rise(int i) => points[i + 1].dy - points[i].dy;
+  // How steep it is at a point: level at a peak or a dip, else the harmonic mean of the rises on its two sides.
+  double slope(int i) {
+    if (i == 0) return rise(0);
+    if (i == points.length - 1) return rise(i - 1);
+    final a = rise(i - 1), b = rise(i);
+    return a * b <= 0 ? 0 : 2 * a * b / (a + b);
+  }
+
+  for (var i = 0; i < points.length - 1; i++) {
+    final a = points[i], b = points[i + 1], third = (b.dx - a.dx) / 3;
+    path.cubicTo(a.dx + third, a.dy + slope(i) / 3, b.dx - third, b.dy - slope(i + 1) / 3, b.dx, b.dy);
+  }
+  return path;
+}
+
+/// How the numbers of a range went, each line on the scale of the highest value of them all. Time runs left to right in every language, as in the charts under it.
 class _Sparkline extends CustomPainter {
   const _Sparkline(this.lines);
   final List<(List<int>, Color)> lines;
@@ -211,11 +231,7 @@ class _Sparkline extends CustomPainter {
     final room = size.height - _stroke;
     for (final (values, color) in lines) {
       if (values.length < 2) continue;
-      final path = Path();
-      for (final (i, v) in values.indexed) {
-        final x = size.width * i / (values.length - 1), y = _stroke / 2 + room * (1 - v / top);
-        i == 0 ? path.moveTo(x, y) : path.lineTo(x, y);
-      }
+      final path = smoothLine([for (final (i, v) in values.indexed) Offset(size.width * i / (values.length - 1), _stroke / 2 + room * (1 - v / top))]);
       final under = Path.from(path)
         ..lineTo(size.width, size.height)
         ..lineTo(0, size.height)

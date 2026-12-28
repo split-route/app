@@ -1,6 +1,7 @@
 // Home and Statistics at every size and text scale the app is used at: nothing overflows, no control is lost, and what is on Home stays
 // where it is when the connection changes. `SHOTS=/some/dir` with `--update-goldens` also draws them.
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
 import 'package:splitroute/core/widgets/basics.dart';
 import 'package:splitroute/features/home/home_widgets.dart';
+import 'package:splitroute/features/statistics/statistics_page.dart' show smoothLine;
 import 'package:splitroute/models/models.dart';
 import 'package:splitroute/state/app_state.dart';
 
@@ -102,6 +104,20 @@ void main() {
       await end(t);
     });
   }
+
+  test('a smooth line goes through every value and never past its neighbors', () {
+    const ys = [40.0, 2.0, 1.0, 0.0, 60.0, 15.0, 15.0, 60.0];
+    final points = [for (final (i, y) in ys.indexed) Offset(i * 10, y)];
+    final metric = smoothLine(points).computeMetrics().single;
+    final line = [for (var d = 0.0; d < metric.length; d += 0.05) metric.getTangentForOffset(d)!.position];
+    for (final p in points) {
+      expect(line.map((q) => (q - p).distance).reduce(math.min), lessThan(0.1), reason: '$p');
+    }
+    for (final q in line) {
+      final i = (q.dx / 10).floor().clamp(0, ys.length - 2);
+      expect(q.dy, inInclusiveRange(math.min(ys[i], ys[i + 1]) - 0.01, math.max(ys[i], ys[i + 1]) + 0.01), reason: '$q');
+    }
+  });
 
   testWidgets('Statistics with nothing recorded says so', (t) async {
     final c = await open(t, 'en', const Size(393, 852), data: false);
