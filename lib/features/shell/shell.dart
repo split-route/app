@@ -129,7 +129,7 @@ class Shell extends ConsumerWidget {
     return AnimatedSwitcher(
       duration: reduce || instant
           ? Duration.zero
-          : Duration(milliseconds: bottomBar ? 200 : 210),
+          : Motion.medium,
       switchInCurve: Curves.easeOutCubic,
       switchOutCurve: Curves.easeInCubic,
       // Even with no duration the old page stays for the frame of the change, and the new one (see-through where nothing is drawn) shows
@@ -390,18 +390,15 @@ class Shell extends ConsumerWidget {
             // The whole top edge drags the window: the 10 px of window background above the sidebar panel and the page.
             _ => Stack(
               children: [
-                Row(
-                  children: [
-                    Sidebar(rail: context.sizeClass == SizeClass.medium),
-                    Expanded(
-                      child: _pages(
-                        nav,
-                        reduce,
-                        bottomBar: false,
-                        isRtl: isRtl,
-                      ),
-                    ),
-                  ],
+                // A phone on its side and a tablet: clear of the status bar and the camera.
+                SafeArea(
+                  bottom: false,
+                  child: Row(
+                    children: [
+                      Sidebar(rail: context.sizeClass == SizeClass.medium),
+                      Expanded(child: _pages(nav, reduce, bottomBar: false, isRtl: isRtl)),
+                    ],
+                  ),
                 ),
                 if (isDesktop)
                   PositionedDirectional(

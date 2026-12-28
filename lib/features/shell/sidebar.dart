@@ -14,25 +14,23 @@ const double kSidebarWidth = 256;
 const double kRailWidth = 90;
 const double _itemHeight = 48;
 
-const double _railItemHeight = 60;
-const double _railSquare = 48;
+/// Around the panel; its corner is concentric with the window's: 32 (MainFlutterWindow.cornerRadius) less this.
+const double _margin = 10;
+
+/// Of an item on the rail, and of the line between its two groups. A phone on its side has less room: down to what a finger needs.
+const double _railItemHeight = 60, _railLeast = 44, _railSquare = 48;
+const double _railGap = 28, _railGapLeast = 9;
 
 class Sidebar extends ConsumerWidget {
   const Sidebar({super.key, this.rail = false});
 
   final bool rail;
 
-  double get _sectionHeight => rail ? 28 : 46;
-
-  double get _h => rail ? _railItemHeight : _itemHeight;
-
-  double _offset(Destination d) {
+  double _offset(Destination d, double height, double gap) {
     final i = mainPages.indexOf(navOf(d));
-    if (i >= 0) return i * _h;
+    if (i >= 0) return i * height;
 
-    return mainPages.length * _h +
-        _sectionHeight +
-        settingsPages.indexOf(navOf(d)) * _h;
+    return mainPages.length * height + gap + settingsPages.indexOf(navOf(d)) * height;
   }
 
   @override
@@ -41,7 +39,16 @@ class Sidebar extends ConsumerWidget {
     final l = AppL10n.of(context);
     final nav = ref.watch(navProvider);
 
-    final topInset = isMacOS && !rail ? 48.0 : 16.0;
+    return LayoutBuilder(builder: (context, box) {
+    // On the rail the room above is for the window's buttons on macOS, and otherwise only air.
+    final (above, below) = rail ? (isMacOS ? 40.0 : 0.0, 0.0) : (isMacOS ? Space.xxxl : Space.l, Space.xl);
+    // The rail's items share the height there is.
+    final room = box.maxHeight - 2 * _margin - 2 - above - 2 * Space.xs;
+    final gap = !rail ? 46.0 : (room < (mainPages.length + settingsPages.length) * _railSquare + _railGap ? _railGapLeast : _railGap);
+    final height = rail ? ((room - gap) / (mainPages.length + settingsPages.length)).floorToDouble().clamp(_railLeast, _railItemHeight) : _itemHeight;
+    final square = rail ? height.clamp(_railLeast, _railSquare) : 0.0;
+    final side = rail ? (kRailWidth - 2 * Space.m - square) / 2 : 0.0, edge = rail ? (height - square) / 2 : Space.hair;
+    final radius = rail ? Radii.card : Radii.panel;
 
     void open(Destination d) {
       if (nav.page == d) {
@@ -55,25 +62,22 @@ class Sidebar extends ConsumerWidget {
       final selected = navOf(nav.page) == d;
 
       return SizedBox(
-        height: _h,
+        height: height,
         child: SprPressable(
           onTap: () => open(d),
           semanticLabel: d.title(l),
           tooltip: rail ? d.title(l) : null,
           builder: (context, hover, pressed, focused) => Padding(
-            padding: EdgeInsets.symmetric(
-              vertical: rail ? (_railItemHeight - _railSquare) / 2 : 2,
-              horizontal: rail ? (kRailWidth - 24 - _railSquare) / 2 : 0,
-            ),
+            padding: EdgeInsets.symmetric(vertical: edge, horizontal: side),
             child: focusRing(
               context,
               focused,
               Container(
                 decoration: BoxDecoration(
                   color: !selected && hover ? c.hover : Colors.transparent,
-                  borderRadius: BorderRadius.circular(rail ? 16 : 12),
+                  borderRadius: BorderRadius.circular(radius),
                 ),
-                padding: EdgeInsets.symmetric(horizontal: rail ? 0 : 10),
+                padding: EdgeInsets.symmetric(horizontal: rail ? 0 : Space.s),
                 child: Row(
                   mainAxisAlignment: rail
                       ? MainAxisAlignment.center
@@ -81,15 +85,15 @@ class Sidebar extends ConsumerWidget {
                   children: [
                     _Tile(d, selected: selected, big: rail),
                     if (!rail) ...[
-                      const SizedBox(width: 12),
+                      const SizedBox(width: Space.m),
                       Expanded(
                         child: AnimatedDefaultTextStyle(
-                          duration: const Duration(milliseconds: 160),
+                          duration: Motion.fast,
                           curve: Curves.easeOutCubic,
                           style:
                               (selected
-                                      ? AppText.sidebarStrong
-                                      : AppText.sidebar)
+                                      ? context.t.bodyStrong
+                                      : context.t.body)
                                   .copyWith(
                                     color: selected
                                         ? c.ink
@@ -106,7 +110,7 @@ class Sidebar extends ConsumerWidget {
                   ],
                 ),
               ),
-              radius: rail ? 16 : 12,
+              radius: radius,
             ),
           ),
         ),
@@ -114,66 +118,44 @@ class Sidebar extends ConsumerWidget {
     }
 
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+      duration: Motion.fast,
       curve: Curves.easeOutCubic,
       width: rail ? kRailWidth : kSidebarWidth,
       clipBehavior: Clip.hardEdge,
-      margin: const EdgeInsetsDirectional.fromSTEB(10, 10, 0, 10),
+      margin: const EdgeInsetsDirectional.fromSTEB(_margin, _margin, 0, _margin),
       decoration: BoxDecoration(
         color: c.sidebar,
-        borderRadius: BorderRadius.circular(22), // concentric with the window: its 32 radius minus this 10 margin (MainFlutterWindow.cornerRadius)
+        borderRadius: BorderRadius.circular(Radii.hero),
         border: Border.all(color: c.hairline),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        boxShadow: Shadows.bar,
       ),
       child: Column(
         crossAxisAlignment: rail
             ? CrossAxisAlignment.center
             : CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(
-              rail ? 0 : 20,
-              topInset,
-              rail ? 0 : 16,
-              24,
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (!rail) ...[
+          SizedBox(height: above),
+          if (!rail)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 0, Space.l, 0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   const _Logo(),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: Space.m),
                   Flexible(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          l.appName,
-                          style: AppText.heading.copyWith(color: c.ink),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          l.appTagline,
-                          style: AppText.caption.copyWith(
-                            color: c.inkSecondary,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        Text(l.appName, style: context.t.heading.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(l.appTagline, style: context.t.caption.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                       ],
                     ),
                   ),
                 ],
-              ],
+              ),
             ),
-          ),
+          SizedBox(height: below),
 
           // Navigation: centered when it fits, scrollable when it doesn't.
           Flexible(
@@ -192,37 +174,26 @@ class Sidebar extends ConsumerWidget {
                             : MainAxisAlignment.start,
                         children: [
                           Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                            padding: EdgeInsets.symmetric(vertical: rail ? Space.xs : Space.m, horizontal: Space.m),
                             child: SizedBox(
-                              width: rail
-                                  ? kRailWidth - 24
-                                  : kSidebarWidth - 24,
+                              width: (rail ? kRailWidth : kSidebarWidth) - 2 * Space.m,
                               child: Stack(
                                 children: [
                                   AnimatedPositionedDirectional(
-                                    duration: const Duration(milliseconds: 160),
+                                    duration: Motion.fast,
                                     curve: Curves.easeOutCubic,
-                                    start: rail
-                                        ? (kRailWidth - 24 - _railSquare) / 2
-                                        : 0,
-                                    end: rail
-                                        ? (kRailWidth - 24 - _railSquare) / 2
-                                        : 0,
-                                    top:
-                                        _offset(nav.page) +
-                                        (rail
-                                            ? (_railItemHeight - _railSquare) /
-                                                  2
-                                            : 2),
-                                    height: rail ? _railSquare : _h - 4,
-                                    child: _SelectionIndicator(radius: rail ? 16 : 12),
+                                    start: side,
+                                    end: side,
+                                    top: _offset(nav.page, height, gap) + edge,
+                                    height: height - 2 * edge,
+                                    child: _SelectionIndicator(radius: radius),
                                   ),
                                   Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       for (final d in mainPages) item(d),
                                       SizedBox(
-                                        height: _sectionHeight,
+                                        height: gap,
                                         child: rail
                                             ? Center(
                                                 child: Container(
@@ -237,12 +208,12 @@ class Sidebar extends ConsumerWidget {
                                                 child: Padding(
                                                   padding:
                                                       const EdgeInsetsDirectional.only(
-                                                        start: 12,
-                                                        bottom: 8,
+                                                        start: Space.m,
+                                                        bottom: Space.s,
                                                       ),
                                                   child: Text(
                                                     l.settingsGroup,
-                                                    style: AppText.secondary
+                                                    style: context.t.label
                                                         .copyWith(
                                                           color: c.inkSecondary,
                                                         ),
@@ -268,6 +239,7 @@ class Sidebar extends ConsumerWidget {
         ],
       ),
     );
+    });
   }
 }
 
@@ -287,9 +259,9 @@ class _Tile extends StatelessWidget {
       height: 32,
       child: TweenAnimationBuilder<Color?>(
         tween: ColorTween(end: selected ? c.accent : c.inkSecondary),
-        duration: const Duration(milliseconds: 160),
+        duration: Motion.fast,
         curve: Curves.easeOutCubic,
-        builder: (_, color, _) => Icon(d.icon, size: big ? 20 : 18, color: color),
+        builder: (_, color, _) => Icon(d.icon, size: big ? IconSize.l : IconSize.m, color: color),
       ),
     );
   }

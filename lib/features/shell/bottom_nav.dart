@@ -22,27 +22,22 @@ class BottomNav extends ConsumerWidget {
     final current = phoneTabOf(page);
     String name(Destination d) => d == Destination.general ? l.settingsGroup : d.title(l);
     // A floating capsule: the chosen page is a pill with its icon and name, the others are icons. The pill grows and shrinks with
-    // the content (AnimatedSize), so the change glides instead of jumping. Dark theme: a navy capsule with a white pill. Light theme:
-    // a white capsule (Telegram's) with a gray pill, the name and icon in the text color.
-    final light = Theme.of(context).brightness == Brightness.light;
-    final bar = light ? Colors.white : const Color(0xFF1B2735);
-    final quiet = light ? const Color(0xFF67717F) : const Color(0xFF8798AB);
-    final pill = light ? context.c.ground : Colors.white;
-    final onPill = light ? context.c.ink : const Color(0xFF1B2735);
-    final rim = light ? Colors.black.withValues(alpha: 0.08) : Colors.white.withValues(alpha: 0.08);
-    final hoverFill = light ? Colors.black.withValues(alpha: 0.06) : Colors.white.withValues(alpha: 0.08);
+    // the content (AnimatedSize), so the change glides instead of jumping.
+    final c = context.c;
+    final still = MediaQuery.disableAnimationsOf(context);
+    final duration = still ? Duration.zero : Motion.medium;
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 6, 14, 12),
+        padding: const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.m),
         child: Container(
           height: 60,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+          padding: const EdgeInsets.symmetric(horizontal: Space.s),
           decoration: BoxDecoration(
-            color: bar,
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(color: rim),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: light ? 0.06 : 0.2), blurRadius: 8, offset: const Offset(0, 2))],
+            color: c.bar,
+            borderRadius: BorderRadius.circular(Radii.full),
+            border: Border.all(color: c.hairline),
+            boxShadow: Shadows.bar,
           ),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             for (final d in bottomNavPages)
@@ -62,29 +57,29 @@ class BottomNav extends ConsumerWidget {
                     context,
                     focused,
                     AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
+                      duration: duration,
                       curve: Curves.easeOutCubic,
                       height: 44,
                       // Unselected: 20 + 2 * 12 = 44, as wide as it is tall, so its hover is a circle.
-                      padding: EdgeInsets.symmetric(horizontal: selected ? 14 : 12),
+                      padding: EdgeInsets.symmetric(horizontal: selected ? Space.l : Space.m),
                       decoration: BoxDecoration(
-                        color: selected ? pill : (hover || pressed ? hoverFill : hoverFill.withValues(alpha: 0)),
-                        borderRadius: BorderRadius.circular(22),
+                        color: selected ? c.barPill : (pressed ? c.control : (hover ? c.hover : c.hover.clear)),
+                        borderRadius: BorderRadius.circular(Radii.full),
                       ),
                       child: AnimatedSize(
-                        duration: const Duration(milliseconds: 200),
+                        duration: duration,
                         curve: Curves.easeOutCubic,
                         alignment: AlignmentDirectional.centerStart,
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(d.icon, size: 20, color: selected ? onPill : quiet),
+                          Icon(d.icon, size: IconSize.l, color: selected ? c.onBarPill : c.inkSecondary),
                           if (selected) ...[
-                            const SizedBox(width: 8),
-                            Text(label, maxLines: 1, style: fontStyle(13.5, 600, onPill)),
+                            const SizedBox(width: Space.s),
+                            Text(label, maxLines: 1, style: context.t.labelStrong.copyWith(color: c.onBarPill)),
                           ],
                         ]),
                       ),
                     ),
-                    radius: 22,
+                    radius: Radii.full,
                   );
                 },
               ),
