@@ -336,13 +336,13 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
               child: Row(children: [Expanded(child: testButton), const SizedBox(width: Space.s), Expanded(child: deleteButton)]),
             ),
           if (result?.why case final why? when why.isNotEmpty)
-            Padding(key: _whyKey, padding: const EdgeInsets.only(top: 10), child: Text(why, style: AppText.secondary.copyWith(color: c.danger))),
+            Padding(key: _whyKey, padding: const EdgeInsets.only(top: 10), child: Text(why, style: context.t.label.copyWith(color: c.danger))),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
                 _error!,
-                style: AppText.secondary.copyWith(color: c.danger),
+                style: context.t.label.copyWith(color: c.danger),
               ),
             ),
         ],

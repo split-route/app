@@ -51,11 +51,11 @@ class Labeled extends StatelessWidget {
         Padding(
           padding: EdgeInsets.only(bottom: help == null ? 6 : 2),
           child: Row(children: [
-            Expanded(child: Text(label, style: AppText.secondary.copyWith(color: context.c.inkSecondary, fontWeight: FontWeight.w600))),
+            Expanded(child: Text(label, style: context.t.labelStrong.copyWith(color: context.c.inkSecondary))),
             ?trailing,
           ]),
         ),
-        if (help != null) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(help!, style: AppText.secondary.copyWith(color: context.c.inkSecondary))),
+        if (help != null) Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(help!, style: context.t.label.copyWith(color: context.c.inkSecondary))),
         child,
       ],
     ),
@@ -235,7 +235,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                       Labeled(l.subscriptionName, SprTextField(controller: _subName, hint: l.optional)),
                       SprPressable(
                         onTap: () => setState(() => _advanced = !_advanced),
-                        builder: (_, _, _, _) => Padding(
+                        ring: Radii.row, builder: (_, _, _, _) => Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: Row(
                             children: [
@@ -245,7 +245,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                                 child: const SprChevron(size: 14),
                               ),
                               const SizedBox(width: 6),
-                              Text(l.advancedOptions, style: AppText.bodyStrong.copyWith(color: c.inkSecondary)),
+                              Text(l.advancedOptions, style: context.t.bodyStrong.copyWith(color: c.inkSecondary)),
                             ],
                           ),
                         ),
@@ -260,7 +260,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                         _forcedRow(l.subTcpFastOpen, _tfo, (v) => setState(() => _tfo = v), l),
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: Text(l.subForcedNote, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+                          child: Text(l.subForcedNote, style: context.t.label.copyWith(color: c.inkSecondary)),
                         ),
                       ],
                     ],
@@ -276,7 +276,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
               ),
             ),
           ),
-          if (_error != null) ...[const SizedBox(height: 12), Text(_error!, style: AppText.secondary.copyWith(color: c.danger))],
+          if (_error != null) ...[const SizedBox(height: 12), Text(_error!, style: context.t.label.copyWith(color: c.danger))],
         ],
       ),
     );
@@ -397,12 +397,12 @@ class _SubscriptionDialogState extends ConsumerState<_SubscriptionDialog> {
           _forcedRow(l.subTcpFastOpen, _tfo, (v) => setState(() => _tfo = v), l),
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(l.subForcedNote, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+            child: Text(l.subForcedNote, style: context.t.label.copyWith(color: c.inkSecondary)),
           ),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text(_error!, style: AppText.secondary.copyWith(color: c.danger)),
+              child: Text(_error!, style: context.t.label.copyWith(color: c.danger)),
             ),
         ],
       ),

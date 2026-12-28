@@ -147,7 +147,7 @@ class _OpenVpnImportState extends ConsumerState<_OpenVpnImport> {
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
               border: Border.all(color: c.hairline),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(Radii.panel),
             ),
             child: Row(
               children: [
@@ -159,13 +159,13 @@ class _OpenVpnImportState extends ConsumerState<_OpenVpnImport> {
                     children: [
                       Text(
                         _file,
-                        style: AppText.body.copyWith(color: c.ink, fontWeight: FontWeight.w600),
+                        style: context.t.bodyStrong.copyWith(color: c.ink),
                         overflow: TextOverflow.ellipsis,
                       ),
                       if (check != null && check.remotes.isNotEmpty)
                         Text(
                           l.ovpnImportServer(check.remotes.first),
-                          style: AppText.secondary.copyWith(color: c.inkSecondary),
+                          style: context.t.label.copyWith(color: c.inkSecondary),
                           overflow: TextOverflow.ellipsis,
                         ),
                     ],
@@ -196,7 +196,7 @@ class _OpenVpnImportState extends ConsumerState<_OpenVpnImport> {
               children: [
                 Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.lock, size: 14, color: c.inkSecondary)),
                 const SizedBox(width: 8),
-                Expanded(child: Text(l.ovpnImportSignInNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+                Expanded(child: Text(l.ovpnImportSignInNote, style: context.t.label.copyWith(color: c.inkSecondary))),
               ],
             ),
           if (_error != null)
@@ -208,7 +208,7 @@ class _OpenVpnImportState extends ConsumerState<_OpenVpnImport> {
                   Icon(LucideIcons.circleAlert, size: 16, color: c.danger),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(_error!, style: AppText.body.copyWith(color: c.danger)),
+                    child: Text(_error!, style: context.t.body.copyWith(color: c.danger)),
                   ),
                 ],
               ),

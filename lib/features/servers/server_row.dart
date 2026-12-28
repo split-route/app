@@ -8,6 +8,7 @@ import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/app_menu.dart';
 import '../../core/widgets/basics.dart';
+import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/flag_icon.dart';
 import '../../core/widgets/swipe_actions.dart';
@@ -120,11 +121,12 @@ class ServerRow extends ConsumerWidget {
       actions: [
         if (!anyTesting)
           SprSwipeAction(LucideIcons.gauge, l.testShort, c.accent, test),
-        if (server.kind != warpServer) SprSwipeAction(share.icon, share.short, c.violet, shareIt),
+        if (server.kind != warpServer) SprSwipeAction(share.icon, share.short, c.accent, shareIt),
         SprSwipeAction(LucideIcons.pencil, l.edit, c.inkSecondary, edit),
         SprSwipeAction(LucideIcons.trash2, l.delete, c.danger, delete),
       ],
       child: SprPressable(
+        ring: Radii.row,
         onTap: () => ref
             .read(serversProvider.notifier)
             .select(server.id), // a sign-in is asked for when it connects
@@ -133,22 +135,17 @@ class ServerRow extends ConsumerWidget {
           duration: Motion.fast,
           // The selected row: a clear tint (a bar would mix with Auto's gold one), a little more under the pointer.
           color: selected
-              ? c.accent.withValues(alpha: hover ? 0.16 : 0.12)
+              ? (hover ? c.accent.tint : c.accent.tintSubtle)
               : (hover ? c.hover : Colors.transparent),
           // A server in Auto's active set has a gold rounded bar on its leading edge; it is drawn over the row,
           // so nothing moves.
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
           child: Stack(
             clipBehavior: Clip.none,
             children: [
               Row(
                 children: [
-                  _ActiveMark(
-                    active: selected,
-                    label: l.activeServer,
-                    onTap: () =>
-                        ref.read(serversProvider.notifier).select(server.id),
-                  ),
+                  SprRadioMark(on: selected, hover: hover),
                   const SizedBox(width: 8),
                   SizedBox(
                     width: 27,
@@ -168,7 +165,7 @@ class ServerRow extends ConsumerWidget {
                       children: [
                         Text(
                           server.name,
-                          style: AppText.bodyStrong.copyWith(color: c.ink),
+                          style: context.t.bodyStrong.copyWith(color: c.ink),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -179,15 +176,12 @@ class ServerRow extends ConsumerWidget {
                               if (inUse)
                                 TextSpan(
                                   text: '${l.serverInUse} · ',
-                                  style: TextStyle(
-                                    color: c.success,
-                                    fontWeight: FontWeight.w600,
-                                  ),
+                                  style: context.t.labelStrong.copyWith(color: c.success),
                                 ),
                               TextSpan(text: server.protocol),
                             ],
                           ),
-                          style: AppText.secondary.copyWith(
+                          style: context.t.label.copyWith(
                             color: c.inkSecondary,
                           ),
                           maxLines: 1,
@@ -256,9 +250,9 @@ class ServerRow extends ConsumerWidget {
                   width: 4,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: _autoGold,
+                      color: c.auto,
                       borderRadius: const BorderRadiusDirectional.horizontal(
-                        end: Radius.circular(2),
+                        end: Radius.circular(Space.hair),
                       ),
                     ),
                   ),
@@ -268,51 +262,6 @@ class ServerRow extends ConsumerWidget {
         ),
       ),
     ),
-    );
-  }
-}
-
-/// The dot at the left of a server row: a ring for the others, a filled blue dot inside it for the active server; pressing it makes
-/// the server active.
-class _ActiveMark extends StatelessWidget {
-  const _ActiveMark({
-    required this.active,
-    required this.label,
-    required this.onTap,
-  });
-  final bool active;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return SprPressable(
-      onTap: onTap,
-      semanticLabel: label,
-      builder: (_, hover, _, _) => AnimatedContainer(
-        duration: Motion.fast,
-        width: 16,
-        height: 16,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: active
-                ? c.accent
-                : (hover
-                      ? c.accent.withValues(alpha: 0.7)
-                      : c.inkSecondary.withValues(alpha: 0.45)),
-            width: 1.4,
-          ),
-        ),
-        child: AnimatedContainer(
-          duration: Motion.fast,
-          width: active ? 10 : 0,
-          height: active ? 10 : 0,
-          decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
-        ),
-      ),
     );
   }
 }
@@ -344,14 +293,11 @@ class _FailureDialog extends StatelessWidget {
       ],
       child: SelectableText(
         reason,
-        style: AppText.mono(12, 500).copyWith(color: c.ink),
+        style: context.t.mono.copyWith(color: c.ink),
       ),
     );
   }
 }
-
-/// The bar of a server inside Auto's set.
-const _autoGold = Color(0xFFE0A526);
 
 /// A server's last test: its time, or how it failed ([ms] is null).
 class PingChip extends StatelessWidget {

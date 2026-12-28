@@ -157,7 +157,7 @@ class ServersPage extends ConsumerWidget {
               child: Center(
                 child: Text(
                   l.noServersMatch,
-                  style: AppText.body.copyWith(color: c.inkSecondary),
+                  style: context.t.body.copyWith(color: c.inkSecondary),
                 ),
               ),
             ),

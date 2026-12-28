@@ -170,7 +170,7 @@ class ServerGroupPanel extends ConsumerWidget {
                       onTap: () =>
                           ref.read(collapsedProvider.notifier).toggle(gid),
                       semanticLabel: title,
-                      builder: (_, _, _, _) => Row(
+                      ring: Radii.row, builder: (_, _, _, _) => Row(
                         children: [
                           AnimatedRotation(
                             turns: collapsed ? 0 : 0.25,
@@ -190,7 +190,7 @@ class ServerGroupPanel extends ConsumerWidget {
                               children: [
                                 Text(
                                   title,
-                                  style: AppText.heading.copyWith(color: c.ink),
+                                  style: context.t.heading.copyWith(color: c.ink),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -198,7 +198,7 @@ class ServerGroupPanel extends ConsumerWidget {
                                 Padding(
                                   padding: const EdgeInsets.only(top: 3),
                                   child: (sub == null ? null : _usageLine(context, sub!, servers.length)) ??
-                                      Text(l.serverCount(servers.length), style: AppText.secondary.copyWith(color: c.inkSecondary)),
+                                      Text(l.serverCount(servers.length), style: context.t.label.copyWith(color: c.inkSecondary)),
                                 ),
                               ],
                             ),
@@ -271,7 +271,7 @@ class ServerGroupPanel extends ConsumerWidget {
                             alignment: AlignmentDirectional.centerStart,
                             child: Text(
                               l.groupEmpty,
-                              style: AppText.body.copyWith(
+                              style: context.t.body.copyWith(
                                 color: c.inkSecondary,
                               ),
                             ),
@@ -319,7 +319,7 @@ Widget? _usageLine(BuildContext context, Subscription sub, int count) {
   final used = sub.usedGb;
   if (used == null && expiry == null) return null;
   final dataTone = share == null ? c.inkSecondary : (share < 0.05 ? c.danger : (share < 0.15 ? c.warning : c.inkSecondary));
-  final style = AppText.secondary;
+  final style = context.t.label;
   // One part: its icon and its text, centered on each other. Only the last gives way ("…") when the line is too short: shared out,
   // every part was cut.
   Widget part(Widget lead, String text, Color color, {bool last = false}) {
@@ -384,7 +384,7 @@ class _UsageRing extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: 13,
     height: 13,
-    child: CustomPaint(painter: _RingPainter(unlimited ? 1 : used, unlimited ? color.withValues(alpha: 0.5) : color, color.withValues(alpha: 0.2))),
+    child: CustomPaint(painter: _RingPainter(unlimited ? 1 : used, unlimited ? color.outlineTone : color, color.tintStrong)),
   );
 }
 
@@ -427,6 +427,8 @@ class _UpdateButton extends ConsumerStatefulWidget {
 }
 
 class _UpdateButtonState extends ConsumerState<_UpdateButton> {
+  /// How long the check stands there.
+  static const _doneFor = Duration(milliseconds: 1500);
   Timer? _done;
 
   @override
@@ -442,7 +444,7 @@ class _UpdateButtonState extends ConsumerState<_UpdateButton> {
     final why = await ref.read(serversProvider.notifier).updateSubscription(widget.id);
     if (!mounted) return;
     if (why != null) return showErrorToast(context, l.subscriptionUpdateFailed, why);
-    setState(() => _done = Timer(const Duration(milliseconds: 1500), () => setState(() => _done = null)));
+    setState(() => _done = Timer(_doneFor, () => setState(() => _done = null)));
   }
 
   @override

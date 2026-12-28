@@ -106,11 +106,6 @@ class AutoRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.c;
     final l = AppL10n.of(context);
-    // Auto's own color: gold, a shade darker on a light surface to stay readable.
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final gold = dark ? const Color(0xFFE9B949) : const Color(0xFFA87408);
-    // The subtitle: the same gold, muted.
-    final goldDim = dark ? const Color(0xFFA68C52) : const Color(0xFF8A6D2A);
     final key = autoKey(groupId);
     final selected = ref.watch(serversProvider.select((s) => s.autoGroup == key));
     final checking = ref.watch(serversProvider.select((s) => s.autoChecking));
@@ -154,25 +149,26 @@ class AutoRow extends ConsumerWidget {
       sheetAction: menu?.sheetAction,
       menuWidth: 320,
       child: SprPressable(
+        ring: Radii.row,
         onTap: () => ref.read(serversProvider.notifier).selectAuto(groupId),
         semanticLabel: l.autoName,
         builder: (context, hover, pressed, focused) => AnimatedContainer(
           duration: Motion.fast,
-          color: selected ? c.accent.withValues(alpha: hover ? 0.16 : 0.12) : (hover ? c.hover : Colors.transparent), // as a selected server's row
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          color: selected ? (hover ? c.accent.tint : c.accent.tintSubtle) : (hover ? c.hover : Colors.transparent), // as a selected server's row
+          padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
           child: Row(
             children: [
-              _Mark(active: selected, onTap: () => ref.read(serversProvider.notifier).selectAuto(groupId)),
+              SprRadioMark(on: selected, hover: hover),
               const SizedBox(width: 8),
-              SizedBox(width: 27, child: Icon(autoIcon, size: 18, color: gold)),
+              SizedBox(width: 27, child: Icon(autoIcon, size: 18, color: c.auto)),
               const SizedBox(width: 8),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l.autoName, style: AppText.bodyStrong.copyWith(color: gold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(l.autoName, style: context.t.bodyStrong.copyWith(color: c.auto), maxLines: 1, overflow: TextOverflow.ellipsis),
                     const SizedBox(height: 1),
-                    Text(sub, style: AppText.secondary.copyWith(color: goldDim), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(sub, style: context.t.label.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
@@ -185,29 +181,6 @@ class AutoRow extends ConsumerWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _Mark extends StatelessWidget {
-  const _Mark({required this.active, required this.onTap});
-  final bool active;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return SprPressable(
-      onTap: onTap,
-      semanticLabel: AppL10n.of(context).autoName,
-      builder: (_, hover, _, _) => AnimatedContainer(
-        duration: Motion.fast,
-        width: 16,
-        height: 16,
-        decoration: BoxDecoration(shape: BoxShape.circle, // The same colors as a server row's radio.
-        border: Border.all(color: active ? c.accent : (hover ? c.accent.withValues(alpha: 0.7) : c.inkSecondary.withValues(alpha: 0.45)), width: 1.4)),
-        child: active ? Center(child: Container(width: 10, height: 10, decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle))) : null,
       ),
     );
   }
@@ -264,14 +237,14 @@ class _AutoInfoDialog extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l.autoInfoBody, style: AppText.body.copyWith(color: c.ink)),
+          Text(l.autoInfoBody, style: context.t.body.copyWith(color: c.ink)),
           const SizedBox(height: 16),
           for (final s in _strategies)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
               child: Text.rich(TextSpan(children: [
-                TextSpan(text: '${_strategyName(l, s)}  ', style: AppText.bodyStrong.copyWith(color: c.ink)),
-                TextSpan(text: _strategyDesc(l, s), style: AppText.body.copyWith(color: c.inkSecondary)),
+                TextSpan(text: '${_strategyName(l, s)}  ', style: context.t.bodyStrong.copyWith(color: c.ink)),
+                TextSpan(text: _strategyDesc(l, s), style: context.t.body.copyWith(color: c.inkSecondary)),
               ])),
             ),
         ],
@@ -399,7 +372,7 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
   /// A row and what must be read about its choice, under it.
   Widget _noted(Widget row, String? note, Color color) => note == null
       ? row
-      : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [row, Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(note, style: AppText.secondary.copyWith(color: color)))]);
+      : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [row, Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(note, style: context.t.label.copyWith(color: color)))]);
 
   Widget _member(db.Server row, AppColors c) {
     final (s, tested, ms, failed) = ref.watch(
@@ -411,7 +384,7 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
         const SizedBox(width: 12),
         SprFlagIcon(s?.flag ?? '', size: 20, cdn: s?.cdn ?? false),
         const SizedBox(width: 10),
-        Expanded(child: Text(s?.name ?? row.name, style: AppText.body.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        Expanded(child: Text(s?.name ?? row.name, style: context.t.body.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
         if (tested) ...[const SizedBox(width: 8), PingChip(ms, failed: failed)],
       ],
     );
@@ -525,7 +498,7 @@ class _AutoModeDialogState extends ConsumerState<_AutoModeDialog> {
                   child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: _member(s, c)),
                 ),
               ),
-          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: AppText.secondary.copyWith(color: c.danger))),
+          if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: context.t.label.copyWith(color: c.danger))),
         ],
       ),
     );
