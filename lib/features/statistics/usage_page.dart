@@ -60,9 +60,11 @@ class _UsagePageState extends ConsumerState<UsagePage> {
           : [for (final r in all) if (names.name(b, r.key).toLowerCase().contains(q)) r];
       if (shown.isEmpty) {
         return Center(
-          child: all.isEmpty
-              ? SprEmptyState(icon: LucideIcons.chartNoAxesColumn, title: l.usageCardTitle, message: l.nothingRecorded)
-              : SprEmptyState(icon: LucideIcons.search, title: l.connNoMatch, message: l.usageNoMatchMsg),
+          child: SingleChildScrollView(
+            child: all.isEmpty
+                ? SprEmptyState(icon: LucideIcons.chartNoAxesColumn, title: l.usageCardTitle, message: l.nothingRecorded)
+                : SprEmptyState(icon: LucideIcons.search, title: l.connNoMatch, message: l.usageNoMatchMsg),
+          ),
         );
       }
       return ListView.builder(

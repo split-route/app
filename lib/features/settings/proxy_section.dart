@@ -219,7 +219,7 @@ class ConnectionModeDialog extends ConsumerWidget {
         children: [
           SprSegmentTabs<bool>(options: const [false, true], selected: proxy, expand: true, label: (v) => v ? l.modeProxy : l.modeTun, onChanged: (v) => setProxyMode(context, ref, v)),
           const SizedBox(height: 10),
-          SprFadeText(proxy ? l.modeProxyDesc : l.modeTunDesc, style: AppText.secondary.copyWith(color: context.c.inkSecondary)),
+          SprFadeText(proxy ? l.modeProxyDesc : l.modeTunDesc, style: context.t.label.copyWith(color: context.c.inkSecondary)),
           const SizedBox(height: 16),
           const ProxySection(inDialog: true),
         ],

@@ -258,10 +258,9 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
               title: up ? l.serviceRestartTitle : (outdated ? l.serviceOld : l.serviceStopped),
               subtitle: _error ?? (up ? l.serviceRestartDesc : (sync.status == null ? null : l.serviceRunningVersion(sync.status!.version))),
               icon: Container(width: 9, height: 9, decoration: BoxDecoration(color: up ? c.success : (outdated ? c.warning : c.danger), shape: BoxShape.circle)),
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              trailing: Wrap(spacing: Space.s, runSpacing: Space.s, alignment: WrapAlignment.end, children: [
                 if (up || outdated) ...[
                   SprButton(l.restart, busy: _restarting, size: SprSize.small, onPressed: _restart),
-                  const SizedBox(width: 8),
                   SprButton(l.uninstall, kind: SprButtonKind.danger, size: SprSize.small, onPressed: _uninstall),
                 ] else
                   SprButton(l.serviceInstall, kind: SprButtonKind.solid, size: SprSize.small, onPressed: ref.read(serviceInstallProvider.notifier).run),

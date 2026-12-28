@@ -191,7 +191,7 @@ class _LogsPageState extends ConsumerState<LogsPage> {
                           ],
                         ),
                 ),
-                if (!app && lines.isNotEmpty && (s.failed || lines.any((x) => x.at == null))) ...[const SizedBox(height: 8), Text(s.failed ? '${l.logsDown}. ${l.logsDownMsg}' : l.logsTimes, style: AppText.secondary.copyWith(color: s.failed ? c.warning : c.inkSecondary))],
+                if (!app && lines.isNotEmpty && (s.failed || lines.any((x) => x.at == null))) ...[const SizedBox(height: 8), Text(s.failed ? '${l.logsDown}. ${l.logsDownMsg}' : l.logsTimes, style: context.t.label.copyWith(color: s.failed ? c.warning : c.inkSecondary))],
               ],
             ),
           ),
@@ -214,11 +214,11 @@ class _Line extends StatelessWidget {
     return SprPressable(
       onTap: onTap,
       builder: (_, hover, pressed, focused) => Container(
-        color: hover || pressed || focused ? c.ink.withValues(alpha: 0.05) : null,
+        color: hover || pressed || focused ? c.hover : null,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         child: Text.rich(
           TextSpan(children: [if (line.time.isNotEmpty) TextSpan(text: '${line.time}  ', style: TextStyle(color: c.inkSecondary)), TextSpan(text: line.text)]),
-          style: AppText.mono(12, 400).copyWith(color: tone, height: 1.45),
+          style: context.t.mono.copyWith(color: tone, height: 1.45),
         ),
       ),
     );

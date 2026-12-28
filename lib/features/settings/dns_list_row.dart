@@ -91,7 +91,7 @@ Future<List<DnsEntry>?> showDnsListDialog(BuildContext context, {required String
         final at = picked.indexOf(e);
         return SprPressable(
           onTap: () => toggle(e),
-          builder: (_, hover, _, _) => Container(
+          ring: Radii.row, builder: (_, hover, _, _) => Container(
             color: hover ? c.hover : Colors.transparent,
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
             child: Row(children: [
@@ -99,11 +99,11 @@ Future<List<DnsEntry>?> showDnsListDialog(BuildContext context, {required String
               const SizedBox(width: 12),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(dnsEntryLabel(l, e), style: AppText.body.copyWith(color: c.ink)),
-                  if ((sub ?? _address(e)).isNotEmpty) Text(sub ?? _address(e), style: AppText.secondary.copyWith(color: c.inkSecondary)),
+                  Text(dnsEntryLabel(l, e), style: context.t.body.copyWith(color: c.ink)),
+                  if ((sub ?? _address(e)).isNotEmpty) Text(sub ?? _address(e), style: context.t.label.copyWith(color: c.inkSecondary)),
                 ]),
               ),
-              if (at >= 0) Text('${at + 1}', style: AppText.secondary.copyWith(color: c.accent)),
+              if (at >= 0) Text('${at + 1}', style: context.t.label.copyWith(color: c.accent)),
             ]),
           ),
         );
@@ -111,7 +111,7 @@ Future<List<DnsEntry>?> showDnsListDialog(BuildContext context, {required String
 
       Widget heading(String text) => Padding(
             padding: const EdgeInsets.fromLTRB(24, 14, 24, 4),
-            child: Text(text, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+            child: Text(text, style: context.t.label.copyWith(color: c.inkSecondary)),
           );
 
       Future<void> add() async {
@@ -139,13 +139,13 @@ Future<List<DnsEntry>?> showDnsListDialog(BuildContext context, {required String
           for (final e in custom) row(e),
           SprPressable(
             onTap: add,
-            builder: (_, hover, _, _) => Container(
+            ring: Radii.row, builder: (_, hover, _, _) => Container(
               color: hover ? c.hover : Colors.transparent,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               child: Row(children: [
                 Icon(LucideIcons.plus, size: 18, color: c.accent),
                 const SizedBox(width: 12),
-                Text(l.dnsListAdd, style: AppText.body.copyWith(color: c.accent)),
+                Text(l.dnsListAdd, style: context.t.body.copyWith(color: c.accent)),
               ]),
             ),
           ),
@@ -154,7 +154,7 @@ Future<List<DnsEntry>?> showDnsListDialog(BuildContext context, {required String
             for (final (_, ip) in _providers) row(DnsEntry(t, ip)),
           ],
           if (note != null || empty)
-            Padding(padding: const EdgeInsets.fromLTRB(24, 10, 24, 12), child: Text(note ?? l.dnsListNeedOne, style: AppText.secondary.copyWith(color: c.danger))),
+            Padding(padding: const EdgeInsets.fromLTRB(24, 10, 24, 12), child: Text(note ?? l.dnsListNeedOne, style: context.t.label.copyWith(color: c.danger))),
         ]),
       );
     }),

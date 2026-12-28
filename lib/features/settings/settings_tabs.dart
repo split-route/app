@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/responsive.dart';
+import '../../core/theme/tokens.dart';
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../core/widgets/swipe_pager.dart';
@@ -62,7 +63,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final reduce = MediaQuery.of(context).disableAnimations;
     final instant = _swiped.value;
     if (instant) WidgetsBinding.instance.addPostFrameCallback((_) => _swiped.value = false);
-    final duration = reduce || instant ? Duration.zero : const Duration(milliseconds: 200);
+    final duration = reduce || instant ? Duration.zero : Motion.medium;
     final rtl = context.isRtl;
     return SprPageScaffold(
           title: l.settingsGroup,
@@ -90,7 +91,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 // Its duration never changes (a swipe's instant change is only the switcher's): changed in the middle of a resize, it
                 // would re-dirty the box while it lays out.
                 child: AnimatedSize(
-                  duration: reduce ? Duration.zero : const Duration(milliseconds: 200),
+                  duration: reduce ? Duration.zero : Motion.medium,
                   curve: Curves.easeOutCubic,
                   alignment: Alignment.topCenter,
                   child: AnimatedSwitcher(

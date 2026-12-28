@@ -89,7 +89,7 @@ class _LicensesPageState extends State<LicensesPage> {
         if (_packages != null && names.isEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 24),
-            child: Text(l.noPackages, textAlign: TextAlign.center, style: AppText.body.copyWith(color: c.inkSecondary)),
+            child: Text(l.noPackages, textAlign: TextAlign.center, style: context.t.body.copyWith(color: c.inkSecondary)),
           ),
       ],
     );
@@ -130,7 +130,7 @@ class _Texts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final style = AppText.secondary.copyWith(color: c.inkSecondary, height: 1.5);
+    final style = context.t.label.copyWith(color: c.inkSecondary, height: 1.5);
     // Null: a line between two licenses.
     final parts = <LicenseParagraph?>[
       for (final (i, e) in entries.indexed) ...[if (i > 0) null, ...e.paragraphs],
@@ -152,7 +152,7 @@ class _Texts extends StatelessWidget {
               null => const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: SprHairline()),
               final p when p.indent == LicenseParagraph.centeredIndent => Padding(
                 padding: const EdgeInsets.only(bottom: 10),
-                child: Text(p.text, textAlign: TextAlign.center, style: style.copyWith(color: c.ink, fontWeight: FontWeight.w600)),
+                child: Text(p.text, textAlign: TextAlign.center, style: context.t.labelStrong.copyWith(color: c.ink)),
               ),
               final p => Padding(
                 padding: EdgeInsets.only(left: 14.0 * p.indent, bottom: 10),

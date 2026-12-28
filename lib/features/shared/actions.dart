@@ -65,7 +65,7 @@ class StopDialog extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(blocks ? l.stopBlockedMsg : l.stopMsg, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+          Text(blocks ? l.stopBlockedMsg : l.stopMsg, style: context.t.label.copyWith(color: c.inkSecondary)),
           const SizedBox(height: 14),
           SprSection(gap: 0, boxed: false, children: [
             for (final m in pauseChoices)

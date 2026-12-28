@@ -60,9 +60,9 @@ class _Links extends StatelessWidget {
               child: Row(children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(title, style: AppText.body.copyWith(color: c.ink)),
+                    Text(title, style: context.t.body.copyWith(color: c.ink)),
                     const SizedBox(height: 2),
-                    Text(link, textDirection: TextDirection.ltr, style: AppText.mono(12, 500).copyWith(color: c.inkSecondary)),
+                    Text(link, textDirection: TextDirection.ltr, style: context.t.mono.copyWith(color: c.inkSecondary)),
                   ]),
                 ),
                 const SizedBox(width: 12),
@@ -72,7 +72,7 @@ class _Links extends StatelessWidget {
                 }),
               ]),
             ),
-          Text(l.appLinksAsk, style: AppText.secondary.copyWith(color: c.inkSecondary, height: 1.45)),
+          Text(l.appLinksAsk, style: context.t.label.copyWith(color: c.inkSecondary, height: 1.45)),
         ],
       ),
     );

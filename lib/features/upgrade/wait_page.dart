@@ -41,9 +41,9 @@ class WaitPage extends StatelessWidget {
                 children: [
                   WaitMark(stage: stage),
                   const SizedBox(height: Space.xl),
-                  Semantics(liveRegion: true, child: _Fading(title, style: AppText.title.copyWith(color: c.ink))),
+                  Semantics(liveRegion: true, child: _Fading(title, style: context.t.title.copyWith(color: c.ink))),
                   const SizedBox(height: Space.s),
-                  _Fading(body, style: AppText.body.copyWith(color: c.inkSecondary, height: 1.5)),
+                  _Fading(body, style: context.t.body.copyWith(color: c.inkSecondary, height: 1.5)),
                   AnimatedSize(
                     duration: still ? Duration.zero : Motion.medium,
                     curve: Curves.easeOut,
@@ -74,7 +74,7 @@ class _Fading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 300),
+    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.medium,
     child: SizedBox(key: ValueKey(text), width: double.infinity, child: Text(text, textAlign: TextAlign.center, style: style)),
   );
 }
@@ -94,7 +94,7 @@ class _Steps extends StatelessWidget {
       child: drawn
           ? TweenAnimationBuilder<double>(
               tween: Tween(end: full ? 1 : 0),
-              duration: still ? Duration.zero : const Duration(milliseconds: 450),
+              duration: still ? Duration.zero : Motion.slow,
               curve: Curves.easeInOut,
               builder: (context, t, _) => LinearProgressIndicator(value: t, minHeight: 2, color: c.accent, backgroundColor: c.control),
             )
@@ -108,9 +108,9 @@ class _Steps extends StatelessWidget {
         child: i < step
             ? Container(
                 key: const ValueKey('done'),
-                decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: c.accentFill, shape: BoxShape.circle),
                 alignment: Alignment.center,
-                child: const Icon(LucideIcons.check, size: 14, color: Colors.white),
+                child: const Icon(LucideIcons.check, size: 14, color: AppColors.onAccent),
               )
             : i == step
             ? Padding(key: const ValueKey('now'), padding: const EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 2.4, color: c.accent, backgroundColor: c.control, value: still ? .3 : null))
@@ -130,7 +130,7 @@ class _Steps extends StatelessWidget {
                 const SizedBox(height: Space.s),
                 AnimatedDefaultTextStyle(
                   duration: still ? Duration.zero : Motion.medium,
-                  style: AppText.secondary.copyWith(color: i <= step ? c.ink : c.inkSecondary),
+                  style: context.t.label.copyWith(color: i <= step ? c.ink : c.inkSecondary),
                   child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ],
@@ -152,7 +152,8 @@ class WaitMark extends StatefulWidget {
 }
 
 class _WaitMarkState extends State<WaitMark> with SingleTickerProviderStateMixin {
-  late final _run = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+  static const _runTime = Duration(milliseconds: 2600);
+  late final _run = AnimationController(vsync: this, duration: _runTime);
 
   void _follow() {
     final moves = widget.stage == WaitStage.running && !MediaQuery.disableAnimationsOf(context);
@@ -190,10 +191,10 @@ class _WaitMarkState extends State<WaitMark> with SingleTickerProviderStateMixin
           height: 200,
           child: TweenAnimationBuilder<double>(
             tween: Tween(end: widget.stage == WaitStage.running ? 0 : 1),
-            duration: still ? Duration.zero : const Duration(milliseconds: 500),
+            duration: still ? Duration.zero : Motion.slow,
             curve: Curves.easeOut,
             builder: (context, over, child) => CustomPaint(
-              painter: _RoutesPainter(_run, over: over, idle: c.control, end: widget.stage == WaitStage.failed ? c.control : tone, tones: [c.accent, c.accent, c.violet, c.success]),
+              painter: _RoutesPainter(_run, over: over, idle: c.control, end: widget.stage == WaitStage.failed ? c.control : tone, tones: [c.accent, c.routeProxy, c.routeDirect, c.routeBlock]),
               child: child,
             ),
             child: Center(
@@ -212,13 +213,13 @@ class _WaitMarkState extends State<WaitMark> with SingleTickerProviderStateMixin
                       alignment: Alignment.bottomRight,
                       child: AnimatedScale(
                         scale: widget.stage == WaitStage.running ? 0 : 1,
-                        duration: still ? Duration.zero : const Duration(milliseconds: 420),
+                        duration: still ? Duration.zero : Motion.slow,
                         curve: Curves.easeOutBack,
                         child: Container(
                           width: 34,
                           height: 34,
                           decoration: BoxDecoration(color: tone, shape: BoxShape.circle, border: Border.all(color: c.ground, width: 3)),
-                          child: Icon(icon, size: 16, color: Colors.white),
+                          child: Icon(icon, size: 16, color: AppColors.onAccent),
                         ),
                       ),
                     ),
@@ -289,24 +290,14 @@ class _RoutesPainter extends CustomPainter {
           final head = m.length * Curves.easeInOut.transform(at), tail = math.max(0.0, head - 46);
           final light = m.extractPath(tail, head);
           final strength = math.sin(at * math.pi) * (1 - over);
-          canvas
-            ..drawPath(
-              light,
-              Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeCap = StrokeCap.round
-                ..strokeWidth = 7
-                ..color = tones[i].withValues(alpha: .45 * strength)
-                ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
-            )
-            ..drawPath(
-              light,
-              Paint()
-                ..style = PaintingStyle.stroke
-                ..strokeCap = StrokeCap.round
-                ..strokeWidth = 3
-                ..color = tones[i].withValues(alpha: strength),
-            );
+          canvas.drawPath(
+            light,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeCap = StrokeCap.round
+              ..strokeWidth = 3
+              ..color = Color.lerp(tones[i].clear, tones[i], strength)!,
+          );
         }
       }
     }
