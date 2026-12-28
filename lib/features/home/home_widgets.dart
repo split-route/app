@@ -502,9 +502,12 @@ class LatencyBadge extends ConsumerWidget {
 
 /// A card that only opens something: an icon, a name, and what it is set to.
 class NavTile extends StatelessWidget {
-  const NavTile({super.key, required this.title, required this.icon, required this.note, required this.onTap});
+  const NavTile({super.key, required this.title, required this.icon, required this.tone, required this.note, required this.onTap});
   final String title, note;
   final IconData icon;
+
+  /// Of the icon: which one is chosen, or that it is on.
+  final Color tone;
   final VoidCallback onTap;
 
   @override
@@ -517,7 +520,7 @@ class NavTile extends StatelessWidget {
       padding: const EdgeInsets.all(Space.m),
       child: Row(
         children: [
-          SprIconTile(icon: icon, tone: c.inkSecondary),
+          SprIconTile(icon: icon, tone: tone),
           const SizedBox(width: Space.s),
           Expanded(
             child: Column(

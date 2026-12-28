@@ -23,6 +23,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.dataUp,
     required this.routeDirect,
     required this.auto,
+    required this.tagPink,
+    required this.tagIndigo,
     required this.control,
     required this.controlOff,
     required this.header,
@@ -77,6 +79,10 @@ class AppColors extends ThemeExtension<AppColors> {
   /// Auto select: its row, and the servers it uses.
   final Color auto;
 
+  /// Tell one thing from another by its icon (a tool on More, proxy mode on Home), with [accent], [dataDown] and [dataUp]; no state.
+  final Color tagPink;
+  final Color tagIndigo;
+
   /// A small control on a surface (round buttons, skeleton bars).
   final Color control;
 
@@ -130,6 +136,8 @@ class AppColors extends ThemeExtension<AppColors> {
     dataUp: Color(0xFF6D3FD1),
     routeDirect: Color(0xFF1A66A8),
     auto: Color(0xFF8A5E05),
+    tagPink: Color(0xFFA82A74),
+    tagIndigo: Color(0xFF4A4FC4),
     control: Color(0x0F000000),
     controlOff: Color(0xFF7F8995),
     header: Color(0x08000000),
@@ -161,6 +169,8 @@ class AppColors extends ThemeExtension<AppColors> {
     dataUp: Color(0xFFB794FF),
     routeDirect: Color(0xFF52A5F5),
     auto: Color(0xFFE9B949),
+    tagPink: Color(0xFFF58AC6),
+    tagIndigo: Color(0xFF939DFF),
     control: Color(0x1AFFFFFF),
     controlOff: Color(0xFF64758A),
     header: Color(0x0AFFFFFF),
@@ -197,6 +207,8 @@ class AppColors extends ThemeExtension<AppColors> {
       dataUp: l(dataUp, other.dataUp),
       routeDirect: l(routeDirect, other.routeDirect),
       auto: l(auto, other.auto),
+      tagPink: l(tagPink, other.tagPink),
+      tagIndigo: l(tagIndigo, other.tagIndigo),
       control: l(control, other.control),
       controlOff: l(controlOff, other.controlOff),
       header: l(header, other.header),

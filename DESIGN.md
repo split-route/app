@@ -26,11 +26,12 @@ What the app looks like and why. The code is `lib/core/theme/` (tokens) and `lib
 | `dataDown`, `dataUp` | `#4CC9E0`, `#B794FF` | `#0B6A84`, `#6D3FD1` | Download, upload |
 | `routeProxy`, `routeDirect`, `routeBlock` | `success`, `#52A5F5`, `danger` | `success`, `#1A66A8`, `danger` | Where traffic goes |
 | `auto` | `#E9B949` | `#8A5E05` | Auto select |
+| `tagPink`, `tagIndigo` | `#F58AC6`, `#939DFF` | `#A82A74`, `#4A4FC4` | An icon to tell one thing from another, no state |
 | `control`, `inset`, `hover`, `header` | translucent | translucent | A control's fill, a well in a card, under the pointer, a header row |
 
 - A tone behind something is `tintSubtle` (0.10, a large area), `tint` (0.14, a pill or a tile) or `tintStrong` (0.22, pressed); a line around it is `outlineTone` (0.35). No other opacity of a tone.
 - Exceptions, all in the theme or named in the guard: WARP's orange (`AppColors.warp`), the networks' own marks, and a QR code, which scanners need dark on white.
-- An icon that only decorates is neutral or `accent`. A tool's state is in its pill, not in its icon: an amber icon reads as a fault.
+- An icon that only decorates is neutral or `accent`, with two exceptions, where color is how things are found. **More**: each tool has a color of its own (`accent`, `dataDown`, `dataUp`, `tagPink`, `tagIndigo`, WARP's orange), never green, amber or red, which are states; its state is in its pill. **Home's two tiles**: TUN is `accent` and Proxy `tagPink`; the kill switch is `success` while it is on, gray when it is off.
 - Status always has a word or an icon too, never the color alone.
 - Text is at least 4.5:1 on what it is on, an icon or a line that carries meaning 3:1.
 - Elevation: the ground, a surface with a hairline, then a menu or dialog with a hairline and one shadow. A card has no shadow.

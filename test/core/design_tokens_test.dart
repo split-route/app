@@ -67,7 +67,7 @@ void main() {
 
       least(4.5, 'ink', c.ink, everywhere);
       least(4.5, 'inkSecondary', c.inkSecondary, {...everywhere, 'connected card': on(c.success.tintSubtle, c.surface), 'bar': c.bar, 'sidebar': c.sidebar});
-      final tones = {'accentText': c.accentText, 'success': c.success, 'warning': c.warning, 'danger': c.danger, 'dataDown': c.dataDown, 'dataUp': c.dataUp, 'routeDirect': c.routeDirect, 'auto': c.auto};
+      final tones = {'accentText': c.accentText, 'success': c.success, 'warning': c.warning, 'danger': c.danger, 'dataDown': c.dataDown, 'dataUp': c.dataUp, 'routeDirect': c.routeDirect, 'auto': c.auto, 'tagPink': c.tagPink, 'tagIndigo': c.tagIndigo};
       for (final MapEntry(key: what, value: tone) in tones.entries) {
         least(4.5, what, tone, {'surface': c.surface, 'ground': c.ground, 'its tint': on(tone.tint, c.surface), 'its subtle tint': on(tone.tintSubtle, c.surface)});
       }

@@ -213,12 +213,14 @@ class _HomePageState extends ConsumerState<HomePage> {
       title: proxyMode ? l.modeProxy : l.modeTun,
       note: sharing ? l.modeShared : (proxyMode ? l.modeProxyNote : l.modeTunNote),
       icon: proxyMode ? LucideIcons.waypoints : (isAndroid ? LucideIcons.smartphone : LucideIcons.laptop), // all of this device
+      tone: proxyMode ? c.tagPink : c.accent,
       onTap: () => showConnectionMode(context),
     );
     final killTile = NavTile(
       title: l.killSwitch,
       note: !kill ? l.off : (proxyMode ? l.killSwitchProxyNote : (killAlways ? l.killSwitchTileAlways : l.killSwitchTileDrops)),
       icon: kill && !proxyMode ? LucideIcons.shieldCheck : LucideIcons.shieldOff,
+      tone: kill && !proxyMode ? c.success : c.inkSecondary,
       onTap: () => showKillSwitch(context),
     );
 
