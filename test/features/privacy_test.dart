@@ -91,7 +91,7 @@ void main() {
 
     testWidgets('the security page names what is open and turns it on: ${size.width.toInt()} $locale', (t) async {
       final (c, _, l) = await _open(t, size: size, locale: locale);
-      c.read(navProvider.notifier).go(Destination.security);
+      c.read(navProvider.notifier).go(Destination.check);
       await _settle(t);
       await _shot('security_$locale');
       expect(find.text(l.secServersBad(1)), findsOneWidget);

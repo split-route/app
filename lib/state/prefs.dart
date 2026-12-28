@@ -18,7 +18,8 @@ abstract final class K {
   static const speedUnit = PrefKey<String>('speedUnit', 'bits'); // bits | bytes
   static const showDisconnectMessage = PrefKey<bool>('showDisconnectMessage', false);
   static const serverDownNotice = PrefKey<bool>('serverDownNotice', true); // the person is told when the chosen server stops answering
-  static const leakWatch = PrefKey<bool>('leakWatch', true); // leak tests by themselves, and the person is told of a leak and of a server in use that is not safe
+  static const leakWatch = PrefKey<bool>('leakWatch', true); // leak tests by themselves, and the person is told of a leak
+  static const riskNotice = PrefKey<bool>('riskNotice', true); // the person is told when the server in use is not safe
   static const threatNotice = PrefKey<bool>('threatNotice', true); // a notification when a program tries to reach a known threat
   static const tlsFragment = PrefKey<bool>('tlsFragment', false);
   static const tlsRecordFragment = PrefKey<bool>('tlsRecordFragment', false);

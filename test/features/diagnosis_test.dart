@@ -70,7 +70,7 @@ void main() {
       c.read(navProvider.notifier).go(Destination.more);
       await settle();
       await _shot('more_$lang');
-      final card = find.text(fa ? 'چرا کار نمی‌کند؟' : "Why isn't it working?");
+      final card = find.text(fa ? 'بررسی اتصال' : 'Connection check');
       await Scrollable.ensureVisible(t.element(card), alignment: 0.5);
       await settle();
       await t.tap(card);
@@ -139,7 +139,7 @@ void main() {
       await settle();
       c.read(navProvider.notifier).go(Destination.more);
       await settle();
-      final card = find.text(fa ? 'چرا کار نمی‌کند؟' : "Why isn't it working?");
+      final card = find.text(fa ? 'بررسی اتصال' : 'Connection check');
       await Scrollable.ensureVisible(t.element(card), alignment: 0.5);
       await settle();
       await t.tap(card);

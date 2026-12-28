@@ -15,6 +15,7 @@ import '../../core/widgets/basics.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/grid.dart';
 import '../../core/widgets/page_scaffold.dart';
+import '../../domain/leak.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/diagnosis.dart';
@@ -27,10 +28,10 @@ import '../../state/threats.dart';
 import '../connections/connections_page.dart' show openConnections;
 import '../routing/rule_dialogs.dart' show showRouteTest;
 import '../statistics/statistics_page.dart' show openStatistics;
+import 'check_page.dart';
 import 'control_page.dart';
-import 'diagnosis_page.dart';
+import 'diagnosis_widgets.dart';
 import 'leak_widgets.dart';
-import 'security_page.dart';
 import 'speed_page.dart';
 import 'speed_widgets.dart';
 import 'threats_page.dart';
@@ -65,7 +66,7 @@ class MorePage extends ConsumerWidget {
           children: [
             if (context.isCompact) const SprSpan(child: _Today()),
             const SprSpan(wide: 6, child: _Speed()),
-            const SprSpan(wide: 6, child: _Security()),
+            const SprSpan(wide: 6, child: _Check()),
             SprSpan(
               wide: 6,
               narrow: 2,
@@ -84,11 +85,7 @@ class MorePage extends ConsumerWidget {
             SprSpan(
               wide: 6,
               narrow: 2,
-              child: _Tile(icon: LucideIcons.stethoscope, tone: c.tagPink, title: l.whyTitle, hint: l.moreWhyHint, glimpse: const _Checks(), onTap: () => openDiagnosis(context, ref)),
-            ),
-            SprSpan(
-              wide: 6,
-              child: _Tile(icon: LucideIcons.route, tone: c.accent, title: l.moreRouteTitle, hint: l.moreRouteHint, onTap: () => showRouteTest(context)),
+              child: _Tile(icon: LucideIcons.route, tone: c.tagPink, title: l.moreRouteTitle, hint: l.moreRouteHint, onTap: () => showRouteTest(context)),
             ),
             if (controlSupported)
               SprSpan(
@@ -96,7 +93,7 @@ class MorePage extends ConsumerWidget {
                 child: _Tile(icon: LucideIcons.bot, tone: c.dataUp, title: l.controlTitle, hint: l.moreControlHint, glimpse: state(control, control ? l.on : l.off), onTap: () => openControl(context, ref)),
               ),
             SprSpan(
-              wide: controlSupported ? 12 : 6,
+              wide: controlSupported ? 6 : 12,
               child: _Tile(icon: LucideIcons.globe, tone: c.dataDown, title: l.moreInBrowser, hint: l.moreBrowserHint, onTap: () => showAppDialog<void>(context, (_) => const _InBrowser())),
             ),
           ],
@@ -143,40 +140,6 @@ class _Tile extends StatelessWidget {
           ),
           const SizedBox(height: Space.hair),
           Text(hint, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.t.label.copyWith(color: c.inkSecondary)),
-        ],
-      ),
-    );
-  }
-}
-
-/// The steps of the last check, a mark each in the color of what it found.
-class _Checks extends ConsumerWidget {
-  const _Checks();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.c;
-    final checks = ref.watch(diagnosisProvider).checks;
-    return ExcludeSemantics(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: Space.xs,
-        children: [
-          for (final step in CheckStep.values)
-            AnimatedContainer(
-              duration: Motion.medium,
-              width: Space.tight,
-              height: Space.l,
-              decoration: BoxDecoration(
-                color: switch (checks.where((c) => c.step == step).firstOrNull?.mark) {
-                  CheckMark.ok => c.success,
-                  CheckMark.warn => c.warning,
-                  CheckMark.fail => c.danger,
-                  _ => c.hairline,
-                },
-                borderRadius: BorderRadius.circular(Radii.full),
-              ),
-            ),
         ],
       ),
     );
@@ -347,30 +310,56 @@ class _Speed extends ConsumerWidget {
   }
 }
 
-/// The last leak test's four checks as one strip, colored by what each found, and how many settings need attention.
-class _Security extends ConsumerWidget {
-  const _Security();
+/// How the connection, the leak test and the settings were when last looked at, a line each.
+class _Check extends ConsumerWidget {
+  const _Check();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
-    final s = ref.watch(leakProvider);
+    final c = context.c;
+    final d = ref.watch(diagnosisProvider), s = ref.watch(leakProvider);
     final open = ref.watch(securityProvider).where((r) => r.isOpen && !r.check.advice).length;
+    if (s.done) ref.watch(minuteProvider); // its age
+    const never = LucideIcons.circleMinus;
+    final (leakIcon, leakTone) = leakMark(c, s.verdict);
+    final lines = <(IconData, Color, String, String)>[
+      if (d.running)
+        (LucideIcons.circle, c.accent, l.connection, l.leakRunning)
+      else if (d.done)
+        switch (stepMark(l, c, Check(CheckStep.connection, d.finding?.mark ?? CheckMark.ok))) { final m => (m.$1, m.$2, l.connection, m.$3) }
+      else
+        (never, c.inkSecondary, l.connection, l.whySkipped),
+      if (s.running)
+        (LucideIcons.circle, c.accent, l.leakTest, l.leakRunning)
+      else if (s.done)
+        (leakIcon, leakTone, l.leakTest, switch (s.verdict) { LeakVerdict.safe => agoText(l, s.at), LeakVerdict.leak => l.whyProblem, _ => l.whyLook })
+      else
+        (never, c.inkSecondary, l.leakTest, l.whySkipped),
+      open == 0 ? (LucideIcons.circleCheck, c.success, l.settingsGroup, l.whyOk) : (LucideIcons.triangleAlert, c.warning, l.settingsGroup, l.secCount(open)),
+    ];
     return SprCard(
-      onTap: () => openSecurity(context, ref),
-      label: [l.secTitle, if (s.done) leakTitle(l, s.verdict), if (open > 0) l.secCount(open)].join(l.listComma),
+      onTap: () => openCheck(context, ref),
+      label: [l.checkTitle, for (final (_, _, name, word) in lines) '$name: $word'].join(l.listComma),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween, // beside a taller card the strip is at the bottom
         children: [
-          _Heading(l.secTitle, at: s.done ? s.at : null, status: s.running ? l.leakRunning : l.leakNever),
-          if (open > 0)
-            Padding(
-              padding: const EdgeInsets.only(top: Space.s),
-              child: Align(alignment: AlignmentDirectional.centerStart, child: SprPill.status(l.secCount(open), tone: context.c.warning)),
-            ),
+          _Heading(l.checkTitle),
+          const SizedBox(height: Space.hair),
+          Text(l.checkHint, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.t.label.copyWith(color: c.inkSecondary)),
           const SizedBox(height: Space.m),
-          LeakStrip(s),
+          for (final (i, (icon, tone, name, word)) in lines.indexed) ...[
+            if (i > 0) const SizedBox(height: Space.s),
+            Row(
+              children: [
+                Icon(icon, size: IconSize.m, color: tone),
+                const SizedBox(width: Space.s),
+                Expanded(child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.t.body.copyWith(color: c.ink))),
+                const SizedBox(width: Space.s),
+                Expanded(child: Text(word, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: context.t.label.copyWith(color: tone == c.success ? c.inkSecondary : tone))),
+              ],
+            ),
+          ],
         ],
       ),
     );

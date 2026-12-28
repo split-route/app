@@ -7,13 +7,13 @@ import 'package:splitroute/app.dart';
 import 'package:splitroute/core/widgets/basics.dart';
 import 'package:splitroute/core/widgets/dialogs.dart';
 import 'package:splitroute/domain/deep_link.dart';
-import 'package:splitroute/features/more/diagnosis_page.dart';
-import 'package:splitroute/features/more/security_page.dart';
+import 'package:splitroute/features/more/check_page.dart';
 import 'package:splitroute/features/shell/shell.dart';
 import 'package:splitroute/link/daemon_link.dart' show lineTestApiRev;
 import 'package:splitroute/models/models.dart';
 import 'package:splitroute/state/app_state.dart';
 import 'package:splitroute/state/deep_links.dart';
+import 'package:splitroute/state/diagnosis.dart';
 import 'package:splitroute/state/leak_test.dart';
 import 'package:splitroute/state/leak_watch.dart';
 import 'package:splitroute/state/prefs.dart';
@@ -66,6 +66,7 @@ Future<_App> _connected(WidgetTester t, {List<String> stunned = const [_exit], M
   final native = FakeNative(), probe = _Probe()..stunned = stunned;
   final h = await t.runAsync(() => harness(native: native, prefsValues: {'selectedServer': 's1', 'locale': 'en', 'onboarded': true, ...prefs})) as Harness;
   h.service.apiRev = lineTestApiRev;
+  h.service.latency['s1'] = 80;
   t.view.physicalSize = size;
   t.view.devicePixelRatio = 1;
   addTearDown(t.view.resetPhysicalSize);
@@ -92,10 +93,10 @@ void main() {
     expect(app.native.notices, isEmpty, reason: 'the app is on screen');
     await t.tap(find.text('Details'));
     await app.wait(const Duration(seconds: 2));
-    expect(app.c.read(navProvider).page, Destination.security);
+    expect(app.c.read(navProvider).page, Destination.check);
     expect(app.c.read(leakHistoryProvider), hasLength(1));
     // What stops it is with the leak, and not a second time under the suggestions.
-    expect(find.text('Block STUN'), findsNothing);
+    expect(find.textContaining('Blocking it can stop calls'), findsNothing);
     await t.tap(find.text('Turn on Block STUN'));
     await app.wait(const Duration(seconds: 1));
     expect(app.c.read(prefsProvider).get(K.blockStun), isTrue);
@@ -153,6 +154,29 @@ void main() {
     await app.end();
   });
 
+  testWidgets('the check runs the steps, then the leak test; opening the page only the steps; each notice is chosen by itself', (t) async {
+    final app = await _connected(t, prefs: {'leakWatch': false});
+    app.c.read(navProvider.notifier).go(Destination.check);
+    await app.wait(const Duration(seconds: 3));
+    expect(app.c.read(diagnosisProvider).done, isTrue);
+    expect(app.probe.tests, 0, reason: 'nothing outside is asked before the button');
+    await t.tap(find.text('Check again'));
+    await app.wait(const Duration(seconds: 5));
+    expect(app.probe.tests, 1);
+    if (isMacOS) {
+      List<bool> on() => [for (final k in [K.serverDownNotice, K.leakWatch, K.riskNotice]) app.c.read(prefsProvider).get(k)];
+      expect(on(), [true, false, true]);
+      await t.tap(find.text('Unsafe server'));
+      await app.wait(const Duration(seconds: 1));
+      expect(on(), [true, false, false]);
+      await t.tap(find.text('Leaks'));
+      await t.tap(find.text('Server down'));
+      await app.wait(const Duration(seconds: 1));
+      expect(on(), [false, true, false]);
+    }
+    await app.end();
+  });
+
   for (final size in [const Size(1000, 760), const Size(393, 852)]) {
     testWidgets('a notification\'s link opens its page once, with its switch (${size.width.toInt()} wide)', (t) async {
       final app = await _connected(t, size: size, prefs: {'leakWatch': false});
@@ -163,14 +187,14 @@ void main() {
 
       await tap('leak-test');
       await tap('security');
-      expect(find.byType(SecurityPage, skipOffstage: false), findsOneWidget);
-      if (isMacOS) expect(find.descendant(of: find.byType(SprCard).first, matching: find.text('Check and notify me')), findsOneWidget, reason: 'in the first card');
+      expect(find.byType(CheckPage, skipOffstage: false), findsOneWidget);
+      if (isMacOS) expect(find.descendant(of: find.byType(SprCard).first, matching: find.text('Leaks')), findsOneWidget, reason: 'in the first card');
       await tap('why');
       await tap('why');
-      expect(find.byType(DiagnosisPage, skipOffstage: false), findsOneWidget);
-      if (isMacOS) expect(find.descendant(of: find.byType(SprCard).first, matching: find.text('Notify when the server stops answering')), findsOneWidget, reason: 'in the first card');
+      expect(find.byType(CheckPage, skipOffstage: false), findsOneWidget);
+      if (isMacOS) expect(find.descendant(of: find.byType(SprCard).first, matching: find.text('Server down')), findsOneWidget, reason: 'in the first card');
       await tap('nothing');
-      expect(find.byType(DiagnosisPage), findsOneWidget);
+      expect(find.byType(CheckPage), findsOneWidget);
       await app.end();
     });
   }

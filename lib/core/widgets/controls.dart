@@ -470,9 +470,12 @@ class SprToolbarGroup extends StatelessWidget {
 
 /// One of several values that can each be on: a word in a capsule.
 class SprChoiceChip extends StatelessWidget {
-  const SprChoiceChip(this.label, {super.key, required this.on, required this.onTap});
+  const SprChoiceChip(this.label, {super.key, required this.on, required this.onTap, this.mark = false});
   final String label;
   final bool on;
+
+  /// Words, not a value of the server's: with a check or a plus before them, and no code font.
+  final bool mark;
   final VoidCallback onTap;
 
   @override
@@ -490,7 +493,13 @@ class SprChoiceChip extends StatelessWidget {
             duration: Motion.fast,
             padding: EdgeInsets.symmetric(horizontal: Space.m, vertical: context.isTouch ? Space.m : Space.tight),
             decoration: BoxDecoration(color: on ? c.accent.tint : (hover || pressed ? c.hover : c.control), borderRadius: BorderRadius.circular(Radii.full)),
-            child: Text(label, style: context.t.mono.copyWith(color: on ? c.accentText : c.inkSecondary)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (mark) ...[Icon(on ? LucideIcons.check : LucideIcons.plus, size: IconSize.s, color: on ? c.accentText : c.inkSecondary), const SizedBox(width: Space.tight)],
+                Flexible(child: Text(label, style: (mark ? context.t.labelStrong : context.t.mono).copyWith(color: on ? c.accentText : c.inkSecondary))),
+              ],
+            ),
           ),
           radius: Radii.full,
         ),

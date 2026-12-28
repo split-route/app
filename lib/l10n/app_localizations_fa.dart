@@ -2983,12 +2983,6 @@ class AppL10nFa extends AppL10n {
       'سرویس برای این آزمایش قدیمی است. آن را در تنظیمات پیشرفته به‌روزرسانی کنید.';
 
   @override
-  String get leakStart => 'بررسی نشت';
-
-  @override
-  String get leakAgain => 'بررسی دوباره';
-
-  @override
   String get leakRunning => 'در حال بررسی…';
 
   @override
@@ -3111,11 +3105,11 @@ class AppL10nFa extends AppL10n {
       'سایت آزمایش بیرون از VPN می‌رود چون مسیر پیش‌فرض شما مستقیم است.';
 
   @override
-  String get leakNeedsVpn => 'برای بررسی، VPN را روشن کنید';
+  String get leakNeedsVpn => 'برای آزمایش نشت، VPN را روشن کنید';
 
   @override
   String get leakProxyMode =>
-      'فقط برنامه‌هایی که از پروکسی استفاده می‌کنند پوشش دارند. آن مرورگر را در پایین آزمایش کنید.';
+      'آزمایش نشت فقط برنامه‌هایی را می‌پوشاند که از پروکسی استفاده می‌کنند. از «آزمایش در مرورگر» در بخش بیشتر استفاده کنید.';
 
   @override
   String get leakNote =>
@@ -3126,9 +3120,6 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get moreWarpHint => 'شبکهٔ کلودفلر';
-
-  @override
-  String get moreWhyHint => 'مشکل را پیدا و رفع می‌کند';
 
   @override
   String get moreLiveHint => 'آنچه الان باز است';
@@ -3224,13 +3215,6 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get serverDownSwitch => 'رفتن به خودکار';
-
-  @override
-  String get serverDownNotify => 'اعلان هنگام پاسخ ندادن سرور';
-
-  @override
-  String get serverDownNotifyDesc =>
-      'با اعلان، یا وقتی برنامه باز است با پیامی در خود برنامه.';
 
   @override
   String serverDownNotice(String server) {
@@ -3591,7 +3575,40 @@ class AppL10nFa extends AppL10n {
   String get backupFailed => 'انجام نشد. دوباره امتحان کنید.';
 
   @override
-  String get whyTitle => 'چرا کار نمی‌کند؟';
+  String get checkTitle => 'بررسی اتصال';
+
+  @override
+  String get checkHint => 'اتصال و امنیت شما را بررسی می‌کند';
+
+  @override
+  String get leakTest => 'آزمایش نشت';
+
+  @override
+  String get checkSteps => 'گام‌به‌گام';
+
+  @override
+  String get checkSettings => 'تنظیمات درست';
+
+  @override
+  String get checkBelow => 'موارد نیازمند توجه را در پایین ببینید.';
+
+  @override
+  String get checkOld => 'یک آزمایش نشت قدیمی‌تر، از تاریخچه.';
+
+  @override
+  String get noticesTitle => 'به من اطلاع بده دربارهٔ';
+
+  @override
+  String get noticesDesc => 'تا وقتی نشت انتخاب شده باشد، خودکار بررسی می‌شود.';
+
+  @override
+  String get noticeServerDown => 'از کار افتادن سرور';
+
+  @override
+  String get noticeLeaks => 'نشت';
+
+  @override
+  String get noticeUnsafe => 'سرور ناامن';
 
   @override
   String get whyAgain => 'بررسی دوباره';
@@ -4651,12 +4668,6 @@ class AppL10nFa extends AppL10n {
   String get threatsRetrying => 'دانلود ناموفق بود. خودکار دوباره تلاش می‌شود.';
 
   @override
-  String get leakWatch => 'بررسی خودکار و اطلاع به من';
-
-  @override
-  String get leakWatchDesc => 'برای نشت و مشکلات جدی، نه پیشنهادها.';
-
-  @override
   String get threatsNotify => 'اعلان دربارهٔ برنامه‌ها';
 
   @override
@@ -4784,9 +4795,6 @@ class AppL10nFa extends AppL10n {
       'نشانی آن با http شروع می‌شود و رمزنگاری نشده است. کسی در میانهٔ راه می‌تواند سرورهای شما را ببیند یا عوض کند. از ارائه‌دهنده نشانی‌ای بخواهید که با https شروع شود.';
 
   @override
-  String get secTitle => 'بررسی امنیت';
-
-  @override
   String secCount(int count) {
     return '$count مورد';
   }
@@ -4796,9 +4804,6 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get secTips => 'می‌تواند امن‌تر باشد';
-
-  @override
-  String get secFine => 'درست است';
 
   @override
   String leakFix(String name) {

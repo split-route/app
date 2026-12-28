@@ -205,7 +205,8 @@ final controlSettings = <ControlSetting>[
   _bool('disconnect_on_sleep', 'Disconnect while the computer sleeps', K.disconnectOnSleep, asks: _on),
   _bool('show_disconnect_message', 'Say so when it disconnects for sleep', K.showDisconnectMessage),
   if (isMacOS || isAndroid) _bool('server_down_notification', 'Say so when the chosen server stops answering: a notification, or a dialog in the app', K.serverDownNotice),
-  if (isMacOS || isAndroid) _bool('leak_checks', 'Test for leaks after connecting, when the server changes and every hour, and say so when something leaks or the server in use is not safe', K.leakWatch, asks: _off),
+  if (isMacOS || isAndroid) _bool('leak_checks', 'Test for leaks after connecting, when the server changes and every hour, and say so when something leaks', K.leakWatch, asks: _off),
+  if (isMacOS || isAndroid) _bool('unsafe_server_notification', 'Say so when the server in use turns out not to be safe: a notification, or a dialog in the app', K.riskNotice, asks: _off),
   if (isMacOS || isAndroid) _bool('threat_notification', 'Notify when a program other than a browser tries to reach a known threat: a notification, or a dialog in the app', K.threatNotice, asks: _off),
   _text('test_url', 'Address server tests ask for (http or https)', K.testUrl, _httpUrl, 'an http or https address.'),
   if (isDesktop)

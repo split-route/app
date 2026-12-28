@@ -172,11 +172,11 @@ void main() {
       await until(() => phase() == Phase.on);
       await rest();
       expect(told(), isEmpty);
-      await c.read(prefsProvider.notifier).set(K.leakWatch, false);
+      await c.read(prefsProvider.notifier).set(K.riskNotice, false);
       await set('s1', _insecure);
       await rest();
       expect(told(), isEmpty);
-      await c.read(prefsProvider.notifier).set(K.leakWatch, true);
+      await c.read(prefsProvider.notifier).set(K.riskNotice, true);
       await until(() => told().isNotEmpty);
     });
   });

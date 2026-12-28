@@ -33,10 +33,9 @@ import '../../state/whats_new.dart';
 import '../connections/connections_page.dart';
 import '../home/home_page.dart';
 import '../more/approval_dialog.dart';
+import '../more/check_page.dart';
 import '../more/control_page.dart';
-import '../more/diagnosis_page.dart';
 import '../more/more_page.dart';
-import '../more/security_page.dart';
 import '../more/speed_page.dart';
 import '../more/threats_page.dart';
 import '../more/tool_page.dart';
@@ -99,13 +98,12 @@ class Shell extends ConsumerWidget {
           Destination.connections => const ConnectionsPage(),
           Destination.speedTest => const SpeedPage(),
           Destination.warp => const WarpPage(),
-          Destination.diagnosis => const DiagnosisPage(),
+          Destination.check => const CheckPage(),
           Destination.licenses => const LicensesPage(),
           Destination.logs => const LogsPage(),
           Destination.usage => const UsagePage(),
           Destination.control => const ControlPage(),
           Destination.threats => const ThreatsPage(),
-          Destination.security => const SecurityPage(),
         };
 
   /// A page change follows the navigation that was used. With the sidebar the pages are in a column, so the new page slides in from

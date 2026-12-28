@@ -3009,12 +3009,6 @@ class AppL10nEn extends AppL10n {
       'The service is too old for this test. Update it in Advanced settings.';
 
   @override
-  String get leakStart => 'Check for leaks';
-
-  @override
-  String get leakAgain => 'Check again';
-
-  @override
   String get leakRunning => 'Checking…';
 
   @override
@@ -3138,11 +3132,11 @@ class AppL10nEn extends AppL10n {
       'The test\'s site goes outside the VPN because your default route is direct.';
 
   @override
-  String get leakNeedsVpn => 'Turn on the VPN to check';
+  String get leakNeedsVpn => 'Turn on the VPN to test for leaks';
 
   @override
   String get leakProxyMode =>
-      'Only programs using the proxy are covered. Test that browser below.';
+      'The leak test covers only programs that use the proxy. Use “Test in your browser” in More.';
 
   @override
   String get leakNote =>
@@ -3153,9 +3147,6 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get moreWarpHint => 'Cloudflare\'s network';
-
-  @override
-  String get moreWhyHint => 'Finds the problem and fixes it';
 
   @override
   String get moreLiveHint => 'What\'s open now';
@@ -3251,13 +3242,6 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get serverDownSwitch => 'Switch to Auto';
-
-  @override
-  String get serverDownNotify => 'Notify when the server stops answering';
-
-  @override
-  String get serverDownNotifyDesc =>
-      'A notification, or a message in the app while it is open.';
 
   @override
   String serverDownNotice(String server) {
@@ -3617,7 +3601,41 @@ class AppL10nEn extends AppL10n {
   String get backupFailed => 'That didn\'t work. Try again.';
 
   @override
-  String get whyTitle => 'Why isn\'t it working?';
+  String get checkTitle => 'Connection check';
+
+  @override
+  String get checkHint => 'Checks your connection and security';
+
+  @override
+  String get leakTest => 'Leak test';
+
+  @override
+  String get checkSteps => 'Step by step';
+
+  @override
+  String get checkSettings => 'Settings in order';
+
+  @override
+  String get checkBelow => 'See what needs attention below.';
+
+  @override
+  String get checkOld => 'An earlier leak test, from the history.';
+
+  @override
+  String get noticesTitle => 'Notify me about';
+
+  @override
+  String get noticesDesc =>
+      'With Leaks chosen, they are also tested for automatically.';
+
+  @override
+  String get noticeServerDown => 'Server down';
+
+  @override
+  String get noticeLeaks => 'Leaks';
+
+  @override
+  String get noticeUnsafe => 'Unsafe server';
 
   @override
   String get whyAgain => 'Check again';
@@ -4695,13 +4713,6 @@ class AppL10nEn extends AppL10n {
       'Download failed. It is tried again automatically.';
 
   @override
-  String get leakWatch => 'Check and notify me';
-
-  @override
-  String get leakWatchDesc =>
-      'For leaks and other serious problems, not suggestions.';
-
-  @override
   String get threatsNotify => 'Notify me about programs';
 
   @override
@@ -4831,9 +4842,6 @@ class AppL10nEn extends AppL10n {
       'Its address starts with http, so it is not encrypted. Someone on the way can see your servers or replace them. Ask your provider for an address that starts with https.';
 
   @override
-  String get secTitle => 'Security check';
-
-  @override
   String secCount(int count) {
     return '$count to check';
   }
@@ -4843,9 +4851,6 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get secTips => 'Could be safer';
-
-  @override
-  String get secFine => 'In order';
 
   @override
   String leakFix(String name) {

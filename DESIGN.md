@@ -88,7 +88,8 @@ Inter, with Vazirmatn behind it. The two densities are chosen by the context.
 | Nothing here, not yet here | `SprEmptyState`, `SprSkeleton` |
 | An action | `SprButton`; at most one solid one per screen or dialog |
 | How far something is | `SprProgressBar` |
-| Several values, each on or off | `SprChoiceChip` |
+| Several values, each on or off | `SprChoiceChip`; with `mark` when they are words, such as what to be notified of |
+| Things that were checked | `CheckRow`: a mark, a name, and a word for how it is |
 | One of a list | `SprRadioMark` at the start of its row, and the row's tint |
 
 Every one that can be used has rest, hover, pressed, focused and disabled, and busy or selected where it applies.

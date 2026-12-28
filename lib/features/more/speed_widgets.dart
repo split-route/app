@@ -373,6 +373,24 @@ class Detail {
   }
 }
 
+/// Two cards side by side with one height, or one under the other where it is narrow.
+class CardPair extends StatelessWidget {
+  const CardPair(this.first, this.second, {super.key});
+  final Widget first;
+  final Widget? second;
+
+  @override
+  Widget build(BuildContext context) => second == null
+      ? first
+      : LayoutBuilder(
+          builder: (context, box) => box.maxWidth < kCardRowMin
+              ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: Space.m, children: [first, second!])
+              : IntrinsicHeight(
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, spacing: Space.m, children: [Expanded(child: first), Expanded(child: second!)]),
+                ),
+        );
+}
+
 /// Facts under a title, each with its icon and name.
 class DetailCard extends StatelessWidget {
   const DetailCard({super.key, required this.title, required this.rows});

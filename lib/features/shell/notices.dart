@@ -8,22 +8,18 @@ import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../state/diagnosis.dart';
 import '../../state/notices.dart';
-import '../more/diagnosis_page.dart' show openDiagnosis;
-import '../more/security_page.dart' show openSecurity;
+import '../more/check_page.dart' show openCheck;
 import '../more/tool_page.dart' show toolIsOpen;
 
 /// The pages a link can open (`splitroute://open?page=<name>`), a notification's among them.
 final noticePages = <String, void Function(BuildContext, WidgetRef)>{
-  Notice.leak.page: _security,
-  Notice.unsafeServer.page: _security,
-  Notice.serverDown.page: (context, ref) {
-    // The page looks for itself when it opens.
-    toolIsOpen(context, ref, Destination.diagnosis) ? unawaited(ref.read(diagnosisProvider.notifier).run()) : openDiagnosis(context, ref);
-  },
+  for (final n in Notice.values) n.page: (context, ref) => _check(context, ref, again: n == Notice.serverDown),
 };
 
-void _security(BuildContext context, WidgetRef ref) {
-  if (!toolIsOpen(context, ref, Destination.security)) openSecurity(context, ref);
+/// The page looks at the connection by itself when it opens; [again] also when it is open already.
+void _check(BuildContext context, WidgetRef ref, {required bool again}) {
+  if (!toolIsOpen(context, ref, Destination.check)) return openCheck(context, ref);
+  if (again) unawaited(ref.read(diagnosisProvider.notifier).run());
 }
 
 bool _showing = false;

@@ -100,7 +100,7 @@ void main() {
     expect(app.native.notices, isEmpty);
     await t.tap(find.text('Details'));
     await app.settle();
-    expect(app.c.read(navProvider).page, Destination.diagnosis);
+    expect(app.c.read(navProvider).page, Destination.check);
     await app.measured(id, ping: 80);
     await app.measured(id, down: true);
     expect(find.text(_title), findsNothing, reason: 'told a moment ago');

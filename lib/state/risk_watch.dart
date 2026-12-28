@@ -13,7 +13,7 @@ import 'prefs.dart';
 import 'server_risk.dart';
 import 'services.dart';
 
-/// Tells the person (`K.leakWatch`) when the server in use is not safe and they were not asked about it: its subscription changed it, or
+/// Tells the person (`K.riskNotice`) when the server in use is not safe and they were not asked about it: its subscription changed it, or
 /// the app connected by itself. Once for each server and what is wrong with it, a restart included; what they agreed to is not told of.
 /// Held by main().
 class RiskWatchNotifier extends Notifier<void> {
@@ -23,14 +23,14 @@ class RiskWatchNotifier extends Notifier<void> {
     ref.listen(effectiveServerIdProvider, (_, _) => _check());
     ref.listen(autoPooledProvider, (_, _) => _check());
     ref.listen(serverRisksProvider, (_, _) => _check());
-    ref.listen(prefsProvider.select((p) => (p.get(K.leakWatch), p.get(D.risksAgreed))), (_, _) => _check());
+    ref.listen(prefsProvider.select((p) => (p.get(K.riskNotice), p.get(D.risksAgreed))), (_, _) => _check());
   }
 
   void _check() {
     final p = ref.read(prefsProvider), rows = ref.read(serverRowsProvider).value;
     if (rows == null) return; // not read yet: nothing is known to be safe
     final notices = ref.read(noticesProvider.notifier), phase = ref.read(connectionProvider).phase;
-    if (phase == Phase.off || !p.get(K.leakWatch)) return notices.takeBack(Notice.unsafeServer);
+    if (phase == Phase.off || !p.get(K.riskNotice)) return notices.takeBack(Notice.unsafeServer);
     if (phase != Phase.on) return;
     final unsafe = ref.read(unsafeServersProvider.notifier);
     final open = unsafe.open(ref.read(autoPooledProvider) ? unsafe.inUse() : [ref.read(effectiveServerIdProvider)]);

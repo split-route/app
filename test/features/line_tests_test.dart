@@ -20,8 +20,7 @@ import 'package:splitroute/core/theme/theme.dart';
 import 'package:splitroute/core/widgets/basics.dart';
 import 'package:splitroute/core/widgets/flag_icon.dart';
 import 'package:splitroute/domain/leak.dart';
-import 'package:splitroute/features/more/leak_widgets.dart' show LeakStrip;
-import 'package:splitroute/features/more/security_page.dart' show SecurityPage;
+import 'package:splitroute/features/more/check_page.dart' show CheckPage;
 import 'package:splitroute/features/more/speed_widgets.dart';
 import 'package:splitroute/l10n/app_localizations.dart';
 import 'package:splitroute/link/daemon_link.dart' show lineTestApiRev;
@@ -72,6 +71,19 @@ pb.SpeedTestEvent _event(String phase, double progress, {double down = 0, double
 Future<void> _shot(String name) async {
   final dir = Platform.environment['SHOTS'];
   if (dir != null) await expectLater(find.byType(MaterialApp), matchesGoldenFile('$dir/line_$name.png'));
+}
+
+/// Scrolls the check's page from its top to where [what] is.
+Future<void> _see(WidgetTester t, Finder what) async {
+  final list = find.descendant(of: find.byType(CheckPage), matching: find.byType(Scrollable)).first;
+  t.state<ScrollableState>(list).position.jumpTo(0);
+  await t.pump();
+  for (var i = 0; i < 30 && what.evaluate().isEmpty; i++) {
+    await t.drag(list, const Offset(0, -150));
+    await t.pump();
+  }
+  await Scrollable.ensureVisible(what.evaluate().first, alignment: .4);
+  await t.pump(const Duration(seconds: 1));
 }
 
 void main() {
@@ -133,6 +145,8 @@ void main() {
     testWidgets('speed test and leak test: $tag', (t) async {
       final h = await t.runAsync(() => harness(prefsValues: {'theme': theme, 'locale': locale, 'selectedServer': 's1', 'vpnOn': true})) as Harness;
       h.service.apiRev = lineTestApiRev;
+      h.service.latency['s1'] = 80;
+    h.service.latency['s1'] = 80;
       final events = StreamController<pb.SpeedTestEvent>();
       h.service.speed = () => events.stream;
       h.service.route = pb.RouteResult(kind: 'default', action: 'direct');
@@ -201,9 +215,9 @@ void main() {
       expect(run.address!.ip, '185.1.2.3', reason: 'looked up once it is over');
       await _shot('speed_done_$tag');
 
-      c.read(navProvider.notifier).go(Destination.security);
+      c.read(navProvider.notifier).go(Destination.check);
       await settle();
-      await t.tap(find.text(locale == 'en' ? 'Check for leaks' : 'بررسی نشت'));
+      await t.tap(find.text(locale == 'en' ? 'Check again' : 'بررسی دوباره'));
       await settle();
       final leaks = c.read(leakProvider);
       expect(leaks.done, isTrue);
@@ -231,12 +245,9 @@ void main() {
       c.invalidate(leakHistoryProvider);
       c.invalidate(leakProvider);
       await settle();
-      // On a phone the details are under what needs attention.
-      if (size.width < 640) await t.drag(find.byType(SecurityPage), const Offset(0, -500));
-      await settle();
+      // The details are under what needs attention.
+      await _see(t, find.text('198.51.*.*'));
       expect(find.text('198.51.*.*'), findsWidgets);
-      if (size.width < 640) await t.drag(find.byType(SecurityPage), const Offset(0, 1500));
-      await settle();
       expect((await t.runAsync(() => c.read(repoProvider).testRuns('leak_test')))!.single, isNot(contains('198.51.100.7')));
       expect(LeakState.fromJson({'at': 1}), isNull);
 
@@ -248,14 +259,17 @@ void main() {
       // The first one is opened from the history; deleting it there brings the last one back.
       final historyIcon = find.byIcon(LucideIcons.history);
       final allowed = locale == 'en' ? 'Visible only where your rules allow it' : 'فقط جایی دیده می‌شود که قانون‌های شما اجازه داده‌اند';
+      await _see(t, historyIcon);
       await t.tap(historyIcon);
       await settle();
       await _shot('history_leak_$tag');
       expect(find.byIcon(LucideIcons.trash2), findsNWidgets(3), reason: 'one for each, and Clear');
       await t.tap(find.text(allowed).last);
       await settle();
+      await _see(t, find.text(allowed));
       expect(find.text(allowed), findsOneWidget);
       expect(c.read(leakProvider).verdict, LeakVerdict.leak, reason: 'the last one is still the last');
+      await _see(t, historyIcon);
       await t.tap(historyIcon);
       await settle();
       await t.tap(find.byIcon(LucideIcons.trash2).last);
@@ -266,6 +280,7 @@ void main() {
       expect(c.read(leakHistoryProvider).map((r) => r.verdict), [LeakVerdict.leak]);
       await t.sendKeyEvent(LogicalKeyboardKey.escape);
       await settle();
+      await _see(t, find.text(locale == 'en' ? 'Your own connection is visible' : 'اتصال خودتان دیده می‌شود'));
       expect(find.text(allowed), findsNothing);
 
       c.read(navProvider.notifier).go(Destination.more);
@@ -279,7 +294,7 @@ void main() {
           t.view.physicalSize = Size(w, size.height);
           await t.pump();
           await t.pump(const Duration(seconds: 1));
-          heights.add(t.getSize(find.ancestor(of: find.byType(LeakStrip), matching: find.byType(IntrinsicHeight)).first).height);
+          heights.add(t.getSize(find.ancestor(of: find.text('Connection check'), matching: find.byType(IntrinsicHeight)).first).height);
         }
         expect(heights, hasLength(1));
         t.view.physicalSize = size;
@@ -335,9 +350,10 @@ void main() {
     await t.pumpWidget(const SizedBox());
   });
 
-  testWidgets('with the VPN off, the leak test says so where its button would be', (t) async {
+  testWidgets('with the VPN off, the leak test says so where its results would be, and the check still runs', (t) async {
     final h = await t.runAsync(() => harness(prefsValues: {'locale': 'en', 'theme': 'dark', 'selectedServer': 's1'})) as Harness;
     h.service.apiRev = lineTestApiRev;
+    h.service.latency['s1'] = 80;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
     t.view.physicalSize = const Size(393, 852);
@@ -352,25 +368,29 @@ void main() {
     await settle();
     ProviderScope.containerOf(t.element(find.byType(SplitrouteApp))).read(navProvider.notifier).go(Destination.more);
     await settle();
-    await t.tap(find.text('Security check'));
+    await t.tap(find.text('Connection check'));
     await settle();
     await _shot('leak_phone_off');
-    expect(find.text('Check for leaks'), findsNothing);
-    final message = t.getRect(find.text('Turn on the VPN to check'));
-    expect(message.center.dx, closeTo(393 / 2, 1));
-    expect(message.center.dy, closeTo(852 - 12 - 24, 1));
+    expect(t.getRect(find.widgetWithText(SprButton, 'Check again')).bottom, 852 - 12);
+    await t.tap(find.text('Check again'));
+    await settle();
+    expect(find.textContaining("you're disconnected"), findsOneWidget);
+    expect(ProviderScope.containerOf(t.element(find.byType(SplitrouteApp))).read(leakProvider).running, isFalse);
+    await t.scrollUntilVisible(find.text('Turn on the VPN to test for leaks'), 200, scrollable: find.descendant(of: find.byType(CheckPage), matching: find.byType(Scrollable)).first);
     t.view.physicalSize = const Size(950, 700);
     await settle();
-    expect(find.text('Turn on the VPN to check'), findsOneWidget);
+    expect(find.byType(CheckPage), findsOneWidget);
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 6));
   });
 
   for (final (locale, on) in [('en', true), ('fa', true), ('en', false)]) {
-    testWidgets('beside the navigation, what starts the leak test is at the end of its card, $locale${on ? '' : ', VPN off'}', (t) async {
+    testWidgets('beside the navigation, what starts the check is at the end of its card, $locale${on ? '' : ', VPN off'}', (t) async {
       final h = await t.runAsync(() => harness(prefsValues: {'locale': locale, 'selectedServer': 's1', 'vpnOn': on})) as Harness;
       h.service.apiRev = lineTestApiRev;
+      h.service.latency['s1'] = 80;
+    h.service.latency['s1'] = 80;
       t.view.physicalSize = const Size(950, 700);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
@@ -385,11 +405,11 @@ void main() {
       await settle();
       ProviderScope.containerOf(t.element(find.byType(SplitrouteApp))).read(navProvider.notifier).go(Destination.more);
       await settle();
-      await t.tap(find.text(locale == 'fa' ? 'بررسی امنیت' : 'Security check'));
+      await t.tap(find.text(locale == 'fa' ? 'بررسی اتصال' : 'Connection check'));
       await settle();
-      final page = find.byType(SecurityPage);
+      final page = find.byType(CheckPage);
       final card = t.getRect(find.descendant(of: page, matching: find.byType(SprPanel)).first);
-      final start = t.getRect(on ? find.descendant(of: page, matching: find.byType(SprButton)).first : find.descendant(of: page, matching: find.text('Turn on the VPN to check')));
+      final start = t.getRect(find.descendant(of: page, matching: find.widgetWithText(SprButton, locale == 'fa' ? 'بررسی دوباره' : 'Check again')));
       if (locale == 'fa') {
         expect(start.left, closeTo(card.left + 16, 1));
       } else {
@@ -405,6 +425,7 @@ void main() {
   testWidgets('a phone has the leak test button at the bottom, and checking again moves nothing', (t) async {
     final h = await t.runAsync(() => harness(prefsValues: {'locale': 'en', 'theme': 'dark', 'selectedServer': 's1', 'vpnOn': true})) as Harness;
     h.service.apiRev = lineTestApiRev;
+    h.service.latency['s1'] = 80;
     final probe = _Probe()
       ..stunned = '185.1.2.3'
       ..network = 'AS13335 CLOUDFLARENET';
@@ -423,14 +444,16 @@ void main() {
     final c = ProviderScope.containerOf(t.element(find.byType(SplitrouteApp)));
     c.read(navProvider.notifier).go(Destination.more);
     await settle();
-    await t.tap(find.text('Security check'));
+    await t.tap(find.text('Connection check'));
     await settle();
-    expect(t.getRect(find.widgetWithText(SprButton, 'Check for leaks')).bottom, 852 - 12);
-    await t.tap(find.text('Check for leaks'));
+    expect(t.getRect(find.widgetWithText(SprButton, 'Check again')).bottom, 852 - 12);
+    await t.tap(find.text('Check again'));
+    await settle();
     await settle();
     expect(c.read(leakProvider).verdict, LeakVerdict.safe);
     await _shot('leak_phone');
     expect(find.textContaining('ipify.org'), findsNothing);
+    await _see(t, find.byIcon(LucideIcons.info));
     await t.tap(find.byIcon(LucideIcons.info).first);
     await settle();
     expect(find.textContaining('ipify.org'), findsOneWidget);
@@ -438,12 +461,14 @@ void main() {
     await t.tap(find.text('Close'));
     await settle();
 
-    List<Rect> cards() => [for (final e in find.descendant(of: find.byType(SecurityPage), matching: find.byType(SprPanel)).evaluate()) t.getRect(find.byWidget(e.widget))];
+    List<Rect> cards() => [for (final e in find.descendant(of: find.byType(CheckPage), matching: find.byType(SprPanel)).evaluate()) t.getRect(find.byWidget(e.widget))];
+    await _see(t, find.text('Seen from outside'));
     final before = cards();
-    expect(before, hasLength(greaterThanOrEqualTo(4)), reason: 'the test, what could be safer, and the two of what was seen');
+    expect(before, hasLength(greaterThanOrEqualTo(3)), reason: 'what could be safer, the two of what was seen, and the steps');
     probe.gate = Completer();
     await t.tap(find.text('Check again'));
-    for (var i = 0; i < 10; i++) {
+    for (var i = 0; i < 20; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
       await t.pump(const Duration(milliseconds: 60));
       expect(cards(), before);
     }
@@ -491,6 +516,7 @@ void main() {
   testWidgets('the history keeps the last fifty, and Clear empties it, the store and the page', (t) async {
     final h = await t.runAsync(() => harness(prefsValues: {'locale': 'en', 'selectedServer': 's1', 'vpnOn': true})) as Harness;
     h.service.apiRev = lineTestApiRev;
+    h.service.latency['s1'] = 80;
     t.view.physicalSize = const Size(1000, 760);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -541,6 +567,7 @@ void main() {
   testWidgets('Esc leaves a page opened from More, and a field being typed in first', (t) async {
     final h = await t.runAsync(() => harness(prefsValues: {'locale': 'en'})) as Harness;
     h.service.apiRev = lineTestApiRev;
+    h.service.latency['s1'] = 80;
     t.view.physicalSize = const Size(1000, 900);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -561,7 +588,7 @@ void main() {
 
     c.read(navProvider.notifier).go(Destination.more);
     await settle();
-    for (final (title, page) in [('Speed test', Destination.speedTest), ('Security check', Destination.security), ('Live connections', Destination.connections)]) {
+    for (final (title, page) in [('Speed test', Destination.speedTest), ('Connection check', Destination.check), ('Live connections', Destination.connections)]) {
       await t.tap(find.text(title));
       await settle();
       expect(c.read(navProvider).page, page);
@@ -602,7 +629,7 @@ void main() {
     await t.pumpWidget(ProviderScope(overrides: h.overrides, child: const SplitrouteApp()));
     await t.pump(const Duration(seconds: 1));
     final c = ProviderScope.containerOf(t.element(find.byType(SplitrouteApp)));
-    for (final d in [Destination.speedTest, Destination.security]) {
+    for (final d in [Destination.speedTest, Destination.check]) {
       c.read(navProvider.notifier).go(d);
       await t.pump(const Duration(milliseconds: 500));
       await t.pump(const Duration(milliseconds: 500));

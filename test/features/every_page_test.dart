@@ -95,7 +95,7 @@ void main() {
   testWidgets("a phone's diagnosis says what it found across the card, not one letter to a line", (t) async {
     final c = await open(t, const Size(393, 852));
     await settle(t, 10);
-    c.read(navProvider.notifier).go(Destination.diagnosis);
+    c.read(navProvider.notifier).go(Destination.check);
     await settle(t, 10);
     final card = t.getRect(find.byType(SprCard).first);
     final title = t.getRect(find.descendant(of: find.byType(SprCard).first, matching: find.byType(SprFadeText)).first);
