@@ -76,7 +76,7 @@ Inter, with Vazirmatn behind it. The two densities are chosen by the context.
 
 | For | Use |
 |---|---|
-| A card on a page | `SprCard`; tappable with `onTap` |
+| A card on a page | `SprCard`; tappable with `onTap`; a setting of what it is about is its `footer` |
 | Grouped rows | `SprPanel` with `SprRow`s, or `SprSection` in settings |
 | A card's title | `SprCardHeader`: icon tile, title, hint, and one thing at the end |
 | A number that matters | `SprMetric`, with its unit; a blank bar while there is none, never a zero |

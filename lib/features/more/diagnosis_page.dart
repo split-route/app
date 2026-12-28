@@ -130,6 +130,9 @@ class _DiagnosisPageState extends ConsumerState<DiagnosisPage> {
       footer: below ? buttons : null,
       children: [
         SprCard(
+          footer: isMacOS || isAndroid
+              ? SprToggleRow(title: l.serverDownNotify, subtitle: l.serverDownNotifyDesc, value: ref.pref(K.serverDownNotice), onChanged: (v) => ref.setPref(K.serverDownNotice, v))
+              : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -174,10 +177,6 @@ class _DiagnosisPageState extends ConsumerState<DiagnosisPage> {
             for (final step in CheckStep.values) _Row(d.checks.where((c) => c.step == step).firstOrNull ?? Check(step, CheckMark.waiting), told: known?.step == step),
           ]),
         ),
-        if (isMacOS || isAndroid) ...[
-          const SizedBox(height: 12),
-          SprSection(children: [SprToggleRow(title: l.serverDownNotify, subtitle: l.serverDownNotifyDesc, value: ref.pref(K.serverDownNotice), onChanged: (v) => ref.setPref(K.serverDownNotice, v))]),
-        ],
       ],
     );
   }

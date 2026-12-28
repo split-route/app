@@ -8,8 +8,11 @@ import 'basics.dart';
 
 /// The one card of a page. With [onTap] it opens something, and has hover, press, a focus ring and a name for screen readers ([label]).
 class SprCard extends StatelessWidget {
-  const SprCard({super.key, required this.child, this.onTap, this.label, this.padding = const EdgeInsets.all(Space.l), this.tone, this.radius = Radii.card});
+  const SprCard({super.key, required this.child, this.onTap, this.label, this.padding = const EdgeInsets.all(Space.l), this.tone, this.radius = Radii.card, this.footer});
   final Widget child;
+
+  /// A row at the card's end, as wide as the card, with a line over it: a setting of what the card is about.
+  final Widget? footer;
   final VoidCallback? onTap;
   final String? label;
   final EdgeInsetsGeometry padding;
@@ -22,7 +25,14 @@ class SprCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final base = tone == null ? c.surface : Color.alphaBlend(tone!.tintSubtle, c.surface);
-    Widget panel(Color over) => SprPanel(radius: radius, padding: padding, borderColor: tone?.outlineTone, color: Color.alphaBlend(over, base), child: child);
+    final content = footer == null
+        ? child
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [Padding(padding: padding, child: child), const SprHairline(), footer!],
+          );
+    Widget panel(Color over) => SprPanel(radius: radius, padding: footer == null ? padding : null, borderColor: tone?.outlineTone, color: Color.alphaBlend(over, base), child: content);
     if (onTap == null) return panel(Colors.transparent);
     return SprPressable(
       onTap: onTap,

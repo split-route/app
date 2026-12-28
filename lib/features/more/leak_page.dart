@@ -199,10 +199,6 @@ class _LeakPageState extends ConsumerState<LeakPage> {
           builder: (context, t, child) => t == 0 ? const SizedBox.shrink() : ClipRect(child: Align(alignment: Alignment.topCenter, heightFactor: t, child: Opacity(opacity: t, child: child))),
           child: Padding(padding: const EdgeInsets.only(top: 12), child: _Found(s)),
         ),
-        if (isMacOS || isAndroid) ...[
-          const SizedBox(height: 12),
-          SprSection(children: [SprToggleRow(title: l.leakWatch, subtitle: l.leakWatchDesc, value: ref.pref(K.leakWatch), onChanged: (v) => ref.setPref(K.leakWatch, v))]),
-        ],
       ],
     );
   }
@@ -252,9 +248,10 @@ class _Verdict extends ConsumerWidget {
         s.done ? TestedWith(tunnel: s.tunnel, at: s.at) : TestedWith(tunnel: ref.watch(autoPooledProvider) ? '' : ref.watch(effectiveServerIdProvider), at: 0, status: ''),
       ],
     );
-    return SprPanel(
-      radius: Radii.card,
-      padding: const EdgeInsets.all(16),
+    return SprCard(
+      footer: isMacOS || isAndroid
+          ? SprToggleRow(title: l.leakWatch, subtitle: l.leakWatchDesc, value: ref.pref(K.leakWatch), onChanged: (v) => ref.setPref(K.leakWatch, v))
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

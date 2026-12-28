@@ -434,7 +434,7 @@ void main() {
 
     List<Rect> cards() => [for (final e in find.descendant(of: find.byType(LeakPage), matching: find.byType(SprPanel)).evaluate()) t.getRect(find.byWidget(e.widget))];
     final before = cards();
-    expect(before, hasLength(isMacOS ? 4 : 3), reason: 'the automatic check has its own');
+    expect(before, hasLength(3), reason: 'the automatic check is in the first');
     probe.gate = Completer();
     await t.tap(find.text('Check again'));
     for (var i = 0; i < 10; i++) {
