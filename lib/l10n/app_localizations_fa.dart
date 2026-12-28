@@ -3119,7 +3119,7 @@ class AppL10nFa extends AppL10n {
   String get moreWarpHint => 'شبکهٔ کلودفلر';
 
   @override
-  String get moreWhyHint => 'مشکل را پیدا می‌کند';
+  String get moreWhyHint => 'مشکل را پیدا و رفع می‌کند';
 
   @override
   String get moreLiveHint => 'آنچه الان باز است';
@@ -3791,11 +3791,10 @@ class AppL10nFa extends AppL10n {
   String get whyAuthRefused => 'سرور ورود شما را نپذیرفت.';
 
   @override
-  String get whyNoAnswer => 'سرور شما پاسخ نمی‌دهد. سرور دیگری را امتحان کنید.';
+  String get whyNoAnswer => 'سرور شما پاسخ نمی‌دهد.';
 
   @override
-  String get whyFailed =>
-      'سرور پاسخ می‌دهد ولی اتصال برقرار نشد. سرور دیگری را امتحان کنید.';
+  String get whyFailed => 'سرور پاسخ می‌دهد ولی اتصال برقرار نشد.';
 
   @override
   String get whyOff => 'همه‌چیز درست به نظر می‌رسد، ولی متصل نیستید.';
@@ -3804,8 +3803,7 @@ class AppL10nFa extends AppL10n {
   String get whyWarpWaiting => 'WARP هنوز در حال اتصال است.';
 
   @override
-  String get whyWebsites =>
-      'متصل هستید ولی چیزی رد نمی‌شود. سرور دیگری را امتحان کنید.';
+  String get whyWebsites => 'متصل هستید ولی چیزی رد نمی‌شود.';
 
   @override
   String get whyWebsitesDns =>
@@ -3822,6 +3820,108 @@ class AppL10nFa extends AppL10n {
   @override
   String get whyRulesDirect =>
       'پروفایل مسیریابی شما هر چه را قانونی ندارد بیرون از VPN می‌فرستد.';
+
+  @override
+  String get whyUnreachable =>
+      'به سرور شما نمی‌رسیم. یا خاموش است یا شبکهٔ شما آن را می‌بندد.';
+
+  @override
+  String get whyHandshake =>
+      'سرور در دسترس است ولی اتصال به آن قطع می‌شود. شاید شبکهٔ شما آن را می‌بندد.';
+
+  @override
+  String get whySubExpired => 'اشتراک این سرور منقضی شده است.';
+
+  @override
+  String get whySubData => 'حجم اشتراک این سرور تمام شده است.';
+
+  @override
+  String get whyClock =>
+      'ساعت این دستگاه درست نیست و بعضی سرورها آن را نمی‌پذیرند. تاریخ و ساعت خودکار را روشن کنید.';
+
+  @override
+  String get whyPortal => 'این شبکه می‌خواهد اول در صفحهٔ خودش وارد شوید.';
+
+  @override
+  String get whyFixedTitle => 'درست شد';
+
+  @override
+  String get whyFixedDesc => 'متصل هستید و وب‌سایت‌ها باز می‌شوند.';
+
+  @override
+  String get fixTitle => 'راه‌های رفع مشکل';
+
+  @override
+  String get fixSearching => 'در حال امتحان راه‌های دیگر اتصال';
+
+  @override
+  String fixTried(int done, int total) {
+    return '$done از $total';
+  }
+
+  @override
+  String get fixNone =>
+      'هیچ راه یا سرور دیگری پاسخ نداد. شبکهٔ دیگری مثل اینترنت موبایل را امتحان کنید.';
+
+  @override
+  String fixWorks(int ms) {
+    return 'اکنون کار می‌کند، $ms میلی‌ثانیه';
+  }
+
+  @override
+  String get fixReconnect => 'اتصال دوباره';
+
+  @override
+  String get fixWhole => 'تکه‌تکه نکردن دست‌دهی TLS';
+
+  @override
+  String get fixChrome => 'شبیه شدن به کروم';
+
+  @override
+  String fixServer(String server) {
+    return 'استفاده از $server';
+  }
+
+  @override
+  String get fixAuto => 'رفتن به خودکار';
+
+  @override
+  String get fixAutoDesc => 'شما را روی سروری که کار می‌کند نگه می‌دارد.';
+
+  @override
+  String fixProvider(String name) {
+    return 'تمدید $name';
+  }
+
+  @override
+  String get fixProviderDesc => 'صفحهٔ ارائه‌دهنده را باز می‌کند.';
+
+  @override
+  String fixUpdate(String name) {
+    return 'به‌روزرسانی $name';
+  }
+
+  @override
+  String get fixUpdateDesc => 'شاید ارائه‌دهنده نشانی‌های تازه‌ای داشته باشد.';
+
+  @override
+  String get fixDns => 'بازگشت به DNS پیش‌فرض';
+
+  @override
+  String get fixDnsDesc => 'سرورهای DNS انتخابی شما را برمی‌دارد.';
+
+  @override
+  String get fixPortal => 'باز کردن صفحهٔ ورود';
+
+  @override
+  String get fixPortalDesc =>
+      'اول اتصال قطع می‌شود. پس از ورود دوباره متصل شوید.';
+
+  @override
+  String get fixApply => 'استفاده';
+
+  @override
+  String get fixOpen => 'باز کردن';
 
   @override
   String get warpFind => 'پیدا کردن نشانی فعال';
@@ -4575,10 +4675,6 @@ class AppL10nFa extends AppL10n {
   String threatToast(String site) {
     return '$site مسدود شد؛ تهدیدی شناخته‌شده است.';
   }
-
-  @override
-  String get threatsNewNotice =>
-      'محافظت در برابر تهدید روشن است و سایت‌های شناخته‌شدهٔ بدافزار و فیشینگ را مسدود می‌کند.';
 
   @override
   String get threatUnknownApp => 'برنامهٔ ناشناس';

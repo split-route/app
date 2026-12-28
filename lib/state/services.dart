@@ -299,6 +299,9 @@ class SyncNotifier extends Notifier<SyncState> {
     serverName: p.get(K.warpName),
   );
 
+  /// What the service would be sent now, with the servers' credentials.
+  Future<pb.Snapshot> snapshot() async => (await _build(const {}, false, state.status?.apiRev)).snapshot;
+
   Future<BuiltSnapshot> _build(
     Set<String> retry,
     bool loadAll,

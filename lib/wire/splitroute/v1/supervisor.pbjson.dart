@@ -481,13 +481,48 @@ const CheckNetworkResponse$json = {
     {'1': 'network', '3': 1, '4': 1, '5': 8, '10': 'network'},
     {'1': 'internet', '3': 2, '4': 1, '5': 8, '10': 'internet'},
     {'1': 'dns', '3': 3, '4': 1, '5': 8, '10': 'dns'},
+    {'1': 'portal', '3': 4, '4': 1, '5': 8, '10': 'portal'},
+    {'1': 'clock_off_sec', '3': 5, '4': 1, '5': 3, '10': 'clockOffSec'},
   ],
 };
 
 /// Descriptor for `CheckNetworkResponse`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List checkNetworkResponseDescriptor = $convert.base64Decode(
     'ChRDaGVja05ldHdvcmtSZXNwb25zZRIYCgduZXR3b3JrGAEgASgIUgduZXR3b3JrEhoKCGludG'
-    'VybmV0GAIgASgIUghpbnRlcm5ldBIQCgNkbnMYAyABKAhSA2Rucw==');
+    'VybmV0GAIgASgIUghpbnRlcm5ldBIQCgNkbnMYAyABKAhSA2RucxIWCgZwb3J0YWwYBCABKAhS'
+    'BnBvcnRhbBIiCg1jbG9ja19vZmZfc2VjGAUgASgDUgtjbG9ja09mZlNlYw==');
+
+@$core.Deprecated('Use tryServersRequestDescriptor instead')
+const TryServersRequest$json = {
+  '1': 'TryServersRequest',
+  '2': [
+    {
+      '1': 'tunnels',
+      '3': 1,
+      '4': 3,
+      '5': 11,
+      '6': '.splitroute.v1.TunnelSpec',
+      '10': 'tunnels'
+    },
+    {'1': 'ids', '3': 2, '4': 3, '5': 9, '10': 'ids'},
+    {'1': 'tls_fingerprint', '3': 3, '4': 1, '5': 9, '10': 'tlsFingerprint'},
+    {'1': 'tls_fragment', '3': 4, '4': 1, '5': 8, '10': 'tlsFragment'},
+    {
+      '1': 'tls_record_fragment',
+      '3': 5,
+      '4': 1,
+      '5': 8,
+      '10': 'tlsRecordFragment'
+    },
+  ],
+};
+
+/// Descriptor for `TryServersRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List tryServersRequestDescriptor = $convert.base64Decode(
+    'ChFUcnlTZXJ2ZXJzUmVxdWVzdBIzCgd0dW5uZWxzGAEgAygLMhkuc3BsaXRyb3V0ZS52MS5UdW'
+    '5uZWxTcGVjUgd0dW5uZWxzEhAKA2lkcxgCIAMoCVIDaWRzEicKD3Rsc19maW5nZXJwcmludBgD'
+    'IAEoCVIOdGxzRmluZ2VycHJpbnQSIQoMdGxzX2ZyYWdtZW50GAQgASgIUgt0bHNGcmFnbWVudB'
+    'IuChN0bHNfcmVjb3JkX2ZyYWdtZW50GAUgASgIUhF0bHNSZWNvcmRGcmFnbWVudA==');
 
 @$core.Deprecated('Use tunSpecDescriptor instead')
 const TunSpec$json = {

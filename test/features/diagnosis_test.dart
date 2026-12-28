@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
+import 'package:fixnum/fixnum.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,12 +12,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
 import 'package:splitroute/core/widgets/basics.dart';
 import 'package:splitroute/core/widgets/dialogs.dart' show SprDialog;
+import 'package:splitroute/domain/describe.dart' show sessionProtocols;
 import 'package:splitroute/domain/warp.dart' show WarpAccount;
 import 'package:splitroute/features/more/warp_find.dart';
+import 'package:splitroute/link/daemon_link.dart' show tryServersApiRev;
 import 'package:splitroute/state/app_state.dart';
 import 'package:splitroute/state/diagnosis.dart';
 import 'package:splitroute/state/prefs.dart';
 import 'package:splitroute/state/services.dart';
+import 'package:splitroute/store/database.dart' show ServersCompanion;
 import 'package:splitroute/wire/splitroute/v1/supervisor.pb.dart' as pb;
 
 import '../support/harness.dart';
@@ -85,14 +91,14 @@ void main() {
       final again = find.text(fa ? 'بررسی دوباره' : 'Check again');
       await t.tap(again);
       await settle();
-      expect(find.textContaining(fa ? 'سرور شما پاسخ نمی‌دهد' : "Your server isn't answering"), findsOneWidget);
-      expect(t.getSize(find.ancestor(of: find.textContaining(fa ? 'سرور شما پاسخ نمی‌دهد' : "Your server isn't answering"), matching: find.byType(SprPanel)).first).height, height);
+      expect(find.textContaining(fa ? 'به سرور شما نمی‌رسیم' : "Your server can't be reached"), findsOneWidget);
+      expect(t.getSize(find.ancestor(of: find.textContaining(fa ? 'به سرور شما نمی‌رسیم' : "Your server can't be reached"), matching: find.byType(SprPanel)).first).height, height);
       await _shot('why_fail_$lang');
       h.service.logLines = ['\x1B[36mINFO\x1B[0m[0005] inbound/tun[tun-in]: inbound connection to private.example:443', '\x1B[31mERROR\x1B[0m[0009] outbound/vless[${c.read(serversProvider).servers.first.name}]: timeout'];
       await t.tap(find.byTooltip(fa ? 'گزارش' : 'Report'));
       await settle();
       final text = t.widget<SelectableText>(find.byType(SelectableText)).data!;
-      expect(text, contains('connection: fail (no_answer)'));
+      expect(text, contains('connection: fail (unreachable)'));
       expect(text, contains('Service log'));
       expect(text, contains('inbound connection to [hidden]'));
       expect(text, isNot(contains('private.example')));
@@ -120,6 +126,54 @@ void main() {
       await settle();
       expect((c.read(diagnosisProvider).finding?.why, c.read(diagnosisProvider).checks.last.mark), ('no_network', CheckMark.skipped));
       await _close(t);
+    });
+
+    testWidgets('what gets around a server that is cut off is found, used and checked ($lang)', (t) async {
+      final (h, c, settle) = await open(t, lang, size, prefs: {'vpnOn': true});
+      final fa = lang == 'fa';
+      h.service
+        ..apiRev = tryServersApiRev
+        ..latency['s1'] = null
+        ..ways.addAll({'try-fragment': 90, 's2': 140, 's3': 60});
+      await t.runAsync(() => (h.db.update(h.db.servers)..where((s) => s.id.equals('s1'))).write(const ServersCompanion(options: Value('{"type":"vless","tls":{"enabled":true}}'))));
+      await settle();
+      c.read(navProvider.notifier).go(Destination.more);
+      await settle();
+      final card = find.text(fa ? 'چرا کار نمی‌کند؟' : "Why isn't it working?");
+      await Scrollable.ensureVisible(t.element(card), alignment: 0.5);
+      await settle();
+      await t.tap(card);
+      await settle();
+      final d = c.read(diagnosisProvider);
+      expect(d.finding?.why, 'unreachable');
+      expect(d.fixes.map((f) => f.kind).take(4), [FixKind.fragment, FixKind.auto, FixKind.server, FixKind.server]);
+      expect(d.fixes[2].id, 's3', reason: 'the fastest first');
+      expect(h.service.tried.last.ids.take(4), ['s1', 'try-fragment', 'try-record', 'try-chrome']);
+      final sent = h.service.tried.last.tunnels;
+      expect(sent.any((x) => sessionProtocols.contains(x.protocol)), isFalse, reason: 'a sign-in is never tried');
+      expect(jsonDecode(utf8.decode(sent.firstWhere((x) => x.id == 'try-fragment').options)), {'type': 'vless', 'tls': {'enabled': true, 'fragment': true}});
+      await _shot('why_fixes_$lang');
+
+      h.service.latency['s1'] = 90;
+      await t.tap(find.widgetWithText(SprButton, fa ? 'استفاده' : 'Use').first);
+      await settle();
+      await settle();
+      expect((c.read(prefsProvider).get(K.tlsFragment), c.read(prefsProvider).get(K.tlsRecordFragment)), (true, false));
+      expect(h.service.applied!.tlsFragment, isTrue);
+      expect(find.text(fa ? 'درست شد' : 'Fixed'), findsOneWidget);
+      expect(c.read(diagnosisProvider).applying, isNull);
+      await _shot('why_fixed_$lang');
+
+      // Nothing answers: said so, and nothing is offered as working.
+      h.service.latency['s1'] = null;
+      h.service.ways.clear();
+      await t.runAsync(() => c.read(diagnosisProvider.notifier).run());
+      await settle();
+      expect(c.read(diagnosisProvider).fixes.where((f) => f.ms > 0), isEmpty);
+      expect(find.textContaining(fa ? 'هیچ راه یا سرور دیگری' : 'None of the other ways'), findsOneWidget);
+      await _shot('why_none_$lang');
+      await _close(t);
+      await t.pump(const Duration(seconds: 40)); // the stream's last wait before it tries again
     });
 
     testWidgets('a WARP address is searched for without the VPN, and used ($lang)', (t) async {
@@ -197,4 +251,37 @@ void main() {
       await _close(t);
     });
   }
+
+  testWidgets('with the VPN off a server is only blamed when it was tried', (t) async {
+    final (h, c, settle) = await open(t, 'en', const Size(910, 652));
+    Future<Check?> found() async {
+      final run = c.read(diagnosisProvider.notifier).run();
+      await settle();
+      await run;
+      return c.read(diagnosisProvider).finding;
+    }
+
+    // An older service can't try it.
+    h.service.latency['s1'] = null;
+    expect((await found())?.why, 'off');
+    h.service.network = pb.CheckNetworkResponse(network: true);
+    expect((await found())?.why, 'offline', reason: 'nothing says that the server answers');
+
+    h.service.apiRev = tryServersApiRev;
+    await c.read(syncProvider.notifier).sync.poll();
+    h.service.ways['s1'] = 50;
+    expect((await found())?.why, 'filtered');
+    h.service.network = pb.CheckNetworkResponse(network: true, internet: true, dns: true);
+    expect((await found())?.why, 'off');
+    h.service.ways.clear();
+    expect((await found())?.why, 'unreachable');
+    // What was only worth a look is the cause once the server doesn't answer.
+    h.service.network = pb.CheckNetworkResponse(network: true, internet: true, dns: true, clockOffSec: Int64(600));
+    expect((await found())?.why, 'clock');
+    h.service.network = pb.CheckNetworkResponse(network: true, portal: true);
+    expect((await found())?.why, 'portal');
+    expect(c.read(diagnosisProvider).fixes.single.kind, FixKind.portal);
+    await _close(t);
+    await t.pump(const Duration(seconds: 40)); // as above
+  });
 }

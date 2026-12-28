@@ -23,6 +23,8 @@ class FakeSupervisor extends SupervisorServiceBase {
   @override
   Future<CheckNetworkResponse> checkNetwork(ServiceCall call, CheckNetworkRequest request) async => throw GrpcError.unimplemented();
   @override
+  Stream<TestEvent> tryServers(ServiceCall call, TryServersRequest request) => throw GrpcError.unimplemented();
+  @override
   Stream<SpeedTestEvent> speedTest(ServiceCall call, SpeedTestRequest request) => throw GrpcError.unimplemented();
 
   int apiRev = requiredApiRev;

@@ -22,6 +22,9 @@ const lineTestApiRev = 44;
 /// The revision that can record which app, site and server the traffic belonged to.
 const usageApiRev = 49;
 
+/// The revision that tries servers beside the connection, and tells a network's sign-in page and a wrong clock.
+const tryServersApiRev = 51;
+
 /// One message either way: a snapshot carries every list's entries. The same bound as the service (`api.MaxMessage`).
 const maxMessage = 64 << 20;
 

@@ -404,7 +404,6 @@ class AppDatabase extends _$AppDatabase {
         position: at,
       ));
     }
-    if (!fresh && add.contains(BuiltinRule.threats)) await customStatement("INSERT OR REPLACE INTO meta (key, value) VALUES ('threats_added', 1)");
     await _renumber(profileId);
   }
 

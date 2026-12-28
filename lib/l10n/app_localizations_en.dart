@@ -3147,7 +3147,7 @@ class AppL10nEn extends AppL10n {
   String get moreWarpHint => 'Cloudflare\'s network';
 
   @override
-  String get moreWhyHint => 'Finds the problem';
+  String get moreWhyHint => 'Finds the problem and fixes it';
 
   @override
   String get moreLiveHint => 'What\'s open now';
@@ -3819,11 +3819,10 @@ class AppL10nEn extends AppL10n {
   String get whyAuthRefused => 'The server refused your sign-in.';
 
   @override
-  String get whyNoAnswer => 'Your server isn\'t answering. Try another one.';
+  String get whyNoAnswer => 'Your server isn\'t answering.';
 
   @override
-  String get whyFailed =>
-      'The server answers, but the connection failed. Try another one.';
+  String get whyFailed => 'The server answers, but the connection failed.';
 
   @override
   String get whyOff => 'Everything looks fine, but you\'re disconnected.';
@@ -3832,8 +3831,7 @@ class AppL10nEn extends AppL10n {
   String get whyWarpWaiting => 'WARP is still connecting.';
 
   @override
-  String get whyWebsites =>
-      'You\'re connected, but nothing gets through. Try another server.';
+  String get whyWebsites => 'You\'re connected, but nothing gets through.';
 
   @override
   String get whyWebsitesDns =>
@@ -3849,6 +3847,111 @@ class AppL10nEn extends AppL10n {
   @override
   String get whyRulesDirect =>
       'Your routing profile sends everything no rule matches outside the VPN.';
+
+  @override
+  String get whyUnreachable =>
+      'Your server can\'t be reached. It\'s down, or your network blocks it.';
+
+  @override
+  String get whyHandshake =>
+      'Your server is there, but the connection to it is cut. Your network may be blocking it.';
+
+  @override
+  String get whySubExpired =>
+      'The subscription this server is from has expired.';
+
+  @override
+  String get whySubData =>
+      'The subscription this server is from has no data left.';
+
+  @override
+  String get whyClock =>
+      'This device\'s clock is wrong, which some servers refuse. Turn on automatic date and time.';
+
+  @override
+  String get whyPortal =>
+      'This network wants you to sign in on its page first.';
+
+  @override
+  String get whyFixedTitle => 'Fixed';
+
+  @override
+  String get whyFixedDesc => 'You\'re connected, and websites open.';
+
+  @override
+  String get fixTitle => 'Ways to fix it';
+
+  @override
+  String get fixSearching => 'Trying other ways to connect';
+
+  @override
+  String fixTried(int done, int total) {
+    return '$done of $total';
+  }
+
+  @override
+  String get fixNone =>
+      'None of the other ways or servers answered. Try another network, such as mobile data.';
+
+  @override
+  String fixWorks(int ms) {
+    return 'Works now, $ms ms';
+  }
+
+  @override
+  String get fixReconnect => 'Connect again';
+
+  @override
+  String get fixWhole => 'Stop splitting the TLS handshake';
+
+  @override
+  String get fixChrome => 'Look like Chrome';
+
+  @override
+  String fixServer(String server) {
+    return 'Use $server';
+  }
+
+  @override
+  String get fixAuto => 'Switch to Auto';
+
+  @override
+  String get fixAutoDesc => 'Keeps you on a server that works.';
+
+  @override
+  String fixProvider(String name) {
+    return 'Renew $name';
+  }
+
+  @override
+  String get fixProviderDesc => 'Opens your provider\'s page.';
+
+  @override
+  String fixUpdate(String name) {
+    return 'Update $name';
+  }
+
+  @override
+  String get fixUpdateDesc => 'Your provider may have new addresses.';
+
+  @override
+  String get fixDns => 'Go back to the default DNS';
+
+  @override
+  String get fixDnsDesc => 'Removes the DNS servers you chose.';
+
+  @override
+  String get fixPortal => 'Open the sign-in page';
+
+  @override
+  String get fixPortalDesc =>
+      'Disconnects first. Connect again after you sign in.';
+
+  @override
+  String get fixApply => 'Use';
+
+  @override
+  String get fixOpen => 'Open';
 
   @override
   String get warpFind => 'Find a working address';
@@ -4616,10 +4719,6 @@ class AppL10nEn extends AppL10n {
   String threatToast(String site) {
     return 'Blocked $site, a known threat.';
   }
-
-  @override
-  String get threatsNewNotice =>
-      'Threat protection is on. It blocks known malware and phishing sites.';
 
   @override
   String get threatUnknownApp => 'Unknown program';

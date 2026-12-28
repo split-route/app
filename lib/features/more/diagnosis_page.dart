@@ -6,7 +6,9 @@ import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
+import '../../core/widgets/flag_icon.dart';
 import '../../core/widgets/page_scaffold.dart';
+import '../../core/widgets/toast.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../state/diagnosis.dart';
@@ -35,6 +37,12 @@ String findingText(AppL10n l, Check c) => switch (c.why) {
   'needs_auth' => l.whyNeedsAuth,
   'auth_refused' => l.whyAuthRefused,
   'no_answer' => l.whyNoAnswer,
+  'unreachable' => l.whyUnreachable,
+  'handshake' => l.whyHandshake,
+  'sub_expired' => l.whySubExpired,
+  'sub_data' => l.whySubData,
+  'clock' => l.whyClock,
+  'portal' => l.whyPortal,
   'failed' => l.whyFailed,
   'off' => l.whyOff,
   'warp_down' => l.homeWarpDown,
@@ -47,7 +55,8 @@ String findingText(AppL10n l, Check c) => switch (c.why) {
   _ => '',
 };
 
-/// "Why isn't it working?": every step between this device and a website, checked in order, and the first that fails explained.
+/// "Why isn't it working?": every step between this device and a website, checked in order, the first that fails explained, and what gets
+/// around it, each a button away.
 class DiagnosisPage extends ConsumerStatefulWidget {
   const DiagnosisPage({super.key});
 
@@ -75,7 +84,7 @@ class _DiagnosisPageState extends ConsumerState<DiagnosisPage> {
       'service_old' => (l.serviceUpdate, () => ref.read(serviceInstallProvider.notifier).run()),
       'blocked' || 'off' => (l.connect, () => ref.read(connectionProvider.notifier).toggle()),
       'needs_auth' || 'auth_refused' => (l.whySignIn, () => showSignIn(context, ref.read(effectiveServerIdProvider))),
-      'no_server' || 'server_settings' || 'no_answer' || 'failed' || 'websites' => (l.whyOpenServers, () => go(Destination.servers)),
+      'no_server' || 'server_settings' || 'unreachable' || 'handshake' || 'no_answer' || 'failed' || 'websites' || 'sub_expired' || 'sub_data' => (l.whyOpenServers, () => go(Destination.servers)),
       'warp_setup' || 'warp_down' => (l.whyOpenWarp, () => openWarp(context, ref)),
       'websites_dns' => (l.whyOpenAdvanced, () => go(Destination.advanced)),
       'rules_block' || 'rules_direct' => (l.whyOpenRouting, () => go(Destination.routing)),
@@ -89,23 +98,29 @@ class _DiagnosisPageState extends ConsumerState<DiagnosisPage> {
     final c = context.c;
     final d = ref.watch(diagnosisProvider);
     final finding = d.done ? d.finding : null;
-    final fix = finding == null ? null : _fix(l, finding);
+    final busy = d.applying != null;
+    // Where there are fixes that were tried, those are what to press.
+    final fix = finding == null || busy || d.fixes.isNotEmpty ? null : _fix(l, finding);
     final below = context.isCompact && Navigator.canPop(context);
     final again = SprButton(
       l.whyAgain,
-      kind: fix == null ? SprButtonKind.solid : SprButtonKind.outline,
-      busy: d.running,
+      kind: fix == null && d.fixes.isEmpty ? SprButtonKind.solid : SprButtonKind.outline,
+      busy: d.running || busy,
       height: below ? 48 : 38,
       onPressed: () => ref.read(diagnosisProvider.notifier).run(),
     );
     final mend = fix == null ? null : SprButton(fix.$1, kind: SprButtonKind.solid, height: below ? 48 : 38, onPressed: fix.$2);
-    final (icon, tone, title) = switch (finding?.mark) {
-      _ when !d.done => (LucideIcons.stethoscope, c.accent, l.whyChecking),
+    // While other ways are tried, what they are for is known.
+    final known = d.done ? finding : (d.searching ? d.finding : null);
+    final fixed = d.done && d.fixed && !busy;
+    final (icon, tone, title) = switch (known?.mark) {
+      _ when !d.done && known == null => (LucideIcons.stethoscope, c.accent, l.whyChecking),
+      _ when fixed => (LucideIcons.circleCheck, c.success, l.whyFixedTitle),
       CheckMark.fail => (LucideIcons.circleAlert, c.danger, l.whyFound),
       CheckMark.warn => (LucideIcons.triangleAlert, c.warning, l.whyMaybe),
       _ => (LucideIcons.circleCheck, c.success, l.whyFine),
     };
-    final text = !d.done ? l.whyCheckingDesc : (finding == null ? l.whyFineDesc : findingText(l, finding));
+    final text = !d.done && known == null ? l.whyCheckingDesc : (fixed ? l.whyFixedDesc : (known == null ? l.whyFineDesc : findingText(l, known)));
     return SprPageScaffold(
       title: l.whyTitle,
       leading: const ToolBack(),
@@ -144,12 +159,18 @@ class _DiagnosisPageState extends ConsumerState<DiagnosisPage> {
             ],
           ),
         ),
+        AnimatedSize(
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : kMed,
+          curve: Curves.easeOut,
+          alignment: Alignment.topCenter,
+          child: d.searching || d.fixes.isNotEmpty || d.done && d.total > 0 && finding != null ? Padding(padding: const EdgeInsets.only(top: 12), child: _Fixes(d)) : const SizedBox(width: double.infinity),
+        ),
         const SizedBox(height: 12),
         SprPanel(
           radius: Radii.card,
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: Column(children: [
-            for (final step in CheckStep.values) _Row(d.checks.where((c) => c.step == step).firstOrNull ?? Check(step, CheckMark.waiting)),
+            for (final step in CheckStep.values) _Row(d.checks.where((c) => c.step == step).firstOrNull ?? Check(step, CheckMark.waiting), told: known?.step == step),
           ]),
         ),
       ],
@@ -157,9 +178,107 @@ class _DiagnosisPageState extends ConsumerState<DiagnosisPage> {
   }
 }
 
+/// What gets around the finding: a row each with its button, the best first; while they are looked for, how far that is.
+class _Fixes extends ConsumerWidget {
+  const _Fixes(this.d);
+  final Diagnosis d;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppL10n.of(context);
+    final c = context.c;
+    final tried = d.fixes.any((f) => f.ms > 0 || f.kind == FixKind.auto);
+    return SprPanel(
+      radius: Radii.card,
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
+            child: Row(
+              children: [
+                Expanded(child: SprFadeText(d.searching ? l.fixSearching : l.fixTitle, style: AppText.heading.copyWith(color: c.ink))),
+                if (d.searching) Text(l.fixTried(d.tried, d.total), style: AppText.secondary.copyWith(color: c.inkSecondary)),
+              ],
+            ),
+          ),
+          if (d.searching)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(2),
+                child: LinearProgressIndicator(value: d.total == 0 ? null : d.tried / d.total, minHeight: 4, color: c.accent, backgroundColor: c.control),
+              ),
+            )
+          else if (d.total > 0 && !tried)
+            Padding(padding: const EdgeInsets.fromLTRB(20, 2, 20, 10), child: Text(l.fixNone, style: AppText.secondary.copyWith(color: c.inkSecondary, height: 1.45))),
+          for (final (i, f) in d.fixes.indexed) _FixRow(f, best: i == 0, busy: identical(d.applying, f), enabled: d.done && d.applying == null),
+        ],
+      ),
+    );
+  }
+}
+
+class _FixRow extends ConsumerWidget {
+  const _FixRow(this.fix, {required this.best, required this.busy, required this.enabled});
+  final Fix fix;
+  final bool best, busy, enabled;
+
+  Future<void> _apply(BuildContext context, WidgetRef ref) async {
+    final why = await ref.read(diagnosisProvider.notifier).apply(fix);
+    if (why != null && context.mounted) showErrorToast(context, AppL10n.of(context).subscriptionUpdateFailed, why);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppL10n.of(context);
+    final c = context.c;
+    final works = fix.ms > 0;
+    final flag = fix.kind == FixKind.server ? ref.watch(serversProvider.select((s) => s.servers.where((x) => x.id == fix.id).firstOrNull?.flag)) ?? '' : '';
+    final (icon, title, text, action) = switch (fix.kind) {
+      FixKind.reconnect => (LucideIcons.refreshCw, l.fixReconnect, '', l.fixReconnect),
+      FixKind.fragment => (LucideIcons.scissors, l.tlsFragment, '', l.fixApply),
+      FixKind.record => (LucideIcons.scissors, l.tlsRecordFragment, '', l.fixApply),
+      FixKind.whole => (LucideIcons.link, l.fixWhole, '', l.fixApply),
+      FixKind.chrome => (LucideIcons.fingerprint, l.fixChrome, '', l.fixApply),
+      FixKind.server => (LucideIcons.server, l.fixServer(fix.name), '', l.fixApply),
+      FixKind.auto => (LucideIcons.sparkles, l.fixAuto, l.fixAutoDesc, l.fixApply),
+      FixKind.provider => (LucideIcons.creditCard, l.fixProvider(fix.name), l.fixProviderDesc, l.fixOpen),
+      FixKind.updateSubscription => (LucideIcons.refreshCw, l.fixUpdate(fix.name), l.fixUpdateDesc, l.serviceUpdate),
+      FixKind.defaultDns => (LucideIcons.rotateCcw, l.fixDns, l.fixDnsDesc, l.fixApply),
+      FixKind.portal => (LucideIcons.logIn, l.fixPortal, l.fixPortalDesc, l.fixOpen),
+    };
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      child: Row(
+        children: [
+          SizedBox.square(dimension: 24, child: Center(child: flag.isEmpty ? Icon(icon, size: 18, color: works ? c.success : c.inkSecondary) : SprFlagIcon(flag, size: 22))),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong.copyWith(color: c.ink)),
+                const SizedBox(height: 2),
+                Text(works ? l.fixWorks(fix.ms) : text, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.secondary.copyWith(color: works ? c.success : c.inkSecondary)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          SprButton(action, kind: best ? SprButtonKind.solid : SprButtonKind.outline, busy: busy, onPressed: enabled ? () => _apply(context, ref) : null),
+        ],
+      ),
+    );
+  }
+}
+
 class _Row extends StatelessWidget {
-  const _Row(this.check);
+  const _Row(this.check, {required this.told});
   final Check check;
+
+  /// The card above says what was found here.
+  final bool told;
 
   @override
   Widget build(BuildContext context) {
@@ -196,7 +315,20 @@ class _Row extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 14),
-          Expanded(child: Text(name, style: AppText.body.copyWith(color: c.ink))),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: AppText.body.copyWith(color: c.ink)),
+                if (!told && (check.mark == CheckMark.fail || check.mark == CheckMark.warn) && findingText(l, check).isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2, bottom: 2),
+                    child: Text(findingText(l, check), style: AppText.secondary.copyWith(color: c.inkSecondary, height: 1.45)),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
           SprFadeText(word, style: AppText.secondary.copyWith(color: color)),
         ],
       ),

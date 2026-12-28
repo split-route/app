@@ -220,6 +220,18 @@ class SupervisorClient extends $grpc.Client {
     return $createUnaryCall(_$checkNetwork, request, options: options);
   }
 
+  /// TryServers (API rev 51) sends a request through each of the given servers, with an engine of its own, and streams each result as it is
+  /// known: with the VPN on or off, and nothing of the running connection changes. A server that signs in is refused (a login may be one
+  /// connection, or lock the account). Not with WARP before the servers, whose address it would show. One runs at a time.
+  $grpc.ResponseStream<$0.TestEvent> tryServers(
+    $0.TryServersRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createStreamingCall(
+        _$tryServers, $async.Stream.fromIterable([request]),
+        options: options);
+  }
+
   // method descriptors
 
   static final _$status =
@@ -332,6 +344,11 @@ class SupervisorClient extends $grpc.Client {
           '/splitroute.v1.Supervisor/CheckNetwork',
           ($0.CheckNetworkRequest value) => value.writeToBuffer(),
           $0.CheckNetworkResponse.fromBuffer);
+  static final _$tryServers =
+      $grpc.ClientMethod<$0.TryServersRequest, $0.TestEvent>(
+          '/splitroute.v1.Supervisor/TryServers',
+          ($0.TryServersRequest value) => value.writeToBuffer(),
+          $0.TestEvent.fromBuffer);
 }
 
 @$pb.GrpcServiceName('splitroute.v1.Supervisor')
@@ -510,6 +527,13 @@ abstract class SupervisorServiceBase extends $grpc.Service {
             ($core.List<$core.int> value) =>
                 $0.CheckNetworkRequest.fromBuffer(value),
             ($0.CheckNetworkResponse value) => value.writeToBuffer()));
+    $addMethod($grpc.ServiceMethod<$0.TryServersRequest, $0.TestEvent>(
+        'TryServers',
+        tryServers_Pre,
+        false,
+        true,
+        ($core.List<$core.int> value) => $0.TryServersRequest.fromBuffer(value),
+        ($0.TestEvent value) => value.writeToBuffer()));
   }
 
   $async.Future<$0.StatusResponse> status_Pre(
@@ -698,6 +722,14 @@ abstract class SupervisorServiceBase extends $grpc.Service {
 
   $async.Future<$0.CheckNetworkResponse> checkNetwork(
       $grpc.ServiceCall call, $0.CheckNetworkRequest request);
+
+  $async.Stream<$0.TestEvent> tryServers_Pre($grpc.ServiceCall $call,
+      $async.Future<$0.TryServersRequest> $request) async* {
+    yield* tryServers($call, await $request);
+  }
+
+  $async.Stream<$0.TestEvent> tryServers(
+      $grpc.ServiceCall call, $0.TryServersRequest request);
 }
 
 /// Tools are stateless: the parsers live in the core, so the app asks. They need no engine.

@@ -182,6 +182,17 @@ class FakeService implements ServiceApi {
   @override
   Future<pb.CheckNetworkResponse> checkNetwork() async => network;
 
+  /// What [tryServers] was asked, and what it finds: a server's time in ms, null (or absent) for no answer.
+  final tried = <pb.TryServersRequest>[];
+  final ways = <String, int?>{};
+  @override
+  Stream<pb.TestEvent> tryServers(pb.TryServersRequest request) async* {
+    tried.add(request);
+    for (final id in request.ids) {
+      yield pb.TestEvent(id: id, result: ways[id] == null ? pb.TestResult(error: 'Timeout') : pb.TestResult(ms: ways[id]));
+    }
+  }
+
   /// What [speedTest] gives; null never answers.
   Stream<pb.SpeedTestEvent> Function()? speed;
   @override

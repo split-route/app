@@ -5548,7 +5548,7 @@ abstract class AppL10n {
   /// No description provided for @moreWhyHint.
   ///
   /// In en, this message translates to:
-  /// **'Finds the problem'**
+  /// **'Finds the problem and fixes it'**
   String get moreWhyHint;
 
   /// No description provided for @moreLiveHint.
@@ -6760,13 +6760,13 @@ abstract class AppL10n {
   /// No description provided for @whyNoAnswer.
   ///
   /// In en, this message translates to:
-  /// **'Your server isn\'t answering. Try another one.'**
+  /// **'Your server isn\'t answering.'**
   String get whyNoAnswer;
 
   /// No description provided for @whyFailed.
   ///
   /// In en, this message translates to:
-  /// **'The server answers, but the connection failed. Try another one.'**
+  /// **'The server answers, but the connection failed.'**
   String get whyFailed;
 
   /// No description provided for @whyOff.
@@ -6784,7 +6784,7 @@ abstract class AppL10n {
   /// No description provided for @whyWebsites.
   ///
   /// In en, this message translates to:
-  /// **'You\'re connected, but nothing gets through. Try another server.'**
+  /// **'You\'re connected, but nothing gets through.'**
   String get whyWebsites;
 
   /// No description provided for @whyWebsitesDns.
@@ -6810,6 +6810,180 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Your routing profile sends everything no rule matches outside the VPN.'**
   String get whyRulesDirect;
+
+  /// No description provided for @whyUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server can\'t be reached. It\'s down, or your network blocks it.'**
+  String get whyUnreachable;
+
+  /// No description provided for @whyHandshake.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server is there, but the connection to it is cut. Your network may be blocking it.'**
+  String get whyHandshake;
+
+  /// No description provided for @whySubExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'The subscription this server is from has expired.'**
+  String get whySubExpired;
+
+  /// No description provided for @whySubData.
+  ///
+  /// In en, this message translates to:
+  /// **'The subscription this server is from has no data left.'**
+  String get whySubData;
+
+  /// No description provided for @whyClock.
+  ///
+  /// In en, this message translates to:
+  /// **'This device\'s clock is wrong, which some servers refuse. Turn on automatic date and time.'**
+  String get whyClock;
+
+  /// No description provided for @whyPortal.
+  ///
+  /// In en, this message translates to:
+  /// **'This network wants you to sign in on its page first.'**
+  String get whyPortal;
+
+  /// No description provided for @whyFixedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed'**
+  String get whyFixedTitle;
+
+  /// No description provided for @whyFixedDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re connected, and websites open.'**
+  String get whyFixedDesc;
+
+  /// No description provided for @fixTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Ways to fix it'**
+  String get fixTitle;
+
+  /// No description provided for @fixSearching.
+  ///
+  /// In en, this message translates to:
+  /// **'Trying other ways to connect'**
+  String get fixSearching;
+
+  /// No description provided for @fixTried.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total}'**
+  String fixTried(int done, int total);
+
+  /// No description provided for @fixNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None of the other ways or servers answered. Try another network, such as mobile data.'**
+  String get fixNone;
+
+  /// No description provided for @fixWorks.
+  ///
+  /// In en, this message translates to:
+  /// **'Works now, {ms} ms'**
+  String fixWorks(int ms);
+
+  /// No description provided for @fixReconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect again'**
+  String get fixReconnect;
+
+  /// No description provided for @fixWhole.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop splitting the TLS handshake'**
+  String get fixWhole;
+
+  /// No description provided for @fixChrome.
+  ///
+  /// In en, this message translates to:
+  /// **'Look like Chrome'**
+  String get fixChrome;
+
+  /// No description provided for @fixServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {server}'**
+  String fixServer(String server);
+
+  /// No description provided for @fixAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to Auto'**
+  String get fixAuto;
+
+  /// No description provided for @fixAutoDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps you on a server that works.'**
+  String get fixAutoDesc;
+
+  /// No description provided for @fixProvider.
+  ///
+  /// In en, this message translates to:
+  /// **'Renew {name}'**
+  String fixProvider(String name);
+
+  /// No description provided for @fixProviderDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens your provider\'s page.'**
+  String get fixProviderDesc;
+
+  /// No description provided for @fixUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update {name}'**
+  String fixUpdate(String name);
+
+  /// No description provided for @fixUpdateDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Your provider may have new addresses.'**
+  String get fixUpdateDesc;
+
+  /// No description provided for @fixDns.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back to the default DNS'**
+  String get fixDns;
+
+  /// No description provided for @fixDnsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes the DNS servers you chose.'**
+  String get fixDnsDesc;
+
+  /// No description provided for @fixPortal.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the sign-in page'**
+  String get fixPortal;
+
+  /// No description provided for @fixPortalDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnects first. Connect again after you sign in.'**
+  String get fixPortalDesc;
+
+  /// No description provided for @fixApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Use'**
+  String get fixApply;
+
+  /// No description provided for @fixOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get fixOpen;
 
   /// No description provided for @warpFind.
   ///
@@ -8100,12 +8274,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Blocked {site}, a known threat.'**
   String threatToast(String site);
-
-  /// No description provided for @threatsNewNotice.
-  ///
-  /// In en, this message translates to:
-  /// **'Threat protection is on. It blocks known malware and phishing sites.'**
-  String get threatsNewNotice;
 
   /// No description provided for @threatUnknownApp.
   ///

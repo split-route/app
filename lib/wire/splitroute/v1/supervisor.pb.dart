@@ -2030,11 +2030,15 @@ class CheckNetworkResponse extends $pb.GeneratedMessage {
     $core.bool? network,
     $core.bool? internet,
     $core.bool? dns,
+    $core.bool? portal,
+    $fixnum.Int64? clockOffSec,
   }) {
     final result = CheckNetworkResponse._();
     if (network != null) result.network = network;
     if (internet != null) result.internet = internet;
     if (dns != null) result.dns = dns;
+    if (portal != null) result.portal = portal;
+    if (clockOffSec != null) result.clockOffSec = clockOffSec;
     return result;
   }
 
@@ -2054,6 +2058,8 @@ class CheckNetworkResponse extends $pb.GeneratedMessage {
     ..aOB(1, _omitFieldNames ? '' : 'network')
     ..aOB(2, _omitFieldNames ? '' : 'internet')
     ..aOB(3, _omitFieldNames ? '' : 'dns')
+    ..aOB(4, _omitFieldNames ? '' : 'portal')
+    ..aInt64(5, _omitFieldNames ? '' : 'clockOffSec')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -2105,6 +2111,118 @@ class CheckNetworkResponse extends $pb.GeneratedMessage {
   $core.bool hasDns() => $_has(2);
   @$pb.TagNumber(3)
   void clearDns() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.bool get portal => $_getBF(3);
+  @$pb.TagNumber(4)
+  set portal($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasPortal() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearPortal() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $fixnum.Int64 get clockOffSec => $_getI64(4);
+  @$pb.TagNumber(5)
+  set clockOffSec($fixnum.Int64 value) => $_setInt64(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasClockOffSec() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearClockOffSec() => $_clearField(5);
+}
+
+class TryServersRequest extends $pb.GeneratedMessage {
+  factory TryServersRequest({
+    $core.Iterable<TunnelSpec>? tunnels,
+    $core.Iterable<$core.String>? ids,
+    $core.String? tlsFingerprint,
+    $core.bool? tlsFragment,
+    $core.bool? tlsRecordFragment,
+  }) {
+    final result = TryServersRequest._();
+    if (tunnels != null) result.tunnels.addAll(tunnels);
+    if (ids != null) result.ids.addAll(ids);
+    if (tlsFingerprint != null) result.tlsFingerprint = tlsFingerprint;
+    if (tlsFragment != null) result.tlsFragment = tlsFragment;
+    if (tlsRecordFragment != null) result.tlsRecordFragment = tlsRecordFragment;
+    return result;
+  }
+
+  TryServersRequest._();
+
+  factory TryServersRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      TryServersRequest()..mergeFromBuffer(data, registry);
+  factory TryServersRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      TryServersRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'TryServersRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
+      createEmptyInstance: TryServersRequest.$_createMessage)
+    ..pPM<TunnelSpec>(1, _omitFieldNames ? '' : 'tunnels',
+        subBuilder: TunnelSpec.$_createMessage)
+    ..pPS(2, _omitFieldNames ? '' : 'ids')
+    ..aOS(3, _omitFieldNames ? '' : 'tlsFingerprint')
+    ..aOB(4, _omitFieldNames ? '' : 'tlsFragment')
+    ..aOB(5, _omitFieldNames ? '' : 'tlsRecordFragment')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TryServersRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  TryServersRequest copyWith(void Function(TryServersRequest) updates) =>
+      super.copyWith((message) => updates(message as TryServersRequest))
+          as TryServersRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated('Use TryServersRequest() / TryServersRequest.new instead')
+  static TryServersRequest create() => TryServersRequest._();
+  static $pb.GeneratedMessage $_createMessage() => TryServersRequest._();
+  @$core.override
+  TryServersRequest createEmptyInstance() => TryServersRequest._();
+  @$core.pragma('dart2js:noInline')
+  static TryServersRequest getDefault() =>
+      _defaultInstance ??= $pb.GeneratedMessage.$_defaultFor<TryServersRequest>(
+          TryServersRequest.$_createMessage);
+  static TryServersRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $pb.PbList<TunnelSpec> get tunnels => $_getList(0);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<$core.String> get ids => $_getList(1);
+
+  @$pb.TagNumber(3)
+  $core.String get tlsFingerprint => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set tlsFingerprint($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasTlsFingerprint() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearTlsFingerprint() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.bool get tlsFragment => $_getBF(3);
+  @$pb.TagNumber(4)
+  set tlsFragment($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasTlsFragment() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearTlsFragment() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.bool get tlsRecordFragment => $_getBF(4);
+  @$pb.TagNumber(5)
+  set tlsRecordFragment($core.bool value) => $_setBool(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasTlsRecordFragment() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearTlsRecordFragment() => $_clearField(5);
 }
 
 class TunSpec extends $pb.GeneratedMessage {

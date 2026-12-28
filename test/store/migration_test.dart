@@ -433,13 +433,12 @@ void main() {
     expect(rules.firstWhere((x) => x.builtin == 'apps').enabled, isFalse);
   });
 
-  test('version 18 adds threat protection, on, after the rules ahead of the built-in ones, and says so once', () async {
+  test('version 18 adds threat protection, on, after the rules ahead of the built-in ones', () async {
     final dir = Directory.systemTemp.createTempSync('mig');
     addTearDown(() => dir.deleteSync(recursive: true));
     final file = File('${dir.path}/t.db');
     var db = AppDatabase(NativeDatabase(file));
     await db.select(db.profiles).get();
-    expect(await db.customSelect("SELECT 1 FROM meta WHERE key = 'threats_added'").get(), isEmpty, reason: 'a new install has nothing to be told');
     await db.close();
     // What version 17 left: no such rule or table, the ads rule by its old name, and the person's own rules, some with the names now taken.
     final r = raw.sqlite3.open(file.path);
@@ -467,7 +466,6 @@ void main() {
       expect(byId['ads']!.enabled, isTrue);
       expect([byId['own2']!.name, byId['own4']!.name], ['Threat protection (own 2)', 'Block ads and trackers (own 2)']);
       expect(await db.select(db.threatRows).get(), isEmpty);
-      expect(await db.customSelect("SELECT 1 FROM meta WHERE key = 'threats_added'").get(), hasLength(1));
       await db.close();
     }
   });

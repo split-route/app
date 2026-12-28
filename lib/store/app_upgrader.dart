@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/builtin_rules.dart';
-import '../state/prefs.dart' show D;
 import 'database.dart';
 import 'repository.dart';
 import 'secrets.dart';
@@ -53,12 +52,6 @@ final appUpgrades = <AppUpgrade>[
   }),
   // The speed and leak tests are rows of the database.
   AppUpgrade('0.15-test-runs-to-database', (c) => c.repo.moveTestRuns(), required: false),
-  // Threat protection was turned on in the profiles the person already had: Home says so once.
-  AppUpgrade('0.22-say-threat-protection', (c) async {
-    final added = (await c.db.customSelect("SELECT 1 FROM meta WHERE key = 'threats_added'").get()).isNotEmpty;
-    if (added) await c.prefs.setBool(D.threatsNew.name, true);
-    await c.db.customStatement("DELETE FROM meta WHERE key = 'threats_added'");
-  }, required: false),
 ];
 
 /// Brings the person's data up to this version: the database schema, then each [AppUpgrade] not done yet. `main` shows the upgrade

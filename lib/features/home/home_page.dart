@@ -27,7 +27,6 @@ import '../../state/services.dart' show apiProvider, internetBlockedProvider, ki
 import '../../state/services.dart' show autoModeRowsProvider;
 import '../../store/database.dart' show AutoMode;
 import '../../store/repository.dart' show AutoModeWithServers;
-import '../more/threats_page.dart' show ThreatBox;
 import '../more/warp_page.dart' show openWarp;
 import '../servers/auto_select.dart' show autoModeLabel;
 import '../servers/sign_in.dart';
@@ -279,7 +278,6 @@ class _HomePageState extends ConsumerState<HomePage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const UpdateBanner(),
-                  const ThreatBox(),
                   hero,
                   const SizedBox(height: 14),
                   if (!stacked)

@@ -149,10 +149,10 @@ final toolActions = <ControlAction>[
       };
     });
   }, reads: true),
-  ControlAction('diagnose', 'Finds why the connection does not work: checks the service, internet, server, sign-in, WARP, websites and rules in turn.', (ref, _) async => Plan(() async {
+  ControlAction('diagnose', 'Finds why the connection does not work: checks the service, internet, server, sign-in, WARP, websites and rules in turn, and tries what gets around it. It changes nothing.', (ref, _) async => Plan(() async {
     await ref.read(diagnosisProvider.notifier).run();
     final d = ref.read(diagnosisProvider);
-    return {'finding': d.finding?.step.name ?? 'nothing is wrong', if (d.error.isNotEmpty) 'error': d.error, 'checks': [for (final c in d.checks) {'step': c.step.name, 'result': c.mark.name, if (c.why.isNotEmpty) 'why': c.why}]};
+    return {'finding': d.finding?.step.name ?? 'nothing is wrong', if (d.error.isNotEmpty) 'error': d.error, if (d.fixes.isNotEmpty) 'fixes': [for (final f in d.fixes) {'fix': f.kind.name, if (f.kind == FixKind.server) 'server': f.name, if (f.ms > 0) 'latency_ms': f.ms}], 'checks': [for (final c in d.checks) {'step': c.step.name, 'result': c.mark.name, if (c.why.isNotEmpty) 'why': c.why}]};
   }), reads: true),
   ControlAction('traffic', 'How much went through in a range, by the VPN and past it, in bytes.', (ref, a) async => Plan(() async {
     final r = _rangeOf(a);

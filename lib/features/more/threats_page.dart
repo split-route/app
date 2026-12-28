@@ -23,7 +23,6 @@ import '../../state/prefs.dart';
 import '../../state/threats.dart';
 import '../connections/connections_page.dart' show ProgramIcon;
 import '../connections/connections_page.dart' show connectionKind;
-import '../home/home_widgets.dart' show HomeAlert;
 import '../routing/add_to_rule.dart' show showAddToRule;
 import 'tool_page.dart';
 
@@ -215,30 +214,4 @@ Future<void> showUnseenThreats(BuildContext context, WidgetRef ref) async {
     _asking = false;
   }
   if (context.mounted) unawaited(showUnseenThreats(context, ref));
-}
-
-/// On Home, once after the update that brought it: threat protection is on.
-class ThreatBox extends ConsumerWidget {
-  const ThreatBox({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.pref(D.threatsNew) || !ref.watch(threatsBlockedProvider)) return const SizedBox.shrink();
-    final l = AppL10n.of(context);
-    void done() => unawaited(ref.read(prefsProvider.notifier).set(D.threatsNew, false));
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: HomeAlert(
-        l.threatsNewNotice,
-        icon: LucideIcons.shieldCheck,
-        actions: [
-          (l.details, () {
-            done();
-            openThreats(context, ref);
-          }),
-          (l.close, done),
-        ],
-      ),
-    );
-  }
 }

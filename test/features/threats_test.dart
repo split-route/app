@@ -270,23 +270,12 @@ void main() {
     await app.end();
   });
 
-  testWidgets('an update that turned it on is said once, and not before its lists are there', (t) async {
-    final app = await _open(t, prefs: {'threatsNew': true});
-    final box = find.widgetWithText(HomeAlert, app.l.threatsNewNotice);
-    expect(box, findsOneWidget);
+  testWidgets('the page says when its lists are not there yet', (t) async {
+    final app = await _open(t);
     await t.runAsync(() => (app.h.db.update(app.h.db.rules)..where((r) => r.builtin.equals('threats'))).write(const RulesCompanion(fetchedAt: Value(null))));
-    await app.settle();
-    expect(box, findsNothing);
     app.c.read(navProvider.notifier).go(Destination.threats);
     await app.settle();
     expect(find.text(app.l.threatsNoLists), findsOneWidget);
-    await t.runAsync(() => (app.h.db.update(app.h.db.rules)..where((r) => r.builtin.equals('threats'))).write(RulesCompanion(fetchedAt: Value(DateTime.now()))));
-    app.c.read(navProvider.notifier).go(Destination.home);
-    await app.settle();
-    await t.tap(find.descendant(of: box, matching: find.text(app.l.close)));
-    await app.settle();
-    expect(box, findsNothing);
-    expect(app.c.read(prefsProvider).get(D.threatsNew), isFalse);
     await app.end();
   });
 

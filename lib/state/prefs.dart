@@ -193,9 +193,6 @@ abstract final class D {
   /// The stage of data and time each subscription's person was last told of (see `subscriptionAlerts`), as JSON.
   static const subAlerts = PrefKey<String>('subAlerts', '{}');
 
-  /// Threat protection came on with an update, and the person has not seen Home say so.
-  static const threatsNew = PrefKey<bool>('threatsNew', false);
-
   /// Up to when (ms since 1970) the blocked threats were looked at, and up to when their history was cleared (the service still has it).
   static const threatsSeen = PrefKey<int>('threatsSeen', 0);
   static const threatsCleared = PrefKey<int>('threatsCleared', 0);

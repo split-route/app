@@ -38,6 +38,10 @@ abstract interface class ServiceApi {
   Stream<pb.WarpScanEvent> warpScan(List<int> keys, {String serverName = ''});
   Future<pb.CheckNetworkResponse> checkNetwork();
 
+  /// Sends a request through each of the request's servers, beside the connection and with the VPN on or off, each result as it is known
+  /// (API rev 51); cancelling the subscription ends it.
+  Stream<pb.TestEvent> tryServers(pb.TryServersRequest request);
+
   /// Measures the line through the default server (API rev 44); cancelling the subscription ends the test.
   Stream<pb.SpeedTestEvent> speedTest();
 
@@ -118,6 +122,8 @@ class LinkedService implements ServiceApi {
       link.supervisor.warpScan(pb.WarpScanRequest(keys: keys, serverName: serverName), options: CallOptions(timeout: const Duration(minutes: 2)));
   @override
   Future<pb.CheckNetworkResponse> checkNetwork() => _call(() => link.supervisor.checkNetwork(pb.CheckNetworkRequest(), options: CallOptions(timeout: const Duration(seconds: 20))));
+  @override
+  Stream<pb.TestEvent> tryServers(pb.TryServersRequest request) => link.supervisor.tryServers(request, options: CallOptions(timeout: const Duration(minutes: 1)));
   @override
   Stream<pb.SpeedTestEvent> speedTest() => link.supervisor.speedTest(pb.SpeedTestRequest(), options: CallOptions(timeout: const Duration(minutes: 3)));
   @override
