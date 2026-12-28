@@ -172,6 +172,9 @@ void main() {
       c.read(navProvider.notifier).go(Destination.more);
       await settle();
       await _shot('more_empty_$tag');
+      // The speeds' names are where they will be with a result.
+      List<Rect> names() => [for (final n in locale == 'en' ? ['Download', 'Upload'] : ['دانلود', 'آپلود']) t.getRect(find.descendant(of: find.ancestor(of: find.text(locale == 'en' ? 'Speed test' : 'تست سرعت'), matching: find.byType(SprCard)), matching: find.text(n)))];
+      final empty = names();
 
       c.read(navProvider.notifier).go(Destination.speedTest);
       await settle();
@@ -259,6 +262,9 @@ void main() {
       c.read(navProvider.notifier).go(Destination.more);
       await settle();
       await _shot('more_$tag');
+      for (final (i, r) in names().indexed) {
+        expect((r.center - empty[i].center).distance, lessThan(4), reason: 'the empty card looks like the one with a result');
+      }
       expect(find.byType(TestedWith), findsNothing, reason: 'the card has the speeds alone');
       if (size.width == 1000 && theme == 'dark') {
         // Beside each other the cards keep one height, whatever the width does to their labels.

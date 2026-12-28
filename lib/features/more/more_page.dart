@@ -300,8 +300,8 @@ class _Speed extends ConsumerWidget {
                 const SizedBox(height: 16),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
-                  child: FractionallySizedBox(widthFactor: run == null ? 1 : .68, // beside its lines, once there are any
-                     child: EvenRow(speeds, gap: 10)),
+                  // Beside the lines, and in the same place before there are any.
+                  child: FractionallySizedBox(widthFactor: .68, child: EvenRow(speeds, gap: 10)),
                 ),
               ],
             ),

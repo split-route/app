@@ -259,7 +259,8 @@ class SpeedFigure extends StatelessWidget {
           const SizedBox(height: 2),
           AnimatedSwitcher(
             duration: Motion.medium,
-            layoutBuilder: (current, previous) => Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?current]),
+            // The empty text keeps the line's height when a number shrinks to fit.
+            layoutBuilder: (current, previous) => Stack(alignment: AlignmentDirectional.centerStart, children: [Text('', style: style), ...previous, ?current]),
             child: value == null && failure == null && wide
                 ? SpeedSkeleton(style, '00.0', wide: true)
                 : FittedBox(
