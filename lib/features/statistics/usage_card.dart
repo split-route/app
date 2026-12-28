@@ -5,7 +5,6 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:text_roller/text_roller.dart';
 
 import '../../core/format.dart';
 import '../../core/platform.dart' show isAndroid;
@@ -42,8 +41,11 @@ String usageByLabel(AppL10n l, UsageBy by) => switch (by) { UsageBy.app => l.usa
 
 /// The apps, sites or servers that used the most in a range; the rest are on [UsagePage].
 class UsageCard extends ConsumerStatefulWidget {
-  const UsageCard({super.key, required this.range});
+  const UsageCard({super.key, required this.range, required this.gap});
   final StatsRange range;
+
+  /// Above it, while it is there.
+  final double gap;
 
   @override
   ConsumerState<UsageCard> createState() => _UsageCardState();
@@ -66,7 +68,6 @@ class _UsageCardState extends ConsumerState<UsageCard> {
     // Not recorded (any more): what there is stays on show, an empty card doesn't.
     if (!(ref.pref(K.statistics) && ref.pref(K.usage)) && (rows?.isEmpty ?? true)) return const SizedBox.shrink();
     final names = UsageNames(l, ref);
-    final title = Text(l.usageCardTitle, style: AppText.heading.copyWith(color: c.ink));
     final tabs = SprSegmentTabs<UsageBy>(
       options: UsageBy.values,
       selected: chosen,
@@ -75,24 +76,23 @@ class _UsageCardState extends ConsumerState<UsageCard> {
       onChanged: ref.read(usageByProvider.notifier).choose,
     );
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: SprPanel(
-        radius: Radii.card,
-        padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.only(top: widget.gap),
+      child: SprCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (context.isCompact) ...[title, const SizedBox(height: 12), tabs] else Row(children: [Expanded(child: title), tabs]),
-          const SizedBox(height: 8),
+          SprCardHeader(l.usageCardTitle, trailing: context.isCompact ? null : tabs),
+          if (context.isCompact) ...[const SizedBox(height: Space.m), tabs],
+          const SizedBox(height: Space.s),
           if (rows == null)
             const SizedBox(height: 96)
           else if (rows.isEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
-              child: Text(l.usageEmpty, textAlign: TextAlign.center, style: AppText.body.copyWith(color: c.inkSecondary)),
+              padding: const EdgeInsets.symmetric(vertical: Space.xxl, horizontal: Space.l),
+              child: Text(l.usageEmpty, textAlign: TextAlign.center, style: context.t.body.copyWith(color: c.inkSecondary)),
             )
           else ...[
             for (final r in rows.take(_few)) UsageTile(r, by: by, names: names, most: rows.first.total, onTap: () => showUsageDetails(context, by, r)),
             if (rows.length > _few) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: Space.s),
               SprButton(l.usageShowAll(rows.length < usageListMax ? '${rows.length}' : '$usageListMax+'), onPressed: () => openTool(context, ref, Destination.usage, const UsagePage())),
             ],
           ],
@@ -121,16 +121,16 @@ class UsageNames {
   };
 
   Widget icon(UsageBy by, String key, AppColors c) {
-    Widget sign(IconData i) => Icon(i, size: 18, color: c.inkSecondary);
+    Widget sign(IconData i) => Icon(i, size: IconSize.l, color: c.inkSecondary);
     final flag = _servers[key]?.flag ?? '';
     return switch (by) {
       UsageBy.app when key == usageSpeedTests => sign(LucideIcons.gauge),
-      UsageBy.app => ProgramIcon(_app(key), known: key.isNotEmpty, size: 24),
+      UsageBy.app => ProgramIcon(_app(key), known: key.isNotEmpty, size: IconSize.xl),
       UsageBy.site => _SiteIcon(key),
       UsageBy.server => switch (key) {
-        usageDirect => Icon(actionIcon(RuleAction.direct), size: 18, color: actionTone(c, RuleAction.direct)),
+        usageDirect => Icon(actionIcon(RuleAction.direct), size: IconSize.l, color: actionTone(c, RuleAction.direct)),
         usageAuto => sign(LucideIcons.shuffle),
-        _ => flag.isEmpty ? sign(LucideIcons.server) : SprFlagIcon(flag, size: 20),
+        _ => flag.isEmpty ? sign(LucideIcons.server) : SprFlagIcon(flag, size: IconSize.l),
       },
     };
   }
@@ -146,8 +146,7 @@ class _SiteIcon extends ConsumerWidget {
 
 /// A number that rolls to its next value.
 Widget _amount(BuildContext context, String text, TextStyle style, Color color) =>
-    // A roller doesn't follow the system's text size by itself.
-    TextRoller(text, style: style.copyWith(color: color, fontSize: MediaQuery.textScalerOf(context).scale(style.fontSize!)));
+    SprRollText(text, style: style.tabular.copyWith(color: color));
 
 class _DownUp extends StatelessWidget {
   const _DownUp(this.row);
@@ -161,9 +160,9 @@ class _DownUp extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       textDirection: TextDirection.ltr,
       children: [
-        _amount(context, '↓ ${bytesText(row.down)}', AppText.secondary, color),
-        const SizedBox(width: 12),
-        _amount(context, '↑ ${bytesText(row.up)}', AppText.secondary, color),
+        _amount(context, '↓ ${bytesText(row.down)}', context.t.label, color),
+        const SizedBox(width: Space.m),
+        _amount(context, '↑ ${bytesText(row.up)}', context.t.label, color),
       ],
     );
   }
@@ -187,10 +186,10 @@ class UsageTile extends StatelessWidget {
     final name = names.name(by, row.key);
     final address = by == UsageBy.site && isUsageAddress(row.key);
     final tile = Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: Space.s),
       child: Row(children: [
-        SizedBox.square(dimension: 24, child: Center(child: names.icon(by, row.key, c))),
-        const SizedBox(width: 12),
+        SizedBox.square(dimension: IconSize.xl, child: Center(child: names.icon(by, row.key, c))),
+        const SizedBox(width: Space.m),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
@@ -202,15 +201,15 @@ class UsageTile extends StatelessWidget {
                   // An address keeps its order in Persian, on the side the names are on.
                   textDirection: address ? TextDirection.ltr : null,
                   textAlign: address && context.isRtl ? TextAlign.right : null,
-                  style: AppText.body.copyWith(color: c.ink),
+                  style: context.t.body.copyWith(color: c.ink),
                 ),
               ),
-              const SizedBox(width: 12),
-              _amount(context, bytesText(row.total), AppText.bodyStrong, c.ink),
+              const SizedBox(width: Space.m),
+              _amount(context, bytesText(row.total), context.t.bodyStrong, c.ink),
             ]),
-            const SizedBox(height: 6),
+            const SizedBox(height: Space.tight),
             ClipRRect(
-              borderRadius: BorderRadius.circular(2),
+              borderRadius: BorderRadius.circular(Radii.full),
               child: ColoredBox(
                 color: c.hairline,
                 child: TweenAnimationBuilder<double>(
@@ -218,11 +217,11 @@ class UsageTile extends StatelessWidget {
                   duration: chartMotion(context),
                   curve: Curves.easeOut,
                   builder: (_, share, bar) => FractionallySizedBox(alignment: AlignmentDirectional.centerStart, widthFactor: share, child: bar),
-                  child: SizedBox(height: 4, child: ColoredBox(color: c.accent)),
+                  child: SizedBox(height: Space.xs, child: ColoredBox(color: c.accent)),
                 ),
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: Space.xs),
             _DownUp(row),
           ]),
         ),
@@ -295,7 +294,7 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
     // An app's path (its package on Android) or a domain; a server's id says nothing to anyone.
     final copied = switch (of) { UsageBy.app => key == usageSpeedTests ? '' : key, UsageBy.site => key == usageOtherSites ? '' : key, UsageBy.server => '' };
     final rule = copied.isEmpty ? const <RuleMatch>[] : of == UsageBy.app ? [?appMatch(name, key)] : hostMatches(key);
-    final side = context.isCompact ? 16.0 : 24.0;
+    final side = context.isCompact ? Space.l : Space.xl;
     final dialog = SprDialog(
       title: name,
       subtitle: copied.isEmpty || copied == name ? null : copied,
@@ -311,20 +310,20 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
                   tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                   onPressed: _back,
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: Space.m),
                 names.icon(of, key, c),
               ],
             ),
       width: 460,
       scrollable: false,
       // The list goes to the edge, for its scrollbar to be beside the numbers and not on them, and has room for the rows' highlight.
-      bodyPadding: EdgeInsetsDirectional.fromSTEB(side - SprRowHighlight.reach, 4, 0, 20),
+      bodyPadding: EdgeInsetsDirectional.fromSTEB(side - SprRowHighlight.reach, Space.xs, 0, Space.l),
       trailing: copied.isEmpty
           ? null
           : Row(mainAxisSize: MainAxisSize.min, children: [
               if (rule.isNotEmpty) ...[
                 SprRoundButton(icon: LucideIcons.listPlus, size: SprSize.small, tooltip: l.ruleAddTo, onPressed: () => unawaited(showAddToRule(context, rule))),
-                const SizedBox(width: 6),
+                const SizedBox(width: Space.tight),
               ],
               SprRoundButton(
                 icon: LucideIcons.copy,
@@ -341,7 +340,7 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const SizedBox(height: 10),
+          const SizedBox(height: Space.m),
           Padding(
             padding: EdgeInsetsDirectional.only(start: SprRowHighlight.reach, end: side),
             child: Row(children: [
@@ -349,14 +348,14 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _amount(context, bytesText(now.total), AppText.heading, c.ink),
-                    const SizedBox(height: 4),
+                    _amount(context, bytesText(now.total), context.t.heading, c.ink),
+                    const SizedBox(height: Space.xs),
                     // Large text on a phone: smaller rather than cut.
                     FittedBox(fit: BoxFit.scaleDown, child: _DownUp(now)),
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: Space.m),
               SprSelect<StatsRange>(
                 options: StatsRange.values,
                 selected: range,
@@ -367,7 +366,7 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
               ),
             ]),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: Space.m),
           Padding(
             padding: EdgeInsetsDirectional.only(start: SprRowHighlight.reach, end: side),
             child: SprSegmentTabs<UsageBy>(
@@ -378,13 +377,13 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
               onChanged: (b) => setState(() => step.by = b),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: Space.s),
           if (rows == null)
             const SizedBox(height: 96)
           else if (rows.isEmpty)
             Padding(
-              padding: EdgeInsetsDirectional.fromSTEB(SprRowHighlight.reach, 32, side, 32),
-              child: Text(l.nothingRecorded, textAlign: TextAlign.center, style: AppText.body.copyWith(color: c.inkSecondary)),
+              padding: EdgeInsetsDirectional.fromSTEB(SprRowHighlight.reach, Space.xxl, side, Space.xxl),
+              child: Text(l.nothingRecorded, textAlign: TextAlign.center, style: context.t.body.copyWith(color: c.inkSecondary)),
             )
           else
             Flexible(
@@ -423,8 +422,8 @@ class UsageLimitNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 16),
-    child: Text(AppL10n.of(context).usageLimited(usageListMax), textAlign: TextAlign.center, style: AppText.secondary.copyWith(color: context.c.inkSecondary)),
+    padding: const EdgeInsets.symmetric(vertical: Space.l),
+    child: Text(AppL10n.of(context).usageLimited(usageListMax), textAlign: TextAlign.center, style: context.t.label.copyWith(color: context.c.inkSecondary)),
   );
 }
 
@@ -466,7 +465,7 @@ class _StatisticsOptions extends ConsumerWidget {
           enabled: on && !old,
           onChanged: (v) => set(K.usage, v),
         ),
-        SprFormRow(icon: Icon(LucideIcons.trash2, size: 17, color: context.c.danger), title: l.deleteStats, onTap: () => Navigator.pop(context, true)),
+        SprFormRow(icon: Icon(LucideIcons.trash2, size: IconSize.m, color: context.c.danger), title: l.deleteStats, onTap: () => Navigator.pop(context, true)),
       ]),
     );
   }

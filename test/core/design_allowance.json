@@ -3,22 +3,6 @@
   "style": 6,
   "alpha": 1
  },
- "features/home/exits_dialog.dart": {
-  "style": 5
- },
- "features/home/home_page.dart": {
-  "radius": 2,
-  "style": 4,
-  "alpha": 4,
-  "duration": 4
- },
- "features/home/home_widgets.dart": {
-  "duration": 4,
-  "alpha": 5,
-  "style": 14,
-  "radius": 4,
-  "fontSize": 1
- },
  "features/more/approval_dialog.dart": {
   "style": 2
  },
@@ -229,19 +213,6 @@
   "radius": 1,
   "color": 1,
   "alpha": 1
- },
- "features/statistics/statistics_page.dart": {
-  "style": 20,
-  "alpha": 18,
-  "color": 2,
-  "radius": 2,
-  "duration": 3,
-  "fontSize": 1
- },
- "features/statistics/usage_card.dart": {
-  "style": 9,
-  "fontSize": 1,
-  "radius": 1
  },
  "features/upgrade/wait_page.dart": {
   "style": 3,

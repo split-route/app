@@ -13,6 +13,7 @@ import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/grid.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../domain/describe.dart' show flagOf;
 import '../../l10n/app_localizations.dart';
@@ -37,9 +38,9 @@ import '../shared/update_widgets.dart';
 import 'exits_dialog.dart';
 import 'home_widgets.dart';
 
-const _metadataDuration = Duration(milliseconds: 280);
-const _titleDuration = Duration(milliseconds: 300);
-const _copyDuration = Duration(milliseconds: 1500);
+/// Between one letter of the title and the next, as it rolls to another state.
+const _titleStagger = Duration(milliseconds: 40);
+const _copyDuration = Duration(milliseconds: 1500); // "Copied" stands
 
 /// The address the world sees through the selected server, with the country of that address (not of the server: the two can differ, for
 /// example behind a CDN or a gateway that exits elsewhere).
@@ -208,119 +209,76 @@ class _HomePageState extends ConsumerState<HomePage> {
     // One address of all of them is there to copy, as a single server's is; else the row opens the list.
     final canCopy = on && (byServer ? exits.single : ip.hasValue && ip.value != null);
 
-    return HomeIdle(
-      idle: !on,
-      child: SprPageScaffold(
-        centerVertically: true,
-        header: context.isCompact ? _phoneHeader(context, l) : null,
-        children: [
-          LayoutBuilder(
-            builder: (context, box) {
-              final wide = box.maxWidth >= 630;
-              final stacked = box.maxWidth < kCardRowMin;
+    final modeTile = NavTile(
+      title: proxyMode ? l.modeProxy : l.modeTun,
+      note: sharing ? l.modeShared : (proxyMode ? l.modeProxyNote : l.modeTunNote),
+      icon: proxyMode ? LucideIcons.waypoints : (isAndroid ? LucideIcons.smartphone : LucideIcons.laptop), // all of this device
+      onTap: () => showConnectionMode(context),
+    );
+    final killTile = NavTile(
+      title: l.killSwitch,
+      note: !kill ? l.off : (proxyMode ? l.killSwitchProxyNote : (killAlways ? l.killSwitchTileAlways : l.killSwitchTileDrops)),
+      icon: kill && !proxyMode ? LucideIcons.shieldCheck : LucideIcons.shieldOff,
+      onTap: () => showKillSwitch(context),
+    );
 
-              final hero = _hero(
-                context,
-                wide: wide,
-                stacked: stacked,
-                phase: phase,
-                title: title,
-                pill: pill,
-                showLatency: on && !pooled,
-                alert: alert,
-                error: conn.error,
-                since: conn.since,
-                paused: paused,
-                server: server,
-                poolText: poolText,
-                ipText: ipText,
-                profileName: profile?.name ?? '',
-                canCopy: canCopy,
-                ip: byServer ? first?.ip : ip.value?.ip,
-                exitFlag: flagOf((byServer ? first?.country : ip.value?.country) ?? ''),
-                exitNetwork: (byServer ? first?.provider : ip.value?.provider) ?? '',
-                exits: exits,
-                autoMode: autoMode?.mode,
-              );
-
-              final speed = Row(
-                children: [
-                  Expanded(
-                    child: SpeedCard(download: true, live: on),
+    return SprPageScaffold(
+      centerVertically: true,
+      maxWidth: kDashboardMax,
+      header: context.isCompact ? _phoneHeader(context, l) : null,
+      children: [
+        const UpdateBanner(),
+        LayoutBuilder(
+          builder: (context, box) {
+            final stacked = box.maxWidth < kCardRowMin;
+            return SprGrid(
+              children: [
+                SprSpan(
+                  child: _hero(
+                    context,
+                    stacked: stacked,
+                    // A row of three or two needs the room; past it the names in it get some of what there is.
+                    detailsWidth: (box.maxWidth * .4).clamp(220.0, 360.0),
+                    phase: phase,
+                    title: title,
+                    pill: pill,
+                    showLatency: on && !pooled,
+                    alert: alert,
+                    error: conn.error,
+                    since: conn.since,
+                    paused: paused,
+                    server: server,
+                    poolText: poolText,
+                    ipText: ipText,
+                    profileName: profile?.name ?? '',
+                    canCopy: canCopy,
+                    ip: byServer ? first?.ip : ip.value?.ip,
+                    exitFlag: flagOf((byServer ? first?.country : ip.value?.country) ?? ''),
+                    exitNetwork: (byServer ? first?.provider : ip.value?.provider) ?? '',
+                    exits: exits,
+                    autoMode: autoMode?.mode,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: SpeedCard(download: false, live: on),
-                  ),
-                ],
-              );
-
-              // Beside the speed cards the mode and the kill switch sit one under the other, narrower in a smaller window; where the hero stacks too, they
-              // share a row under them.
-              final modeTile = NavTile(
-                title: proxyMode ? l.modeProxy : l.modeTun,
-                note: sharing ? l.modeShared : (proxyMode ? l.modeProxyNote : l.modeTunNote),
-                icon: proxyMode ? LucideIcons.waypoints : (isAndroid ? LucideIcons.smartphone : LucideIcons.laptop), // all of this device
-                tone: proxyMode ? c.violet : c.success,
-                noteIcon: sharing ? LucideIcons.share2 : null,
-                onTap: () => showConnectionMode(context),
-              );
-              final killTile = NavTile(
-                title: l.killSwitch,
-                note: !kill ? l.off : (proxyMode ? l.killSwitchProxyNote : (killAlways ? l.killSwitchTileAlways : l.killSwitchTileDrops)),
-                icon: kill && !proxyMode ? LucideIcons.shieldCheck : LucideIcons.shieldOff,
-                tone: kill && !proxyMode ? c.success : c.inkSecondary,
-                onTap: () => showKillSwitch(context),
-              );
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const UpdateBanner(),
-                  hero,
-                  const SizedBox(height: 14),
-                  if (!stacked)
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(child: speed),
-                          const SizedBox(width: 12),
-                          SizedBox(
-                            width: (box.maxWidth * .3).clamp(164.0, 230.0),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(child: modeTile),
-                                const SizedBox(height: 12),
-                                Expanded(child: killTile),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  else ...[
-                    speed,
-                    const SizedBox(height: 12),
-                    IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(child: modeTile),
-                          const SizedBox(width: 12),
-                          Expanded(child: killTile),
-                        ],
-                      ),
+                ),
+                SprSpan(wide: 4, narrow: 2, child: SpeedCard(download: true, live: on)),
+                SprSpan(wide: 4, narrow: 2, child: SpeedCard(download: false, live: on)),
+                // One under the other beside the speeds, or a row of their own.
+                if (stacked) ...[
+                  SprSpan(narrow: 2, child: modeTile),
+                  SprSpan(narrow: 2, child: killTile),
+                ] else
+                  SprSpan(
+                    wide: 4,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: SprGrid.gutterOf(box.maxWidth),
+                      children: [Expanded(child: modeTile), Expanded(child: killTile)],
                     ),
-                  ],
-                ],
-              );
-            },
-          ),
-        ],
-      ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 
@@ -330,17 +288,17 @@ class _HomePageState extends ConsumerState<HomePage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            ClipRRect(borderRadius: BorderRadius.circular(9), child: Image.asset('assets/app_icon.png', width: 34, height: 34)),
-            const SizedBox(width: 8),
-            Flexible(child: Text(l.appName, style: fontStyle(22, 800, context.c.ink, -0.3), maxLines: 1, overflow: TextOverflow.ellipsis)),
+            ClipRRect(borderRadius: BorderRadius.circular(Radii.row), child: Image.asset('assets/app_icon.png', width: 32, height: 32)),
+            const SizedBox(width: Space.s),
+            Flexible(child: Text(l.appName, style: wordmark(context.c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
           ],
         ),
       );
 
   Widget _hero(
       BuildContext context, {
-        required bool wide,
         required bool stacked,
+        required double detailsWidth,
         required Phase phase,
         required String title,
         required (String, Color) pill,
@@ -365,95 +323,40 @@ class _HomePageState extends ConsumerState<HomePage> {
     final on = phase == Phase.on;
     final noServers = ref.watch(serversProvider).servers.isEmpty;
 
-    final chevron = SprChevron(
-      size: 14,
-      color: c.inkSecondary.withValues(alpha: 0.6),
-    );
-
-    final powerSize = wide ? 88.0 : 84.0;
+    const chevron = SprChevron(size: IconSize.s);
+    final t = context.t;
 
     final status = Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        PowerButton(
-          phase: phase,
-          size: powerSize,
-          onPressed: () => toggleConnection(context, ref),
-        ),
-        SizedBox(width: wide ? 6 : 0),
+        PowerButton(phase: phase, onPressed: () => toggleConnection(context, ref)),
+        const SizedBox(width: Space.xs),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              // As tall as the power button's circle, and level with it: the button's box has 14 px of room for its ring around the circle.
-              Padding(
-                padding: const EdgeInsets.only(top: 18),
-                child: SizedBox(
-                height: powerSize - 8, // 4 px less at the top and bottom than the button: the header stays level, the timer comes closer
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      SprPill.status(
-                        pill.$1,
-                        tone: pill.$2,
-                        blink: phase == Phase.connecting,
-                      ),
-                      const SizedBox(height: 6),
-                      // Shrinks when the pill leaves it less room: Persian text and larger system text are taller.
-                      Flexible(child: _buildTitle(title, wide, c)),
-                    ],
-                  ),
-                ),
-              ),
-              ),
-
-              // Metadata stays below the centered header.
-              const SizedBox(height: 0),
-
+              SprPill.status(pill.$1, tone: pill.$2, blink: phase == Phase.connecting),
+              const SizedBox(height: Space.tight),
+              _buildTitle(title, t.display.copyWith(color: c.ink)),
+              const SizedBox(height: Space.xs),
+              // One line, there in every state, so that the card is as high in all of them.
               SizedBox(
-                height: 20,
+                height: t.body.fontSize! * t.body.height! + t.body.growth(context) + Space.xs,
                 child: _metadataSwitcher(
-                  child: on || paused != null
-                      ? Row(
-                    key: ValueKey(on ? 'clock-visible' : 'clock-paused'),
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        on ? LucideIcons.clock : LucideIcons.pause,
-                        size: 14,
-                        color: c.inkSecondary,
-                      ),
-                      const SizedBox(width: 8),
-                      SessionClock(since: since, until: on ? null : paused),
-                    ],
-                  )
-                      : const SizedBox.shrink(
-                    key: ValueKey('clock-hidden'),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              SizedBox(
-                height: 20,
-                child: _metadataSwitcher(
-                  child: showLatency
-                      ? const Align(alignment: AlignmentDirectional.centerStart, child: LatencyBadge(key: ValueKey('latency-badge')))
+                  child: on
+                      ? _meta(const ValueKey('on'), LucideIcons.clock, SessionClock(since: since), showLatency ? const LatencyBadge() : null)
                       : paused != null
-                      ? SprPressable(
-                    key: const ValueKey('stay-off'),
-                    onTap: () => ref.read(pauseProvider.notifier).end(),
-                    semanticLabel: l.stayOff,
-                    builder: (_, hover, _, _) => Text(l.stayOff, style: fontStyle(14, 600, c.accent).copyWith(decoration: hover ? TextDecoration.underline : null)),
-                  )
-                      : const SizedBox.shrink(
-                    key: ValueKey('subtitle-hidden'),
-                  ),
+                      ? _meta(
+                          const ValueKey('paused'),
+                          LucideIcons.pause,
+                          SessionClock(since: since, until: paused),
+                          SprPressable(
+                            onTap: () => ref.read(pauseProvider.notifier).end(),
+                            semanticLabel: l.stayOff,
+                            builder: (context, hover, _, focused) => focusRing(context, focused, Text(l.stayOff, style: t.bodyStrong.copyWith(color: c.accentText, decoration: hover ? TextDecoration.underline : null)), radius: Radii.control),
+                          ),
+                        )
+                      : const SizedBox.shrink(key: ValueKey('none')),
                 ),
               ),
             ],
@@ -465,12 +368,12 @@ class _HomePageState extends ConsumerState<HomePage> {
     // Several countries: their flags say more than one address of them would.
     final countries = exits.countries;
     final details = AnimatedContainer(
-      duration: const Duration(milliseconds: 400),
-      width: stacked ? null : (wide ? 250 : 220),
+      duration: Motion.medium,
+      width: stacked ? null : detailsWidth,
       decoration: BoxDecoration(
         // Over the green connected tint the translucent inset reads muddy gray-green: a clean surface reads better.
-        color: on ? c.surface.withValues(alpha: 0.7) : c.inset,
-        borderRadius: BorderRadius.circular(16),
+        color: on ? c.surface : Color.alphaBlend(c.inset, c.surface),
+        borderRadius: BorderRadius.circular(Radii.panel),
         border: Border.all(color: c.hairline),
       ),
       clipBehavior: Clip.antiAlias,
@@ -486,7 +389,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               // With no server at all the row invites adding one (a tap goes to the Servers tab either way).
               value: poolText ?? server?.name ?? (noServers ? l.addNewServer : l.noneSelected),
               icon: noServers ? LucideIcons.plus : LucideIcons.server,
-              tone: noServers ? c.accent : c.success,
+              tone: noServers ? c.accent : c.inkSecondary,
               trailing: chevron,
             ),
           ),
@@ -503,7 +406,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               trailing: exits.known.isNotEmpty && !canCopy ? chevron : null,
               badge: on && exitFlag.isNotEmpty ? exitFlag : null,
               network: on ? exitNetwork : '',
-              tone: c.accent,
+              tone: c.inkSecondary,
               skeleton: !on,
             ),
           ),
@@ -525,62 +428,63 @@ class _HomePageState extends ConsumerState<HomePage> {
       ),
     );
 
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 400),
-      curve: Curves.easeOut,
-      padding: EdgeInsets.all(wide ? 20 : 16),
-      decoration: BoxDecoration(
-        color: Color.alphaBlend(
-          c.success.withValues(alpha: on ? 0.07 : 0),
-          c.surface,
-        ),
-        borderRadius: BorderRadius.circular(Radii.hero),
-        border: Border.all(
-          color: on ? c.success.withValues(alpha: 0.3) : c.hairline,
-        ),
-      ),
+    return SprCard(
+      radius: Radii.hero,
+      tone: on ? c.success : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (stacked) ...[
             status,
-            const SizedBox(height: 16),
+            const SizedBox(height: Space.m),
             details,
           ] else
             Row(
               children: [
                 Expanded(child: status),
-                const SizedBox(width: 20),
+                const SizedBox(width: Space.l),
                 details,
               ],
             ),
           // Slides out from under the card's content, and back.
           AnimatedSwitcher(
             duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.medium,
-            switchInCurve: Curves.easeOut,
-            switchOutCurve: Curves.easeIn,
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
             transitionBuilder: (child, a) => SizeTransition(sizeFactor: a, alignment: Alignment.bottomCenter, child: FadeTransition(opacity: a, child: child)),
             child: alert == null
                 ? const SizedBox(width: double.infinity)
-                : Padding(key: ValueKey(alert), padding: const EdgeInsets.only(top: 16), child: _alert(context, alert, phase: phase, error: error)),
+                : Padding(key: ValueKey(alert), padding: const EdgeInsets.only(top: Space.l), child: _alert(context, alert, phase: phase, error: error)),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildTitle(String title, bool wide, AppColors c) {
-    return FittedBox(
-      child: SprRollText(
-        title,
-        style: fontStyle(wide ? 30 : 28, 700, c.ink),
-        options: TextRollerOptions(
-          motion: CurveMotion(time: _titleDuration),
-          stagger: const Duration(milliseconds: 40),
-        ),
-      ),
-    );
-  }
+  Widget _buildTitle(String title, TextStyle style) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: SprRollText(
+      title,
+      style: style,
+      options: const TextRollerOptions(motion: CurveMotion(time: Motion.medium), stagger: _titleStagger),
+    ),
+  );
+
+  /// The line under the title: how long, and one thing beside it. Smaller where it does not fit.
+  Widget _meta(Key key, IconData icon, Widget clock, Widget? beside) => FittedBox(
+    key: key,
+    fit: BoxFit.scaleDown,
+    alignment: AlignmentDirectional.centerStart,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: IconSize.s, color: context.c.inkSecondary),
+        const SizedBox(width: Space.tight),
+        clock,
+        if (beside != null) ...[const SizedBox(width: Space.m), beside],
+      ],
+    ),
+  );
 
   /// Why it isn't connected, or that the server doesn't answer, across the card, with what can be done about it.
   Widget _alert(BuildContext context, String text, {required Phase phase, required String? error}) {
@@ -612,15 +516,14 @@ class _HomePageState extends ConsumerState<HomePage> {
         SprButton(l.copy, onPressed: () => Clipboard.setData(ClipboardData(text: error))),
         SprButton(l.close, kind: SprButtonKind.solid, onPressed: () => Navigator.pop(context)),
       ],
-      child: SelectableText(error, style: AppText.mono(12, 500).copyWith(color: context.c.ink)),
+      child: SelectableText(error, style: context.t.mono.copyWith(color: context.c.ink)),
     );
   });
 
   Widget _metadataSwitcher({required Widget child}) {
     return ClipRect(
       child: AnimatedSwitcher(
-        duration: _metadataDuration,
-        reverseDuration: const Duration(milliseconds: 220),
+        duration: Motion.medium,
         switchInCurve: Curves.easeOutCubic,
         switchOutCurve: Curves.easeInCubic,
         transitionBuilder: _fadeSlideTransition,
@@ -661,10 +564,14 @@ class _HomePageState extends ConsumerState<HomePage> {
   }) {
     return SprPressable(
       onTap: onTap,
-      builder: (context, hover, _, _) => AnimatedContainer(
-        duration: Motion.medium,
-        color: hover ? context.c.hover : Colors.transparent,
-        child: childFor?.call(hover) ?? child,
+      builder: (context, hover, pressed, focused) => focusRing(
+        context,
+        focused,
+        AnimatedContainer(
+          duration: Motion.fast,
+          color: pressed ? context.c.control : (hover ? context.c.hover : context.c.hover.clear),
+          child: childFor?.call(hover) ?? child,
+        ),
       ),
     );
   }

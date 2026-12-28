@@ -79,6 +79,7 @@ Inter, with Vazirmatn behind it. The two densities are chosen by the context.
 | Grouped rows | `SprPanel` with `SprRow`s, or `SprSection` in settings |
 | A card's title | `SprCardHeader`: icon tile, title, hint, and one thing at the end |
 | A number that matters | `SprMetric`, with its unit; a blank bar while there is none, never a zero |
+| A small number under it | `SprFigure`: its label over its value |
 | A row in a list | `SprRow`; at least 48 tall, 56 for a finger |
 | A state or a short value | `SprPill`: `.status` has a dot, `.menu` an arrow |
 | Something is wrong here | `SprAlert`, with what can be done about it |
@@ -92,6 +93,7 @@ Every one that can be used has rest, hover, pressed, focused and disabled, and b
 - Do take a size, a color or a duration from a token. If none fits, the design is missing something: add it here first.
 - Do use `EdgeInsetsDirectional` and `AlignmentDirectional`: Persian mirrors the page. Addresses, amounts and times stay left to right.
 - Do reserve the room for what comes and goes, so that a new number or state moves nothing.
+- Do draw rolling text with `SprRollText`, never `TextRoller` itself: it keeps the old widths of its letters when the text size changes.
 - Don't make hover the only way to find an action.
 - Don't add a gradient, a blur, a glow or a shadow to a card.
 - Don't use green for download or amber for upload: they mean protected and attention.

@@ -121,7 +121,8 @@ class SprFigure extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     final t = context.t;
-    final style = t.bodyStrong.copyWith(color: c.ink);
+    // Two speeds share half a phone: a size that fits both, rather than one of them shrunk.
+    final style = (context.isTouch ? t.labelStrong : t.bodyStrong).copyWith(color: c.ink);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,

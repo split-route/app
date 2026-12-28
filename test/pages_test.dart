@@ -12,7 +12,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
 import 'package:splitroute/core/responsive.dart' show kCardRowMin, kCompactMax, kMediumMax;
-import 'package:splitroute/core/widgets/basics.dart' show SprSwitch;
+import 'package:splitroute/core/widgets/basics.dart' show SprFigure, SprSwitch;
 import 'package:splitroute/core/widgets/controls.dart' show SprSearchField;
 import 'package:splitroute/domain/snapshot_builder.dart' show killAlwaysRev;
 import 'package:splitroute/features/home/home_widgets.dart' show NavTile, SpeedCard;
@@ -131,7 +131,7 @@ void main() {
     for (final tip in ['Add servers', 'Scan QR code', 'QR code from an image', 'Settings']) {
       expect(find.byTooltip(tip), findsNothing, reason: tip);
     }
-    final icon = t.getRect(find.byWidgetPredicate((w) => w is Image && w.width == 34)), name = t.getRect(find.text('Split Route'));
+    final icon = t.getRect(find.byWidgetPredicate((w) => w is Image && w.width == 32)), name = t.getRect(find.text('Split Route'));
     expect((icon.left + name.right) / 2, closeTo(393 / 2, 1));
     c.read(navProvider.notifier).go(Destination.servers);
     await t.pump();
@@ -242,6 +242,7 @@ void main() {
     await t.pump();
     await t.pump(const Duration(milliseconds: 60));
     expect(dot(2, 5).radius, allOf(greaterThan(3), lessThan(4.5)), reason: 'on its way');
+    expect(dot(2, 4).radius, 3, reason: 'it appears where the pointer is, and does not come from another slot');
     await t.pump(const Duration(milliseconds: 300));
     expect([for (var b = 0; b < 4; b++) dot(b, 5).radius], everyElement(4.5));
     expect([dot(2, 5).color, dot(3, 5).color], [dot(0, 5).color, dot(1, 5).color], reason: 'a peak has the color of its average');
@@ -301,7 +302,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 10)); // drift closes its streams on a zero-length timer
   });
 
-  testWidgets('the three totals share a row while their titles fit, then take one each', (t) async {
+  testWidgets('the three totals share a row while their titles fit, then the peak goes under the other two', (t) async {
     final h = await t.runAsync(() => harness(prefsValues: {'locale': 'en', 'theme': 'dark'})) as Harness;
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -324,7 +325,7 @@ void main() {
     double top(String s) => t.getTopLeft(find.text(s)).dy;
     expect([top('Total upload'), top('Peak speed')], everyElement(top('Total download')));
     expect(t.getSize(find.text('Total download')).width, greaterThanOrEqualTo(t.renderObject<RenderParagraph>(find.text('Total download')).getMaxIntrinsicWidth(double.infinity)), reason: 'not cut');
-    expect(find.text('45.8 Mbps'), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is SprFigure && w.value == '45.8 Mbps'), findsOneWidget);
     expect(t.takeException(), isNull);
     final dir = Platform.environment['SHOTS'];
     if (dir != null) await expectLater(find.byType(SplitrouteApp), matchesGoldenFile(Uri.file('$dir/stat_small.png')));
@@ -333,7 +334,13 @@ void main() {
     expect(top('Total upload'), top('Total download'));
     t.view.physicalSize = const Size(kCompactMax, 640);
     await settle();
-    expect(top('Total upload'), greaterThan(top('Total download')));
+    // "Download" is the name of the peak's figure too.
+    double first(String s) => t.getTopLeft(find.text(s).first).dy;
+    expect(first('Upload'), first('Download'));
+    expect(top('Peak speed'), greaterThan(first('Download')));
+    for (final s in ['Download', 'Upload']) {
+      expect(t.getSize(find.text(s).first).width, greaterThanOrEqualTo(t.renderObject<RenderParagraph>(find.text(s).first).getMaxIntrinsicWidth(double.infinity)), reason: 'not cut');
+    }
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(minutes: 1));

@@ -648,7 +648,12 @@ class SprRollText extends StatelessWidget {
   static final _joined = RegExp('[\u0620-\u065F\u066E-\u06EF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFC]');
 
   @override
-  Widget build(BuildContext context) => _joined.hasMatch(value) ? SprFadeText(value, style: style, maxLines: 1) : TextRoller(value, style: (style ?? context.t.body).scaled(context), options: options);
+  Widget build(BuildContext context) {
+    if (_joined.hasMatch(value)) return SprFadeText(value, style: style, maxLines: 1);
+    final scaled = (style ?? context.t.body).scaled(context);
+    // It keeps the widths its characters had in the old size: in another one it starts anew.
+    return TextRoller(value, key: ValueKey((scaled.fontSize, scaled.fontWeight)), style: scaled, options: options);
+  }
 }
 
 /// The highlight of a row that has no room of its own at the sides: it goes [reach] past it, so what is in the row stays in line with

@@ -18,6 +18,7 @@ import 'package:splitroute/core/widgets/controls.dart';
 import 'package:splitroute/core/widgets/dialogs.dart';
 import 'package:splitroute/core/widgets/page_scaffold.dart';
 import 'package:splitroute/l10n/app_localizations.dart';
+import 'package:text_roller/text_roller.dart';
 
 import '../support/fonts.dart';
 
@@ -260,6 +261,20 @@ void main() {
       sizes.add(t.getSize(find.byType(SprMetric)));
     }
     expect(sizes, hasLength(1));
+    await _end(t);
+  });
+
+  testWidgets('a rolling number has the room of its letters after the text size changes', (t) async {
+    double width() => t.getSize(find.byType(TextRoller)).width;
+    const child = Row(children: [SprRollText('128.4', style: TextStyle(fontSize: 20))]);
+    await _show(t, density: Density.pointer, scale: 2, child: child);
+    final fresh = width();
+    await _end(t);
+    await _show(t, density: Density.pointer, child: child);
+    expect(width(), lessThan(fresh));
+    await _show(t, density: Density.pointer, scale: 2, child: child);
+    await t.pump(const Duration(seconds: 1));
+    expect(width(), closeTo(fresh, 0.5));
     await _end(t);
   });
 
