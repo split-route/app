@@ -17,7 +17,8 @@ abstract final class K {
   static const onboarded = PrefKey<bool>('onboarded', false); // the first-run page was finished
   static const speedUnit = PrefKey<String>('speedUnit', 'bits'); // bits | bytes
   static const showDisconnectMessage = PrefKey<bool>('showDisconnectMessage', false);
-  static const serverDownNotice = PrefKey<bool>('serverDownNotice', false); // a notification when the chosen server stops answering
+  static const serverDownNotice = PrefKey<bool>('serverDownNotice', true); // the person is told when the chosen server stops answering
+  static const leakWatch = PrefKey<bool>('leakWatch', true); // leak tests by themselves, and the person is told of a leak
   static const threatNotice = PrefKey<bool>('threatNotice', true); // a notification when a program tries to reach a known threat
   static const tlsFragment = PrefKey<bool>('tlsFragment', false);
   static const tlsRecordFragment = PrefKey<bool>('tlsRecordFragment', false);
@@ -38,6 +39,7 @@ abstract final class K {
   static const ruleOnOpen = PrefKey<bool>('ruleOnOpen', false);
   static const subLast = PrefKey<int>('subLast', 0); // when a subscription was last tried (ms since 1970), by itself or by hand, success or not
   static const blockStun = PrefKey<bool>('blockStun', false);
+  static const blockDnsBypass = PrefKey<bool>('blockDnsBypass', false);
   static const blockQuic = PrefKey<bool>('blockQuic', false);
   static const tlsFingerprint = PrefKey<String>('tlsFingerprint', '');
   static const dnsType = PrefKey<String>('dnsType', 'tcp');
@@ -196,6 +198,9 @@ abstract final class D {
   /// Up to when (ms since 1970) the blocked threats were looked at, and up to when their history was cleared (the service still has it).
   static const threatsSeen = PrefKey<int>('threatsSeen', 0);
   static const threatsCleared = PrefKey<int>('threatsCleared', 0);
+
+  /// The servers that are not safe and that the person agreed to use all the same, with the risks they had then, as JSON.
+  static const risksAgreed = PrefKey<String>('risksAgreed', '{}');
 
   /// When a paused connection comes back (ms since 1970); 0: no pause. Android's WatchService reads it too.
   static const pausedUntil = PrefKey<int>('pausedUntil', 0);

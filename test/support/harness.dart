@@ -286,7 +286,7 @@ Future<void> seed(Repository repo, AppDatabase db) async {
           id: s.id,
           name: s.name,
           protocol: protocol,
-          options: protocol == 'openvpn' ? 'client\nremote a.example 443 tcp\n' : '{"type":"$protocol"}',
+          options: protocol == 'openvpn' ? 'client\nremote a.example 443 tcp\n' : '{"type":"$protocol","tls":{"enabled":true}}', // safe (server_risk.dart)
           needsAuth: Value(s.needsAuth),
           subscriptionId: Value(s.groupId),
           country: Value(_country(s.flag)),
@@ -363,6 +363,7 @@ class FakeNative implements NativeApi {
   final quits = StreamController<void>.broadcast();
   final quitReplies = <bool>[];
   final notices = <(String, String)>[];
+  final noticeLinks = <String?>[];
   final cancelled = <String>[];
   var otherVpnUp = false;
   var windowShown = 0;
@@ -432,13 +433,34 @@ class FakeNative implements NativeApi {
   @override
   Future<String?> setLaunchAtLogin(bool on) async => null;
   @override
-  Future<void> notify(String title, String body, {String? id}) async => notices.add((title, body));
+  Future<void> notify(String title, String body, {String? id, String? link}) async {
+    notices.add((title, body));
+    noticeLinks.add(link);
+  }
   @override
   Future<void> cancelNotice(String id) async => cancelled.add(id);
   @override
   Future<void> requestNotifications() async {}
   @override
   Future<bool> otherVpn() async => otherVpnUp;
+
+  /// What [confirmOwner] answers, and how often it was asked.
+  var owner = true;
+  var ownerAsked = 0;
+  @override
+  Future<bool> confirmOwner({required String title, required String detail}) async {
+    ownerAsked++;
+    return owner;
+  }
+
+  final secretsCopied = <String>[];
+  @override
+  Future<void> copySecret(String text) async => secretsCopied.add(text);
+
+  /// Whether the window is kept out of screenshots now.
+  var screenSecure = false;
+  @override
+  Future<void> secureScreen(bool on) async => screenSecure = on;
 
   /// What [readQr] answers, and the paths it was asked about (null: the clipboard).
   List<String>? qr;

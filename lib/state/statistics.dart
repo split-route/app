@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,11 +22,21 @@ import 'site_icons.dart';
 /// service is reachable, and merges them (each field takes the larger value). The service always counts (Home's speeds come
 /// from it), but nothing is stored while [K.statistics] is off, nor which app, site and server it was while [K.usage] is.
 class TrafficLogNotifier extends Notifier<int> {
-  Timer? _timer;
+  Timer? _timer, _pruning;
+
+  /// How long the statistics are kept: the longest range shown is 13 weeks.
+  static const keptDays = 92;
 
   @override
   int build() {
-    ref.onDispose(() => _timer?.cancel());
+    ref.onDispose(() {
+      _timer?.cancel();
+      _pruning?.cancel();
+    });
+    // By the clock: with the recording off, or no service to ask, nothing new comes that would push the old out.
+    _pruning?.cancel();
+    _pruning = Timer.periodic(const Duration(hours: 6), (_) => unawaited(prune()));
+    unawaited(prune());
     final up = ref.watch(syncProvider.select((s) => s.link == LinkState.up));
     // A stream that (re)opens means the app may have missed buckets while it was away or the link was down: ask now, not at the next minute.
     ref.listen(watchLiveProvider, (_, live) {
@@ -37,6 +48,17 @@ class TrafficLogNotifier extends Notifier<int> {
       unawaited(pull());
     }
     return 0;
+  }
+
+  /// Deletes what is older than [keptDays].
+  Future<void> prune() async {
+    try {
+      final repo = ref.read(repoProvider), oldest = DateTime.now().subtract(const Duration(days: keptDays));
+      await repo.pruneTraffic(oldest.millisecondsSinceEpoch ~/ 300000);
+      await repo.pruneUsage(usageSlotOf(oldest));
+    } catch (e) {
+      debugPrint('statistics: ${e.runtimeType}'); // the next one tries again
+    }
   }
 
   Future<void> pull() async {
@@ -63,7 +85,6 @@ class TrafficLogNotifier extends Notifier<int> {
       if (r.entries.isEmpty) return;
       await repo.mergeUsage(usageRowsOf(r.entries));
       if (run != _deleted) return await repo.clearUsage();
-      await repo.pruneUsage(usageSlotOf(DateTime.now().subtract(const Duration(days: 92))));
       if (ref.mounted) state++;
     } catch (_) {
       // The next pull asks again.
@@ -124,7 +145,6 @@ class TrafficLogNotifier extends Notifier<int> {
             peakUp: Value(b.peakUp.toInt()),
           )
       ]);
-      await repo.pruneTraffic(DateTime.now().subtract(const Duration(days: 92)).millisecondsSinceEpoch ~/ 300000);
       state++;
     } catch (_) {
       // The next pull asks again from the newest bucket.

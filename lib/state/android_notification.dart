@@ -16,6 +16,7 @@ import 'connection.dart';
 import 'native_events.dart' show l10nFor;
 import 'pause.dart';
 import 'prefs.dart';
+import 'server_risk.dart' show unsafeServersProvider;
 import 'servers.dart';
 import 'services.dart';
 
@@ -54,13 +55,20 @@ class AndroidNotificationNotifier extends Notifier<void> {
         _core.invokeMethod<void>('openSignIn', {'title': refused ? l.pillSignInRejected : l.signInTitle, 'text': refused ? l.signInRejectedTap : l.signInNote}).catchError((_) {}),
       );
     });
-    ref.listen(warpSetupProvider, (_, then) {
-      if (then == null || WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) return;
+    void ask(String Function(AppL10n) title, String Function(AppL10n) text) {
+      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) return;
       final l = l10nFor(ref.read(prefsProvider).get(K.locale));
-      unawaited(_core.invokeMethod<void>('openSignIn', {'title': l.warpSetupTitle, 'text': l.warpSetupTap}).catchError((_) {}));
+      unawaited(_core.invokeMethod<void>('openSignIn', {'title': title(l), 'text': text(l)}).catchError((_) {}));
       // The tile may have raised the VPN, and nothing connects until the person has answered.
       _sent = 'on';
       unawaited(_push());
+    }
+
+    ref.listen(warpSetupProvider, (_, then) {
+      if (then != null) ask((l) => l.warpSetupTitle, (l) => l.warpSetupTap);
+    });
+    ref.listen(unsafeServersProvider, (_, q) {
+      if (q != null) ask((l) => l.riskAskTitle, (l) => l.riskAskTap);
     });
     ref.listen(syncProvider.select((s) => s.link), (_, link) {
       if (link == LinkState.down) unawaited(_revive());

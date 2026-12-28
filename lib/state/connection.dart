@@ -8,6 +8,7 @@ import '../link/service_installer.dart';
 import '../models/models.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'prefs.dart';
+import 'server_risk.dart';
 import 'services.dart';
 
 // ───────────────────────── Connection
@@ -149,6 +150,8 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
   void _turnOn() {
     if (_first() case final id? when ref.read(prefsProvider).get(D.selectedServer).isEmpty) ref.read(prefsProvider.notifier).set(D.selectedServer, id);
     if (ref.read(warpSetupProvider.notifier).ask(_chosen, _turnOn, connecting: true)) return;
+    final unsafe = ref.read(unsafeServersProvider.notifier);
+    if (unsafe.ask(unsafe.inUse(), _turnOn)) return;
     if (!isAndroid) return _start();
     // Android: the core already runs its control API without the VPN permission; connecting is where it is asked (a refusal leaves
     // the connection off).
@@ -174,6 +177,7 @@ class ConnectionNotifier extends Notifier<ConnectionState> {
   }
 
   /// Auto-connect's: nobody may be there to answer a question, so it fails (false) where [toggle] would ask one.
+  /// A server that is not safe is used without asking: no VPN at all would protect less.
   Future<bool> connectByItself() async {
     final p = ref.read(prefsProvider);
     if (p.get(D.selectedServer).isEmpty || ref.read(warpSetupProvider.notifier).neededToConnect(_chosen)) return false;

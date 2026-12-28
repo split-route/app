@@ -8,7 +8,7 @@ import '../support/harness.dart';
 
 void main() {
   for (final size in [const Size(1100, 900), const Size(393, 852)]) {
-    testWidgets('edit mode slides the rules aside and leaves Block IPv6 and the final route alone (${size.width.toInt()} wide)', (t) async {
+    testWidgets('edit mode slides the rules aside and leaves the final route alone; Block IPv6 and threat protection are not there (${size.width.toInt()} wide)', (t) async {
       final h = await t.runAsync(harness) as Harness;
       t.view.physicalSize = size;
       t.view.devicePixelRatio = 1;
@@ -21,7 +21,7 @@ void main() {
       }
 
       double x(String text) => t.getTopLeft(find.text(text)).dx;
-      final lan = x('Bypass LAN'), ipv6 = x('Block IPv6'), last = x('Final route');
+      final lan = x('Bypass LAN'), last = x('Final route');
       await t.tap(find.byTooltip('Edit rules'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 60));
@@ -31,7 +31,8 @@ void main() {
 
       expect(end, greaterThan(lan));
       expect(mid, inExclusiveRange(lan, end), reason: 'the row moves over time, not at once');
-      expect(x('Block IPv6'), ipv6);
+      expect(find.text('Block IPv6'), findsNothing);
+      expect(find.text('Threat protection'), findsNothing);
       expect(x('Final route'), last);
       await t.pumpWidget(const SizedBox());
       await t.pump(const Duration(seconds: 6));

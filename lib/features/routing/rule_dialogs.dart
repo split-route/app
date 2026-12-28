@@ -1080,6 +1080,7 @@ class _RouteTestFormState extends ConsumerState<RouteTestForm> {
           'list' => l.routeTestDecided(storedRuleTitle(l, ref.read(rulesProvider).rules, r.list)),
           'local' => l.routeTestDecided(l.builtinLan),
           'ipv6' => l.routeTestDecided(l.blockIpv6),
+          'dns_bypass' => l.routeTestDecided(l.blockDnsBypass),
           'bypass' => l.routeTestBypass(r.tunnel), // the service sends the server's name
           _ => l.routeTestNoMatch,
         };

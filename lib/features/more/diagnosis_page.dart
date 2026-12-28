@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -12,6 +13,7 @@ import '../../core/widgets/toast.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../state/diagnosis.dart';
+import '../../state/prefs.dart';
 import '../../state/service_install.dart';
 import '../servers/sign_in.dart' show showSignIn;
 import 'text_report.dart';
@@ -173,6 +175,10 @@ class _DiagnosisPageState extends ConsumerState<DiagnosisPage> {
             for (final step in CheckStep.values) _Row(d.checks.where((c) => c.step == step).firstOrNull ?? Check(step, CheckMark.waiting), told: known?.step == step),
           ]),
         ),
+        if (isMacOS || isAndroid) ...[
+          const SizedBox(height: 12),
+          SprSection(children: [SprToggleRow(title: l.serverDownNotify, subtitle: l.serverDownNotifyDesc, value: ref.pref(K.serverDownNotice), onChanged: (v) => ref.setPref(K.serverDownNotice, v))]),
+        ],
       ],
     );
   }

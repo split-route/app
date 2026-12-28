@@ -14,6 +14,7 @@ void openTool(BuildContext context, WidgetRef ref, Destination d, Widget page) {
   if (!context.isCompact) return ref.read(navProvider.notifier).go(d);
   Navigator.of(context).push(
     MaterialPageRoute<void>(
+      settings: RouteSettings(name: d.name),
       builder: (context) => Scaffold(
         backgroundColor: context.c.ground,
         body: FocusScope(
@@ -28,6 +29,16 @@ void openTool(BuildContext context, WidgetRef ref, Destination d, Widget page) {
       ),
     ),
   );
+}
+
+/// Whether the page [d] is the one on screen.
+bool toolIsOpen(BuildContext context, WidgetRef ref, Destination d) {
+  String? top;
+  Navigator.of(context).popUntil((r) {
+    top = r.settings.name;
+    return true; // only a look at the top one
+  });
+  return top == d.name || ref.read(navProvider).page == d;
 }
 
 /// Leaves a tool shown beside the sidebar for the page it was opened from.

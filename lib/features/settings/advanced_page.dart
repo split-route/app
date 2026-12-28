@@ -11,11 +11,13 @@ import '../../core/widgets/page_scaffold.dart';
 import '../../domain/dns_hosts.dart';
 import '../../domain/dns_list.dart';
 import '../../domain/fake_ip_range.dart';
-import '../../domain/snapshot_builder.dart' show networkRev, speedRev;
+import '../../domain/snapshot_builder.dart' show dnsBypassRev, networkRev, speedRev;
 import '../../domain/tun_exclude.dart';
 import '../../l10n/app_localizations.dart';
 import '../../link/daemon_link.dart' show LinkState;
 import '../../state/prefs.dart';
+import '../../state/rules.dart' show rulesProvider;
+import '../../state/security.dart' show ipv6RuleProvider;
 import '../../state/service_install.dart';
 import '../../state/services.dart';
 import 'dns_list_row.dart';
@@ -62,6 +64,7 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
     final set = ref.read(prefsProvider.notifier).set;
     final sync = ref.watch(syncProvider);
     final up = sync.link == LinkState.up;
+    final ipv6 = ref.watch(ipv6RuleProvider);
 
     // DNS: lists of resolvers, asked in turn; the tunnels' and the direct ones. A tunnel list nobody chose yet is the one resolver the
     // settings kept before lists.
@@ -128,7 +131,24 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
         if (!up && !outdated) SprSection(children: [SprFormRow(title: l.serviceUnavailableNote, icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning))]),
         if (up) ...[
           SprSection(title: l.traffic, children: [
+            SprToggleRow(
+              title: l.blockIpv6,
+              subtitle: l.builtinIpv6Desc,
+              value: ipv6?.enabled ?? false,
+              enabled: ipv6 != null,
+              onChanged: (v) => ref.read(rulesProvider.notifier).setEnabled(ipv6!.id, v),
+            ),
             SprToggleRow(title: l.blockStun, subtitle: l.blockStunDesc, value: p.get(K.blockStun), onChanged: (v) => set(K.blockStun, v)),
+            SprToggleRow(
+              title: l.blockDnsBypass,
+              subtitle: (sync.status?.apiRev ?? dnsBypassRev) < dnsBypassRev
+                  ? l.tunExcludeOldService
+                  : isAndroid
+                  ? '${l.blockDnsBypassDesc} ${l.blockDnsBypassAndroid}'
+                  : l.blockDnsBypassDesc,
+              value: p.get(K.blockDnsBypass),
+              onChanged: (v) => set(K.blockDnsBypass, v),
+            ),
             SprToggleRow(title: l.blockQuic, subtitle: l.blockQuicDesc, value: p.get(K.blockQuic), onChanged: (v) => set(K.blockQuic, v)),
           ]),
           SprSection(title: l.serverAccess, children: [

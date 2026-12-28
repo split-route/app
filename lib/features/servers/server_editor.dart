@@ -25,6 +25,7 @@ import '../../state/prefs.dart';
 import '../../state/services.dart';
 import '../../store/database.dart' as db;
 import '../../store/repository.dart' show StoreError;
+import '../shared/privacy.dart' show SecureScreen;
 import 'server_dialogs.dart' show Labeled;
 import 'server_form_view.dart';
 import 'warp_server.dart' show showWarpServer;
@@ -33,7 +34,7 @@ import 'warp_server.dart' show showWarpServer;
 /// Security) and as the JSON itself. What the form doesn't show is kept as it was. Saving checks the options through the core's
 /// own importer, which applies every refusal (a key that reads a file, a detour).
 Future<void> showEditServer(BuildContext context, Server s) =>
-    s.kind == warpServer ? showWarpServer(context) : showAppDialog<void>(context, (_) => _ServerEditor(server: s));
+    s.kind == warpServer ? showWarpServer(context) : showAppDialog<void>(context, (_) => SecureScreen(child: _ServerEditor(server: s)));
 
 class _ServerEditor extends ConsumerStatefulWidget {
   const _ServerEditor({required this.server});

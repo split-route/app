@@ -7,6 +7,7 @@ import '../../domain/deep_link.dart';
 import '../../l10n/app_localizations.dart';
 import '../../state/commands.dart';
 import '../../state/services.dart' show nativeProvider;
+import 'notices.dart' show noticePages;
 
 /// Whether one is on the screen: a page that opens link after link gets one question, not a pile.
 var _asking = false;
@@ -39,6 +40,7 @@ Future<void> runLinkCommand(BuildContext context, WidgetRef ref, AppCommand cmd)
     _asking = false;
   }
   final why = await commands.run(cmd);
+  if (cmd.action == AppAction.open && context.mounted) noticePages[cmd.name]?.call(context, ref);
   if (why == null) return;
   await native.showWindow();
   if (context.mounted) showToast(context, why);

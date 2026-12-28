@@ -24,6 +24,7 @@ extension DestinationMeta on Destination {
         Destination.usage => l.usageCardTitle,
         Destination.control => l.controlTitle,
         Destination.threats => l.threatsTitle,
+        Destination.security => l.secTitle,
       };
 
   IconData get icon => switch (this) {
@@ -45,5 +46,6 @@ extension DestinationMeta on Destination {
         Destination.usage => LucideIcons.chartNoAxesColumn,
         Destination.control => LucideIcons.bot,
         Destination.threats => LucideIcons.shieldAlert,
+        Destination.security => LucideIcons.shieldCheck,
       };
 }

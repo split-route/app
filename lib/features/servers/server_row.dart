@@ -16,9 +16,11 @@ import '../../domain/warp.dart' show warpServer;
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
+import '../../state/server_risk.dart' show serverRisksProvider;
 import '../../state/services.dart' show syncProvider;
 import 'server_editor.dart';
 import 'share_dialog.dart';
+import 'unsafe_server.dart';
 
 /// One server in a group: its state, latency and actions.
 class ServerRow extends ConsumerWidget {
@@ -60,6 +62,7 @@ class ServerRow extends ConsumerWidget {
     );
     // In use: carrying connections now. A pooled set shares them all; otherwise only the route's current server does.
     final inUse = inAuto == 2 || (inAuto == 1 && pooled);
+    final risks = ref.watch(serverRisksProvider.select((r) => r[server.id]));
     final n = ref.read(serversProvider.notifier);
     void test() => n.test(serverId: server.id);
     final share = shareMenuOf(l, server.kind);
@@ -193,6 +196,11 @@ class ServerRow extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  if (risks != null)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(start: 8),
+                      child: RiskBadge(onTap: () => showServerRisks(context, server.name, risks)),
+                    ),
                   if (hasPing)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(

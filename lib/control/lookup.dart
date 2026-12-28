@@ -4,6 +4,7 @@ import '../domain/deep_link.dart' show cleanLinkName;
 import '../domain/warp.dart' show warpServer;
 import '../state/connection.dart' show warpSetupProvider;
 import '../state/prefs.dart';
+import '../state/server_risk.dart' show unsafeServersProvider;
 import '../state/services.dart';
 import '../store/database.dart' as db;
 import '../store/repository.dart';
@@ -36,6 +37,13 @@ extension ControlLookup on Ref {
   /// Refuses a WARP nobody set up: using it would open a dialog and wait there.
   void needsWarp(String id) {
     if (id == warpServer && read(warpSetupProvider.notifier).needed(id)) throw const ControlError('WARP is not set up yet: use set_up_warp first.');
+  }
+
+  /// Says so when what was asked for waits for the person: only they can agree to a server that is not safe.
+  void unsafeAsked() {
+    if (read(unsafeServersProvider) != null) {
+      throw const ControlError('The server is not safe (see "risks" in get_server), so the app now asks the person whether to use it. Nothing has changed yet: ask them to answer in the app, then call status.');
+    }
   }
 }
 

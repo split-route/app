@@ -20,8 +20,10 @@ import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../state/deep_links.dart';
 import '../../state/native_events.dart';
+import '../../state/notices.dart';
 import '../../state/opened_files.dart';
 import '../../state/prefs.dart';
+import '../../state/server_risk.dart' show UnsafeQuestion, unsafeServersProvider;
 import '../../state/service_install.dart' show serviceInstallProvider, serviceUpdateDueProvider;
 import '../../state/services.dart' show killAlwaysProvider, nativeProvider;
 import '../../state/speed_test.dart' show speedTestProvider;
@@ -35,6 +37,7 @@ import '../more/control_page.dart';
 import '../more/diagnosis_page.dart';
 import '../more/leak_page.dart';
 import '../more/more_page.dart';
+import '../more/security_page.dart';
 import '../more/speed_page.dart';
 import '../more/threats_page.dart';
 import '../more/tool_page.dart';
@@ -43,6 +46,7 @@ import '../routing/routing_page.dart';
 import '../servers/add_flow.dart' show importFromLink, importOpenedFiles, pasteAndImport, qrScreenAndImport;
 import '../servers/servers_page.dart';
 import '../servers/sign_in.dart' show showSignIn;
+import '../servers/unsafe_server.dart' show showUnsafeQuestion;
 import '../servers/warp_server.dart' show showWarpSetup;
 import '../settings/about_page.dart';
 import '../settings/advanced_page.dart';
@@ -56,6 +60,7 @@ import '../statistics/statistics_page.dart';
 import '../statistics/usage_page.dart';
 import 'bottom_nav.dart';
 import 'link_command.dart';
+import 'notices.dart';
 import 'sidebar.dart';
 
 const _digits = [
@@ -102,6 +107,7 @@ class Shell extends ConsumerWidget {
           Destination.usage => const UsagePage(),
           Destination.control => const ControlPage(),
           Destination.threats => const ThreatsPage(),
+          Destination.security => const SecurityPage(),
         };
 
   /// A page change follows the navigation that was used. With the sidebar the pages are in a column, so the new page slides in from
@@ -174,6 +180,13 @@ class Shell extends ConsumerWidget {
     if (ok) then();
   }
 
+  /// A server that is not safe is about to be used for the first time: what was asked for goes on once the person agrees.
+  Future<void> _askUnsafe(BuildContext context, WidgetRef ref, UnsafeQuestion? q) async {
+    final n = ref.read(unsafeServersProvider.notifier);
+    if (q == null || !n.show()) return;
+    await n.answer(await showUnsafeQuestion(context, ref, q));
+  }
+
   /// Data or days running out: one subscription's own page is a tap away, where its provider named one.
   Future<void> _showSubscriptionAlerts(BuildContext context, WidgetRef ref, List<SubscriptionAlert> alerts) async {
     if (alerts.isEmpty) return;
@@ -221,6 +234,12 @@ class Shell extends ConsumerWidget {
         if (context.mounted) _askWarpSetup(context, ref, ref.read(warpSetupProvider));
       });
     }
+    ref.listen(unsafeServersProvider, (_, q) => _askUnsafe(context, ref, q));
+    if (ref.read(unsafeServersProvider) != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) _askUnsafe(context, ref, ref.read(unsafeServersProvider));
+      });
+    }
     ref.listen(unseenThreatsProvider, (_, t) {
       if (t.isNotEmpty) unawaited(showUnseenThreats(context, ref));
     });
@@ -228,6 +247,14 @@ class Shell extends ConsumerWidget {
     if (ref.read(unseenThreatsProvider).isNotEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (context.mounted) unawaited(showUnseenThreats(context, ref));
+      });
+    }
+    ref.listen(noticesProvider, (_, n) {
+      if (n.isNotEmpty) unawaited(showNotices(context, ref));
+    });
+    if (ref.read(noticesProvider).isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) unawaited(showNotices(context, ref));
       });
     }
     ref.listen(threatWatchProvider, (_, t) {

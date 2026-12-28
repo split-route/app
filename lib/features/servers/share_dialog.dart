@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,6 +23,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/services.dart' show repoProvider, secretsProvider;
 import '../routing/rule_dialogs.dart' show MiddleEllipsis;
+import '../shared/privacy.dart';
 
 /// One file a server can be exported as: its name in the Export menu, and what is written.
 typedef _Export = ({String label, String file, Uint8List bytes});
@@ -41,6 +41,7 @@ final bool _canShareSheet = isMobile || isMacOS;
 /// A server's share dialog: its link as a QR code and as text, and its files under Export. A server that only has files and has one
 /// (OpenVPN) is exported at once, without a dialog.
 Future<void> showShareServer(BuildContext context, WidgetRef ref, Server server) async {
+  if (!await confirmOwner(context, ref) || !context.mounted) return;
   final l = AppL10n.of(context);
   final row = (await ref.read(repoProvider).servers()).where((r) => r.id == server.id).firstOrNull;
   if (row == null || !context.mounted) return;
@@ -89,12 +90,12 @@ Future<void> showShareServer(BuildContext context, WidgetRef ref, Server server)
 /// A subscription's share dialog: its address as a QR code and as text.
 Future<void> showShareSubscription(BuildContext context, WidgetRef ref, Subscription sub) async {
   final url = ref.read(secretsProvider).subscriptionUrl(sub.id) ?? '';
-  if (url.isEmpty) return;
+  if (url.isEmpty || !await confirmOwner(context, ref) || !context.mounted) return;
   final l = AppL10n.of(context);
   await showAppDialog<void>(context, (_) => _ShareDialog(title: sub.name, text: url, note: l.shareSubscriptionNote, exports: const []));
 }
 
-class _ShareDialog extends StatefulWidget {
+class _ShareDialog extends ConsumerStatefulWidget {
   const _ShareDialog({required this.title, required this.text, required this.note, required this.exports, this.problem});
   final String title;
 
@@ -107,10 +108,10 @@ class _ShareDialog extends StatefulWidget {
   final String? problem;
 
   @override
-  State<_ShareDialog> createState() => _ShareDialogState();
+  ConsumerState<_ShareDialog> createState() => _ShareDialogState();
 }
 
-class _ShareDialogState extends State<_ShareDialog> {
+class _ShareDialogState extends ConsumerState<_ShareDialog> {
   final _card = GlobalKey();
   late final _code = widget.text == null ? null : _qr(widget.text!);
 
@@ -140,7 +141,7 @@ class _ShareDialogState extends State<_ShareDialog> {
         builder: (context, open, hover) => IgnorePointer(child: SprButton(l.export, icon: LucideIcons.fileDown, onPressed: () {})),
       ),
     };
-    return SprDialog(
+    return SecureScreen(child: SprDialog(
       title: widget.title,
       subtitle: code != null ? l.qrScanHint : null,
       width: 400,
@@ -190,7 +191,7 @@ class _ShareDialogState extends State<_ShareDialog> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                SprRoundButton(icon: LucideIcons.copy, tooltip: l.copy, size: 36, onPressed: () => _copy(context, text)),
+                SprRoundButton(icon: LucideIcons.copy, tooltip: l.copy, size: 36, onPressed: () => copySecret(context, ref, text)),
                 if (_canShareSheet) const SizedBox(width: 6),
                 if (_canShareSheet) SprRoundButton(icon: LucideIcons.share2, tooltip: l.share, size: 36, onPressed: () => _shareText(context, text)),
               ],
@@ -203,7 +204,7 @@ class _ShareDialogState extends State<_ShareDialog> {
           ),
         ],
       ),
-    );
+    ));
   }
 }
 
@@ -234,11 +235,6 @@ class _QrCard extends StatelessWidget {
       ),
     );
   }
-}
-
-Future<void> _copy(BuildContext context, String text) async {
-  await Clipboard.setData(ClipboardData(text: text));
-  if (context.mounted) showToast(context, AppL10n.of(context).copied);
 }
 
 Future<void> _shareText(BuildContext context, String text) =>

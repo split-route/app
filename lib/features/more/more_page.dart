@@ -19,6 +19,7 @@ import '../../models/models.dart';
 import '../../state/diagnosis.dart';
 import '../../state/leak_test.dart';
 import '../../state/prefs.dart';
+import '../../state/security.dart';
 import '../../state/speed_test.dart';
 import '../../state/statistics.dart';
 import '../../state/threats.dart';
@@ -28,6 +29,7 @@ import '../statistics/statistics_page.dart' show openStatistics;
 import 'control_page.dart';
 import 'diagnosis_page.dart';
 import 'leak_page.dart';
+import 'security_page.dart';
 import 'speed_page.dart';
 import 'speed_widgets.dart';
 import 'threats_page.dart';
@@ -99,6 +101,15 @@ class MorePage extends ConsumerWidget {
       glimpse: _Pill(protected ? l.on : l.off, protected ? c.success : c.inkSecondary),
       onTap: () => openThreats(context, ref),
     );
+    final bad = ref.watch(securityProvider).where((r) => r.count > 0 && !r.check.advice).length;
+    final security = _Tile(
+      icon: LucideIcons.shieldCheck,
+      tone: c.success,
+      title: l.secTitle,
+      hint: l.moreSecHint,
+      glimpse: _Pill(bad == 0 ? l.secGood : l.secCount(bad), bad == 0 ? c.success : c.warning),
+      onTap: () => openSecurity(context, ref),
+    );
     return SprPageScaffold(
       title: l.more,
       children: [
@@ -107,8 +118,8 @@ class MorePage extends ConsumerWidget {
           builder: (context, box) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: box.maxWidth >= kCardRowMin
-                ? [pair(1, const _Speed(), 1, const _Leaks()), gap, pair(2, warp, 3, why), gap, pair(3, site, 2, live), gap, if (controlSupported) pair(1, threats, 1, control) else threats, gap, browser]
-                : [const _Speed(), gap, const _Leaks(), gap, pair(1, warp, 1, live), gap, threats, gap, why, gap, site, gap, if (controlSupported) ...[control, gap], browser],
+                ? [pair(1, const _Speed(), 1, const _Leaks()), gap, pair(2, warp, 3, why), gap, if (controlSupported) ...[control, gap], pair(3, site, 2, live), gap, pair(1, threats, 1, security), gap, browser]
+                : [const _Speed(), gap, const _Leaks(), gap, pair(1, warp, 1, live), gap, if (controlSupported) ...[control, gap], pair(1, threats, 1, security), gap, why, gap, site, gap, browser],
           ),
         ),
       ],

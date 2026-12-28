@@ -17,6 +17,7 @@ import 'app_state.dart';
 import 'auto_connect.dart';
 import 'pause.dart';
 import 'prefs.dart';
+import 'server_risk.dart' show unsafeServersProvider;
 import 'services.dart';
 import 'updates.dart' show updateProvider;
 
@@ -130,6 +131,9 @@ class NativeEventsNotifier extends Notifier<void> {
     // Asked from the menu bar or a shortcut: the question is in the window.
     ref.listen(warpSetupProvider, (_, then) {
       if (then != null) unawaited(_native.showWindow());
+    });
+    ref.listen(unsafeServersProvider, (_, q) {
+      if (q != null) unawaited(_native.showWindow());
     });
     ref.listen(prefsProvider.select((p) => (p.get(D.profile), p.get(K.locale), p.get(D.vpnOn), p.get(D.traySpeed), p.get(D.trayTime), p.get(D.recentServers), p.get(D.proxyMode))), refresh);
     ref.listen(rulesProvider.select((s) => [for (final x in s.profiles) x.name].join('\u0000')), refresh);

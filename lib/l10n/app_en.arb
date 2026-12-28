@@ -355,7 +355,7 @@
   "deleteStatsMsg": "The recorded traffic is deleted. Counting goes on from now.",
   "statsOptions": "Statistics options",
   "statsRecord": "Record statistics",
-  "statsRecordDesc": "Counts the data you use.",
+  "statsRecordDesc": "Counts the data you use. Deleted after 3 months.",
   "statsTurnOn": "Turn on",
   "statsOff": "Recording stopped",
   "serversSkipped": "{count, plural, =1{1 server was skipped} other{{count} servers were skipped}}",
@@ -378,7 +378,7 @@
   "usageRange": "Time range",
   "usageNoMatchMsg": "Nothing here matches your search.",
   "usageRecord": "Record apps, sites and servers",
-  "usageRecordDesc": "Shows what used your data.",
+  "usageRecordDesc": "Shows what used your data. Deleted after 3 months.",
   "usageOldService": "The service is too old for this. Update it in Advanced settings.",
   "tipAvg": "{speed} avg",
   "@tipAvg": {
@@ -468,6 +468,9 @@
   "blockIpv6": "Block IPv6",
   "blockStun": "Block STUN",
   "blockStunDesc": "Stops browsers from showing your address through WebRTC",
+  "blockDnsBypass": "Block DNS bypass",
+  "blockDnsBypassDesc": "Stops apps from using their own encrypted DNS, which hides sites from your rules.",
+  "blockDnsBypassAndroid": "Turn Android's Private DNS off while this is on.",
   "blockQuic": "Block QUIC",
   "blockQuicDesc": "Browsers fall back to TCP, where rules can see the site name",
   "serverAccess": "Server access",
@@ -1429,7 +1432,7 @@
   "leakAddressLeak": "Sites see your own address.",
   "leakDnsLeak": "Your internet provider sees the names of the sites you open.",
   "leakWebrtcLeak": "Browser calls can show your address. Turn on Block STUN in Advanced.",
-  "leakIpv6Leak": "Sites see your own IPv6 address. Turn on Block IPv6 in Routing.",
+  "leakIpv6Leak": "Sites see your own IPv6 address. Turn on Block IPv6 in Advanced.",
   "leakCheckUnknown": "No clear answer. Try again in a moment.",
   "leakRule": "The test's site goes outside the VPN because of “{rule}”.",
   "@leakRule": {
@@ -1497,16 +1500,8 @@
   },
   "serverDownSwitch": "Switch to Auto",
   "serverDownNotify": "Notify when the server stops answering",
-  "serverDownNotifyDesc": "Only while the app isn't on screen.",
-  "serverDownNoticeAuto": "“{server}” stopped answering. Open the app to switch to Auto.",
-  "@serverDownNoticeAuto": {
-    "placeholders": {
-      "server": {
-        "type": "String"
-      }
-    }
-  },
-  "serverDownNotice": "“{server}” stopped answering. Open the app to choose another server.",
+  "serverDownNotifyDesc": "A notification, or a message in the app while it is open.",
+  "serverDownNotice": "“{server}” stopped answering. See why, and what gets you back online.",
   "@serverDownNotice": {
     "placeholders": {
       "server": {
@@ -2016,6 +2011,17 @@
   "threatsPageDesc": "Blocks known malware, phishing and crypto miner sites while the VPN is on. It is not an antivirus: it does not scan or remove files.",
   "threatsBlock": "Block known threats",
   "threatsNoLists": "Not blocking yet: its lists are still to be downloaded.",
+  "threatsDownloading": "Downloading its lists… {percent}",
+  "@threatsDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "threatsRetrying": "Download failed. It is tried again automatically.",
+  "leakWatch": "Check for leaks automatically",
+  "leakWatchDesc": "After connecting, when the server changes and every hour. You are told if something leaks. Each check asks the sites named in “About this test”.",
   "threatsNotify": "Notify me about programs",
   "threatsNotifyDesc": "When a program other than a browser tries to reach a threat",
   "threatsBlocked": "Blocked in the last 30 days",
@@ -2072,5 +2078,75 @@
   "threatShowFile": "Show in Finder",
   "threatAllow": "Allow this site…",
   "threatAdviceProgram": "If you don't recognize this program, quit it, delete it and scan this device with an antivirus app.",
-  "threatAdviceBrowser": "This was most likely a link or an ad on a web page. Close the page and don't enter passwords there."
+  "threatAdviceBrowser": "This was most likely a link or an ad on a web page. Close the page and don't enter passwords there.",
+  "riskBadge": "Not safe",
+  "riskTitle": "This server is not safe",
+  "riskIdentity": "It isn't checked that this is really your server. Someone on the way can stand in for it, and read or change your traffic.",
+  "riskPlain": "Your traffic to it is not encrypted. Anyone on the way can see which sites you open, and read what the sites don't encrypt themselves.",
+  "riskWeak": "Its encryption is old and weak. Someone on the way may read or change your traffic.",
+  "riskAdvice": "Use another server if you have one, or ask your provider for a safe one.",
+  "riskAskTitle": "Use a server that is not safe?",
+  "riskAskAuto": "{count, plural, =1{1 server that Auto can use is not safe:} other{{count} servers that Auto can use are not safe:}}",
+  "@riskAskAuto": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "riskAskYes": "Use anyway",
+  "riskAskTap": "Tap to answer",
+  "whyUnsafe": "The server is not safe. Answer the question in the app.",
+  "subPlainTitle": "This subscription is not safe",
+  "subPlainDesc": "Its address starts with http, so it is not encrypted. Someone on the way can see your servers or replace them. Ask your provider for an address that starts with https.",
+  "secTitle": "Security check",
+  "moreSecHint": "What could be safer",
+  "secCount": "{count} to check",
+  "@secCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "secGood": "Good",
+  "secAttention": "Needs attention",
+  "secTips": "Could be safer",
+  "secFine": "In order",
+  "secNoProblems": "No problems found",
+  "secTurnOn": "Turn on",
+  "secShow": "Show",
+  "secUpdate": "Update",
+  "secServers": "Servers",
+  "secServersBad": "{count, plural, =1{1 server is not safe.} other{{count} servers are not safe.}}",
+  "@secServersBad": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "secSubs": "Subscription addresses",
+  "secSubsBad": "{count, plural, =1{1 subscription is received without encryption.} other{{count} subscriptions are received without encryption.}}",
+  "@secSubsBad": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "secService": "Service version",
+  "secServiceBad": "The service is not the version this app came with.",
+  "secApp": "App version",
+  "secAppBad": "A newer version is available.",
+  "secProxy": "Login of the shared proxy",
+  "secProxyBad": "Anyone on your network can use your proxy without a password.",
+  "secKillBad": "If the VPN drops, your traffic goes out without it.",
+  "secThreatsBad": "Sites known for malware and phishing are not blocked.",
+  "secStunBad": "Websites can see your real address through WebRTC. Blocking it can stop calls in the browser.",
+  "secIpv6Bad": "On a network with IPv6, traffic can go around the VPN.",
+  "ownerTitle": "Confirm that it's you",
+  "ownerDetail": "What you share or export gives access to your servers.",
+  "ownerReason": "share or export your servers",
+  "ownerFailed": "It could not be confirmed that it's you."
 }

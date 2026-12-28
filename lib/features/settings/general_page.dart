@@ -121,7 +121,6 @@ class GeneralPage extends ConsumerWidget {
             ),
             if (p.get(K.disconnectOnSleep) && !p.get(K.killSwitch)) SprToggleRow(title: l.showDisconnectMessage, value: p.get(K.showDisconnectMessage), onChanged: (v) => set(K.showDisconnectMessage, v)),
             ],
-            if (isMacOS || isAndroid) SprToggleRow(title: l.serverDownNotify, subtitle: l.serverDownNotifyDesc, value: p.get(K.serverDownNotice), onChanged: (v) => set(K.serverDownNotice, v)),
             SprFormRow(
               title: l.testUrl,
               subtitle: testUrl,

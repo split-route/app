@@ -477,7 +477,7 @@ class DiagnosisNotifier extends Notifier<Diagnosis> {
       'Rules: ${rules.rules.length}, the rest: ${rules.finalAction.name}',
       'DNS: servers ${set(K.dnsList)}, direct ${set(K.dnsDirect)}, hosts ${set(K.dnsHosts)}, server\'s own ${on(K.preferServerDns)}, fake IP ${on(K.fakeIp)}, mDNS ${on(K.mdns)}, cache ${on(K.dnsCache)}, stale ${on(K.dnsStale)}',
       'TUN: stack ${p.get(K.tunStack).isEmpty ? 'default' : p.get(K.tunStack)}, MTU ${p.get(K.tunMtu) == 0 ? 'default' : p.get(K.tunMtu)}, excluded networks ${p.get(K.tunExclude).trim().isEmpty ? 'none' : 'some'}',
-      'Blocked: STUN ${on(K.blockStun)}, QUIC ${on(K.blockQuic)}; TLS: fingerprint ${set(K.tlsFingerprint)}, fragment ${on(K.tlsFragment)}, record fragment ${on(K.tlsRecordFragment)}',
+      'Blocked: STUN ${on(K.blockStun)}, DNS bypass ${on(K.blockDnsBypass)}, QUIC ${on(K.blockQuic)}; TLS: fingerprint ${set(K.tlsFingerprint)}, fragment ${on(K.tlsFragment)}, record fragment ${on(K.tlsRecordFragment)}',
       '',
       for (final c in state.checks) '${c.step.name}: ${c.mark.name}${c.why.isEmpty ? '' : ' (${c.why})'}',
       if (state.total > 0) 'Other ways tried: ${state.tried} of ${state.total}',

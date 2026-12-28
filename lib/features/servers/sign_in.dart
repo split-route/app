@@ -9,6 +9,7 @@ import '../../domain/snapshot_builder.dart' show Secret;
 import '../../l10n/app_localizations.dart';
 import '../../state/connection.dart' show connectionProvider;
 import '../../state/services.dart';
+import '../shared/privacy.dart' show SecureScreen;
 import 'server_dialogs.dart' show Labeled;
 
 /// Asks for the sign-in of a server that needs one (OpenVPN, OpenConnect, SSTP, IKEv2) and tries it. The sign-in goes to the service in the
@@ -66,7 +67,7 @@ class _SignInState extends ConsumerState<_SignIn> {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
-    return SprDialog(
+    return SecureScreen(child: SprDialog(
       title: l.signInTitle,
       subtitle: l.signInNote,
       width: 440,
@@ -86,6 +87,6 @@ class _SignInState extends ConsumerState<_SignIn> {
           Expanded(child: Text(l.signInRemember, style: AppText.body.copyWith(color: c.ink))),
         ]),
       ]),
-    );
+    ));
   }
 }

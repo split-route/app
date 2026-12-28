@@ -104,8 +104,12 @@ class AutomationNotifier extends Notifier<void> {
       final auto = p.get(K.ruleAutoUpdate), rules = await repo.rules(p.get(D.profile));
       // Threat protection came turned on, so its lists are fetched the first time whatever that setting says: without them it blocks nothing.
       final due = dueRules(auto ? rules : [for (final r in rules) if (r.builtin == BuiltinRule.threats.name && r.fetchedAt == null) r], now, defaultHours: p.get(K.ruleInterval), onOpen: auto && p.get(K.ruleOnOpen) && !_rulesOpened);
-      for (final id in due) {
-        await ref.read(rulesProvider.notifier).download(id);
+      final n = ref.read(rulesProvider.notifier);
+      final threats = rules.where((r) => r.builtin == BuiltinRule.threats.name).firstOrNull;
+      // Its first failure is followed by quicker tries; so is every start of the app while it has no lists yet.
+      final quick = threats != null && threats.enabled && (due.contains(threats.id) && threats.lastError.isEmpty || threats.fetchedAt == null && !_rulesOpened);
+      for (final id in {if (quick) threats.id, ...due}) {
+        if (!await n.download(id) && quick && id == threats.id && ref.mounted) unawaited(n.retryLater(id));
       }
       _rulesOpened = true;
     }

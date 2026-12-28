@@ -67,12 +67,12 @@ enum AppAction {
   static AppAction? of(String link) => values.where((a) => a.link == link).firstOrNull;
 }
 
-/// [name] is the server's or the profile's, else ''; [minutes] is a pause's.
+/// [name] is the server's, the profile's or the page's to open, else ''; [minutes] is a pause's.
 typedef AppCommand = ({AppAction action, String name, int minutes});
 
 const defaultPauseMinutes = 15, maxPauseMinutes = 24 * 60;
 
-/// The command in a link of ours, or null when it is none: `splitroute://open` (shows the app), `connect`, `disconnect`, `toggle`, `pause?minutes=<1-1440>`,
+/// The command in a link of ours, or null when it is none: `splitroute://open` (shows the app; `open?page=<name>` one of its pages), `connect`, `disconnect`, `toggle`, `pause?minutes=<1-1440>`,
 /// `servers/use?name=<name>`, `routing/profile?name=<name>`, `update-subs`, `test`.
 AppCommand? parseCommandLink(String raw) {
   final text = raw.trim();
@@ -82,7 +82,7 @@ AppCommand? parseCommandLink(String raw) {
   final action = AppAction.of('${uri.host}${uri.path}'.toLowerCase().replaceFirst(RegExp(r'/$'), ''));
   if (action == null) return null;
   final q = _query(uri);
-  final name = cleanLinkName(q['name'] ?? '');
+  final name = cleanLinkName(q[action == AppAction.open ? 'page' : 'name'] ?? '');
   if ((action == AppAction.server || action == AppAction.profile) && name.isEmpty) return null;
   final minutes = q['minutes'] == null ? defaultPauseMinutes : int.tryParse(q['minutes']!);
   if (minutes == null || minutes < 1 || minutes > maxPauseMinutes) return null;

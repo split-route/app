@@ -5,12 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // ───────────────────────── Navigation
 
-enum Destination { home, servers, routing, statistics, more, general, advanced, about, connections, speedTest, leakTest, warp, diagnosis, licenses, logs, usage, control, threats }
+enum Destination { home, servers, routing, statistics, more, general, advanced, about, connections, speedTest, leakTest, warp, diagnosis, licenses, logs, usage, control, threats, security }
 
 const mainPages = [Destination.home, Destination.servers, Destination.routing, Destination.statistics, Destination.more];
 /// The rest, the tools, are in neither list: they open from More (the licenses from About, the logs from Advanced, the usage from Statistics), which is chosen in the
 /// navigation meanwhile.
-const toolPages = [Destination.connections, Destination.speedTest, Destination.leakTest, Destination.warp, Destination.diagnosis, Destination.licenses, Destination.logs, Destination.usage, Destination.control, Destination.threats];
+const toolPages = [Destination.connections, Destination.speedTest, Destination.leakTest, Destination.warp, Destination.diagnosis, Destination.licenses, Destination.logs, Destination.usage, Destination.control, Destination.threats, Destination.security];
 
 const settingsPages = [Destination.general, Destination.advanced, Destination.about];
 

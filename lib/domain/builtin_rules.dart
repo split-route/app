@@ -60,6 +60,10 @@ enum BuiltinRule {
     _ => null,
   };
 
+  /// A setting of the app more than a rule: it has its switch elsewhere (Advanced, the threat protection page), one for every profile, only
+  /// blocks, and is not among the rules on the Routing page.
+  bool get isSetting => this == ipv6 || this == threats;
+
   /// Apple's services are a macOS rule; the apps one is where the installed apps can be listed (macOS, Android).
   bool get offered => switch (this) {
     apple => isMacOS,

@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.service.quicksettings.Tile
@@ -103,14 +104,15 @@ class ConnectTile : TileService() {
             post(ctx, title, text, CoreService.CHANNEL, R.string.notif_channel, NotificationManager.IMPORTANCE_LOW)
         }
 
-        /** A notification that opens the app, with a sound: the person is not looking at it. One with an [id] stands beside the others. */
-        fun alert(ctx: Context, title: String, text: String, id: String?) =
-            post(ctx, title, text, "alerts", R.string.alert_channel, NotificationManager.IMPORTANCE_DEFAULT, id)
+        /** A notification that opens the app, with a sound: the person is not looking at it. One with an [id] stands beside the others; a [link] opens its page. */
+        fun alert(ctx: Context, title: String, text: String, id: String?, link: String?) =
+            post(ctx, title, text, "alerts", R.string.alert_channel, NotificationManager.IMPORTANCE_DEFAULT, id, link)
 
         fun cancelAlert(ctx: Context, id: String) = ctx.getSystemService(NotificationManager::class.java).cancel(id, SIGN_IN_NOTIFICATION)
 
-        private fun post(ctx: Context, title: String, text: String, channel: String, channelName: Int, importance: Int, tag: String? = null) {
+        private fun post(ctx: Context, title: String, text: String, channel: String, channelName: Int, importance: Int, tag: String? = null, link: String? = null) {
             val i = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            if (link != null) i.setAction(Intent.ACTION_VIEW).setData(Uri.parse(link)) // MainActivity.take reads it, and it keeps the intents apart
             val nm = ctx.getSystemService(NotificationManager::class.java)
             val open = PendingIntent.getActivity(
                 ctx, 3, i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,

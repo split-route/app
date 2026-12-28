@@ -21,13 +21,14 @@ import '../../state/app_state.dart';
 import '../../state/services.dart' show repoProvider, secretsProvider;
 import '../../store/database.dart' show SubscriptionsCompanion;
 import '../../store/repository.dart' show StoreError;
+import '../shared/privacy.dart' show SecureScreen;
 import 'server_form_view.dart';
 
 /// The add dialog for one way of adding: a subscription, or a pasted text and a hand-made server (the two tabs).
 /// [url] and [text] fill the form when an import that could not finish hands over to it.
-Future<void> showAddSubscription(BuildContext context, {String url = ''}) => showAppDialog<void>(context, (_) => _AddServersDialog(tabs: const [_Tab.subscription], url: url));
-Future<void> showAddManually(BuildContext context, {String text = ''}) => showAppDialog<void>(context, (_) => _AddServersDialog(tabs: const [_Tab.paste, _Tab.manual], text: text));
-Future<void> showSubscriptionDialog(BuildContext context, Subscription s) => showAppDialog<void>(context, (_) => _SubscriptionDialog(sub: s));
+Future<void> showAddSubscription(BuildContext context, {String url = ''}) => showAppDialog<void>(context, (_) => SecureScreen(child: _AddServersDialog(tabs: const [_Tab.subscription], url: url)));
+Future<void> showAddManually(BuildContext context, {String text = ''}) => showAppDialog<void>(context, (_) => SecureScreen(child: _AddServersDialog(tabs: const [_Tab.paste, _Tab.manual], text: text)));
+Future<void> showSubscriptionDialog(BuildContext context, Subscription s) => showAppDialog<void>(context, (_) => SecureScreen(child: _SubscriptionDialog(sub: s)));
 
 /// A caption over a field.
 class Labeled extends StatelessWidget {

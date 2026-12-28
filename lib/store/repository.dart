@@ -267,9 +267,9 @@ class Repository {
         }
       });
 
-  /// Turns a built-in rule on or off in every profile.
-  Future<void> setBuiltinEverywhere(BuiltinRule b, {required bool enabled}) =>
-      (db.update(db.rules)..where((r) => r.builtin.equals(b.name))).write(RulesCompanion(enabled: Value(enabled)));
+  /// Turns a built-in rule that is a setting ([BuiltinRule.isSetting]) on or off in every profile. On, it blocks, wherever it was pointed.
+  Future<void> setBuiltinEverywhere(BuiltinRule b, {required bool enabled}) => (db.update(db.rules)..where((r) => r.builtin.equals(b.name)))
+      .write(enabled ? RulesCompanion(enabled: const Value(true), action: Value(b.action), serverId: const Value(null)) : const RulesCompanion(enabled: Value(false)));
 
   /// Puts [profileId]'s own rules in the order an older service applied them (block, then direct, then tunnel; each kind in its own
   /// order), after the built-in ones, which keep theirs.

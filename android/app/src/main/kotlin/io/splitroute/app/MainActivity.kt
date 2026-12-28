@@ -13,6 +13,7 @@ import android.os.Bundle
 import android.provider.OpenableColumns
 import android.util.Log
 import android.view.WindowInsets
+import android.view.WindowManager
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -30,6 +31,7 @@ class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         Engine.activity = this
         super.onCreate(savedInstanceState)
+        if (Engine.secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         // A screen recreated by the system carries its first intent again: its link and its connect were handled then.
         if (savedInstanceState == null) take(intent)
         // Whether the navigation bar has buttons (the app draws a background behind them), from the window's insets as they change.

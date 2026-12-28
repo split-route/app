@@ -173,6 +173,7 @@ class _Words {
     'local' => l.builtinLan,
     'bypass' => l.connRuleBypass,
     'stun' => l.blockStun,
+    'dns_bypass' => l.blockDnsBypass,
     'ipv6' => l.blockIpv6,
     'quic' => l.blockQuic,
     _ => l.connRuleDefault,

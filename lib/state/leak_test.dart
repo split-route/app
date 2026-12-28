@@ -172,13 +172,36 @@ class LeakNotifier extends Notifier<LeakState> {
   Future<void> start() async {
     if (state.running) return;
     final run = ++_run;
+    state = const LeakState(running: true);
+    final s = await _test(run, (s) => state = s);
+    if (s == null) return;
+    state = s;
+    ref.read(leakHistoryProvider.notifier).add(s);
+  }
+
+  /// A test nobody asked for: nothing shows that it runs. Null when another one runs or the connection changed under it.
+  Future<LeakState?> check() async => state.running ? null : _test(++_run, (_) {});
+
+  /// Shows the result of a [check] as the last one, without keeping it.
+  void show(LeakState s) {
+    if (!state.running) state = s;
+  }
+
+  /// The same, and keeps it.
+  void keep(LeakState s) {
+    show(s);
+    ref.read(leakHistoryProvider.notifier).add(s);
+  }
+
+  /// The finished test, or null when it was ended; [show] gets it as it goes.
+  Future<LeakState?> _test(int run, void Function(LeakState) show) async {
     final api = ref.read(apiProvider), probe = ref.read(leakProbeProvider);
     final fakeIp = ref.read(prefsProvider).get(K.fakeIp);
     final tunnel = ref.read(autoPooledProvider) ? '' : ref.read(effectiveServerIdProvider);
-    state = const LeakState(running: true);
     final (own, exit) = await (_orNull(api.directIp()), _orNull(api.exitIp())).wait;
-    if (run != _run) return;
-    state = LeakState(running: true, own: own, exit: exit);
+    if (run != _run) return null;
+    var s = LeakState(running: true, own: own, exit: exit);
+    show(s);
     Future<void> check(LeakCheck c, Future<LeakAnswer> Function() ask) async {
       LeakAnswer a;
       try {
@@ -186,7 +209,8 @@ class LeakNotifier extends Notifier<LeakState> {
       } catch (_) {
         a = const LeakAnswer(LeakVerdict.unknown);
       }
-      if (run == _run) state = LeakState(running: true, own: own, exit: exit, answers: {...state.answers, c: a});
+      s = LeakState(running: true, own: own, exit: exit, answers: {...s.answers, c: a});
+      if (run == _run) show(s);
     }
 
     await Future.wait([
@@ -195,9 +219,8 @@ class LeakNotifier extends Notifier<LeakState> {
       check(LeakCheck.webrtc, () => _webrtc(api, probe, own, exit)),
       check(LeakCheck.ipv6, () => _ipv6(api, probe)),
     ]);
-    if (run != _run) return;
-    state = LeakState(own: own, exit: exit, answers: state.answers, tunnel: tunnel, at: DateTime.now().millisecondsSinceEpoch);
-    ref.read(leakHistoryProvider.notifier).add(state);
+    if (run != _run) return null;
+    return LeakState(own: own, exit: exit, answers: s.answers, tunnel: tunnel, at: DateTime.now().millisecondsSinceEpoch);
   }
 
   static Future<pb.ExitIpResponse?> _orNull(Future<pb.ExitIpResponse> f) async {

@@ -11,6 +11,7 @@ import 'app_state.dart';
 import 'native_events.dart' show l10nFor;
 import 'pause.dart';
 import 'prefs.dart';
+import 'server_risk.dart';
 import 'services.dart';
 
 const _channel = MethodChannel('splitroute/commands');
@@ -98,7 +99,7 @@ class CommandsNotifier extends Notifier<void> {
         final s = await target(c, id: id);
         if (s == null) return _l.commandNoServer;
         await servers.select(s.id);
-        return ref.read(warpSetupProvider) == null ? null : _l.whyWarpSetup;
+        return _asked;
       case AppAction.profile:
         final p = await target(c, id: id);
         if (p == null) return _l.commandNoProfile;
@@ -118,6 +119,9 @@ class CommandsNotifier extends Notifier<void> {
     }
   }
 
+  /// The question in the app that what was asked for waits for.
+  String? get _asked => ref.read(warpSetupProvider) != null ? _l.whyWarpSetup : (ref.read(unsafeServersProvider) != null ? _l.whyUnsafe : null);
+
   Future<String?> _connect() async {
     if ((await ref.read(serverRowsProvider.future)).isEmpty) return _l.whyNoServer;
     final phase = ref.read(connectionProvider).phase;
@@ -126,7 +130,7 @@ class CommandsNotifier extends Notifier<void> {
     final watch = Stopwatch()..start();
     while (watch.elapsed < const Duration(seconds: 25)) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
-      if (ref.read(warpSetupProvider) != null) return _l.whyWarpSetup;
+      if (_asked case final why?) return why;
       final now = ref.read(connectionProvider);
       if (now.phase == Phase.on) return null;
       // A failure is this attempt's once the service has it. With no answer from the service (the app may just have started), after a while.

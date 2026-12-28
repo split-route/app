@@ -26,6 +26,7 @@ import 'state/backup.dart';
 import 'state/commands.dart';
 import 'state/home_widget.dart';
 import 'state/leak_test.dart' show leakHistoryProvider;
+import 'state/leak_watch.dart' show leakWatchProvider;
 import 'state/native_events.dart';
 import 'state/pause.dart';
 import 'state/prefs.dart';
@@ -49,15 +50,27 @@ Future<void> main(List<String> args) async {
   registerLicenses();
   final prefs = await SharedPreferences.getInstance();
   // The confirmations are no longer settings: what an earlier version saved for them goes.
-  for (final k in const ['askOnStop', 'confirmDisconnect', 'confirmKillSwitch', 'confirmProfile', 'quitAction']) {
+  for (final k in const [
+    'askOnStop',
+    'confirmDisconnect',
+    'confirmKillSwitch',
+    'confirmProfile',
+    'quitAction',
+  ]) {
     if (prefs.containsKey(k)) await prefs.remove(k);
   }
   // Started by the system to update the subscriptions, with the app closed (see AutomationNotifier.update).
-  final background = isAndroid ? await const MethodChannel('splitroute/core').invokeMethod<bool>('background') ?? false : args.contains('--background');
+  final background = isAndroid
+      ? await const MethodChannel('splitroute/core')
+                .invokeMethod<bool>('background') ??
+            false
+      : args.contains('--background');
   // The window is a computer's: Android has the whole screen and no window to size, place or drag.
   // Started by the command line, or by an agent's (cli/main.go): the app as always, but with its window closed until it is needed.
   final hidden = isMacOS && args.contains('--hidden');
-  if (isDesktop) AppWindow.open(prefs, hideTitleBar: isMacOS, show: !background && !hidden);
+  if (isDesktop) {
+    AppWindow.open(prefs, hideTitleBar: isMacOS, show: !background && !hidden);
+  }
   final support = await getApplicationSupportDirectory();
   androidSocketDir = support.path;
   // The core is part of the app on Android. Opening the app only starts its control API (servers can be added and tested): the VPN starts
@@ -67,26 +80,46 @@ Future<void> main(List<String> args) async {
   if (isAndroid) {
     if (!await ServiceInstaller.vpnActive()) {
       // Not ended by the person: auto-connect, which they did ask for, may bring it back on this same network.
-      if (prefs.getBool(D.vpnOn.name) ?? false) await prefs.remove(D.autoNetwork.name);
+      if (prefs.getBool(D.vpnOn.name) ?? false) {
+        await prefs.remove(D.autoNetwork.name);
+      }
       await prefs.setBool(D.vpnOn.name, false);
     }
     await ServiceInstaller.startCore(ask: false, apiOnly: true);
   }
-  final secrets = await Secrets.secure(File(p.join(support.path, 'secrets.json')));
+  final secrets = await Secrets.secure(
+    File(p.join(support.path, 'secrets.json')),
+  );
   final dbFile = File(p.join(support.path, 'splitroute.db'));
-  final upgrader = AppUpgrader(prefs: prefs, secrets: secrets, openDatabase: () => AppDatabase.open(dbFile));
+  final upgrader = AppUpgrader(
+    prefs: prefs,
+    secrets: secrets,
+    openDatabase: () => AppDatabase.open(dbFile),
+  );
 
   // One that was cut short, by a crash or the power, is done again from its start.
   Future<void> restore() async {
     try {
-      await restorePending(support: support, database: dbFile, secrets: secrets, prefs: prefs);
+      await restorePending(
+        support: support,
+        database: dbFile,
+        secrets: secrets,
+        prefs: prefs,
+      );
     } catch (e) {
       debugPrint('restoring a backup, tried again at the next start: $e');
     }
   }
 
   await restore();
-  await _boot(prefs: prefs, support: support, secrets: secrets, upgrader: upgrader, background: background, restore: restore);
+  await _boot(
+    prefs: prefs,
+    support: support,
+    secrets: secrets,
+    upgrader: upgrader,
+    background: background,
+    restore: restore,
+  );
 }
 
 /// Brings the data up to this version and starts the app on it; again after a restore.
@@ -106,7 +139,14 @@ Future<void> _boot({
     background: background,
     startOver: () async {
       await restore();
-      await _boot(prefs: prefs, support: support, secrets: secrets, upgrader: upgrader, background: false, restore: restore);
+      await _boot(
+        prefs: prefs,
+        support: support,
+        secrets: secrets,
+        upgrader: upgrader,
+        background: false,
+        restore: restore,
+      );
     },
   );
 
@@ -149,7 +189,9 @@ Future<void> _startApp({
   try {
     await Repository(database, secrets).dropOrphanSecrets();
   } catch (e) {
-    debugPrint('dropping the secrets of removed servers: $e'); // tried again at the next start
+    debugPrint(
+      'dropping the secrets of removed servers: $e',
+    ); // tried again at the next start
   }
   late final ProviderContainer container;
   AppLifecycleListener? shown;
@@ -157,7 +199,9 @@ Future<void> _startApp({
     overrides: [
       sharedPrefsProvider.overrideWithValue(prefs),
       databaseProvider.overrideWithValue(database),
-      listFilesProvider.overrideWithValue(ListFiles(Directory(p.join(support.path, 'lists')))),
+      listFilesProvider.overrideWithValue(
+        ListFiles(Directory(p.join(support.path, 'lists'))),
+      ),
       secretsProvider.overrideWithValue(secrets),
       supportDirProvider.overrideWithValue(support),
       startOverProvider.overrideWithValue(() async {
@@ -170,8 +214,12 @@ Future<void> _startApp({
         await startOver();
       }),
       backgroundProvider.overrideWith(() => BackgroundNotifier(background)),
-      updatesDirProvider.overrideWithValue(Directory(p.join(support.path, 'Updates'))),
-      siteIconsDirProvider.overrideWithValue(Directory(p.join(support.path, 'site_icons'))),
+      updatesDirProvider.overrideWithValue(
+        Directory(p.join(support.path, 'Updates')),
+      ),
+      siteIconsDirProvider.overrideWithValue(
+        Directory(p.join(support.path, 'site_icons')),
+      ),
     ],
   );
   // What runs for as long as the app does: the service sync, the traffic log, the latency card, the automatic updates, the app's update
@@ -187,6 +235,7 @@ Future<void> _startApp({
   container.listen(androidNotificationProvider, (_, _) {});
   container.listen(homeWidgetProvider, (_, _) {});
   container.listen(serverDownProvider, (_, _) {});
+  container.listen(leakWatchProvider, (_, _) {});
   container.listen(threatWatchProvider, (_, _) {});
   container.listen(warpRepairProvider, (_, _) {});
   container.listen(warpTitleProvider, (_, _) {});
@@ -195,15 +244,24 @@ Future<void> _startApp({
   if (!background) {
     container.listen(updateProvider, (_, _) {});
   } else {
-    shown = AppLifecycleListener(onResume: container.read(backgroundProvider.notifier).shown);
+    shown = AppLifecycleListener(
+      onResume: container.read(backgroundProvider.notifier).shown,
+    );
     container.listen(backgroundProvider, (_, on) {
       if (!on) container.listen(updateProvider, (_, _) {});
     });
     // On Android the job asks for it itself.
-    if (!isAndroid) unawaited(container.read(automationProvider.notifier).update());
+    if (!isAndroid) {
+      unawaited(container.read(automationProvider.notifier).update());
+    }
   }
   // Read now, so the last results are there when their page opens.
   container.listen(speedHistoryProvider, (_, _) {});
   container.listen(leakHistoryProvider, (_, _) {});
-  runApp(UncontrolledProviderScope(container: container, child: const SplitrouteApp()));
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: const SplitrouteApp(),
+    ),
+  );
 }

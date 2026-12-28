@@ -19,11 +19,12 @@ import '../../state/app_state.dart';
 import '../../state/services.dart' show apiProvider;
 import '../../store/repository.dart' show StoreError;
 import '../../wire/splitroute/v1/supervisor.pb.dart' as pb;
+import '../shared/privacy.dart' show SecureScreen;
 import 'server_dialogs.dart' show Labeled;
 
 /// Imports the OpenVPN profile at [path] after the person has seen it: its server, a name, and the sign-in when it needs one. The
 /// sign-in is optional: left empty, it is asked for when the server connects.
-Future<void> showOpenVpnImport(BuildContext context, String path) => showAppDialog<void>(context, (_) => _OpenVpnImport(path: path));
+Future<void> showOpenVpnImport(BuildContext context, String path) => showAppDialog<void>(context, (_) => SecureScreen(child: _OpenVpnImport(path: path)));
 
 class _OpenVpnImport extends ConsumerStatefulWidget {
   const _OpenVpnImport({required this.path});

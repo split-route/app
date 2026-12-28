@@ -31,6 +31,7 @@ class SnapshotInput {
     this.selectedId,
     this.blockQuic = false,
     this.blockStun = false,
+    this.blockDnsBypass = false,
     this.finalAction = 'tunnel',
     this.finalServerId,
     this.stats = true,
@@ -96,7 +97,7 @@ class SnapshotInput {
   final List<Rule> rules;
   final bool listsOn;
   final String? selectedId;
-  final bool blockQuic, blockStun, stats, usage, tlsFragment, tlsRecordFragment;
+  final bool blockQuic, blockStun, blockDnsBypass, stats, usage, tlsFragment, tlsRecordFragment;
 
   /// The profile's default route: where traffic no rule matches goes (direct, block, or tunnel: [finalServerId], or the active one).
   final String finalAction;
@@ -206,6 +207,9 @@ const _newProtocols = {'masque', 'naive'};
 /// The service revision that knows rules by the network this device is on, the DHCP resolver, names with fixed addresses, multicast DNS,
 /// the DNS cache's settings and how the tunnel keeps UDP flows.
 const networkRev = 47;
+
+/// The service revision that refuses the encrypted DNS applications ask by themselves. An older one ignores the setting.
+const dnsBypassRev = 52;
 
 /// The problem of a WARP server with no account yet (`warpSetupProvider` asks for one).
 const warpNoAccount = 'warp_no_account';
@@ -402,6 +406,7 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
     selected: selected,
     blockQuic: i.blockQuic,
     blockStun: i.blockStun,
+    blockDnsBypass: i.blockDnsBypass,
     blockIpv6: i.rules.any((r) => r.builtin == BuiltinRule.ipv6.name && r.enabled),
     ordered: ordered,
     excludeApps: excludeApps,

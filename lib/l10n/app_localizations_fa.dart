@@ -862,7 +862,8 @@ class AppL10nFa extends AppL10n {
   String get statsRecord => 'ثبت آمار';
 
   @override
-  String get statsRecordDesc => 'دادهٔ مصرفی شما را می‌شمارد.';
+  String get statsRecordDesc =>
+      'دادهٔ مصرفی شما را می‌شمارد. پس از ۳ ماه پاک می‌شود.';
 
   @override
   String get statsTurnOn => 'روشن کردن';
@@ -934,7 +935,8 @@ class AppL10nFa extends AppL10n {
   String get usageRecord => 'ثبت برنامه‌ها، سایت‌ها و سرورها';
 
   @override
-  String get usageRecordDesc => 'نشان می‌دهد چه چیزی داده مصرف کرده است.';
+  String get usageRecordDesc =>
+      'نشان می‌دهد چه چیزی داده مصرف کرده است. پس از ۳ ماه پاک می‌شود.';
 
   @override
   String get usageOldService =>
@@ -1093,6 +1095,17 @@ class AppL10nFa extends AppL10n {
   @override
   String get blockStunDesc =>
       'از نمایش آدرس شما توسط مرورگر از راه WebRTC جلوگیری می‌کند';
+
+  @override
+  String get blockDnsBypass => 'مسدود کردن دور زدن DNS';
+
+  @override
+  String get blockDnsBypassDesc =>
+      'نمی‌گذارد برنامه‌ها DNS رمزنگاری‌شدهٔ خودشان را به کار ببرند که سایت‌ها را از قوانین شما پنهان می‌کند.';
+
+  @override
+  String get blockDnsBypassAndroid =>
+      'تا وقتی روشن است، DNS خصوصی اندروید را خاموش کنید.';
 
   @override
   String get blockQuic => 'مسدود کردن QUIC';
@@ -3086,7 +3099,7 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get leakIpv6Leak =>
-      'سایت‌ها آدرس IPv6 خودتان را می‌بینند. «مسدود کردن IPv6» را در مسیریابی روشن کنید.';
+      'سایت‌ها آدرس IPv6 خودتان را می‌بینند. «مسدود کردن IPv6» را در پیشرفته روشن کنید.';
 
   @override
   String get leakCheckUnknown =>
@@ -3220,16 +3233,12 @@ class AppL10nFa extends AppL10n {
   String get serverDownNotify => 'اعلان هنگام پاسخ ندادن سرور';
 
   @override
-  String get serverDownNotifyDesc => 'فقط وقتی برنامه روی صفحه نیست.';
-
-  @override
-  String serverDownNoticeAuto(String server) {
-    return '«$server» دیگر پاسخ نمی‌دهد. برای رفتن به حالت خودکار، برنامه را باز کنید.';
-  }
+  String get serverDownNotifyDesc =>
+      'با اعلان، یا وقتی برنامه باز است با پیامی در خود برنامه.';
 
   @override
   String serverDownNotice(String server) {
-    return '«$server» دیگر پاسخ نمی‌دهد. برای انتخاب سرور دیگر، برنامه را باز کنید.';
+    return '«$server» دیگر پاسخ نمی‌دهد. دلیل و راه برگشتن به اینترنت را ببینید.';
   }
 
   @override
@@ -4638,6 +4647,21 @@ class AppL10nFa extends AppL10n {
       'هنوز مسدود نمی‌کند: فهرست‌های آن دانلود نشده‌اند.';
 
   @override
+  String threatsDownloading(String percent) {
+    return 'در حال دانلود فهرست‌ها… $percent';
+  }
+
+  @override
+  String get threatsRetrying => 'دانلود ناموفق بود. خودکار دوباره تلاش می‌شود.';
+
+  @override
+  String get leakWatch => 'بررسی خودکار نشت';
+
+  @override
+  String get leakWatchDesc =>
+      'پس از اتصال، با تغییر سرور و هر ساعت. اگر چیزی نشت کند به شما گفته می‌شود. هر بررسی از سایت‌هایی می‌پرسد که در «دربارهٔ این آزمایش» آمده‌اند.';
+
+  @override
   String get threatsNotify => 'اعلان دربارهٔ برنامه‌ها';
 
   @override
@@ -4711,4 +4735,167 @@ class AppL10nFa extends AppL10n {
   @override
   String get threatAdviceBrowser =>
       'به احتمال زیاد پیوند یا تبلیغی در یک صفحهٔ وب بوده است. صفحه را ببندید و در آن گذرواژه وارد نکنید.';
+
+  @override
+  String get riskBadge => 'ناامن';
+
+  @override
+  String get riskTitle => 'این سرور امن نیست';
+
+  @override
+  String get riskIdentity =>
+      'بررسی نمی‌شود که این واقعاً سرور شماست. کسی در میانهٔ راه می‌تواند خود را جای آن بگذارد و ترافیک شما را بخواند یا تغییر دهد.';
+
+  @override
+  String get riskPlain =>
+      'ترافیک شما تا سرور رمزنگاری نمی‌شود. هر کسی در میانهٔ راه می‌تواند ببیند چه سایت‌هایی باز می‌کنید و هرچه را خود سایت‌ها رمزنگاری نکنند بخواند.';
+
+  @override
+  String get riskWeak =>
+      'رمزنگاری آن قدیمی و ضعیف است. کسی در میانهٔ راه شاید بتواند ترافیک شما را بخواند یا تغییر دهد.';
+
+  @override
+  String get riskAdvice =>
+      'اگر سرور دیگری دارید از آن استفاده کنید، یا از ارائه‌دهنده سروری امن بخواهید.';
+
+  @override
+  String get riskAskTitle => 'از سرور ناامن استفاده شود؟';
+
+  @override
+  String riskAskAuto(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سرور که حالت خودکار می‌تواند به کار ببرد امن نیستند:',
+      one: '۱ سرور که حالت خودکار می‌تواند به کار ببرد امن نیست:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get riskAskYes => 'استفاده شود';
+
+  @override
+  String get riskAskTap => 'برای پاسخ بزنید';
+
+  @override
+  String get whyUnsafe => 'سرور امن نیست. به پرسش داخل برنامه پاسخ دهید.';
+
+  @override
+  String get subPlainTitle => 'این اشتراک امن نیست';
+
+  @override
+  String get subPlainDesc =>
+      'نشانی آن با http شروع می‌شود و رمزنگاری نشده است. کسی در میانهٔ راه می‌تواند سرورهای شما را ببیند یا عوض کند. از ارائه‌دهنده نشانی‌ای بخواهید که با https شروع شود.';
+
+  @override
+  String get secTitle => 'بررسی امنیت';
+
+  @override
+  String get moreSecHint => 'چه چیزی می‌تواند امن‌تر باشد';
+
+  @override
+  String secCount(int count) {
+    return '$count مورد';
+  }
+
+  @override
+  String get secGood => 'خوب';
+
+  @override
+  String get secAttention => 'نیازمند توجه';
+
+  @override
+  String get secTips => 'می‌تواند امن‌تر باشد';
+
+  @override
+  String get secFine => 'درست است';
+
+  @override
+  String get secNoProblems => 'مشکلی پیدا نشد';
+
+  @override
+  String get secTurnOn => 'روشن کردن';
+
+  @override
+  String get secShow => 'نمایش';
+
+  @override
+  String get secUpdate => 'به‌روزرسانی';
+
+  @override
+  String get secServers => 'سرورها';
+
+  @override
+  String secServersBad(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count سرور امن نیستند.',
+      one: '۱ سرور امن نیست.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get secSubs => 'نشانی اشتراک‌ها';
+
+  @override
+  String secSubsBad(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count اشتراک بدون رمزنگاری دریافت می‌شوند.',
+      one: '۱ اشتراک بدون رمزنگاری دریافت می‌شود.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get secService => 'نسخهٔ سرویس';
+
+  @override
+  String get secServiceBad =>
+      'سرویس همان نسخه‌ای نیست که همراه این برنامه آمده است.';
+
+  @override
+  String get secApp => 'نسخهٔ برنامه';
+
+  @override
+  String get secAppBad => 'نسخهٔ تازه‌تری آماده است.';
+
+  @override
+  String get secProxy => 'ورود پراکسی اشتراکی';
+
+  @override
+  String get secProxyBad =>
+      'هر کسی در شبکهٔ شما می‌تواند بدون گذرواژه از پراکسی شما استفاده کند.';
+
+  @override
+  String get secKillBad => 'اگر VPN قطع شود، ترافیک شما بدون آن خارج می‌شود.';
+
+  @override
+  String get secThreatsBad =>
+      'سایت‌های شناخته‌شدهٔ بدافزار و فیشینگ مسدود نمی‌شوند.';
+
+  @override
+  String get secStunBad =>
+      'سایت‌ها می‌توانند نشانی واقعی شما را از راه WebRTC ببینند. مسدود کردن آن ممکن است تماس‌های داخل مرورگر را از کار بیندازد.';
+
+  @override
+  String get secIpv6Bad =>
+      'در شبکه‌ای که IPv6 دارد، ترافیک می‌تواند VPN را دور بزند.';
+
+  @override
+  String get ownerTitle => 'تأیید کنید که خودتان هستید';
+
+  @override
+  String get ownerDetail =>
+      'آنچه هم‌رسانی یا صادر می‌کنید دسترسی به سرورهایتان را می‌دهد.';
+
+  @override
+  String get ownerReason => 'سرورهایتان را هم‌رسانی یا صادر کند';
+
+  @override
+  String get ownerFailed => 'تأیید نشد که خودتان هستید.';
 }

@@ -23,6 +23,7 @@ import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
 import 'connection.dart';
 import 'navigation.dart';
 import 'prefs.dart';
+import 'server_risk.dart';
 import 'services.dart';
 
 // ───────────────────────── Servers
@@ -280,13 +281,15 @@ class ServersNotifier extends Notifier<ServersState> {
     final active = ref.read(prefsProvider).get(D.selectedServer);
     final first = firstServer([for (final r in rows) r.id]);
     if (first == null || first == active) return;
-    if (!rows.any((x) => x.id == active) || ref.read(warpSetupProvider.notifier).needed(active)) await select(first);
+    if (!rows.any((x) => x.id == active) || ref.read(warpSetupProvider.notifier).needed(active)) await select(first, agreed: true);
   }
 
-  /// Chooses a server. This is the only way out of Auto: its row is left when another server is chosen.
-  Future<void> select(String id) async {
+  /// Chooses a server. This is the only way out of Auto: its row is left when another server is chosen. [agreed]: it is not asked whether
+  /// one that is not safe may be used (the server before it is gone).
+  Future<void> select(String id, {bool agreed = false}) async {
     // While connected it would be used at once; off, connecting asks.
     if (ref.read(prefsProvider).get(D.vpnOn) && ref.read(warpSetupProvider.notifier).ask(id, () => unawaited(select(id)))) return;
+    if (!agreed && ref.read(prefsProvider).get(D.vpnOn) && ref.read(unsafeServersProvider.notifier).ask([id], () => unawaited(select(id)))) return;
     final prefs = ref.read(prefsProvider.notifier);
     if (ref.read(prefsProvider).get(D.autoGroup).isNotEmpty) await prefs.set(D.autoGroup, '');
     await prefs.set(D.selectedServer, id);
@@ -296,6 +299,8 @@ class ServersNotifier extends Notifier<ServersState> {
 
   /// Selects a group's Auto row: the group's chosen mode moves the default route from now on.
   Future<void> selectAuto(String? groupId) async {
+    final unsafe = ref.read(unsafeServersProvider.notifier);
+    if (ref.read(prefsProvider).get(D.vpnOn) && unsafe.ask(unsafe.ofGroup(groupId), () => unawaited(selectAuto(groupId)))) return;
     final repo = ref.read(repoProvider);
     await repo.ensureAutoModes(groupId);
     // Auto never uses WARP, and it starts from the selected server.
@@ -384,6 +389,9 @@ class ServersNotifier extends Notifier<ServersState> {
     // One of WARP asks for its account; so does one that has to connect to it first.
     final off = ref.read(connectionProvider).phase != Phase.on && ref.read(prefsProvider).get(D.autoGroup).isEmpty;
     if (setup.ask(serverId ?? (off ? state.selectedId ?? '' : ''), () => unawaited(test(groupId: groupId, all: all, serverId: serverId, ids: ids)))) return;
+    // It turns the connection on first, which would ask the same and leave the test waiting.
+    final unsafe = ref.read(unsafeServersProvider.notifier);
+    if (const {Phase.off, Phase.failed}.contains(ref.read(connectionProvider).phase) && !ref.read(prefsProvider).get(D.vpnOn) && unsafe.ask(unsafe.inUse(), () => unawaited(test(groupId: groupId, all: all, serverId: serverId, ids: ids)))) return;
     // One server added or edited: its own row shows the progress. Several (a subscription update): only their groups do.
     final keys = all
         ? {'*'}

@@ -16,11 +16,13 @@ import '../../core/widgets/toast.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
+import '../../state/server_risk.dart' show plainSubscriptionsProvider;
 import '../../state/services.dart' show serverRowsProvider;
 import 'auto_select.dart';
 import 'server_dialogs.dart' show showSubscriptionDialog;
 import 'server_row.dart';
 import 'share_dialog.dart' show showShareSubscription;
+import 'unsafe_server.dart' show RiskBadge, showPlainSubscription;
 
 /// One group of the servers page: a subscription with its header, usage and servers, or (null [sub]) the person's own servers.
 class ServerGroupPanel extends ConsumerWidget {
@@ -209,6 +211,10 @@ class ServerGroupPanel extends ConsumerWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (sub != null && ref.watch(plainSubscriptionsProvider).contains(sub!.id)) ...[
+                        RiskBadge(onTap: () => showPlainSubscription(context, sub!.name)),
+                        const SizedBox(width: 6),
+                      ],
                       // Update is a button on every layout; support and test are too, except on compact (they are in the menu there).
                       if (sub != null) ...[
                         _UpdateButton(key: ValueKey(sub!.id), id: sub!.id, busy: updating, size: phone ? 34 : 30),

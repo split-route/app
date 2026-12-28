@@ -146,11 +146,13 @@ class RulesNotifier extends Notifier<RulesState> {
   Future<void> setAction(String ruleId, RuleAction a, {String? serverId}) =>
       _repo.updateRule(ruleId, RulesCompanion(action: Value(a.name), serverId: Value(a == RuleAction.tunnel ? serverId : null)));
 
-  /// Turns a rule on or off. One turned on is downloaded now when it never was or its copy is out of date (see [staleOnEnable]).
+  /// Turns a rule on or off, one that is a setting in every profile. One turned on is downloaded now when it never was or its copy is out
+  /// of date (see [staleOnEnable]).
   Future<void> setEnabled(String id, bool on) async {
-    await _repo.updateRule(id, RulesCompanion(enabled: Value(on)));
-    if (!on) return;
     final r = (await _repo.rules(_profile)).where((x) => x.id == id).firstOrNull;
+    final b = BuiltinRule.of(r?.builtin);
+    await (b != null && b.isSetting ? _repo.setBuiltinEverywhere(b, enabled: on) : _repo.updateRule(id, RulesCompanion(enabled: Value(on))));
+    if (!on) return;
     final p = ref.read(prefsProvider);
     if (r != null && staleOnEnable(r, DateTime.now(), defaultHours: p.get(K.ruleInterval), autoUpdate: p.get(K.ruleAutoUpdate))) {
       unawaited(_fetch(id));
@@ -384,20 +386,24 @@ class RulesNotifier extends Notifier<RulesState> {
 
   final _fetches = <String, int>{};
 
-  /// [download], tried again after a failure 5 s later, then twice as long each time up to 5 minutes, 8 times in all (the automatic
-  /// updates take over after that). A newer fetch of the rule, or the rule turned off or gone, ends the retries.
-  Future<void> _fetch(String id) async {
+  /// [download], tried again after a failure ([_retries], [threatRetries]; the automatic updates take over after that). A newer fetch of the rule, or the rule turned off or gone, ends the retries.
+  /// [failed]: the first try was made, and failed.
+  Future<void> _fetch(String id, {bool failed = false}) async {
     final mine = _fetches[id] = (_fetches[id] ?? 0) + 1;
-    var wait = const Duration(seconds: 5);
-    for (var i = 0; i < 8; i++) {
-      if (await download(id)) return;
-      await Future<void>.delayed(wait);
+    final waits = id == BuiltinRule.threats.idIn(_profile) ? threatRetries : _retries;
+    for (var i = 0; ; i++) {
+      if (!(failed && i == 0) && await download(id) || i == waits.length) return;
+      await Future<void>.delayed(waits[i]);
       if (!ref.mounted || _fetches[id] != mine) return;
       final r = (await _repo.rules(_profile)).where((x) => x.id == id).firstOrNull;
       if (r == null || !r.enabled) return;
-      wait = wait * 2 > const Duration(minutes: 5) ? const Duration(minutes: 5) : wait * 2;
     }
   }
+
+  static const _retries = [Duration(seconds: 5), Duration(seconds: 10), Duration(seconds: 20), Duration(seconds: 40), Duration(seconds: 80), Duration(seconds: 160), Duration(minutes: 5)];
+
+  /// Threat protection's: it is on without anybody asking, so it is not in a hurry, and blocks nothing until it has its lists.
+  static const threatRetries = [Duration(seconds: 30), Duration(minutes: 2), Duration(minutes: 5), Duration(minutes: 10)];
 
   /// Downloads a list and, when it verifies and parses, replaces the saved copy. A failure keeps the last good copy. True once saved.
   Future<bool> download(String id) async {
@@ -465,6 +471,9 @@ class RulesNotifier extends Notifier<RulesState> {
 
   Future<void> retryDownload(String id) => _fetch(id);
 
+  /// After a [download] that failed: tries again by itself.
+  Future<void> retryLater(String id) => _fetch(id, failed: true);
+
   void _fail(String message) {
     _message = message;
     ref.invalidateSelf();
@@ -475,8 +484,14 @@ class RulesNotifier extends Notifier<RulesState> {
   /// Adds a profile with the built-in rules and makes it the one in use; the lists of those that start on are downloaded.
   Future<void> addProfile(String name) async {
     // A new profile's country rule is of the profile in use's country, not the app's default: the person chose it.
-    final country = (await _repo.rules(_profile)).where((r) => r.builtin == BuiltinRule.country.name).firstOrNull?.url;
+    final now = await _repo.rules(_profile);
+    final country = now.where((r) => r.builtin == BuiltinRule.country.name).firstOrNull?.url;
     final p = await _repo.addProfile(name);
+    // What is a setting stays as it is set.
+    for (final r in now) {
+      final b = BuiltinRule.of(r.builtin);
+      if (b != null && b.isSetting) await _repo.updateRule(b.idIn(p.id), RulesCompanion(enabled: Value(r.enabled), action: Value(r.action), serverId: Value(r.serverId)));
+    }
     if (country != null) await _repo.updateRule(BuiltinRule.country.idIn(p.id), RulesCompanion(url: Value(country)));
     await _prefs.set(D.profile, p.id);
     for (final r in await _repo.rules(p.id)) {

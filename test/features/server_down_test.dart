@@ -9,8 +9,8 @@ import 'package:splitroute/features/home/home_widgets.dart' show HomeAlert;
 import 'package:splitroute/features/shell/shell.dart';
 import 'package:splitroute/models/models.dart';
 import 'package:splitroute/state/app_state.dart';
+import 'package:splitroute/state/notices.dart';
 import 'package:splitroute/state/prefs.dart';
-import 'package:splitroute/state/server_down.dart';
 import 'package:splitroute/state/services.dart';
 import 'package:splitroute/store/database.dart' show ServersCompanion;
 import 'package:splitroute/wire/splitroute/v1/supervisor.pb.dart' as pb;
@@ -77,8 +77,9 @@ Future<void> _end(WidgetTester t) async {
 void main() {
   final box = find.byType(HomeAlert);
 
-  testWidgets('in the app: a box on Home and no dialog, gone when the server answers, and back at once when it stops again', (t) async {
+  testWidgets('in the app, turned off: a box on Home and no dialog, gone when the server answers, and back at once when it stops again', (t) async {
     final (app, id) = await _connected(t, auto: true);
+    await app.c.read(prefsProvider.notifier).set(K.serverDownNotice, false);
     await app.measured(id); // no answer, but the service does not blame the server (the network is down)
     expect(box, findsNothing);
     await app.measured(id, down: true);
@@ -92,8 +93,23 @@ void main() {
     await _end(t);
   });
 
+  testWidgets('in the app: a dialog too, once, which opens the page that says why', (t) async {
+    final (app, id) = await _connected(t, auto: true);
+    await app.measured(id, down: true);
+    expect(find.text(_title), findsOneWidget);
+    expect(app.native.notices, isEmpty);
+    await t.tap(find.text('Details'));
+    await app.settle();
+    expect(app.c.read(navProvider).page, Destination.diagnosis);
+    await app.measured(id, ping: 80);
+    await app.measured(id, down: true);
+    expect(find.text(_title), findsNothing, reason: 'told a moment ago');
+    await _end(t);
+  });
+
   testWidgets('the button turns Auto on for the group of the server, and the box goes', (t) async {
     final (app, id) = await _connected(t, auto: true);
+    await app.c.read(prefsProvider.notifier).set(K.serverDownNotice, false);
     await app.measured(id, down: true);
     await t.tap(find.text('Switch to Auto'));
     await app.settle();
@@ -106,6 +122,7 @@ void main() {
 
   testWidgets('a group with no Auto: only the way to the servers', (t) async {
     final (app, id) = await _connected(t, auto: false);
+    await app.c.read(prefsProvider.notifier).set(K.serverDownNotice, false);
     await app.measured(id, down: true);
     expect(box, findsOneWidget);
     expect(find.text('Switch to Auto'), findsNothing);
@@ -115,8 +132,9 @@ void main() {
     await _end(t);
   });
 
-  testWidgets('not in the app: no notification unless it was turned on', (t) async {
+  testWidgets('not in the app: no notification when it was turned off', (t) async {
     final (app, id) = await _connected(t, auto: true);
+    await app.c.read(prefsProvider.notifier).set(K.serverDownNotice, false);
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await app.measured(id, down: true);
     expect(app.native.notices, isEmpty);
@@ -126,29 +144,28 @@ void main() {
     await _end(t);
   });
 
-  testWidgets('turned on: one notification, taken back when the app is opened', (t) async {
+  testWidgets('not in the app: one notification with its page, taken back when the app is opened', (t) async {
     final (app, id) = await _connected(t, auto: true);
-    await app.c.read(prefsProvider.notifier).set(K.serverDownNotice, true);
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await app.measured(id, down: true);
     await app.measured(id, down: true);
     expect(app.native.notices.single.$1, _title);
-    expect(app.native.notices.single.$2, contains('switch to Auto'));
+    expect(app.native.notices.single.$2, contains('stopped answering'));
+    expect(app.native.noticeLinks, ['splitroute://open?page=why']);
     expect(app.native.cancelled, isEmpty);
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await app.settle();
-    expect(app.native.cancelled, [ServerDownNotifier.noticeId]);
+    expect(app.native.cancelled, [Notice.serverDown.id]);
     expect(box, findsOneWidget);
     await _end(t);
   });
 
   testWidgets('it answered again before the return: the notification is taken back', (t) async {
     final (app, id) = await _connected(t, auto: true);
-    await app.c.read(prefsProvider.notifier).set(K.serverDownNotice, true);
     t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     await app.measured(id, down: true);
     await app.measured(id, ping: 70);
-    expect(app.native.cancelled, [ServerDownNotifier.noticeId]);
+    expect(app.native.cancelled, [Notice.serverDown.id]);
     await app.measured(id, down: true);
     expect(app.native.notices, hasLength(1), reason: 'told a moment ago');
     await app.measured(id, ping: 70);

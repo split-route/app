@@ -1594,7 +1594,7 @@ abstract class AppL10n {
   /// No description provided for @statsRecordDesc.
   ///
   /// In en, this message translates to:
-  /// **'Counts the data you use.'**
+  /// **'Counts the data you use. Deleted after 3 months.'**
   String get statsRecordDesc;
 
   /// No description provided for @statsTurnOn.
@@ -1714,7 +1714,7 @@ abstract class AppL10n {
   /// No description provided for @usageRecordDesc.
   ///
   /// In en, this message translates to:
-  /// **'Shows what used your data.'**
+  /// **'Shows what used your data. Deleted after 3 months.'**
   String get usageRecordDesc;
 
   /// No description provided for @usageOldService.
@@ -1998,6 +1998,24 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Stops browsers from showing your address through WebRTC'**
   String get blockStunDesc;
+
+  /// No description provided for @blockDnsBypass.
+  ///
+  /// In en, this message translates to:
+  /// **'Block DNS bypass'**
+  String get blockDnsBypass;
+
+  /// No description provided for @blockDnsBypassDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Stops apps from using their own encrypted DNS, which hides sites from your rules.'**
+  String get blockDnsBypassDesc;
+
+  /// No description provided for @blockDnsBypassAndroid.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn Android\'s Private DNS off while this is on.'**
+  String get blockDnsBypassAndroid;
 
   /// No description provided for @blockQuic.
   ///
@@ -5494,7 +5512,7 @@ abstract class AppL10n {
   /// No description provided for @leakIpv6Leak.
   ///
   /// In en, this message translates to:
-  /// **'Sites see your own IPv6 address. Turn on Block IPv6 in Routing.'**
+  /// **'Sites see your own IPv6 address. Turn on Block IPv6 in Advanced.'**
   String get leakIpv6Leak;
 
   /// No description provided for @leakCheckUnknown.
@@ -5734,19 +5752,13 @@ abstract class AppL10n {
   /// No description provided for @serverDownNotifyDesc.
   ///
   /// In en, this message translates to:
-  /// **'Only while the app isn\'t on screen.'**
+  /// **'A notification, or a message in the app while it is open.'**
   String get serverDownNotifyDesc;
-
-  /// No description provided for @serverDownNoticeAuto.
-  ///
-  /// In en, this message translates to:
-  /// **'“{server}” stopped answering. Open the app to switch to Auto.'**
-  String serverDownNoticeAuto(String server);
 
   /// No description provided for @serverDownNotice.
   ///
   /// In en, this message translates to:
-  /// **'“{server}” stopped answering. Open the app to choose another server.'**
+  /// **'“{server}” stopped answering. See why, and what gets you back online.'**
   String serverDownNotice(String server);
 
   /// No description provided for @ruleGroupNetwork.
@@ -8215,6 +8227,30 @@ abstract class AppL10n {
   /// **'Not blocking yet: its lists are still to be downloaded.'**
   String get threatsNoLists;
 
+  /// No description provided for @threatsDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading its lists… {percent}'**
+  String threatsDownloading(String percent);
+
+  /// No description provided for @threatsRetrying.
+  ///
+  /// In en, this message translates to:
+  /// **'Download failed. It is tried again automatically.'**
+  String get threatsRetrying;
+
+  /// No description provided for @leakWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for leaks automatically'**
+  String get leakWatch;
+
+  /// No description provided for @leakWatchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'After connecting, when the server changes and every hour. You are told if something leaks. Each check asks the sites named in “About this test”.'**
+  String get leakWatchDesc;
+
   /// No description provided for @threatsNotify.
   ///
   /// In en, this message translates to:
@@ -8328,6 +8364,258 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'This was most likely a link or an ad on a web page. Close the page and don\'t enter passwords there.'**
   String get threatAdviceBrowser;
+
+  /// No description provided for @riskBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Not safe'**
+  String get riskBadge;
+
+  /// No description provided for @riskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This server is not safe'**
+  String get riskTitle;
+
+  /// No description provided for @riskIdentity.
+  ///
+  /// In en, this message translates to:
+  /// **'It isn\'t checked that this is really your server. Someone on the way can stand in for it, and read or change your traffic.'**
+  String get riskIdentity;
+
+  /// No description provided for @riskPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Your traffic to it is not encrypted. Anyone on the way can see which sites you open, and read what the sites don\'t encrypt themselves.'**
+  String get riskPlain;
+
+  /// No description provided for @riskWeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Its encryption is old and weak. Someone on the way may read or change your traffic.'**
+  String get riskWeak;
+
+  /// No description provided for @riskAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another server if you have one, or ask your provider for a safe one.'**
+  String get riskAdvice;
+
+  /// No description provided for @riskAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a server that is not safe?'**
+  String get riskAskTitle;
+
+  /// No description provided for @riskAskAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 server that Auto can use is not safe:} other{{count} servers that Auto can use are not safe:}}'**
+  String riskAskAuto(int count);
+
+  /// No description provided for @riskAskYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Use anyway'**
+  String get riskAskYes;
+
+  /// No description provided for @riskAskTap.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to answer'**
+  String get riskAskTap;
+
+  /// No description provided for @whyUnsafe.
+  ///
+  /// In en, this message translates to:
+  /// **'The server is not safe. Answer the question in the app.'**
+  String get whyUnsafe;
+
+  /// No description provided for @subPlainTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This subscription is not safe'**
+  String get subPlainTitle;
+
+  /// No description provided for @subPlainDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Its address starts with http, so it is not encrypted. Someone on the way can see your servers or replace them. Ask your provider for an address that starts with https.'**
+  String get subPlainDesc;
+
+  /// No description provided for @secTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Security check'**
+  String get secTitle;
+
+  /// No description provided for @moreSecHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What could be safer'**
+  String get moreSecHint;
+
+  /// No description provided for @secCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} to check'**
+  String secCount(int count);
+
+  /// No description provided for @secGood.
+  ///
+  /// In en, this message translates to:
+  /// **'Good'**
+  String get secGood;
+
+  /// No description provided for @secAttention.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention'**
+  String get secAttention;
+
+  /// No description provided for @secTips.
+  ///
+  /// In en, this message translates to:
+  /// **'Could be safer'**
+  String get secTips;
+
+  /// No description provided for @secFine.
+  ///
+  /// In en, this message translates to:
+  /// **'In order'**
+  String get secFine;
+
+  /// No description provided for @secNoProblems.
+  ///
+  /// In en, this message translates to:
+  /// **'No problems found'**
+  String get secNoProblems;
+
+  /// No description provided for @secTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get secTurnOn;
+
+  /// No description provided for @secShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get secShow;
+
+  /// No description provided for @secUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get secUpdate;
+
+  /// No description provided for @secServers.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers'**
+  String get secServers;
+
+  /// No description provided for @secServersBad.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 server is not safe.} other{{count} servers are not safe.}}'**
+  String secServersBad(int count);
+
+  /// No description provided for @secSubs.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscription addresses'**
+  String get secSubs;
+
+  /// No description provided for @secSubsBad.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 subscription is received without encryption.} other{{count} subscriptions are received without encryption.}}'**
+  String secSubsBad(int count);
+
+  /// No description provided for @secService.
+  ///
+  /// In en, this message translates to:
+  /// **'Service version'**
+  String get secService;
+
+  /// No description provided for @secServiceBad.
+  ///
+  /// In en, this message translates to:
+  /// **'The service is not the version this app came with.'**
+  String get secServiceBad;
+
+  /// No description provided for @secApp.
+  ///
+  /// In en, this message translates to:
+  /// **'App version'**
+  String get secApp;
+
+  /// No description provided for @secAppBad.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer version is available.'**
+  String get secAppBad;
+
+  /// No description provided for @secProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Login of the shared proxy'**
+  String get secProxy;
+
+  /// No description provided for @secProxyBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone on your network can use your proxy without a password.'**
+  String get secProxyBad;
+
+  /// No description provided for @secKillBad.
+  ///
+  /// In en, this message translates to:
+  /// **'If the VPN drops, your traffic goes out without it.'**
+  String get secKillBad;
+
+  /// No description provided for @secThreatsBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites known for malware and phishing are not blocked.'**
+  String get secThreatsBad;
+
+  /// No description provided for @secStunBad.
+  ///
+  /// In en, this message translates to:
+  /// **'Websites can see your real address through WebRTC. Blocking it can stop calls in the browser.'**
+  String get secStunBad;
+
+  /// No description provided for @secIpv6Bad.
+  ///
+  /// In en, this message translates to:
+  /// **'On a network with IPv6, traffic can go around the VPN.'**
+  String get secIpv6Bad;
+
+  /// No description provided for @ownerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm that it\'s you'**
+  String get ownerTitle;
+
+  /// No description provided for @ownerDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'What you share or export gives access to your servers.'**
+  String get ownerDetail;
+
+  /// No description provided for @ownerReason.
+  ///
+  /// In en, this message translates to:
+  /// **'share or export your servers'**
+  String get ownerReason;
+
+  /// No description provided for @ownerFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'It could not be confirmed that it\'s you.'**
+  String get ownerFailed;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

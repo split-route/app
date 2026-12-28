@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import android.view.WindowManager
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.plugin.common.MethodCall
@@ -208,11 +209,21 @@ object Engine {
         if (WatchService.running && CoreService.instance?.killSwitchOn == false) app?.let { it.stopService(Intent(it, CoreService::class.java)) }
     }
 
+    /** Whether the window is kept out of screenshots, recordings and the recent apps; a screen made meanwhile starts so. */
+    var secure = false
+        private set
+
+    private fun secure(on: Boolean) {
+        secure = on
+        activity?.window?.run { if (on) addFlags(WindowManager.LayoutParams.FLAG_SECURE) else clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+    }
+
     private fun onCore(ctx: Context, call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             // Dart has set its handler: what waited for it is sent now. Replies whether the screen is on.
             "ready" -> {
                 ready = true
+                secure(false) // a Dart that has just started has nothing to hide yet
                 result.success(ctx.getSystemService(PowerManager::class.java).isInteractive)
                 pendingAction?.let { if (it == "network" || it == "resume") tell(it) else core?.invokeMethod("tile", it) }
                 pendingAction = null
@@ -298,7 +309,7 @@ object Engine {
             }
             // Something the person should know while the app is not on screen (the server stopped answering).
             "alert" -> {
-                ConnectTile.alert(ctx, call.argument<String>("title") ?: "", call.argument<String>("text") ?: "", call.argument<String>("id"))
+                ConnectTile.alert(ctx, call.argument<String>("title") ?: "", call.argument<String>("text") ?: "", call.argument<String>("id"), call.argument<String>("link"))
                 result.success(null)
             }
             // It is over (the server answers again).
@@ -310,6 +321,19 @@ object Engine {
             "wifi.current" -> {
                 val a = activity
                 if (a == null) result.success(null) else a.askWifi(result)
+            }
+            // Whether the device's owner is there, by fingerprint or face.
+            "owner.confirm" -> {
+                val a = activity
+                if (a == null) result.success(false) else Owner.confirm(a, call.argument<String>("title") ?: "", call.argument<String>("detail") ?: "") { result.success(it) }
+            }
+            "clipboard.secret" -> {
+                Owner.copySecret(ctx, call.arguments as? String ?: "")
+                result.success(null)
+            }
+            "screen.secure" -> {
+                secure(call.arguments as? Boolean ?: false)
+                result.success(null)
             }
             "openVpnSettings" -> {
                 ctx.startActivity(Intent(android.provider.Settings.ACTION_VPN_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

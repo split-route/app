@@ -868,7 +868,8 @@ class AppL10nEn extends AppL10n {
   String get statsRecord => 'Record statistics';
 
   @override
-  String get statsRecordDesc => 'Counts the data you use.';
+  String get statsRecordDesc =>
+      'Counts the data you use. Deleted after 3 months.';
 
   @override
   String get statsTurnOn => 'Turn on';
@@ -941,7 +942,8 @@ class AppL10nEn extends AppL10n {
   String get usageRecord => 'Record apps, sites and servers';
 
   @override
-  String get usageRecordDesc => 'Shows what used your data.';
+  String get usageRecordDesc =>
+      'Shows what used your data. Deleted after 3 months.';
 
   @override
   String get usageOldService =>
@@ -1103,6 +1105,17 @@ class AppL10nEn extends AppL10n {
   @override
   String get blockStunDesc =>
       'Stops browsers from showing your address through WebRTC';
+
+  @override
+  String get blockDnsBypass => 'Block DNS bypass';
+
+  @override
+  String get blockDnsBypassDesc =>
+      'Stops apps from using their own encrypted DNS, which hides sites from your rules.';
+
+  @override
+  String get blockDnsBypassAndroid =>
+      'Turn Android\'s Private DNS off while this is on.';
 
   @override
   String get blockQuic => 'Block QUIC';
@@ -3115,7 +3128,7 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get leakIpv6Leak =>
-      'Sites see your own IPv6 address. Turn on Block IPv6 in Routing.';
+      'Sites see your own IPv6 address. Turn on Block IPv6 in Advanced.';
 
   @override
   String get leakCheckUnknown => 'No clear answer. Try again in a moment.';
@@ -3248,16 +3261,12 @@ class AppL10nEn extends AppL10n {
   String get serverDownNotify => 'Notify when the server stops answering';
 
   @override
-  String get serverDownNotifyDesc => 'Only while the app isn\'t on screen.';
-
-  @override
-  String serverDownNoticeAuto(String server) {
-    return '“$server” stopped answering. Open the app to switch to Auto.';
-  }
+  String get serverDownNotifyDesc =>
+      'A notification, or a message in the app while it is open.';
 
   @override
   String serverDownNotice(String server) {
-    return '“$server” stopped answering. Open the app to choose another server.';
+    return '“$server” stopped answering. See why, and what gets you back online.';
   }
 
   @override
@@ -4682,6 +4691,22 @@ class AppL10nEn extends AppL10n {
       'Not blocking yet: its lists are still to be downloaded.';
 
   @override
+  String threatsDownloading(String percent) {
+    return 'Downloading its lists… $percent';
+  }
+
+  @override
+  String get threatsRetrying =>
+      'Download failed. It is tried again automatically.';
+
+  @override
+  String get leakWatch => 'Check for leaks automatically';
+
+  @override
+  String get leakWatchDesc =>
+      'After connecting, when the server changes and every hour. You are told if something leaks. Each check asks the sites named in “About this test”.';
+
+  @override
   String get threatsNotify => 'Notify me about programs';
 
   @override
@@ -4756,4 +4781,169 @@ class AppL10nEn extends AppL10n {
   @override
   String get threatAdviceBrowser =>
       'This was most likely a link or an ad on a web page. Close the page and don\'t enter passwords there.';
+
+  @override
+  String get riskBadge => 'Not safe';
+
+  @override
+  String get riskTitle => 'This server is not safe';
+
+  @override
+  String get riskIdentity =>
+      'It isn\'t checked that this is really your server. Someone on the way can stand in for it, and read or change your traffic.';
+
+  @override
+  String get riskPlain =>
+      'Your traffic to it is not encrypted. Anyone on the way can see which sites you open, and read what the sites don\'t encrypt themselves.';
+
+  @override
+  String get riskWeak =>
+      'Its encryption is old and weak. Someone on the way may read or change your traffic.';
+
+  @override
+  String get riskAdvice =>
+      'Use another server if you have one, or ask your provider for a safe one.';
+
+  @override
+  String get riskAskTitle => 'Use a server that is not safe?';
+
+  @override
+  String riskAskAuto(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count servers that Auto can use are not safe:',
+      one: '1 server that Auto can use is not safe:',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get riskAskYes => 'Use anyway';
+
+  @override
+  String get riskAskTap => 'Tap to answer';
+
+  @override
+  String get whyUnsafe =>
+      'The server is not safe. Answer the question in the app.';
+
+  @override
+  String get subPlainTitle => 'This subscription is not safe';
+
+  @override
+  String get subPlainDesc =>
+      'Its address starts with http, so it is not encrypted. Someone on the way can see your servers or replace them. Ask your provider for an address that starts with https.';
+
+  @override
+  String get secTitle => 'Security check';
+
+  @override
+  String get moreSecHint => 'What could be safer';
+
+  @override
+  String secCount(int count) {
+    return '$count to check';
+  }
+
+  @override
+  String get secGood => 'Good';
+
+  @override
+  String get secAttention => 'Needs attention';
+
+  @override
+  String get secTips => 'Could be safer';
+
+  @override
+  String get secFine => 'In order';
+
+  @override
+  String get secNoProblems => 'No problems found';
+
+  @override
+  String get secTurnOn => 'Turn on';
+
+  @override
+  String get secShow => 'Show';
+
+  @override
+  String get secUpdate => 'Update';
+
+  @override
+  String get secServers => 'Servers';
+
+  @override
+  String secServersBad(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count servers are not safe.',
+      one: '1 server is not safe.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get secSubs => 'Subscription addresses';
+
+  @override
+  String secSubsBad(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count subscriptions are received without encryption.',
+      one: '1 subscription is received without encryption.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get secService => 'Service version';
+
+  @override
+  String get secServiceBad =>
+      'The service is not the version this app came with.';
+
+  @override
+  String get secApp => 'App version';
+
+  @override
+  String get secAppBad => 'A newer version is available.';
+
+  @override
+  String get secProxy => 'Login of the shared proxy';
+
+  @override
+  String get secProxyBad =>
+      'Anyone on your network can use your proxy without a password.';
+
+  @override
+  String get secKillBad =>
+      'If the VPN drops, your traffic goes out without it.';
+
+  @override
+  String get secThreatsBad =>
+      'Sites known for malware and phishing are not blocked.';
+
+  @override
+  String get secStunBad =>
+      'Websites can see your real address through WebRTC. Blocking it can stop calls in the browser.';
+
+  @override
+  String get secIpv6Bad =>
+      'On a network with IPv6, traffic can go around the VPN.';
+
+  @override
+  String get ownerTitle => 'Confirm that it\'s you';
+
+  @override
+  String get ownerDetail =>
+      'What you share or export gives access to your servers.';
+
+  @override
+  String get ownerReason => 'share or export your servers';
+
+  @override
+  String get ownerFailed => 'It could not be confirmed that it\'s you.';
 }

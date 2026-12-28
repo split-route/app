@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -41,6 +42,22 @@ class _Sets implements Fetcher {
   @override
   Future<FetchResult> get(Uri url, {int limit = 8 << 20, String? userAgent, Map<String, String> headers = const {}, void Function(double?)? progress, bool allowHttp = false}) async {
     asked.add('$url');
+    return FetchResult(200, Uint8List.fromList([1]), const {});
+  }
+}
+
+/// Fails until there is a [gate], then stands halfway through the first of the five lists until it opens.
+class _Flaky implements Fetcher {
+  int tries = 0;
+  Completer<void>? gate;
+  @override
+  Future<FetchResult> get(Uri url, {int limit = 8 << 20, String? userAgent, Map<String, String> headers = const {}, void Function(double?)? progress, bool allowHttp = false}) async {
+    if (!'$url'.contains('/sing-box/')) throw const FetchError('not a list');
+    if (!'$url'.contains('/domain/malware')) return FetchResult(200, Uint8List.fromList([1]), const {});
+    tries++;
+    if (gate == null) throw const FetchError('offline');
+    progress?.call(.5);
+    await gate!.future;
     return FetchResult(200, Uint8List.fromList([1]), const {});
   }
 }
@@ -276,6 +293,38 @@ void main() {
     app.c.read(navProvider.notifier).go(Destination.threats);
     await app.settle();
     expect(find.text(app.l.threatsNoLists), findsOneWidget);
+    await app.end();
+  });
+
+  testWidgets('a failed list is tried again after 30 seconds, then 2 minutes, and the page shows how far it is', (t) async {
+    final fetcher = _Flaky();
+    final h = await t.runAsync(() => harness(fetcher: fetcher, prefsValues: {'locale': 'en', 'onboarded': true})) as Harness;
+    await t.pumpWidget(ProviderScope(overrides: h.overrides, child: const SplitrouteApp()));
+    final app = _App(t, h, FakeNative());
+    await app.settle();
+    app.c.read(navProvider.notifier).go(Destination.threats);
+    await app.settle();
+    unawaited(app.c.read(rulesProvider.notifier).setEnabled(app.c.read(threatRuleProvider)!.id, true));
+    await app.settle();
+    expect(fetcher.tries, 1);
+    expect(find.textContaining(app.l.threatsRetrying), findsOneWidget);
+    await t.pump(const Duration(seconds: 31));
+    await app.settle();
+    expect(fetcher.tries, 2);
+    await t.pump(const Duration(seconds: 60));
+    await app.settle();
+    expect(fetcher.tries, 2);
+    fetcher.gate = Completer();
+    await t.pump(const Duration(seconds: 61));
+    await app.settle();
+    expect(fetcher.tries, 3);
+    expect(find.textContaining(app.l.threatsRetrying), findsNothing);
+    expect(find.text(app.l.threatsDownloading('10%')), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    fetcher.gate!.complete();
+    await app.settle();
+    expect(app.c.read(threatRuleProvider)!.fetchedAt, isNotNull);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
     await app.end();
   });
 

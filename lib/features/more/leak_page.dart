@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform.dart';
 import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -15,6 +16,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/leak_test.dart';
+import '../../state/leak_watch.dart' show leakReason;
 import '../../state/prefs.dart';
 import '../routing/routing_page.dart' show storedRuleTitle;
 import 'history.dart';
@@ -198,6 +200,10 @@ class _LeakPageState extends ConsumerState<LeakPage> {
           builder: (context, t, child) => t == 0 ? const SizedBox.shrink() : ClipRect(child: Align(alignment: Alignment.topCenter, heightFactor: t, child: Opacity(opacity: t, child: child))),
           child: Padding(padding: const EdgeInsets.only(top: 12), child: _Found(s)),
         ),
+        if (isMacOS || isAndroid) ...[
+          const SizedBox(height: 12),
+          SprSection(children: [SprToggleRow(title: l.leakWatch, subtitle: l.leakWatchDesc, value: ref.pref(K.leakWatch), onChanged: (v) => ref.setPref(K.leakWatch, v))]),
+        ],
       ],
     );
   }
@@ -292,12 +298,7 @@ class _Verdict extends ConsumerWidget {
 
   static String _why(AppL10n l, WidgetRef ref, LeakCheck k, LeakAnswer a) => switch (a.verdict) {
     LeakVerdict.byRule => a.rule!.kind == 'default' ? l.leakRuleDefault : l.leakRule(a.rule!.kind == 'list' ? storedRuleTitle(l, ref.read(rulesProvider).rules, a.rule!.list) : a.rule!.tunnel),
-    LeakVerdict.leak => switch (k) {
-      LeakCheck.address => l.leakAddressLeak,
-      LeakCheck.dns => l.leakDnsLeak,
-      LeakCheck.webrtc => l.leakWebrtcLeak,
-      LeakCheck.ipv6 => l.leakIpv6Leak,
-    },
+    LeakVerdict.leak => leakReason(l, k),
     _ => l.leakCheckUnknown,
   };
 }

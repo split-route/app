@@ -11,6 +11,7 @@ import '../domain/deep_link.dart' show AppAction, defaultPauseMinutes, isSubscri
 import '../domain/describe.dart' show needsSignIn, sessionProtocols;
 import '../domain/server_file.dart';
 import '../domain/server_form.dart' as form;
+import '../domain/server_risk.dart' show ServerRisk;
 import '../domain/snapshot_builder.dart' show Secret, autoMembers, autoMinServers, overrideRemote;
 import '../domain/warp.dart' show warpServer;
 import '../models/models.dart' show Phase;
@@ -18,6 +19,7 @@ import '../state/app_state.dart';
 import '../state/commands.dart';
 import '../state/pause.dart';
 import '../state/prefs.dart';
+import '../state/server_risk.dart' show serverRisksProvider;
 import '../state/services.dart';
 import '../store/database.dart' as db;
 import 'action.dart';
@@ -72,8 +74,15 @@ Map<String, Object?> _serverRow(Ref ref, db.Server s, Map<String, String> groups
     'problem': ?sync.problems[s.id],
     if (s.needsAuth) 'credentials_saved': ref.read(secretsProvider).serverSecret(s.id)?.hasSignIn ?? false,
     if (s.warning.isNotEmpty) 'warning': s.warning,
+    if (ref.read(serverRisksProvider)[s.id] case final risks?) 'risks': [for (final r in risks) _riskText(r)],
   };
 }
+
+String _riskText(ServerRisk r) => switch (r) {
+  ServerRisk.identity => 'the server is not verified, so someone on the way can stand in for it',
+  ServerRisk.plain => 'the traffic to it is not encrypted',
+  ServerRisk.weak => 'its encryption is old and weak',
+};
 
 /// The last test in words that tell a server that failed from one that was never tried.
 Map<String, Object?> _tested(Ref ref, db.Server s, bool done, int? ms, String? why) {
@@ -357,6 +366,7 @@ final serverActions = <ControlAction>[
     ref.needsWarp(s.id);
     return Plan(() async {
       await ref.read(serversProvider.notifier).select(s.id);
+      ref.unsafeAsked();
       return _inUse(ref, s);
     }, ask: Ask(AskKind.server, name: shownName(s.name)));
   }, properties: const {'server': _server}, required: const ['server'], cuts: true),
@@ -367,6 +377,7 @@ final serverActions = <ControlAction>[
     return Plan(() async {
       if (m != null) await ref.repo.chooseAutoMode(m.id);
       await ref.read(serversProvider.notifier).selectAuto(g);
+      ref.unsafeAsked();
       return statusOf(ref);
     }, ask: Ask(AskKind.auto, name: shownName(g == null ? 'added' : (await ref.subscription(g)).name), details: [if (m != null) shownName(m.name)]));
   }, properties: const {'group': _group, 'mode': {..._name, 'description': 'A mode of the group, by id or name (see list_auto_modes)'}}, required: const ['group'], cuts: true),

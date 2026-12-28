@@ -196,7 +196,7 @@ final routingActions = <ControlAction>[
     'url': {'type': 'string', 'description': 'A list of names and addresses to download and keep up to date'},
     'text': {'type': 'string', 'minLength': 1, 'description': 'Names and addresses, one a line'},
   }, required: const ['action'], cuts: true),
-  ControlAction('edit_rule', 'Changes a rule of the profile in use: its name, action, server, whether it is on, or what it matches. The person is asked for anything but a name.', (ref, a) async {
+  ControlAction('edit_rule', 'Changes a rule of the profile in use: its name, action, server, whether it is on, or what it matches. Block IPv6 and Threat protection are turned on or off in every profile. The person is asked for anything but a name.', (ref, a) async {
     final r = await ref.rule(a['rule']! as String), b = BuiltinRule.of(r.builtin);
     final n = ref.read(rulesProvider.notifier);
     final action = a['action'] as String? ?? r.action;
@@ -206,7 +206,7 @@ final routingActions = <ControlAction>[
     final serverId = a['server'] == null && a['action'] == null ? r.serverId : s?.id;
     final edits = a['match'] != null || a['rule_set_urls'] != null;
     if (b != null && (a['name'] != null || edits)) throw const ControlError('A built-in rule can not be renamed or matched differently; add a rule of your own.');
-    if (b == BuiltinRule.ipv6 && routes) throw const ControlError('This rule only blocks; it can be turned on or off.');
+    if (b != null && b.isSetting && routes) throw const ControlError('This rule only blocks; it can be turned on or off.');
     if (edits && r.source != 'custom') throw const ControlError('Only a custom rule has a match to change.');
     if (a['country'] != null && b != BuiltinRule.country) throw const ControlError('Only the built-in country rule has a country.');
     if (a['apps'] != null && b != BuiltinRule.apps) throw const ControlError('Only the built-in apps rule has apps; use match.applications.');

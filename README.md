@@ -68,11 +68,24 @@ in CI).
 
 ## Threat protection
 
+- Block IPv6 and threat protection are built-in rules in the database and settings on the screen (`BuiltinRule.isSetting`): one switch for every profile, in Advanced and on the threat protection page, and no row on the Routing page. A drag there puts threat protection back ahead of the other built-in rules (`placeThreats`).
 - The built-in rule `threats` blocks known malware, phishing and miner sites and is on by default. It is ahead of the other built-in rules, so none of them lets a threat through; only the person's own rules above it do ("Allow this site").
 - Its list is sent with `threat` set, and the service's status then has what it refused (`threats`, API rev 50). `ThreatWatchNotifier` (`lib/state/threats.dart`) keeps it 30 days in `threat_rows` and tells the person: a browser's blocked site is only named in passing, any other program's is a notification, and a dialog in the app, unless the person turned that off.
 - The rows say which sites were asked for: they are not in a backup, not in a log, and `list_threats` is `private`.
 - On a Mac with the app closed, the service writes a file when it blocks a threat (`threatMark` in the core); a launch agent (`setThreatWake`) then starts the app out of sight to say so.
 - Say "blocks known threats", never "protects from malware": it sees connections, not files.
+
+## Servers that are not safe, and what leaves the app
+
+- `serverRisks` (`lib/domain/server_risk.dart`) says what is wrong with a server from its stored options. `unsafeServersProvider` asks once before the first use, and again when the risks change; everything that connects or changes the server goes through `ask`. What connects by itself (auto-connect, the end of a pause) does not ask: no VPN protects less than a weak one.
+- A new check of the setup goes in `SecurityCheck` (`lib/state/security.dart`): `advice` when nothing is wrong with it off.
+- What gives access to a server leaves through `lib/features/shared/privacy.dart`: `confirmOwner` before it is shared or exported, `copySecret` for the clipboard, and `SecureScreen` around a dialog that shows or takes it (Android only: macOS can't keep a window out of a recording for sure).
+- Statistics are deleted after 3 months by `TrafficLogNotifier.prune`, by the clock, whether or not anything is recorded.
+
+## What the person is told of
+
+- A leak and a server that stopped answering go through `noticesProvider` (`lib/state/notices.dart`): a dialog with the app on screen, else a notification, whose tap comes back as the link `splitroute://open?page=<name>` (`noticePages`). Each has its switch on its own page, on by default.
+- `LeakWatchNotifier` runs the leak test after connecting, when the server changes and every hour. Tell only of a leak that a second test confirms: one false alarm costs more than an hour's wait. Its clean results are not kept.
 
 ## Agents and the command line
 

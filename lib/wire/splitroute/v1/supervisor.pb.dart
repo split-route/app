@@ -149,6 +149,7 @@ class Snapshot extends $pb.GeneratedMessage {
     WarpSpec? warp,
     $core.bool? killSwitchAlways,
     $core.bool? usage,
+    $core.bool? blockDnsBypass,
   }) {
     final result = Snapshot._();
     if (vpn != null) result.vpn = vpn;
@@ -178,6 +179,7 @@ class Snapshot extends $pb.GeneratedMessage {
     if (warp != null) result.warp = warp;
     if (killSwitchAlways != null) result.killSwitchAlways = killSwitchAlways;
     if (usage != null) result.usage = usage;
+    if (blockDnsBypass != null) result.blockDnsBypass = blockDnsBypass;
     return result;
   }
 
@@ -230,6 +232,7 @@ class Snapshot extends $pb.GeneratedMessage {
         subBuilder: WarpSpec.$_createMessage)
     ..aOB(27, _omitFieldNames ? '' : 'killSwitchAlways')
     ..aOB(28, _omitFieldNames ? '' : 'usage')
+    ..aOB(29, _omitFieldNames ? '' : 'blockDnsBypass')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -484,6 +487,15 @@ class Snapshot extends $pb.GeneratedMessage {
   $core.bool hasUsage() => $_has(26);
   @$pb.TagNumber(28)
   void clearUsage() => $_clearField(28);
+
+  @$pb.TagNumber(29)
+  $core.bool get blockDnsBypass => $_getBF(27);
+  @$pb.TagNumber(29)
+  set blockDnsBypass($core.bool value) => $_setBool(27, value);
+  @$pb.TagNumber(29)
+  $core.bool hasBlockDnsBypass() => $_has(27);
+  @$pb.TagNumber(29)
+  void clearBlockDnsBypass() => $_clearField(29);
 }
 
 class FinalSpec extends $pb.GeneratedMessage {

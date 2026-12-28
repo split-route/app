@@ -66,6 +66,17 @@ List<String> placeShown(List<String> all, List<String> shown) {
   return [for (final id in all) set.contains(id) ? (next..moveNext()).current : id];
 }
 
+/// [ids], an order of all the [rules], with threat protection right ahead of the other built-in rules: the page doesn't show it, so a drag
+/// must not leave one of them letting a threat through, and only the person's own rules above them all are its exceptions.
+List<String> placeThreats(List<RoutingRule> rules, List<String> ids) {
+  final threats = rules.where((r) => r.builtin == BuiltinRule.threats.name).firstOrNull?.id;
+  if (threats == null) return ids;
+  final lists = {for (final r in rules) if (BuiltinRule.of(r.builtin) case final b? when !b.isSetting) r.id};
+  final rest = [for (final id in ids) if (id != threats) id];
+  final at = rest.indexWhere(lists.contains);
+  return rest..insert(at < 0 ? rest.length : at, threats);
+}
+
 class RoutingPage extends ConsumerStatefulWidget {
   const RoutingPage({super.key});
 
@@ -101,7 +112,7 @@ class _RoutingPageState extends ConsumerState<RoutingPage> {
     final hide = ref.pref(K.hideDisabledRules);
     _seenOn.addAll([for (final r in st.rules) if (r.enabled) r.id]);
     bool hidden(RoutingRule r) => hide && !r.enabled && !_seenOn.contains(r.id);
-    final rules = st.rules.where((r) => !hidden(r) && (q.isEmpty || ruleTitle(l, r).toLowerCase().contains(q) || r.note.toLowerCase().contains(q))).toList();
+    final rules = st.rules.where((r) => !(BuiltinRule.of(r.builtin)?.isSetting ?? false) && !hidden(r) && (q.isEmpty || ruleTitle(l, r).toLowerCase().contains(q) || r.note.toLowerCase().contains(q))).toList();
     // The search is an input above the rules on every layout, with hide and edit beside it; the top bar has the route test and Add.
     final phone = context.isCompact;
     final editing = _editing && q.isEmpty;
@@ -137,21 +148,20 @@ class _RoutingPageState extends ConsumerState<RoutingPage> {
           Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.noRulesMatch, style: AppText.body.copyWith(color: c.inkSecondary))))
         else
           // Searching shows what matches, in order, with nothing to drag: an order among some rules says nothing of the rest.
-          SprPanel(child: _RuleList(rules: rules, allIds: [for (final r in st.rules) r.id], canReorder: q.isEmpty, handles: editing, query: q)),
+          SprPanel(child: _RuleList(rules: rules, all: st.rules, canReorder: q.isEmpty, handles: editing, query: q)),
       ],
     );
   }
 }
 
-/// The rules in the order they apply: Block IPv6 first (it applies before any rule), the rest dragged into any order, then the final
-/// route, which takes whatever no rule matched.
+/// The rules in the order they apply, dragged into any order, then the final route, which takes whatever no rule matched.
 class _RuleList extends ConsumerStatefulWidget {
-  const _RuleList({required this.rules, required this.allIds, required this.canReorder, required this.handles, this.query = ''});
+  const _RuleList({required this.rules, required this.all, required this.canReorder, required this.handles, this.query = ''});
   final List<RoutingRule> rules;
 
   /// Every rule of the profile in order, the hidden ones too: a drag moves the shown rules among the places they hold, and the
-  /// hidden ones keep theirs.
-  final List<String> allIds;
+  /// hidden ones keep theirs (but see [placeThreats]).
+  final List<RoutingRule> all;
   final String query;
   final bool canReorder;
 
@@ -169,8 +179,7 @@ class _RuleListState extends ConsumerState<_RuleList> {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final pinned = [for (final r in widget.rules) if (r.builtin == BuiltinRule.ipv6.name) r];
-    var movable = [for (final r in widget.rules) if (r.builtin != BuiltinRule.ipv6.name) r];
+    var movable = widget.rules;
     final dropped = _dropped;
     if (dropped != null) {
       final ids = [for (final r in movable) r.id];
@@ -187,9 +196,6 @@ class _RuleListState extends ConsumerState<_RuleList> {
     final showFinal = q.isEmpty || l.finalRoute.toLowerCase().contains(q) || l.finalRouteSub.toLowerCase().contains(q);
     final h = widget.handles;
     return Column(children: [
-      // Block IPv6 and the final route are neither dragged nor edited: edit mode leaves them, and the lines next to them, as they are.
-      for (final (i, r) in pinned.indexed) ...[if (i > 0) const _RowHairline(handles: false), _RuleRow(rule: r, handles: false)],
-      if (pinned.isNotEmpty && movable.isNotEmpty) const _RowHairline(handles: false),
       ReorderableList(
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
@@ -199,7 +205,7 @@ class _RuleListState extends ConsumerState<_RuleList> {
           final ids = [for (final r in movable) r.id];
           ids.insert(to, ids.removeAt(from));
           setState(() => _dropped = ids);
-          ref.read(rulesProvider.notifier).reorder(placeShown(widget.allIds, ids));
+          ref.read(rulesProvider.notifier).reorder(placeThreats(widget.all, placeShown([for (final r in widget.all) r.id], ids)));
         },
         itemBuilder: (context, i) => Column(
           key: ValueKey(movable[i].id),
@@ -210,8 +216,9 @@ class _RuleListState extends ConsumerState<_RuleList> {
           ],
         ),
       ),
+      // The final route is neither dragged nor edited: edit mode leaves it, and the line above it, as they are.
       if (showFinal) ...[
-        if (pinned.isNotEmpty || movable.isNotEmpty) const _RowHairline(handles: false),
+        if (movable.isNotEmpty) const _RowHairline(handles: false),
         const _FinalRow(),
       ],
     ]);
@@ -391,7 +398,7 @@ class _RuleRow extends ConsumerWidget {
   final RoutingRule rule;
   final bool handles;
 
-  /// Its place among the rules that can be dragged; null: it can't be (Block IPv6, or while searching).
+  /// Its place among the rules that can be dragged; null: it can't be (while searching).
   final int? index;
 
   IconData get _icon => switch (BuiltinRule.of(rule.builtin)) {
@@ -416,17 +423,14 @@ class _RuleRow extends ConsumerWidget {
     final l = AppL10n.of(context);
     final n = ref.read(rulesProvider.notifier);
     final bad = rule.problem != null && rule.progress == null;
-    final builtin = BuiltinRule.of(rule.builtin);
-    // Block IPv6 has nothing to edit: it blocks.
-    final editable = builtin != BuiltinRule.ipv6;
     final own = rule.builtin == null;
     final downloads = ruleDownloads(rule);
     void edit() => showEditRule(context, rule);
     void update() => n.retryDownload(rule.id);
     void delete() => confirmDeleteRule(context, ref, rule.id);
-    // A right click (a long press on a phone) opens the actions, and a phone's swipe shows them; Block IPv6 has none. Not while a
-    // phone is reordering: a drag there moves the rule.
-    final acts = editable && !(handles && context.isCompact);
+    // A right click (a long press on a phone) opens the actions, and a phone's swipe shows them. Not while a phone is
+    // reordering: a drag there moves the rule.
+    final acts = !(handles && context.isCompact);
     return SprContextMenu<void>(
       title: ruleTitle(l, rule),
       entries: [
@@ -448,8 +452,8 @@ class _RuleRow extends ConsumerWidget {
         child: SprPressable(
           behavior: HitTestBehavior.translucent,
           // A wide layout has the switch a pointer away, so a click opens the editor; a phone's tap turns the rule on or off (its
-          // editor is in its menu: a long press or a swipe). Block IPv6 has no editor: a click toggles it.
-          onTap: editable && !context.isCompact ? edit : () => n.setEnabled(rule.id, !rule.enabled),
+          // editor is in its menu: a long press or a swipe).
+          onTap: !context.isCompact ? edit : () => n.setEnabled(rule.id, !rule.enabled),
           builder: (context, hover, _, _) => AnimatedContainer(
             duration: kFast,
             color: hover ? c.hover : Colors.transparent,
@@ -473,15 +477,14 @@ class _RuleRow extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 SprSwitch(value: rule.enabled, label: ruleTitle(l, rule), onChanged: (v) => n.setEnabled(rule.id, v)),
-                // Edit mode: the rule's editor a click away, sliding in from the end as the handle does from the start (Block IPv6
-                // has none, and keeps the place so the switches line up).
+                // Edit mode: the rule's editor a click away, sliding in from the end as the handle does from the start.
                 _Slide(
                   open: handles,
                   width: 36,
                   atStart: false,
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     const SizedBox(width: 6),
-                    SizedBox(width: 30, child: editable ? SprRoundButton(icon: LucideIcons.pencil, size: 30, tooltip: l.edit, onPressed: edit) : null),
+                    SprRoundButton(icon: LucideIcons.pencil, size: 30, tooltip: l.edit, onPressed: edit),
                   ]),
                 ),
               ]),

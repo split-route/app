@@ -84,7 +84,7 @@ abstract interface class NativeApi {
   Future<String?> setLaunchAtLogin(bool on);
 
   /// With an [id] it takes the place of the last one with that id, and [cancelNotice] can take it away.
-  Future<void> notify(String title, String body, {String? id});
+  Future<void> notify(String title, String body, {String? id, String? link});
   Future<void> cancelNotice(String id);
   Future<void> requestNotifications();
 
@@ -99,6 +99,17 @@ abstract interface class NativeApi {
 
   /// The update the system started the app for is done: the app closes again, unless the person has opened it meanwhile.
   Future<void> endBackground();
+
+  /// Has the system ask who is there, by fingerprint or face, with the device's password as the other way. True when it is its owner, and
+  /// where the device has none of those set up (nothing is asked). [title] is what it asks with: on macOS, the end of "Split Route is
+  /// trying to ..."; [detail] is a line under it, on Android.
+  Future<bool> confirmOwner({required String title, required String detail});
+
+  /// Copies a secret: clipboard histories and previews are told to leave it out.
+  Future<void> copySecret(String text);
+
+  /// Android: keeps the app's window out of screenshots, recordings and the list of recent apps. No other system here can promise it.
+  Future<void> secureScreen(bool on);
 
   /// The text of every QR code in the image file at [path], or in the image on the clipboard when [path] is null. Null when there is
   /// no image to read (or no way to read one here); empty when the image holds no QR code.
@@ -190,7 +201,7 @@ class MethodChannelNative implements NativeApi {
   @override
   Future<String?> setLaunchAtLogin(bool on) => _ch.invokeMethod<String>('login.set', on);
   @override
-  Future<void> notify(String title, String body, {String? id}) => _ch.invokeMethod('notify', {'title': title, 'body': body, 'id': id});
+  Future<void> notify(String title, String body, {String? id, String? link}) => _ch.invokeMethod('notify', {'title': title, 'body': body, 'id': id, 'link': link});
   @override
   Future<void> cancelNotice(String id) => _ch.invokeMethod('notify.cancel', id);
   @override
@@ -203,6 +214,12 @@ class MethodChannelNative implements NativeApi {
   Future<void> setThreatWake(bool on) => _ch.invokeMethod('background.threats', on);
   @override
   Future<void> endBackground() => _ch.invokeMethod('background.end');
+  @override
+  Future<bool> confirmOwner({required String title, required String detail}) async => await _ch.invokeMethod<bool>('owner.confirm', {'title': title}) ?? false;
+  @override
+  Future<void> copySecret(String text) => _ch.invokeMethod('clipboard.secret', text);
+  @override
+  Future<void> secureScreen(bool on) async {}
   @override
   Future<List<String>?> readQr({String? path}) async => (await _ch.invokeMethod<List<Object?>>('qr.read', {'path': ?path}))?.cast<String>();
   @override
@@ -256,7 +273,7 @@ class NoNative implements NativeApi {
   @override
   Future<String?> setLaunchAtLogin(bool on) async => null;
   @override
-  Future<void> notify(String title, String body, {String? id}) async {}
+  Future<void> notify(String title, String body, {String? id, String? link}) async {}
   @override
   Future<void> cancelNotice(String id) async {}
   @override
@@ -269,6 +286,12 @@ class NoNative implements NativeApi {
   Future<void> setThreatWake(bool on) async {}
   @override
   Future<void> endBackground() async {}
+  @override
+  Future<bool> confirmOwner({required String title, required String detail}) async => true;
+  @override
+  Future<void> copySecret(String text) => Clipboard.setData(ClipboardData(text: text));
+  @override
+  Future<void> secureScreen(bool on) async {}
   @override
   Future<List<String>?> readQr({String? path}) async => null;
   @override
@@ -288,9 +311,9 @@ class AndroidNative extends NoNative {
   static const _ch = MethodChannel('splitroute/core');
 
   @override
-  Future<void> notify(String title, String body, {String? id}) async {
+  Future<void> notify(String title, String body, {String? id, String? link}) async {
     try {
-      await _ch.invokeMethod<void>('alert', {'title': title, 'text': body, 'id': id});
+      await _ch.invokeMethod<void>('alert', {'title': title, 'text': body, 'id': id, 'link': link});
     } catch (_) {} // a notice is never worth an error
   }
 
@@ -307,6 +330,12 @@ class AndroidNative extends NoNative {
   Future<void> setThreatWake(bool on) async {}
   @override
   Future<void> endBackground() => _ch.invokeMethod('background.end');
+  @override
+  Future<bool> confirmOwner({required String title, required String detail}) async => await _ch.invokeMethod<bool>('owner.confirm', {'title': title, 'detail': detail}) ?? false;
+  @override
+  Future<void> copySecret(String text) => _ch.invokeMethod('clipboard.secret', text);
+  @override
+  Future<void> secureScreen(bool on) => _ch.invokeMethod('screen.secure', on);
 
   @override
   Future<bool> otherVpn() async => await _ch.invokeMethod<bool>('vpnOther') ?? false;

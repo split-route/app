@@ -1,6 +1,7 @@
 import Carbon.HIToolbox
 import Cocoa
 import FlutterMacOS
+import LocalAuthentication
 import ServiceManagement
 import SystemConfiguration
 import UserNotifications
@@ -99,6 +100,33 @@ final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
 
   // MARK: Dart -> native
 
+  /// Has the system ask for Touch ID, or the password in its place. A Mac with no Touch ID, or none set up, asks nothing.
+  private func confirmOwner(_ reason: String, _ result: @escaping FlutterResult) {
+    let context = LAContext()
+    var why: NSError?
+    if !context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &why) {
+      // With the lid closed, or after too many wrong tries, it is there but can't be used: the password is asked for.
+      if context.biometryType == .none || why?.code == LAError.biometryNotEnrolled.rawValue { return result(true) }
+    }
+    context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { ok, error in
+      DispatchQueue.main.async {
+        let canceled: Set<Int> = [LAError.userCancel.rawValue, LAError.appCancel.rawValue, LAError.systemCancel.rawValue]
+        if let e = error as NSError?, !ok, !canceled.contains(e.code) {
+          return result(FlutterError(code: "owner", message: e.localizedDescription, details: nil))
+        }
+        result(ok)
+      }
+    }
+  }
+
+  /// The mark clipboard managers leave alone (nspasteboard.org).
+  private func copySecret(_ text: String) {
+    let board = NSPasteboard.general
+    board.clearContents()
+    board.setString(text, forType: .string)
+    board.setString("", forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
+  }
+
   private func handle(_ call: FlutterMethodCall, _ result: @escaping FlutterResult) {
     let args = call.arguments as? [String: Any]
     switch call.method {
@@ -157,6 +185,7 @@ final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
       let c = UNMutableNotificationContent()
       c.title = args?["title"] as? String ?? ""
       c.body = args?["body"] as? String ?? ""
+      if let link = args?["link"] as? String { c.userInfo = ["link": link] }
       UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: args?["id"] as? String ?? UUID().uuidString, content: c, trigger: nil)) { _ in
         DispatchQueue.main.async { result(nil) } // the system has it: an app started only for this may end now
       }
@@ -165,6 +194,11 @@ final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [id])
       }
+      result(nil)
+    case "owner.confirm":
+      confirmOwner(args?["title"] as? String ?? "", result)
+    case "clipboard.secret":
+      copySecret(call.arguments as? String ?? "")
       result(nil)
     case "qr.read":
       readQr(path: args?["path"] as? String, result)
@@ -600,9 +634,14 @@ final class NativeBridge: NSObject, UNUserNotificationCenterDelegate {
     linksChannel?.invokeMethod("ping", arguments: nil)
   }
 
-  /// A click on a notification opens the window (it may be closed: the app lives in the menu bar).
+  /// A click on a notification opens the window (it may be closed: the app lives in the menu bar), and the page it is about.
   func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
-    DispatchQueue.main.async { self.showWindow(); done() }
+    let link = response.notification.request.content.userInfo["link"] as? String
+    DispatchQueue.main.async {
+      self.showWindow()
+      if let link { self.openLink(link) }
+      done()
+    }
   }
 
   func requestQuit() { channel?.invokeMethod("quit.request", arguments: nil) }

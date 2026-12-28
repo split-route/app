@@ -3,9 +3,11 @@ import 'dart:io' show Process;
 import 'dart:math' show max;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/app_version.dart' show failureText;
 import '../../core/platform.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
@@ -60,6 +62,7 @@ class _ThreatsPageState extends ConsumerState<ThreatsPage> {
     final l = AppL10n.of(context);
     final c = context.c;
     final rule = ref.watch(threatRuleProvider);
+    final progress = rule == null || !rule.enabled ? null : ref.watch(rulesProvider.select((s) => s.rules.where((r) => r.id == rule.id).firstOrNull?.progress));
     final threats = ref.watch(threatsProvider).value ?? const <Threat>[];
     final apps = ref.watch(trafficAppsProvider).value ?? const <InstalledApp>[];
     return SprPageScaffold(
@@ -74,11 +77,30 @@ class _ThreatsPageState extends ConsumerState<ThreatsPage> {
           children: [
             SprToggleRow(
               title: l.threatsBlock,
-              subtitle: rule != null && rule.enabled && rule.fetchedAt == null ? l.threatsNoLists : null,
-              value: rule?.enabled ?? false,
+              subtitle: progress != null
+                  ? l.threatsDownloading(NumberFormat.percentPattern(l.localeName).format(progress))
+                  : rule != null && rule.enabled && rule.fetchedAt == null
+                  ? l.threatsNoLists
+                  : null,
+              value: rule != null && rule.enabled && rule.action == 'block',
               enabled: rule != null,
               onChanged: (v) => unawaited(ref.read(rulesProvider.notifier).setEnabled(rule!.id, v)),
             ),
+            if (progress != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: LinearProgressIndicator(value: progress == 0 ? null : progress, minHeight: 4, color: c.accent, backgroundColor: c.control),
+                ),
+              )
+            else if (rule != null && rule.enabled && rule.lastError.isNotEmpty)
+              SprFormRow(
+                icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning),
+                title: failureText(l.threatsRetrying, rule.lastError),
+                beside: true,
+                trailing: SprButton(l.retry, compact: true, onPressed: () => unawaited(ref.read(rulesProvider.notifier).retryDownload(rule.id))),
+              ),
             if (isMacOS || isAndroid)
               SprToggleRow(
                 title: l.threatsNotify,

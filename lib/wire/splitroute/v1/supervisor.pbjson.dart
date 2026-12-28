@@ -148,6 +148,7 @@ const Snapshot$json = {
       '10': 'warp'
     },
     {'1': 'exclude_apps', '3': 25, '4': 3, '5': 9, '10': 'excludeApps'},
+    {'1': 'block_dns_bypass', '3': 29, '4': 1, '5': 8, '10': 'blockDnsBypass'},
     {'1': 'usage', '3': 28, '4': 1, '5': 8, '10': 'usage'},
     {'1': 'ordered', '3': 24, '4': 1, '5': 8, '10': 'ordered'},
   ],
@@ -176,8 +177,9 @@ final $typed_data.Uint8List snapshotDescriptor = $convert.base64Decode(
     'KwoEYXV0bxgWIAEoCzIXLnNwbGl0cm91dGUudjEuQXV0b1NwZWNSBGF1dG8SLgoFcHJveHkYEy'
     'ABKAsyGC5zcGxpdHJvdXRlLnYxLlByb3h5U3BlY1IFcHJveHkSKwoEd2FycBgaIAEoCzIXLnNw'
     'bGl0cm91dGUudjEuV2FycFNwZWNSBHdhcnASIQoMZXhjbHVkZV9hcHBzGBkgAygJUgtleGNsdW'
-    'RlQXBwcxIUCgV1c2FnZRgcIAEoCFIFdXNhZ2USGAoHb3JkZXJlZBgYIAEoCFIHb3JkZXJlZEoE'
-    'CAwQDVIJYm9vdHN0cmFw');
+    'RlQXBwcxIoChBibG9ja19kbnNfYnlwYXNzGB0gASgIUg5ibG9ja0Ruc0J5cGFzcxIUCgV1c2Fn'
+    'ZRgcIAEoCFIFdXNhZ2USGAoHb3JkZXJlZBgYIAEoCFIHb3JkZXJlZEoECAwQDVIJYm9vdHN0cm'
+    'Fw');
 
 @$core.Deprecated('Use finalSpecDescriptor instead')
 const FinalSpec$json = {

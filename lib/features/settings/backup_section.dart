@@ -18,6 +18,7 @@ import '../../state/backup.dart';
 import '../../store/backup.dart';
 import '../servers/server_dialogs.dart' show Labeled;
 import '../servers/share_dialog.dart' show sendFile;
+import '../shared/privacy.dart';
 
 /// Settings > General: everything of the app in one file, and back.
 class BackupSection extends ConsumerWidget {
@@ -28,6 +29,7 @@ class BackupSection extends ConsumerWidget {
     final l = AppL10n.of(context);
 
     Future<void> save() async {
+      if (!await confirmOwner(context, ref) || !context.mounted) return;
       final bytes = await showAppDialog<Uint8List>(context, (_) => const _PasswordDialog(null));
       if (bytes == null || !context.mounted) return;
       final day = DateFormat('yyyy-MM-dd', 'en').format(DateTime.now());
@@ -122,7 +124,7 @@ class _PasswordDialogState extends ConsumerState<_PasswordDialog> {
         SprTextField(controller: t, obscure: true, autofocus: first, onSubmitted: (_) => _go());
     return PopScope(
       canPop: !_busy,
-      child: SprDialog(
+      child: SecureScreen(child: SprDialog(
         title: restoring ? l.backupRestore : l.backupSave,
         width: 420,
         actions: [
@@ -144,7 +146,7 @@ class _PasswordDialogState extends ConsumerState<_PasswordDialog> {
             ),
           ],
         ),
-      ),
+      )),
     );
   }
 }

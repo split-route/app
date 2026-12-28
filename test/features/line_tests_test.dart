@@ -424,7 +424,7 @@ void main() {
     expect(c.read(leakProvider).verdict, LeakVerdict.safe);
     await _shot('leak_phone');
     expect(find.textContaining('ipify.org'), findsNothing);
-    await t.tap(find.byIcon(LucideIcons.info));
+    await t.tap(find.byIcon(LucideIcons.info).first);
     await settle();
     expect(find.textContaining('ipify.org'), findsOneWidget);
     await _shot('leak_phone_about');
@@ -433,7 +433,7 @@ void main() {
 
     List<Rect> cards() => [for (final e in find.descendant(of: find.byType(LeakPage), matching: find.byType(SprPanel)).evaluate()) t.getRect(find.byWidget(e.widget))];
     final before = cards();
-    expect(before, hasLength(3));
+    expect(before, hasLength(isMacOS ? 4 : 3), reason: 'the automatic check has its own');
     probe.gate = Completer();
     await t.tap(find.text('Check again'));
     for (var i = 0; i < 10; i++) {

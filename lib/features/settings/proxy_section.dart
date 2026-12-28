@@ -18,6 +18,7 @@ import '../../l10n/app_localizations.dart';
 import '../../state/prefs.dart';
 import '../../state/services.dart';
 import '../shared/actions.dart' show setProxyMode;
+import '../shared/privacy.dart' show copySecret;
 
 export '../../domain/proxy_credentials.dart';
 
@@ -144,7 +145,7 @@ class ProxySection extends ConsumerWidget {
             const SizedBox(width: 8),
             SprRoundButton(icon: LucideIcons.pencil, size: 28, tooltip: l.edit, onPressed: editUser),
           ])),
-          _PasswordRow(onCopy: copy),
+          _PasswordRow(onCopy: (text) => copySecret(context, ref, text)),
         ],
       ],
     ]);
