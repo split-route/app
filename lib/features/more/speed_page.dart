@@ -87,7 +87,7 @@ class _SpeedPageState extends ConsumerState<SpeedPage> {
                   padding: const EdgeInsets.only(top: 6),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 560),
-                    child: Text(text, textAlign: TextAlign.center, style: AppText.secondary.copyWith(color: color)),
+                    child: Text(text, textAlign: TextAlign.center, style: context.t.label.copyWith(color: color)),
                   ),
                 ),
             ],
@@ -166,12 +166,12 @@ class _Dial extends ConsumerWidget {
       children: [
         PacedRoller(
           ping ? run!.ping.round().toString() : testSpeed(up ? run!.up : run?.down ?? 0, bytes: bytes),
-          style: fontStyle(size * .19, 600, c.ink, -1.6, 1.1),
+          style: dialNumber(size, c.ink),
           group: run?.phase,
         ),
-        SprFadeText(ping ? 'ms' : (bytes ? 'MB/s' : 'Mbps'), style: fontStyle(size * .048, 500, c.inkSecondary)),
+        SprFadeText(ping ? 'ms' : (bytes ? 'MB/s' : 'Mbps'), style: context.t.body.copyWith(color: c.inkSecondary)),
         const SizedBox(height: 4),
-        SprFadeText(ping ? l.speedPing : (up ? l.speedUp : l.speedDown), style: fontStyle(size * .048, 600, ping ? c.ink : (up ? c.violet : c.accent))),
+        SprFadeText(ping ? l.speedPing : (up ? l.speedUp : l.speedDown), style: context.t.bodyStrong.copyWith(color: ping ? c.ink : (up ? c.dataUp : c.dataDown))),
       ],
     );
     final button = AnimatedSwitcher(
@@ -201,11 +201,11 @@ class _Dial extends ConsumerWidget {
                   down: perSecond(run?.down ?? 0, bytes: bytes),
                   up: perSecond(run?.up ?? 0, bytes: bytes),
                   child: AnimatedSwitcher(
-                    duration: still ? Duration.zero : const Duration(milliseconds: 300),
+                    duration: still ? Duration.zero : Motion.medium,
                     switchInCurve: Curves.easeOutCubic,
                     switchOutCurve: Curves.easeInCubic,
                     transitionBuilder: (child, a) => FadeTransition(opacity: a, child: ScaleTransition(scale: Tween(begin: .85, end: 1.0).animate(a), child: child)),
-                    child: run == null ? _StartButton(label: l.speedStart, size: size * .6, onPressed: onStart) : reading,
+                    child: run == null ? _StartButton(label: l.speedStart, size: size * .6, onPressed: onStart) : SizedBox(width: size * .56, child: FittedBox(fit: BoxFit.scaleDown, child: reading)),
                   ),
                 ),
               ),
@@ -238,13 +238,13 @@ class _Details extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final c = context.c;
-    final (speeds, rest) = SpeedFigure.of(l, c, run, bytes: ref.pref(K.speedUnit) == 'bytes', speeds: 32, rest: 17);
+    final (speeds, rest) = SpeedFigure.of(l, c, run, bytes: ref.pref(K.speedUnit) == 'bytes', speeds: context.t.display, rest: context.t.heading);
     final phase = run?.phase;
     Widget card(Widget figure, double ping, Color tone, bool now) => SprPanel(
       radius: Radii.card,
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      padding: const EdgeInsets.all(Space.l),
       // The one being measured.
-      borderColor: now ? tone.withValues(alpha: .7) : null,
+      borderColor: now ? tone : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [figure, const SizedBox(height: 8), BusyPing(ping, done: phase == SpeedPhase.done)],
@@ -254,14 +254,14 @@ class _Details extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        EvenRow([card(speeds[0], run?.downPing ?? 0, c.accent, phase == SpeedPhase.download), card(speeds[1], run?.upPing ?? 0, c.violet, phase == SpeedPhase.upload)], gap: 12),
+        EvenRow([card(speeds[0], run?.downPing ?? 0, c.dataDown, phase == SpeedPhase.download), card(speeds[1], run?.upPing ?? 0, c.dataUp, phase == SpeedPhase.upload)], gap: 12),
         const SizedBox(height: 16),
         EvenRow([
           for (final (i, figure) in rest.indexed)
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icons[i], size: 17, color: c.inkSecondary),
+                Icon(icons[i], size: IconSize.m, color: c.inkSecondary),
                 const SizedBox(width: 8),
                 Flexible(child: figure),
               ],
@@ -319,9 +319,9 @@ class _HistoryRow extends ConsumerWidget {
     Widget speed(IconData icon, Color tone, double v) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 15, color: tone),
+        Icon(icon, size: IconSize.s, color: tone),
         const SizedBox(width: 4),
-        Text(testSpeed(v, bytes: bytes), style: AppText.bodyStrong.copyWith(color: c.ink)),
+        Text(testSpeed(v, bytes: bytes), style: context.t.bodyStrong.copyWith(color: c.ink)),
       ],
     );
     return Column(
@@ -329,11 +329,11 @@ class _HistoryRow extends ConsumerWidget {
       children: [
         Row(
           children: [
-            speed(LucideIcons.arrowDown, c.accent, run.down),
+            speed(LucideIcons.arrowDown, c.dataDown, run.down),
             const SizedBox(width: 12),
-            speed(LucideIcons.arrowUp, c.violet, run.up),
+            speed(LucideIcons.arrowUp, c.dataUp, run.up),
             const SizedBox(width: 6),
-            Text(bytes ? 'MB/s' : 'Mbps', style: AppText.secondary.copyWith(color: c.inkSecondary)),
+            Text(bytes ? 'MB/s' : 'Mbps', style: context.t.label.copyWith(color: c.inkSecondary)),
           ],
         ),
         const SizedBox(height: 4),
@@ -355,7 +355,8 @@ class _StartButton extends StatefulWidget {
 }
 
 class _StartButtonState extends State<_StartButton> with SingleTickerProviderStateMixin {
-  late final _breath = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+  static const _breathTime = Duration(milliseconds: 1800);
+  late final _breath = AnimationController(vsync: this, duration: _breathTime);
   late final _scale = Tween(begin: 1.0, end: .92).animate(CurvedAnimation(parent: _breath, curve: Curves.easeInOut));
 
   void _run() {
@@ -406,7 +407,7 @@ class _StartButtonState extends State<_StartButton> with SingleTickerProviderSta
                       duration: Motion.fast,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: c.accent.withValues(alpha: pressed ? .18 : (hover ? .1 : 0)),
+                        color: pressed ? c.accent.tintStrong : (hover ? c.accent.tintSubtle : c.accent.clear),
                         border: Border.all(color: c.accent, width: 2),
                       ),
                     ),
@@ -415,9 +416,9 @@ class _StartButtonState extends State<_StartButton> with SingleTickerProviderSta
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(LucideIcons.play, size: size * .12, color: c.accent),
-                    SizedBox(width: size * .05),
-                    Text(widget.label, style: fontStyle(size * .12, 600, c.accent)),
+                    Icon(LucideIcons.play, size: IconSize.xl, color: c.accent),
+                    const SizedBox(width: Space.s),
+                    Text(widget.label, style: context.t.title.copyWith(color: c.accentText)),
                   ],
                 ),
               ],

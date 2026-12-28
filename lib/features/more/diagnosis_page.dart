@@ -122,41 +122,41 @@ class _DiagnosisPageState extends ConsumerState<DiagnosisPage> {
       _ => (LucideIcons.circleCheck, c.success, l.whyFine),
     };
     final text = !d.done && known == null ? l.whyCheckingDesc : (fixed ? l.whyFixedDesc : (known == null ? l.whyFineDesc : findingText(l, known)));
+    final buttons = Row(children: [Expanded(child: again), if (mend != null) ...[const SizedBox(width: Space.m), Expanded(child: mend)]]);
     return SprPageScaffold(
       title: l.whyTitle,
       leading: const ToolBack(),
       actions: SprRoundButton(icon: LucideIcons.fileText, tooltip: l.whyReport, onPressed: d.done ? () => showDiagnosticsReport(context, ref) : null),
-      footer: below ? Row(children: [Expanded(child: again), if (mend != null) ...[const SizedBox(width: 10), Expanded(child: mend)]]) : null,
+      footer: below ? buttons : null,
       children: [
-        SprPanel(
-          radius: Radii.card,
-          padding: const EdgeInsets.all(20),
-          child: Row(
+        SprCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AnimatedContainer(
-                duration: Motion.medium,
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(color: tone.withValues(alpha: 0.12), shape: BoxShape.circle),
-                child: Icon(icon, size: 22, color: tone),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                // Room for two lines under the title at all times, centered on the icon: the sentence changes, the card's height doesn't.
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: 4 + MediaQuery.textScalerOf(context).scale(62)),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SprFadeText(title, style: AppText.heading.copyWith(color: c.ink)),
-                      const SizedBox(height: 4),
-                      SprFadeText(text, maxLines: 2, style: AppText.secondary.copyWith(color: c.inkSecondary, height: 1.45)),
-                    ],
+              Row(
+                children: [
+                  SprIconTile(icon: icon, tone: tone, size: TileSize.card),
+                  const SizedBox(width: Space.m),
+                  Expanded(
+                    // Room for two lines under the title at all times, centered on the icon: the sentence changes, the card's height doesn't.
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: Space.xs + MediaQuery.textScalerOf(context).scale(62)),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SprFadeText(title, style: context.t.heading.copyWith(color: c.ink)),
+                          const SizedBox(height: Space.xs),
+                          SprFadeText(text, style: context.t.label.copyWith(color: c.inkSecondary)),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
+                  if (!context.isCompact) ...[const SizedBox(width: Space.m), if (mend != null) ...[mend, const SizedBox(width: Space.s)], again],
+                ],
               ),
-              if (!below) ...[const SizedBox(width: 12), if (mend != null) ...[mend, const SizedBox(width: 8)], again],
+              // Beside the text they leave it no room on a phone.
+              if (context.isCompact && !below) ...[const SizedBox(height: Space.m), buttons],
             ],
           ),
         ),
@@ -203,21 +203,18 @@ class _Fixes extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 6),
             child: Row(
               children: [
-                Expanded(child: SprFadeText(d.searching ? l.fixSearching : l.fixTitle, style: AppText.heading.copyWith(color: c.ink))),
-                if (d.searching) Text(l.fixTried(d.tried, d.total), style: AppText.secondary.copyWith(color: c.inkSecondary)),
+                Expanded(child: SprFadeText(d.searching ? l.fixSearching : l.fixTitle, style: context.t.heading.copyWith(color: c.ink))),
+                if (d.searching) Text(l.fixTried(d.tried, d.total), style: context.t.label.copyWith(color: c.inkSecondary)),
               ],
             ),
           ),
           if (d.searching)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 6, 20, 10),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(2),
-                child: LinearProgressIndicator(value: d.total == 0 ? null : d.tried / d.total, minHeight: 4, color: c.accent, backgroundColor: c.control),
-              ),
+              child: SprProgressBar(d.total == 0 ? null : d.tried / d.total),
             )
           else if (d.total > 0 && !tried)
-            Padding(padding: const EdgeInsets.fromLTRB(20, 2, 20, 10), child: Text(l.fixNone, style: AppText.secondary.copyWith(color: c.inkSecondary, height: 1.45))),
+            Padding(padding: const EdgeInsets.fromLTRB(20, 2, 20, 10), child: Text(l.fixNone, style: context.t.label.copyWith(color: c.inkSecondary, height: 1.45))),
           for (final (i, f) in d.fixes.indexed) _FixRow(f, best: i == 0, busy: identical(d.applying, f), enabled: d.done && d.applying == null),
         ],
       ),
@@ -264,9 +261,9 @@ class _FixRow extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong.copyWith(color: c.ink)),
+                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.t.bodyStrong.copyWith(color: c.ink)),
                 const SizedBox(height: 2),
-                Text(works ? l.fixWorks(fix.ms) : text, maxLines: 2, overflow: TextOverflow.ellipsis, style: AppText.secondary.copyWith(color: works ? c.success : c.inkSecondary)),
+                Text(works ? l.fixWorks(fix.ms) : text, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.t.label.copyWith(color: works ? c.success : c.inkSecondary)),
               ],
             ),
           ),
@@ -324,17 +321,17 @@ class _Row extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, style: AppText.body.copyWith(color: c.ink)),
+                Text(name, style: context.t.body.copyWith(color: c.ink)),
                 if (!told && (check.mark == CheckMark.fail || check.mark == CheckMark.warn) && findingText(l, check).isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 2, bottom: 2),
-                    child: Text(findingText(l, check), style: AppText.secondary.copyWith(color: c.inkSecondary, height: 1.45)),
+                    child: Text(findingText(l, check), style: context.t.label.copyWith(color: c.inkSecondary, height: 1.45)),
                   ),
               ],
             ),
           ),
           const SizedBox(width: 12),
-          SprFadeText(word, style: AppText.secondary.copyWith(color: color)),
+          SprFadeText(word, style: context.t.label.copyWith(color: color)),
         ],
       ),
     );

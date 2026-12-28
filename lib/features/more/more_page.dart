@@ -13,6 +13,7 @@ import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/dialogs.dart';
+import '../../core/widgets/grid.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
@@ -44,7 +45,7 @@ const _sites = [
   ('Test IPv6', 'https://test-ipv6.com'),
 ];
 
-/// The connection's tools, a card each in uneven rows: the two tests with their last result, then the others with a glimpse of what they
+/// The connection's tools, a card each: the two tests with their last result, then the others with a glimpse of what they
 /// say. A phone, which has no button for Statistics, also has today's traffic. The live connections are only named: they say which sites
 /// were visited, so they are not asked for until their page is open.
 class MorePage extends ConsumerWidget {
@@ -54,137 +55,106 @@ class MorePage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final c = context.c;
-    const gap = SizedBox(height: 12);
-    Widget pair(int flex, Widget a, int flexB, Widget b) => IntrinsicHeight(
-      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(flex: flex, child: a), const SizedBox(width: 12), Expanded(flex: flexB, child: b)]),
-    );
-    final position = ref.pref(K.warp);
-    final warp = _Tile(
-      icon: LucideIcons.cloud,
-      tone: c.warning,
-      title: 'WARP',
-      hint: l.moreWarpHint,
-      glimpse: _Pill(warpPositionName(l, position), position.isEmpty ? c.inkSecondary : c.success),
-      onTap: () => openWarp(context, ref),
-    );
-    final live = _Tile(icon: LucideIcons.activity, tone: c.success, title: l.connections, hint: l.moreLiveHint, onTap: () => openConnections(context, ref));
-    final why = _Tile(icon: LucideIcons.stethoscope, tone: c.accent, title: l.whyTitle, hint: l.moreWhyHint, glimpse: const _Checks(), onTap: () => openDiagnosis(context, ref));
-    final site = _Tile(
-      icon: LucideIcons.route,
-      tone: c.violet,
-      title: l.moreRouteTitle,
-      hint: l.moreRouteHint,
-      onTap: () => showRouteTest(context),
-    );
-    final browser = _Tile(
-      icon: LucideIcons.globe,
-      tone: c.inkSecondary,
-      title: l.moreInBrowser,
-      hint: l.moreBrowserHint,
-      flat: true,
-      onTap: () => showAppDialog<void>(context, (_) => const _InBrowser()),
-    );
-    final control = _Tile(
-      icon: LucideIcons.bot,
-      tone: c.pink,
-      title: l.controlTitle,
-      hint: l.moreControlHint,
-      glimpse: _Pill(ref.pref(K.control) ? l.on : l.off, ref.pref(K.control) ? c.success : c.inkSecondary),
-      onTap: () => openControl(context, ref),
-    );
-    final protected = ref.watch(threatsBlockedProvider);
-    final threats = _Tile(
-      icon: LucideIcons.shieldAlert,
-      tone: c.danger,
-      title: l.threatsTitle,
-      hint: l.moreThreatsHint,
-      glimpse: _Pill(protected ? l.on : l.off, protected ? c.success : c.inkSecondary),
-      onTap: () => openThreats(context, ref),
-    );
+    Widget state(bool on, String text, {Color? tone}) => SprPill.status(text, tone: tone ?? (on ? c.success : c.inkSecondary));
+    final position = ref.pref(K.warp), control = ref.pref(K.control), threats = ref.watch(threatsBlockedProvider);
     final bad = ref.watch(securityProvider).where((r) => r.count > 0 && !r.check.advice).length;
-    final security = _Tile(
-      icon: LucideIcons.shieldCheck,
-      tone: c.success,
-      title: l.secTitle,
-      hint: l.moreSecHint,
-      glimpse: _Pill(bad == 0 ? l.secGood : l.secCount(bad), bad == 0 ? c.success : c.warning),
-      onTap: () => openSecurity(context, ref),
-    );
     return SprPageScaffold(
       title: l.more,
+      maxWidth: kDashboardMax,
       children: [
-        if (context.isCompact) ...[const _Today(), gap],
-        LayoutBuilder(
-          builder: (context, box) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: box.maxWidth >= kCardRowMin
-                ? [pair(1, const _Speed(), 1, const _Leaks()), gap, pair(2, warp, 3, why), gap, if (controlSupported) ...[control, gap], pair(3, site, 2, live), gap, pair(1, threats, 1, security), gap, browser]
-                : [const _Speed(), gap, const _Leaks(), gap, pair(1, warp, 1, live), gap, if (controlSupported) ...[control, gap], pair(1, threats, 1, security), gap, why, gap, site, gap, browser],
-          ),
+        SprGrid(
+          children: [
+            if (context.isCompact) const SprSpan(child: _Today()),
+            const SprSpan(wide: 6, child: _Speed()),
+            const SprSpan(wide: 6, child: _Leaks()),
+            SprSpan(
+              wide: 6,
+              narrow: 2,
+              child: _Tile(icon: LucideIcons.cloud, title: 'WARP', hint: l.moreWarpHint, glimpse: state(position.isNotEmpty, warpPositionName(l, position)), onTap: () => openWarp(context, ref)),
+            ),
+            SprSpan(
+              wide: 6,
+              narrow: 2,
+              child: _Tile(icon: LucideIcons.activity, title: l.connections, hint: l.moreLiveHint, onTap: () => openConnections(context, ref)),
+            ),
+            SprSpan(
+              wide: 6,
+              narrow: 2,
+              child: _Tile(icon: LucideIcons.shieldAlert, title: l.threatsTitle, hint: l.moreThreatsHint, glimpse: state(threats, threats ? l.on : l.off), onTap: () => openThreats(context, ref)),
+            ),
+            SprSpan(
+              wide: 6,
+              narrow: 2,
+              child: _Tile(
+                icon: LucideIcons.shieldCheck,
+                title: l.secTitle,
+                hint: l.moreSecHint,
+                glimpse: state(bad == 0, bad == 0 ? l.secGood : l.secCount(bad), tone: bad == 0 ? null : c.warning),
+                onTap: () => openSecurity(context, ref),
+              ),
+            ),
+            SprSpan(
+              wide: 6,
+              child: _Tile(icon: LucideIcons.stethoscope, title: l.whyTitle, hint: l.moreWhyHint, glimpse: const _Checks(), onTap: () => openDiagnosis(context, ref)),
+            ),
+            SprSpan(
+              wide: 6,
+              child: _Tile(icon: LucideIcons.route, title: l.moreRouteTitle, hint: l.moreRouteHint, onTap: () => showRouteTest(context)),
+            ),
+            if (controlSupported)
+              SprSpan(
+                wide: 6,
+                child: _Tile(icon: LucideIcons.bot, title: l.controlTitle, hint: l.moreControlHint, glimpse: state(control, control ? l.on : l.off), onTap: () => openControl(context, ref)),
+              ),
+            SprSpan(
+              wide: controlSupported ? 6 : 12,
+              child: _Tile(icon: LucideIcons.globe, title: l.moreInBrowser, hint: l.moreBrowserHint, onTap: () => showAppDialog<void>(context, (_) => const _InBrowser())),
+            ),
+          ],
         ),
       ],
     );
   }
 }
 
-/// A tool: its colored icon, its name, a few words, and at the top [glimpse], what it says or can say.
+/// A tool: its icon, its name, a few words, and at the top [glimpse], the state it is in.
 class _Tile extends StatelessWidget {
-  const _Tile({required this.icon, required this.tone, required this.title, required this.hint, required this.onTap, this.glimpse, this.flat = false});
+  const _Tile({required this.icon, required this.title, required this.hint, required this.onTap, this.glimpse});
   final IconData icon;
-  final Color tone;
   final String title, hint;
   final Widget? glimpse;
   final VoidCallback onTap;
 
-  /// In one line, the icon beside the name.
-  final bool flat;
-
   @override
   Widget build(BuildContext context) {
-    final badge = Container(
-      width: 36,
-      height: 36,
-      decoration: BoxDecoration(color: tone.withValues(alpha: .14), borderRadius: BorderRadius.circular(11)),
-      child: Icon(icon, size: 19, color: tone),
-    );
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _Heading(title),
-        const SizedBox(height: 2),
-        Text(hint, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.secondary.copyWith(color: context.c.inkSecondary)),
-      ],
-    );
-    return _Card(
+    final c = context.c;
+    return SprCard(
       onTap: onTap,
       label: title,
-      child: flat
-          ? Row(children: [badge, const SizedBox(width: 12), Expanded(child: text)])
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(children: [badge, const SizedBox(width: 8), Expanded(child: Align(alignment: AlignmentDirectional.centerEnd, child: glimpse))]),
-                const SizedBox(height: 14),
-                text,
-              ],
-            ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              SprIconTile(icon: icon, tone: c.inkSecondary, size: TileSize.card),
+              const SizedBox(width: Space.s),
+              Expanded(child: Align(alignment: AlignmentDirectional.centerEnd, child: glimpse)),
+            ],
+          ),
+          const SizedBox(height: Space.m),
+          Row(
+            children: [
+              Expanded(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.t.heading.copyWith(color: c.ink))),
+              const SizedBox(width: Space.xs),
+              const SprChevron(),
+            ],
+          ),
+          const SizedBox(height: Space.hair),
+          Text(hint, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.t.label.copyWith(color: c.inkSecondary)),
+        ],
+      ),
     );
   }
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill(this.text, this.tone);
-  final String text;
-  final Color tone;
-
-  @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: Motion.medium,
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(color: tone.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-    child: SprFadeText(text, style: AppText.secondary.copyWith(color: tone, fontWeight: FontWeight.w600)),
-  );
 }
 
 /// The steps of the last check, a mark each in the color of what it found.
@@ -198,13 +168,13 @@ class _Checks extends ConsumerWidget {
     return ExcludeSemantics(
       child: Row(
         mainAxisSize: MainAxisSize.min,
-        spacing: 4,
+        spacing: Space.xs,
         children: [
           for (final step in CheckStep.values)
             AnimatedContainer(
               duration: Motion.medium,
-              width: 6,
-              height: 16,
+              width: Space.tight,
+              height: Space.l,
               decoration: BoxDecoration(
                 color: switch (checks.where((c) => c.step == step).firstOrNull?.mark) {
                   CheckMark.ok => c.success,
@@ -212,7 +182,7 @@ class _Checks extends ConsumerWidget {
                   CheckMark.fail => c.danger,
                   _ => c.hairline,
                 },
-                borderRadius: BorderRadius.circular(3),
+                borderRadius: BorderRadius.circular(Radii.full),
               ),
             ),
         ],
@@ -237,35 +207,8 @@ class _InBrowser extends StatelessWidget {
         children: [
           for (final (name, url) in _sites) _Site(name, url),
           const SizedBox(height: 6),
-          Text(l.toolsNote, style: AppText.secondary.copyWith(color: context.c.inkSecondary, height: 1.45)),
+          Text(l.toolsNote, style: context.t.label.copyWith(color: context.c.inkSecondary, height: 1.45)),
         ],
-      ),
-    );
-  }
-}
-
-const _inset = EdgeInsets.all(16);
-
-/// A section's card; one with [onTap] opens its page.
-class _Card extends StatelessWidget {
-  const _Card({required this.child, this.onTap, this.label, this.padding = _inset});
-  final Widget child;
-  final VoidCallback? onTap;
-  final String? label;
-  final EdgeInsets padding;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    if (onTap == null) return SprPanel(radius: Radii.card, padding: padding, child: child);
-    return SprPressable(
-      onTap: onTap,
-      semanticLabel: label,
-      builder: (context, hover, pressed, focused) => focusRing(
-        context,
-        focused,
-        SprPanel(radius: Radii.card, padding: padding, color: Color.alphaBlend(pressed ? c.control : (hover ? c.hover : Colors.transparent), c.surface), child: child),
-        radius: Radii.card,
       ),
     );
   }
@@ -283,22 +226,16 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final name = Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.heading.copyWith(color: c.ink));
-    return Row(
-      children: [
-        Expanded(
-          child: Row(
-            children: [
-              Flexible(child: name),
-              const SizedBox(width: 4),
-              Icon(context.isRtl ? LucideIcons.chevronLeft : LucideIcons.chevronRight, size: 16, color: c.inkSecondary),
-            ],
-          ),
-        ),
-        if (at case final at?) ...[const SizedBox(width: 12), TestAge(at)]
-        else if (status case final status?) ...[const SizedBox(width: 12), Text(status, style: AppText.secondary.copyWith(color: c.inkSecondary))],
-      ],
-    );
+    final name = Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.t.heading.copyWith(color: c.ink));
+    final head = Row(children: [Flexible(child: name), const SizedBox(width: Space.xs), const SprChevron()]);
+    final end = switch ((at, status)) {
+      (final at?, _) => TestAge(at),
+      (_, final status?) => Text(status, style: context.t.label.copyWith(color: c.inkSecondary)),
+      _ => null,
+    };
+    if (end == null) return head;
+    if (context.isCompact && context.isLargeText) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [head, end]);
+    return Row(children: [Expanded(child: head), const SizedBox(width: Space.m), end]);
   }
 }
 
@@ -319,12 +256,12 @@ class _Today extends ConsumerWidget {
     }
 
     final figures = EvenRow([
-      figure(l.download, bytesText(data.fold(0, (a, b) => a + b.down)), c.accent),
-      figure(l.upload, bytesText(data.fold(0, (a, b) => a + b.up)), c.violet),
+      figure(l.download, bytesText(data.fold(0, (a, b) => a + b.down)), c.dataDown),
+      figure(l.upload, bytesText(data.fold(0, (a, b) => a + b.up)), c.dataUp),
       figure(l.peakSpeed, speedText(data.fold(0, (a, b) => math.max(a, b.peakDown)).toDouble(), unit)),
     ]);
-    final hours = ExcludeSemantics(child: CustomPaint(painter: _HoursPainter([for (final b in data) (b.down.toDouble(), b.up.toDouble())], c, rtl: context.isRtl)));
-    return _Card(
+    final hours = ExcludeSemantics(child: CustomPaint(painter: _HoursPainter([for (final b in data) (b.down.toDouble(), b.up.toDouble())], c)));
+    return SprCard(
       onTap: () => openStatistics(context, ref),
       label: l.todayUsage,
       child: Column(
@@ -333,7 +270,7 @@ class _Today extends ConsumerWidget {
           _Heading(l.todayUsage),
           const SizedBox(height: 12),
           if (!ref.pref(K.statistics))
-            Text(l.statsOff, style: AppText.secondary.copyWith(color: c.inkSecondary))
+            Text(l.statsOff, style: context.t.label.copyWith(color: c.inkSecondary))
           else
             LayoutBuilder(
               builder: (context, box) => box.maxWidth < 440
@@ -346,12 +283,11 @@ class _Today extends ConsumerWidget {
   }
 }
 
-/// A bar an hour, the upload on the download.
+/// A bar an hour, the upload on the download. Time goes left to right in every language, as in Statistics.
 class _HoursPainter extends CustomPainter {
-  _HoursPainter(this.hours, this.c, {required this.rtl});
+  _HoursPainter(this.hours, this.c);
   final List<(double, double)> hours;
   final AppColors c;
-  final bool rtl;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -359,11 +295,11 @@ class _HoursPainter extends CustomPainter {
     final top = hours.fold(0.0, (a, h) => math.max(a, h.$1 + h.$2));
     final step = size.width / hours.length, width = math.min(step - 2, 8.0);
     for (final (i, (down, up)) in hours.indexed) {
-      final x = step * (rtl ? hours.length - 1 - i : i) + (step - width) / 2;
+      final x = step * i + (step - width) / 2;
       // An hour with nothing keeps a mark, so the day reads as a whole.
       final all = top == 0 ? 0.0 : (down + up) / top;
       final height = math.max(3.0, size.height * all);
-      final bar = RRect.fromRectAndRadius(Rect.fromLTWH(x, size.height - height, width, height), const Radius.circular(2));
+      final bar = RRect.fromRectAndRadius(Rect.fromLTWH(x, size.height - height, width, height), Radius.circular(width / 3));
       if (down + up == 0) {
         canvas.drawRRect(bar, Paint()..color = c.hairline);
         continue;
@@ -371,14 +307,14 @@ class _HoursPainter extends CustomPainter {
       canvas
         ..save()
         ..clipRRect(bar)
-        ..drawRRect(bar, Paint()..color = c.accent)
-        ..drawRect(Rect.fromLTWH(x, size.height - height, width, height * up / (down + up)), Paint()..color = c.violet)
+        ..drawRRect(bar, Paint()..color = c.dataDown)
+        ..drawRect(Rect.fromLTWH(x, size.height - height, width, height * up / (down + up)), Paint()..color = c.dataUp)
         ..restore();
     }
   }
 
   @override
-  bool shouldRepaint(_HoursPainter old) => old.c != c || old.rtl != rtl || !listEquals(old.hours, hours);
+  bool shouldRepaint(_HoursPainter old) => old.c != c || !listEquals(old.hours, hours);
 }
 
 /// The last test's speeds, its lines behind them; the one that runs, while it does. The rest is on its page.
@@ -390,8 +326,8 @@ class _Speed extends ConsumerWidget {
     final l = AppL10n.of(context);
     final s = ref.watch(speedTestProvider);
     final run = s.run;
-    final (speeds, _) = SpeedFigure.of(l, context.c, run, bytes: ref.pref(K.speedUnit) == 'bytes', speeds: 28, wide: true);
-    return _Card(
+    final (speeds, _) = SpeedFigure.of(l, context.c, run, bytes: ref.pref(K.speedUnit) == 'bytes', speeds: context.t.display, wide: true);
+    return SprCard(
       onTap: () => openSpeedTest(context, ref),
       label: l.toolSpeedTest,
       padding: EdgeInsets.zero,
@@ -399,7 +335,7 @@ class _Speed extends ConsumerWidget {
         children: [
           Positioned.fill(top: 48, child: SpeedTrace(run: run, fade: .35)),
           Padding(
-            padding: _inset,
+            padding: const EdgeInsets.all(Space.l),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -407,7 +343,8 @@ class _Speed extends ConsumerWidget {
                 const SizedBox(height: 16),
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
-                  child: FractionallySizedBox(widthFactor: .68, child: EvenRow(speeds, gap: 10)),
+                  child: FractionallySizedBox(widthFactor: run == null ? 1 : .68, // beside its lines, once there are any
+                     child: EvenRow(speeds, gap: 10)),
                 ),
               ],
             ),
@@ -426,7 +363,7 @@ class _Leaks extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final s = ref.watch(leakProvider);
-    return _Card(
+    return SprCard(
       onTap: () => openLeakTest(context, ref),
       label: s.done ? '${l.leakTest}, ${leakTitle(l, s.verdict)}' : l.leakTest,
       child: Column(
@@ -456,13 +393,13 @@ class _Site extends StatelessWidget {
         context,
         focused,
         SizedBox(
-          height: 36,
+          height: context.controls.medium,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(name, style: AppText.bodyStrong.copyWith(color: hover ? c.ink : c.accentText)),
-              const SizedBox(width: 5),
-              Icon(LucideIcons.externalLink, size: 13, color: c.inkSecondary),
+              Text(name, maxLines: 1, style: context.t.bodyStrong.copyWith(color: hover ? c.ink : c.accentText)),
+              const SizedBox(width: Space.tight),
+              Icon(LucideIcons.externalLink, size: IconSize.s, color: c.inkSecondary),
             ],
           ),
         ),

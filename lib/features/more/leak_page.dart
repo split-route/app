@@ -73,12 +73,12 @@ class LeakStrip extends StatelessWidget {
   Widget _segment(BuildContext context, LeakCheck k, LeakAnswer? a) {
     final c = context.c;
     final mark = a == null ? null : leakMark(c, a.verdict);
-    const round = Radius.circular(5);
+    const round = Radius.circular(Radii.control);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AnimatedContainer(
-          duration: const Duration(milliseconds: 350),
+          duration: Motion.medium,
           height: 10,
           decoration: BoxDecoration(
             color: mark?.$2 ?? c.hairline,
@@ -103,7 +103,7 @@ class LeakStrip extends StatelessWidget {
                         ),
                 ),
               if (mark != null || state.running) const SizedBox(width: 5),
-              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(leakName(AppL10n.of(context), k), maxLines: 1, style: AppText.bodyStrong.copyWith(color: c.ink)))),
+              Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(leakName(AppL10n.of(context), k), maxLines: 1, style: context.t.bodyStrong.copyWith(color: c.ink)))),
             ],
           ),
         ),
@@ -165,7 +165,7 @@ class _LeakPageState extends ConsumerState<LeakPage> {
                 title: l.leakAbout,
                 width: 420,
                 actions: [SprButton(l.close, onPressed: () => Navigator.pop(ctx))],
-                child: Text(l.leakNote, style: AppText.body.copyWith(color: ctx.c.inkSecondary, height: 1.45)),
+                child: Text(l.leakNote, style: context.t.body.copyWith(color: ctx.c.inkSecondary, height: 1.45)),
               ),
             ),
           ),
@@ -180,7 +180,7 @@ class _LeakPageState extends ConsumerState<LeakPage> {
                   children: [
                     Icon(leakMark(c, r.verdict).$1, size: 15, color: leakMark(c, r.verdict).$2),
                     const SizedBox(width: 6),
-                    Expanded(child: Text(leakTitle(l, r.verdict), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong.copyWith(color: c.ink))),
+                    Expanded(child: Text(leakTitle(l, r.verdict), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.t.bodyStrong.copyWith(color: c.ink))),
                   ],
                 ),
                 const SizedBox(height: 4),
@@ -194,7 +194,7 @@ class _LeakPageState extends ConsumerState<LeakPage> {
         _Verdict(s, button: below ? null : button),
         TweenAnimationBuilder<double>(
           tween: Tween(end: open ? 1 : 0),
-          duration: still ? Duration.zero : const Duration(milliseconds: 420),
+          duration: still ? Duration.zero : Motion.slow,
           curve: Curves.easeInOutCubic,
           builder: (context, t, child) => t == 0 ? const SizedBox.shrink() : ClipRect(child: Align(alignment: Alignment.topCenter, heightFactor: t, child: Opacity(opacity: t, child: child))),
           child: Padding(padding: const EdgeInsets.only(top: 12), child: _Found(s)),
@@ -217,7 +217,7 @@ class _Blocker extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ConstrainedBox(
     constraints: BoxConstraints(minHeight: height),
-    child: Center(widthFactor: 1, heightFactor: 1, child: Text(text, textAlign: TextAlign.center, style: AppText.body.copyWith(color: context.c.warning, height: 1.45))),
+    child: Center(widthFactor: 1, heightFactor: 1, child: Text(text, textAlign: TextAlign.center, style: context.t.body.copyWith(color: context.c.warning, height: 1.45))),
   );
 }
 
@@ -245,7 +245,7 @@ class _Verdict extends ConsumerWidget {
           liveRegion: true,
           child: SprFadeText(
             s.done ? leakTitle(l, s.verdict) : (s.running ? l.leakRunning : l.leakNever),
-            style: fontStyle(17, 600, s.done && s.verdict == LeakVerdict.leak ? c.danger : c.ink),
+            style: context.t.heading.copyWith(color: s.done && s.verdict == LeakVerdict.leak ? c.danger : c.ink),
           ),
         )),
         const SizedBox(height: 4),
@@ -280,8 +280,8 @@ class _Verdict extends ConsumerWidget {
                       child: Text.rich(
                         TextSpan(
                           text: '${leakName(l, k)}  ',
-                          style: AppText.bodyStrong.copyWith(color: c.ink),
-                          children: [TextSpan(text: _why(l, ref, k, a), style: AppText.body.copyWith(color: c.inkSecondary, height: 1.4))],
+                          style: context.t.bodyStrong.copyWith(color: c.ink),
+                          children: [TextSpan(text: _why(l, ref, k, a), style: context.t.body.copyWith(color: c.inkSecondary, height: 1.4))],
                         ),
                       ),
                     ),
@@ -309,7 +309,7 @@ class _Unfold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 300),
+    duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.medium,
     switchInCurve: Curves.easeOut,
     switchOutCurve: Curves.easeIn,
     transitionBuilder: (child, a) => SizeTransition(sizeFactor: a, alignment: Alignment.topCenter, child: FadeTransition(opacity: a, child: child)),

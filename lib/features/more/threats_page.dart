@@ -71,7 +71,7 @@ class _ThreatsPageState extends ConsumerState<ThreatsPage> {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 16),
-          child: Text(l.threatsPageDesc, style: AppText.body.copyWith(color: c.inkSecondary, height: 1.45)),
+          child: Text(l.threatsPageDesc, style: context.t.body.copyWith(color: c.inkSecondary, height: 1.45)),
         ),
         SprSection(
           children: [
@@ -89,10 +89,7 @@ class _ThreatsPageState extends ConsumerState<ThreatsPage> {
             if (progress != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(2),
-                  child: LinearProgressIndicator(value: progress == 0 ? null : progress, minHeight: 4, color: c.accent, backgroundColor: c.control),
-                ),
+                child: SprProgressBar(progress == 0 ? null : progress),
               )
             else if (rule != null && rule.enabled && rule.lastError.isNotEmpty)
               SprFormRow(
@@ -125,7 +122,7 @@ class _ThreatsPageState extends ConsumerState<ThreatsPage> {
                 icon: ProgramIcon(appOfProgram(apps, t.app), known: t.app.isNotEmpty),
                 title: _appName(l, appOfProgram(apps, t.app), t),
                 subtitle: '\u2068${t.site}\u2069 · ${l.threatAttempts(t.attempts)}',
-                trailing: Text(_when(context, t.last), style: AppText.secondary.copyWith(color: c.inkSecondary)),
+                trailing: Text(_when(context, t.last), style: context.t.label.copyWith(color: c.inkSecondary)),
                 beside: true,
                 onTap: () => showAppDialog<void>(context, (_) => _ThreatDialog(t)),
               ),
@@ -198,8 +195,8 @@ class _ThreatDialog extends ConsumerWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        SizedBox(width: 110, child: Text(name, style: AppText.body.copyWith(color: c.inkSecondary))),
-                        Expanded(child: Text(value, textDirection: ltr ? TextDirection.ltr : null, textAlign: TextAlign.start, style: AppText.body.copyWith(color: tone))),
+                        SizedBox(width: 110, child: Text(name, style: context.t.body.copyWith(color: c.inkSecondary))),
+                        Expanded(child: Text(value, textDirection: ltr ? TextDirection.ltr : null, textAlign: TextAlign.start, style: context.t.body.copyWith(color: tone))),
                       ],
                     ),
                   ),
@@ -207,7 +204,7 @@ class _ThreatDialog extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 10),
-          Text(t.byBrowser ? l.threatAdviceBrowser : l.threatAdviceProgram, style: AppText.secondary.copyWith(color: c.inkSecondary, height: 1.45)),
+          Text(t.byBrowser ? l.threatAdviceBrowser : l.threatAdviceProgram, style: context.t.label.copyWith(color: c.inkSecondary, height: 1.45)),
         ],
       ),
     );

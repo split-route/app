@@ -45,7 +45,7 @@ class SecurityPage extends ConsumerWidget {
             children: [
               Icon(attention.isEmpty ? LucideIcons.shieldCheck : LucideIcons.shieldAlert, size: 26, color: tone),
               const SizedBox(width: 12),
-              Expanded(child: SprFadeText(attention.isEmpty ? l.secNoProblems : l.secCount(attention.length), style: AppText.heading.copyWith(color: c.ink))),
+              Expanded(child: SprFadeText(attention.isEmpty ? l.secNoProblems : l.secCount(attention.length), style: context.t.heading.copyWith(color: c.ink))),
             ],
           ),
         ),

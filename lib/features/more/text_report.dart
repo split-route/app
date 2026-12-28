@@ -108,7 +108,7 @@ class _TextReportState extends State<_TextReport> {
                 ? const SizedBox(height: 120, child: Center(child: SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))))
                 : Directionality(
                     textDirection: TextDirection.ltr,
-                    child: SizedBox(width: double.infinity, child: SelectableText(text, style: AppText.mono(12, 400).copyWith(color: context.c.ink, height: 1.5))),
+                    child: SizedBox(width: double.infinity, child: SelectableText(text, style: context.t.mono.copyWith(color: context.c.ink, height: 1.5))),
                   ),
           ),
         ],

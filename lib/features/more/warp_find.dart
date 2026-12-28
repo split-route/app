@@ -125,12 +125,9 @@ class _FindDialogState extends ConsumerState<_FindDialog> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(note, style: AppText.secondary.copyWith(color: _failed ? c.danger : c.inkSecondary)),
+          Text(note, style: context.t.label.copyWith(color: _failed ? c.danger : c.inkSecondary)),
           const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: LinearProgressIndicator(value: _running && _total == 0 ? null : (_total == 0 ? 0 : _done / _total), minHeight: 4, color: c.accent, backgroundColor: c.control),
-          ),
+          SprProgressBar(_running && _total == 0 ? null : (_total == 0 ? 0 : _done / _total)),
           const SizedBox(height: 10),
           // One height throughout: the rows arrive in it.
           SizedBox(
@@ -142,19 +139,19 @@ class _FindDialogState extends ConsumerState<_FindDialog> {
                 final on = e == pick;
                 return SprPressable(
                   onTap: () => setState(() => _picked = e),
-                  builder: (context, hover, _, _) => AnimatedContainer(
+                  ring: Radii.row, builder: (context, hover, _, _) => AnimatedContainer(
                     duration: Motion.fast,
                     height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
-                    decoration: BoxDecoration(color: on ? c.accent.withValues(alpha: 0.1) : (hover ? c.hover : Colors.transparent), borderRadius: BorderRadius.circular(Radii.row)),
+                    decoration: BoxDecoration(color: on ? c.accent.tintSubtle : (hover ? c.hover : Colors.transparent), borderRadius: BorderRadius.circular(Radii.row)),
                     child: Row(
                       children: [
                         Icon(on ? LucideIcons.circleCheck : LucideIcons.circle, size: 16, color: on ? c.accent : c.inkSecondary),
                         const SizedBox(width: 10),
-                        Expanded(child: Text('${e.server}:${e.port}', textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.mono(13).copyWith(color: c.ink))),
-                        if (e.protocol != 'wireguard') Text(e.protocol == 'h2' ? 'HTTP/2' : 'HTTP/3', style: AppText.secondary.copyWith(color: c.inkSecondary)),
+                        Expanded(child: Text('${e.server}:${e.port}', textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.t.mono.copyWith(color: c.ink))),
+                        if (e.protocol != 'wireguard') Text(e.protocol == 'h2' ? 'HTTP/2' : 'HTTP/3', style: context.t.label.copyWith(color: c.inkSecondary)),
                         const SizedBox(width: 12),
-                        Text('${e.ms} ms', style: AppText.secondary.copyWith(color: c.success)),
+                        Text('${e.ms} ms', style: context.t.label.copyWith(color: c.success)),
                       ],
                     ),
                   ),

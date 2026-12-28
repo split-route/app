@@ -81,7 +81,7 @@ class _HistoryDialog<T extends Object> extends ConsumerWidget {
             focused,
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(color: pressed ? c.control : (hover ? c.hover : Colors.transparent), borderRadius: BorderRadius.circular(8)),
+              decoration: BoxDecoration(color: pressed ? c.control : (hover ? c.hover : Colors.transparent), borderRadius: BorderRadius.circular(Radii.row)),
               child: Row(
                 children: [
                   Expanded(child: row(context, runs[i])),
