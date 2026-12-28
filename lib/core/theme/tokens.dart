@@ -56,7 +56,7 @@ abstract final class Motion {
 /// The two shadows there are: under what floats over the page, and under a moving part of a control. A card has none.
 abstract final class Shadows {
   static const floating = [BoxShadow(color: Color(0x47000000), blurRadius: 24, offset: Offset(0, 8))];
-  static const bar = [BoxShadow(color: Color(0x1F000000), blurRadius: 8, offset: Offset(0, 2))];
+  static const bar = [BoxShadow(color: Color(0x14000000), blurRadius: 8, offset: Offset(0, 2))];
   static const thumb = [BoxShadow(color: Color(0x1F000000), blurRadius: 3, offset: Offset(0, 1))];
 }
 

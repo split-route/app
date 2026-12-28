@@ -78,6 +78,9 @@ extension ResponsiveContext on BuildContext {
   bool get isTouch => density == Density.touch;
   ControlSize get controls => isTouch ? ControlSize.touch : ControlSize.pointer;
 
+  /// The system's text is so large that a row has no room for text and a button beside it: they go one under the other.
+  bool get isLargeText => MediaQuery.textScalerOf(this).scale(10) > 14;
+
   bool get isLandscape => MediaQuery.orientationOf(this) == Orientation.landscape;
 
   /// Right-to-left text (Persian): what sits at the start goes right.

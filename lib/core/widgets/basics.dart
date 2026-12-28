@@ -68,6 +68,7 @@ class SprPressable extends StatefulWidget {
     this.semanticLabel,
     this.tooltip,
     this.behavior = HitTestBehavior.opaque,
+    this.ring,
   });
   final Widget Function(
     BuildContext context,
@@ -80,6 +81,9 @@ class SprPressable extends StatefulWidget {
   final String? semanticLabel;
   final String? tooltip;
   final HitTestBehavior behavior;
+
+  /// Draws the [focusRing] around the whole of it, with these corners; without, [builder] draws it where it belongs.
+  final double? ring;
 
   @override
   State<SprPressable> createState() => _SprPressableState();
@@ -109,12 +113,10 @@ class _SprPressableState extends State<SprPressable> {
         onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
         onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
         onTap: widget.onTap,
-        child: widget.builder(
-          context,
-          _hover && enabled,
-          _pressed && enabled,
-          _focused && enabled,
-        ),
+        child: switch (widget.builder(context, _hover && enabled, _pressed && enabled, _focused && enabled)) {
+          final child when widget.ring != null => focusRing(context, _focused && enabled, child, radius: widget.ring!),
+          final child => child,
+        },
       ),
     );
     if (widget.semanticLabel != null) {

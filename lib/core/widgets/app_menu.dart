@@ -617,7 +617,7 @@ class _ActionChip extends StatelessWidget {
       child: SprPressable(
         onTap: onTap,
         semanticLabel: action.label,
-        builder: (context, hover, pressed, _) => AnimatedContainer(
+        ring: Radii.row, builder: (context, hover, pressed, _) => AnimatedContainer(
           duration: Motion.fast,
           width: side,
           height: side,

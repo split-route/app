@@ -197,7 +197,6 @@ Future<ConfirmResult> showConfirm(
         (ctx) => SprDialog(
           title: title,
           width: 420,
-          scrollable: false,
           actions: [
             if (!hideCancel) SprButton(cancelLabel ?? l.cancel, onPressed: () => Navigator.pop(ctx, false)),
             SprButton(confirmLabel, kind: destructive ? SprButtonKind.danger : SprButtonKind.solid, onPressed: () => Navigator.pop(ctx, true)),
@@ -255,7 +254,6 @@ Future<String?> showValueDialog(BuildContext context,
       return SprDialog(
         title: title,
         width: 440,
-        scrollable: false,
         actions: [
           SprButton(l.cancel, onPressed: () => Navigator.pop(ctx)),
           SprButton(l.save, kind: SprButtonKind.solid, onPressed: commit),
@@ -277,7 +275,6 @@ Future<QuitChoice> showQuitDialog(BuildContext context, AppL10n l, {String note 
       (ctx) => SprDialog(
         title: l.quitTitle,
         width: 460,
-        scrollable: false,
         actions: [
           SprButton(l.cancel, onPressed: () => Navigator.pop(ctx, QuitChoice.cancel)),
           const Spacer(),

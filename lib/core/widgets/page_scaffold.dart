@@ -94,7 +94,8 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
       leading: end(widget.leading, EdgeInsetsDirectional.only(start: widget.leading is SprBack ? 0 : _edge), AlignmentDirectional.centerStart),
       middle: widget.title == null
           ? null
-          : _title(c),
+          // A long one at a large text size gets smaller before it is cut.
+          : FittedBox(fit: BoxFit.scaleDown, child: _title(c)),
       trailing: end(widget.actions, const EdgeInsetsDirectional.only(end: _edge), AlignmentDirectional.centerEnd),
       middleSpacing: Space.s,
     );
@@ -323,7 +324,7 @@ class SprFormRow extends StatelessWidget {
                 ),
               ),
               semanticLabel: title,
-              builder: (_, hover, _, _) => Padding(
+              ring: Radii.row, builder: (_, hover, _, _) => Padding(
                 padding: const EdgeInsetsDirectional.fromSTEB(Space.s, 14, 20, 14), // 44 by 44, the icon near the name
                 child: Icon(LucideIcons.info, size: IconSize.m, color: hover ? c.ink : c.inkSecondary),
               ),

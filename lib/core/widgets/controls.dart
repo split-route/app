@@ -234,6 +234,7 @@ class SprSegmentTabs<T> extends StatelessWidget {
                   top: 0,
                   bottom: 0,
                   child: SprPressable(
+                    ring: Radii.row,
                     onTap: () => onChanged(options[k]),
                     semanticLabel: label(options[k]),
                     builder: (context, hover, pressed, focused) => Container(
@@ -312,13 +313,14 @@ class SprSegmentTabs<T> extends StatelessWidget {
             for (final o in options)
               Expanded(
                 child: SprPressable(
+                  ring: Radii.row,
                   onTap: () => onChanged(o),
                   semanticLabel: label(o),
                   tooltip: iconsOnly ? label(o) : null,
                   builder: (context, hover, pressed, focused) => Container(
                     height: _height(context),
                     alignment: Alignment.center,
-                    padding: EdgeInsets.symmetric(horizontal: iconsOnly ? Space.m : (expand && context.isCompact ? Space.xs : Space.l)),
+                    padding: EdgeInsets.symmetric(horizontal: iconsOnly ? (context.isTouch ? (context.controls.hit - IconSize.m) / 2 : Space.m) : (expand && context.isCompact ? Space.xs : Space.l)),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -349,7 +351,8 @@ class SprSegmentTabs<T> extends StatelessWidget {
                                 AnimatedDefaultTextStyle(
                                   duration: Motion.fast,
                                   style: (o == selected ? context.t.bodyStrong : context.t.body).copyWith(color: o == selected ? c.ink : c.inkSecondary),
-                                  child: Text(label(o), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                  // Tabs of one width: a longer name gets smaller before it is cut.
+                                  child: expand ? FittedBox(fit: BoxFit.scaleDown, child: Text(label(o), maxLines: 1)) : Text(label(o), maxLines: 1, overflow: TextOverflow.ellipsis),
                                 ),
                               ],
                             ),
@@ -437,7 +440,7 @@ class _SprSearchFieldState extends State<SprSearchField> {
                 setState(() {});
               },
               semanticLabel: MaterialLocalizations.of(context).clearButtonTooltip,
-              builder: (_, hover, _, _) => SprHitArea(
+              ring: Radii.row, builder: (_, hover, _, _) => SprHitArea(
                 child: Padding(
                   padding: EdgeInsets.all(compact ? Space.s : Space.m),
                   child: Icon(LucideIcons.x, size: IconSize.m, color: hover ? c.ink : c.inkSecondary),
@@ -463,4 +466,59 @@ class SprToolbarGroup extends StatelessWidget {
       for (var i = 0; i < children.length; i++) ...[if (i > 0) SizedBox(width: context.isTouch ? Space.xs : Space.s), children[i]],
     ],
   );
+}
+
+/// One of several values that can each be on: a word in a capsule.
+class SprChoiceChip extends StatelessWidget {
+  const SprChoiceChip(this.label, {super.key, required this.on, required this.onTap});
+  final String label;
+  final bool on;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return Semantics(
+      selected: on,
+      child: SprPressable(
+        onTap: onTap,
+        semanticLabel: label,
+        builder: (context, hover, pressed, focused) => focusRing(
+          context,
+          focused,
+          AnimatedContainer(
+            duration: Motion.fast,
+            padding: EdgeInsets.symmetric(horizontal: Space.m, vertical: context.isTouch ? Space.m : Space.tight),
+            decoration: BoxDecoration(color: on ? c.accent.tint : (hover || pressed ? c.hover : c.control), borderRadius: BorderRadius.circular(Radii.full)),
+            child: Text(label, style: context.t.mono.copyWith(color: on ? c.accentText : c.inkSecondary)),
+          ),
+          radius: Radii.full,
+        ),
+      ),
+    );
+  }
+}
+
+/// The mark of the one that is chosen among several: a ring, with a dot in it for that one.
+class SprRadioMark extends StatelessWidget {
+  const SprRadioMark({super.key, required this.on, this.hover = false});
+  final bool on, hover;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.c;
+    return AnimatedContainer(
+      duration: Motion.fast,
+      width: IconSize.m,
+      height: IconSize.m,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: on || hover ? c.accent : c.controlOff, width: 1.5)),
+      child: AnimatedContainer(
+        duration: Motion.fast,
+        width: on ? Space.s : 0,
+        height: on ? Space.s : 0,
+        decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),
+      ),
+    );
+  }
 }

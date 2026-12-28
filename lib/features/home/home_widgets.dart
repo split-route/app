@@ -133,21 +133,30 @@ class _PowerButtonState extends State<PowerButton> {
           SprPressable(
             onTap: widget.onPressed,
             semanticLabel: p == Phase.off || p == Phase.failed ? AppL10n.of(context).connect : AppL10n.of(context).disconnect,
-            builder: (context, hover, pressed, focused) => AnimatedScale(
-              scale: pressed ? 0.96 : 1,
-              duration: Motion.fast,
-              child: AnimatedContainer(
-                duration: Motion.medium,
-                curve: Curves.easeOutCubic,
-                width: s,
-                height: s,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: hover ? Color.alphaBlend(c.hover, fill) : fill,
-                  border: Border.all(color: focused ? c.accent : border, width: focused ? 2 : 1),
+            // The ring stands off the button: on its own green it would be hard to see.
+            builder: (context, hover, pressed, focused) => focusRing(
+              context,
+              focused,
+              Padding(
+                padding: const EdgeInsets.all(Space.xs),
+                child: AnimatedScale(
+                  scale: pressed ? 0.96 : 1,
+                  duration: Motion.fast,
+                  child: AnimatedContainer(
+                    duration: Motion.medium,
+                    curve: Curves.easeOutCubic,
+                    width: s,
+                    height: s,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: hover ? Color.alphaBlend(c.hover, fill) : fill,
+                      border: Border.all(color: border),
+                    ),
+                    child: Icon(LucideIcons.power, size: s * 0.34, color: icon),
+                  ),
                 ),
-                child: Icon(LucideIcons.power, size: s * 0.34, color: icon),
               ),
+              radius: Radii.full,
             ),
           ),
         ],

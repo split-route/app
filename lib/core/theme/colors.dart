@@ -109,6 +109,9 @@ class AppColors extends ThemeExtension<AppColors> {
   /// On [accentFill], and the moving part of a switch.
   static const onAccent = Color(0xFFFFFFFF);
 
+  /// Cloudflare's orange, for WARP's own mark and the packets that go through it.
+  static const warp = Color(0xFFF38020);
+
   /// Over the page while a dialog is open.
   static const barrier = Color(0x73000000);
 

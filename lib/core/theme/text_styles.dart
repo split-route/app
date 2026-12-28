@@ -144,5 +144,8 @@ abstract final class AppText {
 /// The letter that stands for a site without an icon, in a mark of this [size].
 TextStyle letterMark(double size, Color color) => fontStyle(size * 0.5, 600, color, 0, 1);
 
+/// The number in the middle of the speed test's dial, in the size the dial has.
+TextStyle dialNumber(double dial, Color color) => fontStyle(dial * 0.19, 600, color, dial * -0.004, 1.1);
+
 /// The app's name on a phone's Home, as its logo writes it.
 TextStyle wordmark(Color color) => fontStyle(22, 700, color);

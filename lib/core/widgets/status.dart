@@ -125,6 +125,18 @@ class _DotState extends State<_Dot> with SingleTickerProviderStateMixin {
       );
 }
 
+/// How far something is; without a [value], only that it goes on.
+class SprProgressBar extends StatelessWidget {
+  const SprProgressBar(this.value, {super.key});
+  final double? value;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(Radii.full),
+        child: LinearProgressIndicator(value: value, minHeight: Space.xs, color: context.c.accent, backgroundColor: context.c.control),
+      );
+}
+
 /// Something about what is around it that the person should know, and what can be done about it. A warning, or an [error].
 class SprAlert extends StatelessWidget {
   const SprAlert(this.text, {super.key, this.error = false, this.icon = LucideIcons.triangleAlert, this.actions = const []});
