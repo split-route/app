@@ -115,7 +115,7 @@ class _ExitRow extends StatelessWidget {
             const SizedBox(width: 8),
             SprRoundButton(
               icon: LucideIcons.copy,
-              size: 30,
+              size: SprSize.small,
               tooltip: l.copy,
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: x.ip));

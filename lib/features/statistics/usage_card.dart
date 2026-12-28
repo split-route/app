@@ -307,7 +307,7 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
               children: [
                 SprRoundButton(
                   icon: context.isRtl ? LucideIcons.chevronRight : LucideIcons.chevronLeft,
-                  size: 30,
+                  size: SprSize.small,
                   tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                   onPressed: _back,
                 ),
@@ -323,12 +323,12 @@ class _UsageDetailsState extends ConsumerState<UsageDetails> {
           ? null
           : Row(mainAxisSize: MainAxisSize.min, children: [
               if (rule.isNotEmpty) ...[
-                SprRoundButton(icon: LucideIcons.listPlus, size: 30, tooltip: l.ruleAddTo, onPressed: () => unawaited(showAddToRule(context, rule))),
+                SprRoundButton(icon: LucideIcons.listPlus, size: SprSize.small, tooltip: l.ruleAddTo, onPressed: () => unawaited(showAddToRule(context, rule))),
                 const SizedBox(width: 6),
               ],
               SprRoundButton(
                 icon: LucideIcons.copy,
-                size: 30,
+                size: SprSize.small,
                 tooltip: l.copy,
                 onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: copied));

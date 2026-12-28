@@ -44,7 +44,7 @@ class UpdateButton extends ConsumerWidget {
       return SprButton(
         l.openReleasePage,
         kind: SprButtonKind.solid,
-        compact: compact,
+        size: compact ? SprSize.small : SprSize.large,
         onPressed: () => launchUrl(Uri.parse(u.info!.url)),
       );
     }
@@ -52,7 +52,7 @@ class UpdateButton extends ConsumerWidget {
         ? SprButton(
             l.installUpdate,
             kind: SprButtonKind.solid,
-            compact: compact,
+            size: compact ? SprSize.small : SprSize.large,
             busy: u.installing,
             onPressed: up.install,
           )
@@ -63,7 +63,7 @@ class UpdateButton extends ConsumerWidget {
                   ? '${((u.progress ?? 0) * 100).round()}%'
                   : l.downloadUpdate,
               kind: SprButtonKind.solid,
-              compact: compact,
+              size: compact ? SprSize.small : SprSize.large,
               busy: u.downloading,
               busyIcon: u.downloading ? const _DownloadingIcon() : null,
               onPressed: up.download,
@@ -95,7 +95,7 @@ class UpdateBanner extends ConsumerWidget {
   Widget _box(BuildContext context, UpdateState u, List<ReleaseNotes> notes) {
     final l = AppL10n.of(context);
     final c = context.c;
-    final whatsNew = notes.isEmpty ? null : SprButton(l.whatsNew, compact: true, onPressed: () => showWhatsNew(context, notes, update: true));
+    final whatsNew = notes.isEmpty ? null : SprButton(l.whatsNew, size: SprSize.small, onPressed: () => showWhatsNew(context, notes, update: true));
     return Padding(
       key: const ValueKey('update-box'),
       padding: const EdgeInsets.only(bottom: 14),

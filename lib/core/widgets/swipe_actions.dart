@@ -31,7 +31,7 @@ class _SprSwipeActionsState extends State<SprSwipeActions> with SingleTickerProv
   static const _slot = 56.0;
 
   /// How far the row is open: 0 closed, 1 every action shown.
-  late final _ctl = AnimationController(vsync: this, duration: const Duration(milliseconds: 220));
+  late final _ctl = AnimationController(vsync: this, duration: Motion.medium);
 
   double get _width => widget.actions.length * _slot + 8;
 
@@ -164,14 +164,14 @@ class _Button extends StatelessWidget {
                 width: 30,
                 height: 30,
                 decoration: BoxDecoration(color: action.color, shape: BoxShape.circle),
-                child: Icon(action.icon, size: 13, color: Colors.white),
+                child: Icon(action.icon, size: IconSize.s, color: c.surface),
               ),
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: Space.hair),
             // Two lines at most: a two-word label ("Latency test") wraps in its slot instead of shrinking the icon with it.
             SizedBox(
               width: width - 4,
-              child: Text(action.label, style: AppText.caption.copyWith(fontSize: 10, height: 1.15, color: c.inkSecondary), maxLines: 2, textAlign: TextAlign.center),
+              child: Text(action.label, style: context.t.caption.copyWith(color: c.inkSecondary), maxLines: 2, textAlign: TextAlign.center),
             ),
           ]),
         ),

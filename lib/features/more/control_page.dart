@@ -114,7 +114,7 @@ class _Hero extends StatelessWidget {
                     alignment: Alignment.topCenter,
                     child: !on
                         ? const SizedBox(width: double.infinity)
-                        : Padding(padding: const EdgeInsets.only(bottom: 16), child: SprStatusPill(text: failed ? l.controlStateFailed : l.controlStateOn, tone: tone, blink: ready && !still)),
+                        : Padding(padding: const EdgeInsets.only(bottom: 16), child: SprPill.status(failed ? l.controlStateFailed : l.controlStateOn, tone: tone, blink: ready && !still)),
                   ),
                   const _Chat(),
                 ]),

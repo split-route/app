@@ -536,7 +536,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       f.title,
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SprTextField(controller: _ctl(f.key), mono: true, hint: f.example.split('\n').first, minLines: 1, maxLines: 4, onChanged: (_) => setState(() {})),
-        if (f.key == 'applications' && isMacOS) Padding(padding: const EdgeInsets.only(top: 6), child: SprButton(l.addApplications, compact: true, onPressed: _pickApplications)),
+        if (f.key == 'applications' && isMacOS) Padding(padding: const EdgeInsets.only(top: 6), child: SprButton(l.addApplications, size: SprSize.small, onPressed: _pickApplications)),
       ]),
       help: f.hint,
     );
@@ -554,7 +554,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           SprSegmentTabs<String>(options: const ['or', 'and'], selected: _mode, label: (v) => v == 'or' ? l.ruleAnyField : l.ruleEveryField, expand: true, onChanged: (v) => setState(() => _mode = v)),
           Padding(
             padding: const EdgeInsets.only(top: 14, bottom: 6),
-            child: _neverMatches ? SprNote(l.ruleEveryWarning) : Text(_mode == 'or' ? l.ruleLogicOr : l.ruleLogicAnd, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+            child: _neverMatches ? SprAlert(l.ruleEveryWarning) : Text(_mode == 'or' ? l.ruleLogicOr : l.ruleLogicAnd, style: AppText.secondary.copyWith(color: c.inkSecondary)),
           ),
         ]),
       ),
@@ -564,9 +564,9 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
         Padding(
           padding: const EdgeInsets.only(bottom: 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SprNote('${l.ruleSetUrls}: ${_urls.where(_isSite).take(3).join(', ')}\n${l.ruleSetIsSite}', error: true),
+            SprAlert('${l.ruleSetUrls}: ${_urls.where(_isSite).take(3).join(', ')}\n${l.ruleSetIsSite}', error: true),
             const SizedBox(height: 8),
-            SprButton(l.ruleSetMove, compact: true, onPressed: _moveSites),
+            SprButton(l.ruleSetMove, size: SprSize.small, onPressed: _moveSites),
           ]),
         ),
       for (final g in _fieldGroups(l).where((g) => g.$1 != l.ruleGroupNetwork))
@@ -625,7 +625,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
         ),
         for (final f in fields)
           if (here.contains(f.key) || _lines(f.key).isNotEmpty) _field(f, l),
-        SprButton(l.useCurrentNetwork, compact: true, onPressed: _addCurrentNetwork),
+        SprButton(l.useCurrentNetwork, size: SprSize.small, onPressed: _addCurrentNetwork),
         if (isAndroid) Padding(padding: const EdgeInsets.only(top: 6), child: Text(l.wifiAccessNote, style: AppText.caption.copyWith(color: c.inkSecondary))),
         Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(l.ruleNetworkNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
       ]),
@@ -741,7 +741,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
                 width: 150,
               ),
               const SizedBox(width: 8),
-              SprButton(l.add, compact: true, onPressed: () async {
+              SprButton(l.add, size: SprSize.small, onPressed: () async {
                 final why = await ref.read(rulesProvider.notifier).addRelease(e.name, action: _readyActions[e.name] ?? actionOf(e.action));
                 if (mounted) setState(() => _error = why);
               }),
@@ -771,7 +771,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       scrollable: builtin != BuiltinRule.apps,
       footer: builtin == BuiltinRule.apps ? Text(l.appsChosen(_apps.length), style: AppText.secondary.copyWith(color: c.inkSecondary)) : null,
       trailing: _editing && canDuplicate(widget.editing!)
-          ? SprRoundButton(icon: LucideIcons.copyPlus, size: 30, tooltip: l.duplicate, onPressed: _busy ? null : _duplicate)
+          ? SprRoundButton(icon: LucideIcons.copyPlus, size: SprSize.small, tooltip: l.duplicate, onPressed: _busy ? null : _duplicate)
           : null,
       actions: [
         // Delete one of the person's own (Update now stays on the row's menu).
@@ -791,7 +791,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           _readyList(l, rules.rules)
         else ...[
           if (_kind == _Kind.file && _adding) ...[
-            FormRowBox(title: _fileName ?? l.noFileChosen, trailing: SprButton(l.chooseFile, compact: true, onPressed: _pickFile)),
+            FormRowBox(title: _fileName ?? l.noFileChosen, trailing: SprButton(l.chooseFile, size: SprSize.small, onPressed: _pickFile)),
             const SizedBox(height: 14),
           ],
           Labeled(l.name, SprTextField(controller: _name, hint: l.ruleNameHint, onChanged: (_) => setState(() {}))),
@@ -885,8 +885,8 @@ class _ListDialogState extends ConsumerState<_ListDialog> {
       title: widget.copying ? l.duplicate : widget.rule.name,
       width: 520,
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (!widget.copying) ...[SprRoundButton(icon: LucideIcons.copyPlus, size: 30, tooltip: l.duplicate, onPressed: _busy ? null : _duplicate), const SizedBox(width: 4)],
-        SprButton(l.advanced, compact: true, kind: SprButtonKind.plain, onPressed: _busy ? null : _advanced),
+        if (!widget.copying) ...[SprRoundButton(icon: LucideIcons.copyPlus, size: SprSize.small, tooltip: l.duplicate, onPressed: _busy ? null : _duplicate), const SizedBox(width: 4)],
+        SprButton(l.advanced, size: SprSize.small, kind: SprButtonKind.plain, onPressed: _busy ? null : _advanced),
       ]),
       actions: [
         if (!widget.copying) SprButton(l.delete, kind: SprButtonKind.danger, onPressed: _busy ? null : _delete),
@@ -1120,7 +1120,7 @@ class _RouteTestFormState extends ConsumerState<RouteTestForm> {
         Row(children: [
           Expanded(child: SprTextField(controller: _ctl, hint: l.routeTestHint, mono: true, autofocus: widget.autofocus, onSubmitted: (_) => _run())),
           const SizedBox(width: 8),
-          SprButton(l.routeTestAsk, kind: SprButtonKind.solid, busy: _slow, height: 36, onPressed: _run),
+          SprButton(l.routeTestAsk, kind: SprButtonKind.solid, busy: _slow, onPressed: _run),
         ]),
         AnimatedSize(
           duration: Motion.medium,

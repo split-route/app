@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/platform.dart';
-import '../../core/widgets/basics.dart' show SprButton;
+import '../../core/widgets/basics.dart' show SprButton, SprSize;
 import '../../core/widgets/controls.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/page_scaffold.dart';
@@ -121,7 +121,7 @@ class _SystemVpnRowState extends State<_SystemVpnRow> with WidgetsBindingObserve
       title: l.systemVpnTitle,
       subtitle: desc,
       beside: true,
-      trailing: SprButton(l.openSettings, compact: true, onPressed: ServiceInstaller.openSystemVpnSettings),
+      trailing: SprButton(l.openSettings, size: SprSize.small, onPressed: ServiceInstaller.openSystemVpnSettings),
     );
   }
 }

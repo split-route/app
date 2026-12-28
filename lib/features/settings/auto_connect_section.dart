@@ -57,14 +57,14 @@ class AutoConnectSection extends ConsumerWidget {
           title: l.trustedNetworks,
           subtitle: l.trustedNetworksDesc,
           beside: true,
-          trailing: SprButton(l.trustedAdd, compact: true, onPressed: add),
+          trailing: SprButton(l.trustedAdd, size: SprSize.small, onPressed: add),
         ),
         for (final t in trusted)
           SprFormRow(
             title: t.name,
             subtitle: t.keys.length == 1 ? t.keys.single : l.trustedPoints(t.keys.length),
             beside: true,
-            trailing: SprRoundButton(icon: LucideIcons.trash2, size: 28, tooltip: l.delete, onPressed: () => remove(t)),
+            trailing: SprRoundButton(icon: LucideIcons.trash2, size: SprSize.small, tooltip: l.delete, onPressed: () => remove(t)),
           ),
       ],
     ]);

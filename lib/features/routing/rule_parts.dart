@@ -174,7 +174,7 @@ class SiteListState extends State<SiteList> {
       invalid: _error != null,
       onChanged: _typed,
       onSubmitted: (_) => _add(),
-      suffix: Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: SprRoundButton(icon: LucideIcons.plus, size: 28, tooltip: l.add, onPressed: _add)),
+      suffix: Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: SprRoundButton(icon: LucideIcons.plus, size: SprSize.small, tooltip: l.add, onPressed: _add)),
     );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (widget.titled)
@@ -191,7 +191,7 @@ class SiteListState extends State<SiteList> {
           child: Column(children: [
             for (final (i, m) in shown.indexed) ...[if (i > 0) const SprHairline(indent: 14), _row(l, m)],
             if (shown.length < _matches.length)
-              Padding(padding: const EdgeInsets.all(8), child: SprButton(l.ruleShowAll(_matches.length), kind: SprButtonKind.plain, compact: true, onPressed: () => setState(() => _all = true))),
+              Padding(padding: const EdgeInsets.all(8), child: SprButton(l.ruleShowAll(_matches.length), kind: SprButtonKind.plain, size: SprSize.small, onPressed: () => setState(() => _all = true))),
           ]),
         ),
     ]);
@@ -232,7 +232,7 @@ class SiteListState extends State<SiteList> {
           ]),
         ),
         const SizedBox(width: 8),
-        SprRoundButton(icon: LucideIcons.x, size: 28, tooltip: '${l.remove} ${m.name}', onPressed: () => _set([for (final x in _matches) if (x != m) x])),
+        SprRoundButton(icon: LucideIcons.x, size: SprSize.small, tooltip: '${l.remove} ${m.name}', onPressed: () => _set([for (final x in _matches) if (x != m) x])),
       ]),
     );
   }

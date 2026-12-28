@@ -397,8 +397,8 @@ class _HomePageState extends ConsumerState<HomePage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      SprStatusPill(
-                        text: pill.$1,
+                      SprPill.status(
+                        pill.$1,
                         tone: pill.$2,
                         blink: phase == Phase.connecting,
                       ),
@@ -588,7 +588,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     final failed = phase == Phase.failed;
     final noAnswer = phase == Phase.on || error == 'no_answer';
     final down = noAnswer ? ref.read(serverDownProvider) : null;
-    return HomeAlert(
+    return SprAlert(
       text,
       error: failed,
       icon: error == 'no_internet' ? LucideIcons.wifiOff : LucideIcons.triangleAlert,

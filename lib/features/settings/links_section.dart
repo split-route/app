@@ -22,7 +22,7 @@ class LinksSection extends StatelessWidget {
         title: l.appLinksRow,
         subtitle: l.appLinksDesc,
         beside: true,
-        trailing: SprButton(l.appLinksShow, compact: true, onPressed: () => showAppDialog<void>(context, (_) => const _Links())),
+        trailing: SprButton(l.appLinksShow, size: SprSize.small, onPressed: () => showAppDialog<void>(context, (_) => const _Links())),
       ),
     ]);
   }
@@ -66,7 +66,7 @@ class _Links extends StatelessWidget {
                   ]),
                 ),
                 const SizedBox(width: 12),
-                SprButton(l.copy, compact: true, onPressed: () async {
+                SprButton(l.copy, size: SprSize.small, onPressed: () async {
                   await Clipboard.setData(ClipboardData(text: link));
                   if (context.mounted) showToast(context, l.copied);
                 }),

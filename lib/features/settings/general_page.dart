@@ -140,7 +140,7 @@ class GeneralPage extends ConsumerWidget {
                 ),
                 if (preset == null) ...[
                   const SizedBox(width: 8),
-                  SprRoundButton(icon: LucideIcons.pencil, size: 28, tooltip: l.testUrlEdit, onPressed: editUrl),
+                  SprRoundButton(icon: LucideIcons.pencil, size: SprSize.small, tooltip: l.testUrlEdit, onPressed: editUrl),
                 ],
               ]),
             ),
@@ -233,7 +233,7 @@ class _BatteryWarningState extends State<_BatteryWarning> with WidgetsBindingObs
         title: l.batteryWarnTitle,
         subtitle: l.batteryWarnDesc,
         icon: Icon(LucideIcons.batteryWarning, size: 18, color: context.c.warning),
-        trailing: SprButton(l.openSettings, compact: true, onPressed: ServiceInstaller.openBatterySettings),
+        trailing: SprButton(l.openSettings, size: SprSize.small, onPressed: ServiceInstaller.openBatterySettings),
       ),
     ]);
   }

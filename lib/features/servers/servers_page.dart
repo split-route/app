@@ -96,7 +96,7 @@ class ServersPage extends ConsumerWidget {
     // The buttons beside the search are as tall as it.
     final testAll = SprRoundButton(
       icon: LucideIcons.gauge,
-      size: 40,
+      size: SprSize.large,
       tooltip: l.testServers,
       busy: st.testing.contains('*'),
       onPressed: st.testing.isNotEmpty && !st.testing.contains('*') ? null : () => ref.read(serversProvider.notifier).test(all: true),
@@ -127,8 +127,8 @@ class ServersPage extends ConsumerWidget {
             title: l.addFirstServer,
             message: l.addFirstServerMsg,
             actions: [
-              SprButton(l.addServers, icon: LucideIcons.plus, kind: SprButtonKind.solid, height: 40, onPressed: () => showAddServers(context, ref)),
-              if (canAddFromQr) SprButton(l.addScanQr, icon: LucideIcons.scanLine, height: 40, onPressed: () => showAddFromQr(context, ref)),
+              SprButton(l.addServers, icon: LucideIcons.plus, kind: SprButtonKind.solid, onPressed: () => showAddServers(context, ref)),
+              if (canAddFromQr) SprButton(l.addScanQr, icon: LucideIcons.scanLine, onPressed: () => showAddFromQr(context, ref)),
             ],
           )
         else ...[
@@ -197,7 +197,7 @@ class _LatencyFilter extends StatelessWidget {
         builder: (context, open, hover) => IgnorePointer(
           child: SprRoundButton(
             icon: LucideIcons.listFilter,
-            size: 40,
+            size: SprSize.large,
             tooltip: l.filterAnswered,
             active: value != null || open || hover,
             onPressed: () {},

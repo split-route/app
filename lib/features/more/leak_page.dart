@@ -135,14 +135,13 @@ class _LeakPageState extends ConsumerState<LeakPage> {
     final open = s.running || s.done;
     // A phone opens the page over the app: its button is at the bottom, by the thumb. Beside the navigation it is in the card.
     final below = context.isCompact && Navigator.canPop(context);
-    final height = below ? 48.0 : 38.0;
+    final height = context.controls.large;
     final blocker = leakBlocker(l, ref);
     // Why it can't run now stands where the button would.
     final button = blocker != null && !s.running ? _Blocker(blocker, height: height) : SprButton(
       ref.watch(leakHistoryProvider).isEmpty ? l.leakStart : l.leakAgain,
       kind: SprButtonKind.solid,
       busy: s.running,
-      height: height,
       onPressed: blocker == null
           ? () {
               setState(() => _old = null);

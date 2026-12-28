@@ -180,7 +180,7 @@ class AutoRow extends ConsumerWidget {
               // A phone has the info button in its mode sheet's corner instead.
               if (!phone || chosen == null) ...[
                 const SizedBox(width: 4),
-                SprRoundButton(icon: LucideIcons.info, size: 28, tooltip: l.autoInfoTip, onPressed: () => showAppDialog<void>(context, (_) => const _AutoInfoDialog())),
+                SprRoundButton(icon: LucideIcons.info, size: SprSize.small, tooltip: l.autoInfoTip, onPressed: () => showAppDialog<void>(context, (_) => const _AutoInfoDialog())),
               ],
             ],
           ),
@@ -223,7 +223,7 @@ SprSelect<String> _modeMenu(BuildContext context, WidgetRef ref, {required Strin
   return SprSelect<String>(
     compactIcon: LucideIcons.slidersHorizontal,
     title: l.autoName,
-    sheetAction: (sheet) => SprRoundButton(icon: LucideIcons.info, size: 28, tooltip: l.autoInfoTip, onPressed: () => showAppDialog<void>(sheet, (_) => const _AutoInfoDialog())),
+    sheetAction: (sheet) => SprRoundButton(icon: LucideIcons.info, size: SprSize.small, tooltip: l.autoInfoTip, onPressed: () => showAppDialog<void>(sheet, (_) => const _AutoInfoDialog())),
     menuWidth: 320,
     options: [for (final m in modes) m.mode.id, create],
     selected: chosen.mode.id,

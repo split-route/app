@@ -218,7 +218,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                           SprButton(
                             l.tabPaste,
                             icon: LucideIcons.clipboard,
-                            compact: true,
+                            size: SprSize.small,
                             onPressed: () async {
                               final d = await Clipboard.getData(Clipboard.kTextPlain);
                               if (d?.text != null) setState(() => _paste.text = d!.text!);

@@ -106,7 +106,7 @@ class _UsagePageState extends ConsumerState<UsagePage> {
                           selected: range,
                           title: l.usageRange,
                           width: compact ? 120 : 150,
-                          height: 40,
+                          size: SprSize.large,
                           label: (r) => statsRangeLabel(l, r),
                           onChanged: (r) => ref.setPref(K.statsRange, r.name),
                         ),

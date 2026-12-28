@@ -219,7 +219,7 @@ class ServerRow extends ConsumerWidget {
                                     reason: pingError,
                                   ),
                                 ),
-                                child: SprChip(l.testFailed, tone: c.danger),
+                                child: SprPill(l.testFailed, tone: c.danger),
                               ),
                             )
                           : PingChip(ms, failed: pingError != null),
@@ -366,8 +366,8 @@ class PingChip extends StatelessWidget {
     final c = context.c;
     final l = AppL10n.of(context);
     return switch (ms) {
-      null => SprChip(failed ? l.testFailed : l.timeout, tone: c.danger),
-      final ms => SprChip('$ms ms', tone: ms < 300 ? c.success : (ms <= 1000 ? c.warning : c.danger)),
+      null => SprPill(failed ? l.testFailed : l.timeout, tone: c.danger),
+      final ms => SprPill('$ms ms', tone: ms < 300 ? c.success : (ms <= 1000 ? c.warning : c.danger)),
     };
   }
 }

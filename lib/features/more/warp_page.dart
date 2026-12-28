@@ -120,8 +120,8 @@ class WarpPage extends ConsumerWidget {
               child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (isServer && position.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 16), child: SprNote(l.warpIsServer)),
-                        if (old) Padding(padding: const EdgeInsets.only(bottom: 16), child: SprNote(l.warpOldService)),
+                        if (isServer && position.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 16), child: SprAlert(l.warpIsServer)),
+                        if (old) Padding(padding: const EdgeInsets.only(bottom: 16), child: SprAlert(l.warpOldService)),
                         WarpSettings(position: position),
                         const _Unlisted(),
                       ],
@@ -174,8 +174,8 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
-    final free = SprButton(l.warpWelcomeFree, kind: SprButtonKind.solid, height: 44, busy: widget.busy, onPressed: widget.onFree);
-    final license = SprButton(l.warpWelcomeLicense, height: 44, onPressed: widget.busy ? null : widget.onLicense);
+    final free = SprButton(l.warpWelcomeFree, kind: SprButtonKind.solid, busy: widget.busy, onPressed: widget.onFree);
+    final license = SprButton(l.warpWelcomeLicense, onPressed: widget.busy ? null : widget.onLicense);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
@@ -350,7 +350,7 @@ class _Unlisted extends ConsumerWidget {
     final l = AppL10n.of(context);
     if (!ref.watch(serverRowsProvider.select((r) => r.value?.every((s) => s.id != warpServer) ?? false))) return const SizedBox.shrink();
     return SprSection(children: [
-      SprFormRow(title: l.warpNotListed, beside: true, trailing: SprButton(l.add, compact: true, onPressed: () => ref.read(repoProvider).addWarp())),
+      SprFormRow(title: l.warpNotListed, beside: true, trailing: SprButton(l.add, size: SprSize.small, onPressed: () => ref.read(repoProvider).addWarp())),
     ]);
   }
 }
@@ -372,7 +372,7 @@ class WarpLinks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
-    Widget link(String text, String url) => SprButton(text, kind: SprButtonKind.plain, compact: true, onPressed: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication));
+    Widget link(String text, String url) => SprButton(text, kind: SprButtonKind.plain, size: SprSize.small, onPressed: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication));
     return Wrap(alignment: WrapAlignment.center, spacing: 8, children: [link(l.warpTerms, _terms), link(l.warpPrivacy, _privacy)]);
   }
 }
@@ -453,7 +453,7 @@ class WarpSettings extends ConsumerWidget {
               beside: true,
               trailing: SprButton(
                 p.get(K.warpServer).isEmpty ? l.fpAutomatic : p.get(K.warpServer),
-                compact: true,
+                size: SprSize.small,
                 onPressed: () => edit(K.warpServer, l.warpAddress, '162.159.198.2', l.warpAddressNote, l.warpAddressError, canonicalWarpServer),
               ),
             ),
@@ -461,7 +461,7 @@ class WarpSettings extends ConsumerWidget {
               title: l.warpFind,
               subtitle: l.warpFindDesc,
               beside: true,
-              trailing: SprButton(l.warpFindGo, compact: true, icon: LucideIcons.search, onPressed: account == null ? null : () => findWarpAddress(context, ref)),
+              trailing: SprButton(l.warpFindGo, size: SprSize.small, icon: LucideIcons.search, onPressed: account == null ? null : () => findWarpAddress(context, ref)),
             ),
             SprFormRow(
               title: l.warpPort,
@@ -479,7 +479,7 @@ class WarpSettings extends ConsumerWidget {
                 beside: true,
                 trailing: SprButton(
                   p.get(K.warpName).isEmpty ? l.fpAutomatic : p.get(K.warpName),
-                  compact: true,
+                  size: SprSize.small,
                   onPressed: () => edit(K.warpName, l.warpName, 'www.example.com', l.warpNameNote, l.warpNameError, canonicalWarpName),
                 ),
               ),
@@ -510,7 +510,7 @@ class _Account extends ConsumerWidget {
     final gone = now?.gone ?? false;
     if (account == null) {
       return SprSection(title: l.warpAccount, children: [
-        SprFormRow(title: l.warpNoAccount, subtitle: l.warpNoAccountDesc, beside: true, trailing: SprButton(l.warpSetUp, compact: true, onPressed: () => showWarpSetup(context))),
+        SprFormRow(title: l.warpNoAccount, subtitle: l.warpNoAccountDesc, beside: true, trailing: SprButton(l.warpSetUp, size: SprSize.small, onPressed: () => showWarpSetup(context))),
       ]);
     }
     final facts = [
@@ -535,7 +535,7 @@ class _Account extends ConsumerWidget {
           title: l.warpLicense,
           subtitle: l.warpLicenseEnding(key.substring(key.length - 4)),
           beside: true,
-          trailing: SprButton(l.warpLicenseRemove, kind: SprButtonKind.danger, compact: true, busy: task == WarpTask.license, onPressed: task != null && task != WarpTask.license ? null : onRemoveLicense),
+          trailing: SprButton(l.warpLicenseRemove, kind: SprButtonKind.danger, size: SprSize.small, busy: task == WarpTask.license, onPressed: task != null && task != WarpTask.license ? null : onRemoveLicense),
         ),
     ]);
   }

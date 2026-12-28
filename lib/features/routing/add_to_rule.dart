@@ -188,11 +188,11 @@ class _AddToRuleState extends ConsumerState<_AddToRule> {
           ? null
           : SprRoundButton(
               icon: context.isRtl ? LucideIcons.chevronRight : LucideIcons.chevronLeft,
-              size: 30,
+              size: SprSize.small,
               tooltip: MaterialLocalizations.of(context).backButtonTooltip,
               onPressed: _busy != null ? null : () => _go(_step == _Step.make ? _Step.rule : _Step.sites),
             ),
-      trailing: SprButton(l.advanced, compact: true, kind: SprButtonKind.plain, onPressed: _busy != null ? null : _advanced),
+      trailing: SprButton(l.advanced, size: SprSize.small, kind: SprButtonKind.plain, onPressed: _busy != null ? null : _advanced),
       width: 460,
       bodyPadding: EdgeInsets.fromLTRB(side, 0, side, 16),
       actions: [
@@ -244,7 +244,7 @@ class _AddToRuleState extends ConsumerState<_AddToRule> {
           _serverId = id;
         }),
       ),
-      if (before != null) SprNote(l.ruleAskedAfter(ruleTitle(l, before))),
+      if (before != null) SprAlert(l.ruleAskedAfter(ruleTitle(l, before))),
     ];
   }
 
@@ -300,8 +300,8 @@ class _AddToRuleState extends ConsumerState<_AddToRule> {
     return [
       if (all == null)
         Wrap(spacing: 6, runSpacing: 6, children: [
-          for (final m in chosen.take(4)) SprChip(m.value, tone: c.inkSecondary, mono: true),
-          if (chosen.length > 4) SprChip('+${chosen.length - 4}', tone: c.inkSecondary),
+          for (final m in chosen.take(4)) SprPill(m.value, tone: c.inkSecondary, mono: true),
+          if (chosen.length > 4) SprPill('+${chosen.length - 4}', tone: c.inkSecondary),
         ])
       else ...[
         if (all.length > 1) head(l.connRuleWhat),

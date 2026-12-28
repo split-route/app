@@ -93,7 +93,7 @@ class _RoutingPageState extends ConsumerState<RoutingPage> {
   /// so a rule turned off here stays in view until the page opens again.
   final _seenOn = <String>{};
 
-  Widget _hideButton(AppL10n l, bool hide, {double size = 34}) => SprRoundButton(
+  Widget _hideButton(AppL10n l, bool hide, {SprSize size = SprSize.medium}) => SprRoundButton(
         icon: hide ? LucideIcons.eyeOff : LucideIcons.eye,
         tooltip: hide ? l.showDisabledRules : l.hideDisabledRules,
         size: size,
@@ -132,13 +132,13 @@ class _RoutingPageState extends ConsumerState<RoutingPage> {
         Row(children: [
           Expanded(child: SprSearchField(value: st.query, onChanged: ref.read(rulesProvider.notifier).setQuery, hint: l.searchRules)),
           const SizedBox(width: 8),
-          _hideButton(l, hide, size: 40),
+          _hideButton(l, hide, size: SprSize.large),
           const SizedBox(width: 8),
           // A search shows some of the rules, and an order among some says nothing of the rest: no edit mode then.
           SprRoundButton(
             icon: editing ? LucideIcons.check : LucideIcons.pencil,
             tooltip: editing ? l.done : l.editRules,
-            size: 40,
+            size: SprSize.large,
             solid: editing,
             onPressed: q.isEmpty ? () => setState(() => _editing = !_editing) : null,
           ),
@@ -480,11 +480,11 @@ class _RuleRow extends ConsumerWidget {
                 // Edit mode: the rule's editor a click away, sliding in from the end as the handle does from the start.
                 _Slide(
                   open: handles,
-                  width: 36,
+                  width: Space.tight + (context.isTouch ? context.controls.hit : context.controls.small),
                   atStart: false,
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const SizedBox(width: 6),
-                    SprRoundButton(icon: LucideIcons.pencil, size: 30, tooltip: l.edit, onPressed: edit),
+                    const SizedBox(width: Space.tight),
+                    SprRoundButton(icon: LucideIcons.pencil, size: SprSize.small, tooltip: l.edit, onPressed: edit),
                   ]),
                 ),
               ]),
@@ -493,7 +493,7 @@ class _RuleRow extends ConsumerWidget {
                   padding: EdgeInsetsDirectional.only(top: 8, start: handles ? 72 : 50),
                   child: Row(children: [
                     Expanded(child: Text(failureText(l.downloadFailed, rule.problem), style: AppText.secondary.copyWith(color: c.danger))),
-                    SprButton(l.retry, compact: true, onPressed: () => n.retryDownload(rule.id)),
+                    SprButton(l.retry, size: SprSize.small, onPressed: () => n.retryDownload(rule.id)),
                   ]),
                 ),
             ]),

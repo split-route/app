@@ -108,10 +108,9 @@ class _DiagnosisPageState extends ConsumerState<DiagnosisPage> {
       l.whyAgain,
       kind: fix == null && d.fixes.isEmpty ? SprButtonKind.solid : SprButtonKind.outline,
       busy: d.running || busy,
-      height: below ? 48 : 38,
       onPressed: () => ref.read(diagnosisProvider.notifier).run(),
     );
-    final mend = fix == null ? null : SprButton(fix.$1, kind: SprButtonKind.solid, height: below ? 48 : 38, onPressed: fix.$2);
+    final mend = fix == null ? null : SprButton(fix.$1, kind: SprButtonKind.solid, onPressed: fix.$2);
     // While other ways are tried, what they are for is known.
     final known = d.done ? finding : (d.searching ? d.finding : null);
     final fixed = d.done && d.fixed && !busy;

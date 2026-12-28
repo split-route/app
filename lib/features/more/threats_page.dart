@@ -99,7 +99,7 @@ class _ThreatsPageState extends ConsumerState<ThreatsPage> {
                 icon: Icon(LucideIcons.triangleAlert, size: 18, color: c.warning),
                 title: failureText(l.threatsRetrying, rule.lastError),
                 beside: true,
-                trailing: SprButton(l.retry, compact: true, onPressed: () => unawaited(ref.read(rulesProvider.notifier).retryDownload(rule.id))),
+                trailing: SprButton(l.retry, size: SprSize.small, onPressed: () => unawaited(ref.read(rulesProvider.notifier).retryDownload(rule.id))),
               ),
             if (isMacOS || isAndroid)
               SprToggleRow(
@@ -117,7 +117,7 @@ class _ThreatsPageState extends ConsumerState<ThreatsPage> {
           title: l.threatsBlocked,
           action: threats.isEmpty
               ? null
-              : SprButton(l.testHistoryClear, icon: LucideIcons.trash2, kind: SprButtonKind.plain, tone: c.inkSecondary, compact: true, onPressed: _clear),
+              : SprButton(l.testHistoryClear, icon: LucideIcons.trash2, kind: SprButtonKind.plain, tone: c.inkSecondary, size: SprSize.small, onPressed: _clear),
           children: [
             if (threats.isEmpty) SprFormRow(title: l.threatsNone),
             for (final t in threats.take(200))

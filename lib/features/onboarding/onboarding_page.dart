@@ -212,7 +212,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> with SingleTick
           SprButton(
             !install ? l.getStarted : (link == LinkState.tooOld ? l.serviceUpdateTitle : l.serviceInstallTitle),
             kind: SprButtonKind.solid,
-            height: 44,
             busy: _busy,
             onPressed: _busy ? null : (install ? ref.read(serviceInstallProvider.notifier).run : _start),
           ),

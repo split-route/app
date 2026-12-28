@@ -90,8 +90,8 @@ Future<void> showSprMenuSheet<T>(
     context: context,
     isScrollControlled: true,
     backgroundColor: c.surface,
-    barrierColor: Colors.black.withValues(alpha: 0.45),
-    shape: RoundedRectangleBorder(borderRadius: const BorderRadius.vertical(top: Radius.circular(22)), side: BorderSide(color: c.hairline)),
+    barrierColor: AppColors.barrier,
+    shape: RoundedRectangleBorder(borderRadius: const BorderRadius.vertical(top: Radius.circular(Radii.hero)), side: BorderSide(color: c.hairline)),
     builder: (sheet) => SafeArea(
       child: Padding(
         // The keyboard of the search field pushes the sheet up.
@@ -100,9 +100,9 @@ Future<void> showSprMenuSheet<T>(
           const SprSheetHandle(),
           if (title != null || sheetAction != null)
             Padding(
-              padding: EdgeInsets.fromLTRB(24, 8, sheetAction != null ? 14 : 24, 10),
+              padding: EdgeInsets.fromLTRB(Space.xl, Space.s, sheetAction != null ? Space.m : Space.xl, Space.s),
               child: Row(children: [
-                Expanded(child: Text(title ?? '', style: AppText.heading.copyWith(fontSize: 17, color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                Expanded(child: Text(title ?? '', style: context.t.heading.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
                 if (sheetAction != null) sheetAction(sheet),
               ]),
             ),
@@ -425,7 +425,7 @@ class _PanelState<T> extends State<_Panel<T>> {
     final at = widget.entries.indexWhere((e) => e is SprMenuOption<T> && e.selected);
     if (at < 0 || !_scroll.hasClients) return;
     double height(SprMenuEntry<T> e) => switch (e) {
-          SprMenuHeader<T>() => 26,
+          SprMenuHeader<T>() => 30,
           SprMenuDivider<T>() => 9,
           SprMenuOption<T>() => _Row.heightOf(e, widget.sheet),
         };
@@ -493,17 +493,17 @@ class _PanelState<T> extends State<_Panel<T>> {
               ? null
               : BoxDecoration(
                   color: c.surface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(Radii.panel),
                   border: Border.all(color: c.hairline),
-                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.28), blurRadius: 24, offset: const Offset(0, 8))],
+                  boxShadow: Shadows.floating,
                 ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(Radii.panel),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               if (_searchable)
                 Padding(
                   // On a computer the search is a row's size, its icon over the rows' icons; a phone's sheet keeps a finger's size.
-                  padding: widget.sheet ? const EdgeInsets.fromLTRB(14, 8, 14, 4) : const EdgeInsets.fromLTRB(6, 6, 6, 0),
+                  padding: widget.sheet ? const EdgeInsets.fromLTRB(Space.l, Space.s, Space.l, Space.xs) : const EdgeInsets.fromLTRB(Space.tight, Space.tight, Space.tight, 0),
                   child: SprSearchField(
                     compact: !widget.sheet,
                     value: '',
@@ -517,13 +517,13 @@ class _PanelState<T> extends State<_Panel<T>> {
                 ),
               Flexible(
                 child: shown.isEmpty
-                    ? Padding(padding: const EdgeInsets.all(16), child: Text(l.nothingFound, style: AppText.secondary.copyWith(color: c.inkSecondary)))
-                    : ListView(controller: _scroll, shrinkWrap: true, padding: widget.sheet ? const EdgeInsets.all(14).copyWith(top: 6, bottom: 6) : const EdgeInsets.all(6), children: [
+                    ? Padding(padding: const EdgeInsets.all(16), child: Text(l.nothingFound, style: context.t.label.copyWith(color: c.inkSecondary)))
+                    : ListView(controller: _scroll, shrinkWrap: true, padding: widget.sheet ? const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.tight) : const EdgeInsets.all(Space.tight), children: [
                         for (final e in shown)
                           switch (e) {
                             SprMenuHeader<T>() => Padding(
-                                padding: const EdgeInsets.fromLTRB(10, 8, 10, 4),
-                                child: Text(e.text, style: AppText.caption.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                padding: const EdgeInsets.fromLTRB(Space.s, Space.s, Space.s, Space.xs),
+                                child: Text(e.text, style: context.t.labelStrong.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                               ),
                             SprMenuDivider<T>() => Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Container(height: 1, color: c.hairline)),
                             SprMenuOption<T>() => _Row<T>(
@@ -544,7 +544,7 @@ class _PanelState<T> extends State<_Panel<T>> {
     if (widget.sheet) return panel;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: MediaQuery.of(context).disableAnimations ? Duration.zero : const Duration(milliseconds: 110),
+      duration: MediaQuery.of(context).disableAnimations ? Duration.zero : Motion.fast,
       curve: Curves.easeOutCubic,
       builder: (_, t, child) => Opacity(
         opacity: t,
@@ -574,26 +574,26 @@ class _Row<T> extends StatelessWidget {
     final c = context.c;
     final o = option;
     final tone = o.tone ?? c.ink;
-    final name = o.selected ? AppText.bodyStrong : AppText.body;
+    final name = o.selected ? context.t.bodyStrong : context.t.body;
     return SprPressable(
       onTap: onTap,
       semanticLabel: o.label,
       builder: (context, hover, pressed, focused) => Container(
-        height: heightOf(o, tall),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(color: pressed ? c.control : (hover || focused ? c.hover : Colors.transparent), borderRadius: BorderRadius.circular(8)),
+        height: heightOf(o, tall) + name.growth(context) + (o.subtitle == null ? 0 : context.t.label.growth(context)),
+        padding: const EdgeInsets.symmetric(horizontal: Space.s),
+        decoration: BoxDecoration(color: pressed ? c.control : (hover || focused ? c.hover : Colors.transparent), borderRadius: BorderRadius.circular(Radii.row)),
         child: Row(children: [
-          if (o.leading != null) ...[o.leading!, SizedBox(width: tall ? 14 : 8)] else if (o.icon != null) ...[Icon(o.icon, size: 16, color: o.tone ?? c.inkSecondary), SizedBox(width: tall ? 14 : 8)],
+          if (o.leading != null) ...[o.leading!, SizedBox(width: tall ? Space.m : Space.s)] else if (o.icon != null) ...[Icon(o.icon, size: IconSize.m, color: o.tone ?? c.inkSecondary), SizedBox(width: tall ? Space.m : Space.s)],
           Expanded(
             child: o.subtitle == null
                 ? Text(o.label, style: name.copyWith(color: o.tintLabel ? tone : c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)
                 : Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(o.label, style: name.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
-                    Text(o.subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(o.subtitle!, style: context.t.label.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ]),
           ),
           // The check is at the end, so every name starts on one line, the title's.
-          if (o.selected) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: Icon(LucideIcons.check, size: tall ? 18 : 15, color: c.accent)),
+          if (o.selected) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: Icon(LucideIcons.check, size: IconSize.m, color: c.accent)),
           for (final a in o.actions) ...[const SizedBox(width: 4), _ActionChip(a, large: tall, onTap: () => onAction(a))],
         ]),
       ),
@@ -611,7 +611,7 @@ class _ActionChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final side = large ? 36.0 : 30.0;
+    final side = large ? 44.0 : 28.0;
     return Tooltip(
       message: action.label,
       child: SprPressable(
@@ -623,7 +623,7 @@ class _ActionChip extends StatelessWidget {
           height: side,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: pressed ? c.control : (hover ? c.hover : Colors.transparent), shape: BoxShape.circle),
-          child: Icon(action.icon, size: large ? 18 : 16, color: action.tone ?? c.inkSecondary),
+          child: Icon(action.icon, size: IconSize.m, color: action.tone ?? c.inkSecondary),
         ),
       ),
     );

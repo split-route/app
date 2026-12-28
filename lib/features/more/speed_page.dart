@@ -179,8 +179,8 @@ class _Dial extends ConsumerWidget {
       child: run == null
           ? const SizedBox.shrink()
           : state.running
-          ? SprButton(l.speedStop, key: const ValueKey('stop'), icon: LucideIcons.square, kind: SprButtonKind.plain, height: 40, onPressed: ref.read(speedTestProvider.notifier).stop)
-          : SprButton(l.speedAgain, key: const ValueKey('again'), icon: LucideIcons.rotateCw, kind: SprButtonKind.plain, height: 40, onPressed: onStart),
+          ? SprButton(l.speedStop, key: const ValueKey('stop'), icon: LucideIcons.square, kind: SprButtonKind.plain, onPressed: ref.read(speedTestProvider.notifier).stop)
+          : SprButton(l.speedAgain, key: const ValueKey('again'), icon: LucideIcons.rotateCw, kind: SprButtonKind.plain, onPressed: onStart),
     );
 
     return Column(

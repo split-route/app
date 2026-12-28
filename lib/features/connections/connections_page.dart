@@ -266,7 +266,7 @@ class _ConnectionsPageState extends ConsumerState<ConnectionsPage> {
       title: l.connSort,
       width: compact ? null : 150,
       compactIcon: LucideIcons.arrowDownWideNarrow,
-      compactSize: 40,
+      size: SprSize.large,
       label: (v) => switch (v) {
         _Sort.newest => l.connSortNewest,
         _Sort.longest => l.connSortLongest,
@@ -337,7 +337,7 @@ class _ConnectionsPageState extends ConsumerState<ConnectionsPage> {
     // The icon is what a press does; the color says that the list stands still. Beside the sort icon on a phone, in the top bar on a wide window.
     final pause = SprRoundButton(
       icon: s.paused ? LucideIcons.play : LucideIcons.pause,
-      size: 40,
+      size: SprSize.large,
       active: s.paused,
       color: s.paused ? c.warning : null,
       tooltip: s.paused ? l.connResume : l.connPause,
@@ -778,10 +778,10 @@ class _Details extends ConsumerWidget {
       width: 460,
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         if (_canRule(info)) ...[
-          SprRoundButton(icon: LucideIcons.listPlus, size: 30, tooltip: l.ruleAddTo, onPressed: () => unawaited(_createRule(context, ref, conn))),
+          SprRoundButton(icon: LucideIcons.listPlus, size: SprSize.small, tooltip: l.ruleAddTo, onPressed: () => unawaited(_createRule(context, ref, conn))),
           const SizedBox(width: 6),
         ],
-        SprRoundButton(icon: LucideIcons.copy, size: 30, tooltip: l.connCopy, onPressed: () => unawaited(_copy(context, info))),
+        SprRoundButton(icon: LucideIcons.copy, size: SprSize.small, tooltip: l.connCopy, onPressed: () => unawaited(_copy(context, info))),
       ]),
       // Ending the connection stands alone at the start, away from the button that only closes the dialog.
       footer: conn.open

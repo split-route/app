@@ -69,8 +69,7 @@ void main() {
       await _settle(t);
       await _shot('servers_$locale');
       expect(find.byType(RiskBadge), findsNWidgets(2), reason: 'the server and its subscription');
-      await t.ensureVisible(find.byType(RiskBadge).last);
-      await t.drag(find.byType(Scrollable).first, const Offset(0, -120)); // clear of the bottom bar
+      await Scrollable.ensureVisible(t.element(find.byType(RiskBadge).last), alignment: 0.5); // clear of the bars
       await _settle(t);
       await t.tap(find.byType(RiskBadge).last);
       await _settle(t);

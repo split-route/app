@@ -29,6 +29,7 @@ class SprWindowDragZone extends StatefulWidget {
 }
 
 class _SprWindowDragZoneState extends State<SprWindowDragZone> {
+  static const _doubleClick = Duration(milliseconds: 400);
   bool _blocked = false, _dragging = false;
   Offset _down = Offset.zero;
   DateTime _lastDown = DateTime.fromMillisecondsSinceEpoch(0);
@@ -46,7 +47,7 @@ class _SprWindowDragZoneState extends State<SprWindowDragZone> {
           if (_blocked || e.buttons != kPrimaryButton) return;
           final now = DateTime.now();
           // The system's own title bar action (maximize, restore or minimize, whichever the person set in System Settings).
-          if (now.difference(_lastDown) < const Duration(milliseconds: 400) && (e.position - _lastAt).distance < 8) {
+          if (now.difference(_lastDown) < _doubleClick && (e.position - _lastAt).distance < 8) {
             _lastDown = DateTime.fromMillisecondsSinceEpoch(0);
             AppWindow.current?.performTitleBarDoubleClick();
           } else {

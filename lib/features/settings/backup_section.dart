@@ -55,8 +55,8 @@ class BackupSection extends ConsumerWidget {
     }
 
     return SprSection(title: l.backup, children: [
-      SprFormRow(title: l.backupSave, subtitle: l.backupSaveDesc, beside: true, trailing: SprButton(l.backupSaveGo, compact: true, onPressed: save)),
-      SprFormRow(title: l.backupRestore, subtitle: l.backupRestoreDesc, beside: true, trailing: SprButton(l.backupChoose, compact: true, onPressed: restore)),
+      SprFormRow(title: l.backupSave, subtitle: l.backupSaveDesc, beside: true, trailing: SprButton(l.backupSaveGo, size: SprSize.small, onPressed: save)),
+      SprFormRow(title: l.backupRestore, subtitle: l.backupRestoreDesc, beside: true, trailing: SprButton(l.backupChoose, size: SprSize.small, onPressed: restore)),
     ]);
   }
 }

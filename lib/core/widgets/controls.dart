@@ -6,6 +6,7 @@ import '../theme/colors.dart';
 import '../theme/text_styles.dart';
 import 'app_menu.dart';
 import 'basics.dart';
+import 'hit_area.dart';
 
 /// A menu in a capsule whose arrow turns up while it is open (every dropdown in the app). [groupOf] puts a header over each run of
 /// options of one group; [decorate] gives an option an icon and a color, [leadingOf] a widget (a flag) in front of its name.
@@ -17,7 +18,7 @@ class SprSelect<T> extends StatelessWidget {
     required this.label,
     required this.onChanged,
     this.width,
-    this.height = 32,
+    this.size = SprSize.medium,
     this.menuWidth,
     this.leading,
     this.enabled = true,
@@ -29,7 +30,6 @@ class SprSelect<T> extends StatelessWidget {
     this.actionsOf,
     this.selectedLabel,
     this.compactIcon,
-    this.compactSize = 34,
     this.title,
     this.sheetAction,
     this.field = false,
@@ -40,8 +40,8 @@ class SprSelect<T> extends StatelessWidget {
   final ValueChanged<T> onChanged;
   final double? width;
 
-  /// The closed control's height: as tall as what it stands beside (a [field] has its own).
-  final double height;
+  /// As tall as what it stands beside, the round icon too (a [field] has its own).
+  final SprSize size;
 
   /// The open menu's least width (default 230): wider for choices with a line of text under them.
   final double? menuWidth;
@@ -66,9 +66,6 @@ class SprSelect<T> extends StatelessWidget {
   /// On a phone the closed control is this round icon (a settings or three-dots button) instead of the chosen name: the
   /// choices open as a bottom sheet either way.
   final IconData? compactIcon;
-
-  /// The round icon's size: as tall as what it stands beside.
-  final double compactSize;
 
   /// The heading of the phone sheet; without one, the settings row it sits in gives its title.
   final String? title;
@@ -99,6 +96,9 @@ class SprSelect<T> extends StatelessWidget {
     final c = context.c;
     final entries = menuEntries;
     final wide = field || width != null;
+    final style = context.t.body.copyWith(color: c.ink);
+    final height = field ? fieldHeight(context) : context.controls.of(size) + style.growth(context);
+    final radius = field ? Radii.row : Radii.full;
     // The closed control shows the chosen option's icon too.
     final chosen = decorate?.call(selected);
     if (compactIcon != null && context.isCompact) {
@@ -111,7 +111,7 @@ class SprSelect<T> extends StatelessWidget {
           entries: entries,
           onSelected: onChanged,
           builder: (context, open, hover) => IgnorePointer(
-            child: SprRoundButton(icon: compactIcon!, tooltip: label(selected), size: compactSize, active: open || hover, onPressed: () {}),
+            child: SprRoundButton(icon: compactIcon!, tooltip: label(selected), size: size, active: open || hover, onPressed: () {}),
           ),
         ),
       );
@@ -122,30 +122,30 @@ class SprSelect<T> extends StatelessWidget {
         enabled: enabled,
         title: title,
         minWidth: menuWidth ?? 230,
-        radius: field ? Radii.row : height / 2,
+        radius: radius,
         entries: entries,
         onSelected: onChanged,
         builder: (context, open, hover) => AnimatedContainer(
           duration: Motion.fast,
           width: width,
-          height: field ? fieldHeight(context) : height,
-          padding: EdgeInsetsDirectional.only(start: field ? 15 : 12, end: field ? 12 : 8),
+          height: height,
+          padding: EdgeInsetsDirectional.only(start: Space.m, end: field ? Space.m : Space.s),
           // The hover is the control's own fill with the hover tint over it.
           decoration: BoxDecoration(
             color: Color.alphaBlend(hover || open ? c.hover : Colors.transparent, c.control),
-            borderRadius: BorderRadius.circular(field ? Radii.row : height / 2),
+            borderRadius: BorderRadius.circular(radius),
             border: Border.all(color: open ? c.accent : Colors.transparent),
           ),
           child: Row(
             mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min,
             children: [
-              if (leading != null) ...[leading!, const SizedBox(width: 6)] else if (chosen != null) ...[Icon(chosen.icon, size: 15, color: chosen.tone), const SizedBox(width: 6)],
+              if (leading != null) ...[leading!, const SizedBox(width: Space.tight)] else if (chosen != null) ...[Icon(chosen.icon, size: IconSize.m, color: chosen.tone), const SizedBox(width: Space.tight)],
               // A menu with a given width spreads: the label takes the room and the chevron sits at the end.
               if (!wide)
                 Flexible(
                   child: Text(
                     (selectedLabel ?? label)(selected),
-                    style: AppText.body.copyWith(color: c.ink),
+                    style: style,
                     overflow: TextOverflow.ellipsis,
                   ),
                 )
@@ -153,15 +153,15 @@ class SprSelect<T> extends StatelessWidget {
                 Expanded(
                   child: Text(
                     (selectedLabel ?? label)(selected),
-                    style: AppText.body.copyWith(color: c.ink),
+                    style: style,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-              const SizedBox(width: 4),
+              const SizedBox(width: Space.xs),
               AnimatedRotation(
                 turns: open ? 0.5 : 0,
                 duration: Motion.fast,
-                child: Icon(LucideIcons.chevronDown, size: 15, color: c.inkSecondary),
+                child: Icon(LucideIcons.chevronDown, size: IconSize.m, color: c.inkSecondary),
               ),
             ],
           ),
@@ -195,11 +195,14 @@ class SprSegmentTabs<T> extends StatelessWidget {
 
   static const _iconCell = 44.0;
 
+  /// A tab's: a tap anywhere in the height of the control counts, though the pill is lower.
+  static double _height(BuildContext context) => context.controls.medium + context.t.body.growth(context);
+
   Widget _collapsed(BuildContext context) {
     final c = context.c;
     final i = options.indexOf(selected);
     return SizedBox(
-      height: 28,
+      height: _height(context),
       child: LayoutBuilder(
         builder: (context, box) {
           final wide = box.maxWidth - _iconCell * (options.length - 1);
@@ -212,13 +215,13 @@ class SprSegmentTabs<T> extends StatelessWidget {
                 curve: Curves.easeOutCubic,
                 start: startOf(i),
                 width: wide,
-                top: 0,
-                bottom: 0,
+                top: Space.xs,
+                bottom: Space.xs,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: c.surface,
-                    borderRadius: BorderRadius.circular(8),
-                    boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 3, offset: Offset(0, 1))],
+                    borderRadius: BorderRadius.circular(Radii.row),
+                    boxShadow: Shadows.thumb,
                   ),
                 ),
               ),
@@ -239,15 +242,15 @@ class SprSegmentTabs<T> extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (iconOf?.call(options[k]) case final icon?) Icon(icon, size: 15, color: (toneOf?.call(options[k]) ?? c.inkSecondary).withValues(alpha: k == i ? 1 : 0.7)),
+                          if (iconOf?.call(options[k]) case final icon?) Icon(icon, size: IconSize.m, color: k == i ? (toneOf?.call(options[k]) ?? c.ink) : c.inkSecondary),
                           if (k == i) ...[
-                            const SizedBox(width: 6),
+                            const SizedBox(width: Space.tight),
                             Flexible(
                               child: Text(
                                 label(options[k]),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: AppText.bodyStrong.copyWith(color: c.ink),
+                                style: context.t.bodyStrong.copyWith(color: c.ink),
                               ),
                             ),
                           ],
@@ -269,8 +272,8 @@ class SprSegmentTabs<T> extends StatelessWidget {
     final i = options.indexOf(selected);
     if (collapse && expand && iconOf != null) {
       return Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(12)),
+        padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+        decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(Radii.panel)),
         child: _collapsed(context),
       );
     }
@@ -289,13 +292,13 @@ class SprSegmentTabs<T> extends StatelessWidget {
                     curve: Curves.easeOutCubic,
                     start: w * (position ?? i).clamp(0, options.length - 1),
                     width: w,
-                    top: 0,
-                    bottom: 0,
+                    top: Space.xs,
+                    bottom: Space.xs,
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: c.surface,
-                        borderRadius: BorderRadius.circular(8),
-                        boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 3, offset: Offset(0, 1))],
+                        borderRadius: BorderRadius.circular(Radii.row),
+                        boxShadow: Shadows.thumb,
                       ),
                     ),
                   ),
@@ -313,16 +316,16 @@ class SprSegmentTabs<T> extends StatelessWidget {
                   semanticLabel: label(o),
                   tooltip: iconsOnly ? label(o) : null,
                   builder: (context, hover, pressed, focused) => Container(
-                    height: 28,
+                    height: _height(context),
                     alignment: Alignment.center,
-                    padding: EdgeInsets.symmetric(horizontal: iconsOnly ? 12 : (expand && context.isCompact ? 4 : 14)),
+                    padding: EdgeInsets.symmetric(horizontal: iconsOnly ? Space.m : (expand && context.isCompact ? Space.xs : Space.l)),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         if (iconOf?.call(o) case final icon?) ...[
-                          Icon(icon, size: iconsOnly ? 15 : 14, color: (toneOf?.call(o) ?? c.inkSecondary).withValues(alpha: o == selected ? 1 : 0.7)),
-                          if (!iconsOnly) const SizedBox(width: 6),
+                          Icon(icon, size: iconsOnly ? IconSize.m : IconSize.s, color: o == selected ? (toneOf?.call(o) ?? c.ink) : c.inkSecondary),
+                          if (!iconsOnly) const SizedBox(width: Space.tight),
                         ],
                         if (!iconsOnly)
                           Flexible(
@@ -340,12 +343,12 @@ class SprSegmentTabs<T> extends StatelessWidget {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       textScaler: MediaQuery.textScalerOf(context),
-                                      text: TextSpan(text: label(o), style: DefaultTextStyle.of(context).style.merge(AppText.bodyStrong)),
+                                      text: TextSpan(text: label(o), style: DefaultTextStyle.of(context).style.merge(context.t.bodyStrong)),
                                     ),
                                   ),
                                 AnimatedDefaultTextStyle(
                                   duration: Motion.fast,
-                                  style: (o == selected ? AppText.bodyStrong : AppText.body).copyWith(color: o == selected ? c.ink : c.inkSecondary),
+                                  style: (o == selected ? context.t.bodyStrong : context.t.body).copyWith(color: o == selected ? c.ink : c.inkSecondary),
                                   child: Text(label(o), maxLines: 1, overflow: TextOverflow.ellipsis),
                                 ),
                               ],
@@ -361,8 +364,8 @@ class SprSegmentTabs<T> extends StatelessWidget {
       ],
     );
     return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(12)),
+      padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+      decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(Radii.panel)),
       child: expand ? body : IntrinsicWidth(child: body),
     );
   }
@@ -377,7 +380,7 @@ class SprSearchField extends StatefulWidget {
   final bool autofocus;
   final ValueChanged<String>? onSubmitted;
 
-  /// The size of a menu's rows (32 tall, their radius and padding), for a search inside a dropdown.
+  /// The size of a menu's rows, for a search inside a dropdown.
   final bool compact;
 
   @override
@@ -397,14 +400,15 @@ class _SprSearchFieldState extends State<SprSearchField> {
   Widget build(BuildContext context) {
     final c = context.c;
     final compact = widget.compact;
-    final side = compact ? 10.0 : 14.0;
+    final side = compact ? Space.s : Space.m;
+    final style = context.t.body.copyWith(color: c.ink);
     return Container(
-      height: compact ? 32 : 40,
-      decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(compact ? Radii.row : 20)),
+      height: (compact ? context.controls.medium : context.controls.large) + style.growth(context),
+      decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(compact ? Radii.row : Radii.full)),
       child: Row(
         children: [
           SizedBox(width: side),
-          Icon(LucideIcons.search, size: compact ? 14 : 16, color: c.inkSecondary),
+          Icon(LucideIcons.search, size: IconSize.m, color: c.inkSecondary),
           const SizedBox(width: 8),
           Expanded(
             child: TextField(
@@ -415,13 +419,13 @@ class _SprSearchFieldState extends State<SprSearchField> {
                 widget.onChanged(v);
                 setState(() {});
               },
-              style: AppText.body.copyWith(color: c.ink),
+              style: style,
               cursorColor: c.accent,
               decoration: InputDecoration(
                 isDense: true,
                 border: InputBorder.none,
                 hintText: widget.hint,
-                hintStyle: AppText.body.copyWith(color: c.inkSecondary),
+                hintStyle: style.copyWith(color: c.inkSecondary),
               ),
             ),
           ),
@@ -432,10 +436,12 @@ class _SprSearchFieldState extends State<SprSearchField> {
                 widget.onChanged('');
                 setState(() {});
               },
-              semanticLabel: 'Clear',
-              builder: (_, hover, _, _) => Padding(
-                padding: EdgeInsets.all(compact ? 8 : 12),
-                child: Icon(LucideIcons.x, size: compact ? 14 : 15, color: hover ? c.ink : c.inkSecondary),
+              semanticLabel: MaterialLocalizations.of(context).clearButtonTooltip,
+              builder: (_, hover, _, _) => SprHitArea(
+                child: Padding(
+                  padding: EdgeInsets.all(compact ? Space.s : Space.m),
+                  child: Icon(LucideIcons.x, size: IconSize.m, color: hover ? c.ink : c.inkSecondary),
+                ),
               ),
             )
           else
@@ -454,7 +460,7 @@ class SprToolbarGroup extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      for (var i = 0; i < children.length; i++) ...[if (i > 0) const SizedBox(width: 8), children[i]],
+      for (var i = 0; i < children.length; i++) ...[if (i > 0) SizedBox(width: context.isTouch ? Space.xs : Space.s), children[i]],
     ],
   );
 }

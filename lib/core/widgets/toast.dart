@@ -20,6 +20,9 @@ void showErrorToast(BuildContext context, String sentence, [String? detail]) {
   showToast(context, text, until: text == sentence ? null : Future<void>.delayed(const Duration(seconds: 7)));
 }
 
+/// Long enough to read a short sentence.
+const _shown = Duration(milliseconds: 2200);
+
 class _Toast extends StatefulWidget {
   const _Toast({required this.message, required this.onDone, this.until});
   final String message;
@@ -31,7 +34,7 @@ class _Toast extends StatefulWidget {
 }
 
 class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
-  late final AnimationController _fade = AnimationController(vsync: this, duration: const Duration(milliseconds: 180))..forward();
+  late final AnimationController _fade = AnimationController(vsync: this, duration: Motion.fast)..forward();
 
   @override
   void initState() {
@@ -41,7 +44,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
 
   Future<void> _leave() async {
     try {
-      await (widget.until ?? Future<void>.delayed(const Duration(milliseconds: 2200)));
+      await (widget.until ?? Future<void>.delayed(_shown));
     } catch (_) {} // the caller's to report
     if (!mounted) return;
     await _fade.reverse();
@@ -62,15 +65,15 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
         child: Align(
           alignment: Alignment.bottomCenter,
           child: Padding(
-            padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 96, left: 24, right: 24),
+            padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom + 96, left: Space.xl, right: Space.xl),
             child: FadeTransition(
               opacity: _fade,
               child: Material(
                 color: c.ink,
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(Radii.hero),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Text(widget.message, style: AppText.body.copyWith(color: c.surface), textAlign: TextAlign.center, maxLines: 8, overflow: TextOverflow.ellipsis),
+                  padding: const EdgeInsets.symmetric(horizontal: Space.l, vertical: Space.m),
+                  child: Text(widget.message, style: context.t.body.copyWith(color: c.surface), textAlign: TextAlign.center, maxLines: 8, overflow: TextOverflow.ellipsis),
                 ),
               ),
             ),

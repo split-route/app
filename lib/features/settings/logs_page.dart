@@ -138,7 +138,7 @@ class _LogsPageState extends ConsumerState<LogsPage> {
                       title: l.logsShow,
                       width: context.isCompact ? null : 190,
                       compactIcon: LucideIcons.listFilter,
-                      compactSize: 40,
+                      size: SprSize.large,
                       label: (v) => switch (v) { _Show.all => l.logsAll, _Show.warnings => l.logsWarnings, _Show.errors => l.logsErrors, _Show.app => l.logsApp },
                       onChanged: (v) {
                         setState(() => _show = v);
@@ -148,7 +148,7 @@ class _LogsPageState extends ConsumerState<LogsPage> {
                     const SizedBox(width: 8),
                     SprRoundButton(
                       icon: LucideIcons.eraser,
-                      size: 40,
+                      size: SprSize.large,
                       tooltip: l.logsClear,
                       onPressed: all.isEmpty
                           ? null
@@ -187,7 +187,7 @@ class _LogsPageState extends ConsumerState<LogsPage> {
                               ),
                             ),
                             if (_held != null)
-                              Positioned(bottom: 12, left: 0, right: 0, child: Center(child: SprButton(l.logsLatest, icon: LucideIcons.arrowDown, kind: SprButtonKind.solid, compact: true, onPressed: _toEnd))),
+                              Positioned(bottom: 12, left: 0, right: 0, child: Center(child: SprButton(l.logsLatest, icon: LucideIcons.arrowDown, kind: SprButtonKind.solid, size: SprSize.small, onPressed: _toEnd))),
                           ],
                         ),
                 ),

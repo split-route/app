@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:splitroute/core/responsive.dart' show ControlSize;
 import 'package:splitroute/core/theme/theme.dart';
 import 'package:splitroute/core/widgets/basics.dart';
 import 'package:splitroute/core/widgets/controls.dart';
@@ -118,7 +119,7 @@ void main() {
       ])));
       await t.pumpAndSettle();
       final h = [t.getSize(find.byType(SprTextField).first).height, t.getSize(find.byType(SprTextField).last).height, t.getSize(find.byType(SprSelect<String>)).height];
-      expect(h, everyElement(closeTo(size.width < 640 ? 46 : 38, 1.5)));
+      expect(h, everyElement(closeTo((size.width < 640 ? ControlSize.touch : ControlSize.pointer).large, 1.5)));
     }
   });
 

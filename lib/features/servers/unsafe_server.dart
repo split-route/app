@@ -35,7 +35,7 @@ class RiskBadge extends StatelessWidget {
       builder: (context, _, _, focused) => focusRing(
         context,
         focused,
-        context.isCompact ? Padding(padding: const EdgeInsets.all(6), child: Icon(LucideIcons.shieldAlert, size: 18, color: tone)) : SprChip(l.riskBadge, tone: tone),
+        context.isCompact ? Padding(padding: const EdgeInsets.all(6), child: Icon(LucideIcons.shieldAlert, size: 18, color: tone)) : SprPill(l.riskBadge, tone: tone),
         radius: 8,
       ),
     );

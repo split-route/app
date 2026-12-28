@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
-import 'package:splitroute/features/home/home_widgets.dart' show HomeAlert;
+import 'package:splitroute/core/widgets/basics.dart' show SprAlert;
 import 'package:splitroute/models/models.dart' show Phase;
 import 'package:splitroute/state/connection.dart';
 import 'package:splitroute/state/services.dart';
@@ -46,24 +46,24 @@ void main() {
       }
 
       expect(phase(), Phase.on);
-      expect(find.byType(HomeAlert), findsNothing);
+      expect(find.byType(SprAlert), findsNothing);
 
       await now(() => h.service.trouble = ('reconnecting', 'no_answer'));
       expect(phase(), Phase.connecting);
       expect(find.text("The server isn't responding. Trying again."), findsOneWidget);
       expect(find.text('Go to Servers'), findsOneWidget);
-      final withButton = t.getSize(find.byType(HomeAlert)).height;
+      final withButton = t.getSize(find.byType(SprAlert)).height;
       await _shot('alert_no_answer_$name');
 
       await now(() => h.service.trouble = ('reconnecting', 'no_internet'));
       expect(find.text('No internet. It connects again when the internet is back.'), findsOneWidget);
       expect(find.text('Go to Servers'), findsNothing);
-      if (name == 'desktop') expect(withButton, moreOrLessEquals(t.getSize(find.byType(HomeAlert)).height, epsilon: 2));
+      if (name == 'desktop') expect(withButton, moreOrLessEquals(t.getSize(find.byType(SprAlert)).height, epsilon: 2));
       await _shot('alert_no_internet_$name');
 
       await now(() => h.service.trouble = null);
       expect(phase(), Phase.on);
-      expect(find.byType(HomeAlert), findsNothing);
+      expect(find.byType(SprAlert), findsNothing);
 
       await now(() => h.service.trouble = ('failed', 'no such host'));
       expect(find.text("Couldn't connect to the server."), findsOneWidget);

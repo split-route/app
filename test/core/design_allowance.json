@@ -1,58 +1,4 @@
 {
- "core/widgets/app_menu.dart": {
-  "color": 2,
-  "alpha": 2,
-  "radius": 4,
-  "style": 6,
-  "fontSize": 1,
-  "duration": 1
- },
- "core/widgets/basics.dart": {
-  "alpha": 13,
-  "radius": 7,
-  "color": 5,
-  "style": 10,
-  "duration": 2
- },
- "core/widgets/controls.dart": {
-  "style": 8,
-  "radius": 4,
-  "color": 2,
-  "alpha": 2
- },
- "core/widgets/dialogs.dart": {
-  "style": 7,
-  "fontSize": 1,
-  "radius": 2,
-  "color": 2,
-  "duration": 1
- },
- "core/widgets/page_scaffold.dart": {
-  "style": 8,
-  "duration": 1,
-  "fontWeight": 1
- },
- "core/widgets/site_icon.dart": {
-  "alpha": 1,
-  "style": 1
- },
- "core/widgets/swipe_actions.dart": {
-  "duration": 1,
-  "color": 1,
-  "style": 1,
-  "fontSize": 1
- },
- "core/widgets/theme_reveal.dart": {
-  "duration": 1
- },
- "core/widgets/toast.dart": {
-  "duration": 2,
-  "radius": 1,
-  "style": 1
- },
- "core/widgets/window_drag_zone.dart": {
-  "duration": 1
- },
  "features/connections/connections_page.dart": {
   "style": 6,
   "alpha": 1
@@ -68,8 +14,8 @@
  },
  "features/home/home_widgets.dart": {
   "duration": 4,
-  "alpha": 7,
-  "style": 15,
+  "alpha": 5,
+  "style": 14,
   "radius": 4,
   "fontSize": 1
  },

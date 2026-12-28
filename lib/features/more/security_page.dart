@@ -98,7 +98,7 @@ class _Row extends ConsumerWidget {
       title: title,
       subtitle: n == 0 ? null : bad,
       beside: true,
-      trailing: n == 0 ? null : SprButton(button, compact: true, onPressed: fix),
+      trailing: n == 0 ? null : SprButton(button, size: SprSize.small, onPressed: fix),
     );
   }
 }

@@ -154,9 +154,9 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
       case form.Kind.stepper:
         final v = form.value(_c.opts, f.path);
         control = Row(mainAxisSize: MainAxisSize.min, children: [
-          SprRoundButton(icon: LucideIcons.minus, size: 28, tooltip: '−', onPressed: () => _edit(() => form.stepBy(_c.opts, f, -1))),
+          SprRoundButton(icon: LucideIcons.minus, size: SprSize.small, tooltip: '−', onPressed: () => _edit(() => form.stepBy(_c.opts, f, -1))),
           SizedBox(width: 64, child: Center(child: Text(v is int ? '$v' : '—', style: AppText.mono(13, 600).copyWith(color: c.ink)))),
-          SprRoundButton(icon: LucideIcons.plus, size: 28, tooltip: '+', onPressed: () => _edit(() => form.stepBy(_c.opts, f, 1))),
+          SprRoundButton(icon: LucideIcons.plus, size: SprSize.small, tooltip: '+', onPressed: () => _edit(() => form.stepBy(_c.opts, f, 1))),
         ]);
       case form.Kind.map:
         return Padding(

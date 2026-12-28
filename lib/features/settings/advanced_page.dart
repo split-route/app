@@ -251,7 +251,7 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
               subtitle: l.serviceUpdateDesc,
               beside: true,
               // Not a restart: the service runs its own copy of the program, which only an install replaces.
-              trailing: SprButton(l.serviceUpdate, kind: SprButtonKind.solid, compact: true, onPressed: ref.read(serviceInstallProvider.notifier).run),
+              trailing: SprButton(l.serviceUpdate, kind: SprButtonKind.solid, size: SprSize.small, onPressed: ref.read(serviceInstallProvider.notifier).run),
             ),
           Builder(builder: (context) {
             return SprFormRow(
@@ -260,11 +260,11 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
               icon: Container(width: 9, height: 9, decoration: BoxDecoration(color: up ? c.success : (outdated ? c.warning : c.danger), shape: BoxShape.circle)),
               trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                 if (up || outdated) ...[
-                  SprButton(l.restart, busy: _restarting, compact: true, onPressed: _restart),
+                  SprButton(l.restart, busy: _restarting, size: SprSize.small, onPressed: _restart),
                   const SizedBox(width: 8),
-                  SprButton(l.uninstall, kind: SprButtonKind.danger, compact: true, onPressed: _uninstall),
+                  SprButton(l.uninstall, kind: SprButtonKind.danger, size: SprSize.small, onPressed: _uninstall),
                 ] else
-                  SprButton(l.serviceInstall, kind: SprButtonKind.solid, compact: true, onPressed: ref.read(serviceInstallProvider.notifier).run),
+                  SprButton(l.serviceInstall, kind: SprButtonKind.solid, size: SprSize.small, onPressed: ref.read(serviceInstallProvider.notifier).run),
               ]),
             );
           }),
