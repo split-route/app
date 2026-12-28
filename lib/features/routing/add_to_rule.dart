@@ -217,7 +217,7 @@ class _AddToRuleState extends ConsumerState<_AddToRule> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(_error!, style: AppText.secondary.copyWith(color: c.danger)),
+                child: Text(_error!, style: context.t.label.copyWith(color: c.danger)),
               ),
           ],
         ),
@@ -269,7 +269,7 @@ class _AddToRuleState extends ConsumerState<_AddToRule> {
     final showNew = _newOpen ?? lists.every((x) => x.$2);
     Widget head(String text) => Padding(
       padding: const EdgeInsets.only(top: 16, bottom: 6),
-      child: Text(text, style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600)),
+      child: Text(text, style: context.t.labelStrong.copyWith(color: c.inkSecondary)),
     );
     Widget end(IconData icon, Color color) => Icon(icon, size: 18, color: color);
     // The ways to start a new rule.
@@ -347,7 +347,7 @@ class _AddToRuleState extends ConsumerState<_AddToRule> {
         Container(
           key: _newBox,
           margin: const EdgeInsets.only(top: 12),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: c.hairline)),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(Radii.panel), border: Border.all(color: c.hairline)),
           clipBehavior: Clip.antiAlias,
           child: Column(children: [
             Semantics(
@@ -397,10 +397,10 @@ class _Choice extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, textDirection: ltr ? TextDirection.ltr : null, style: AppText.bodyStrong.copyWith(color: c.ink)),
+            Text(label, textDirection: ltr ? TextDirection.ltr : null, style: context.t.bodyStrong.copyWith(color: c.ink)),
             const SizedBox(height: 2),
-            Text(help, style: AppText.secondary.copyWith(color: c.inkSecondary)),
-            if (warning != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(warning!, style: AppText.secondary.copyWith(color: c.warning))),
+            Text(help, style: context.t.label.copyWith(color: c.inkSecondary)),
+            if (warning != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(warning!, style: context.t.label.copyWith(color: c.warning))),
           ]),
         ),
         const SizedBox(width: 12),
@@ -423,7 +423,7 @@ class _Choice extends StatelessWidget {
               child: AnimatedContainer(
                 duration: Motion.fast,
                 margin: EdgeInsets.symmetric(vertical: inset > 0 ? 4 : 0),
-                decoration: BoxDecoration(color: hover || pressed || focused ? c.hover : c.hover.withValues(alpha: 0), borderRadius: BorderRadius.circular(Radii.row)),
+                decoration: BoxDecoration(color: hover || pressed || focused ? c.hover : c.hover.clear, borderRadius: BorderRadius.circular(Radii.row)),
               ),
             ),
             row,
