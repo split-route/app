@@ -9,8 +9,10 @@ import 'package:splitroute/link/daemon_link.dart' show LinkState;
 import 'package:splitroute/models/models.dart';
 import 'package:splitroute/state/app_state.dart';
 import 'package:splitroute/state/commands.dart';
+import 'package:splitroute/state/notices.dart';
 import 'package:splitroute/state/pause.dart';
 import 'package:splitroute/state/prefs.dart';
+import 'package:splitroute/state/risk_watch.dart';
 import 'package:splitroute/state/security.dart';
 import 'package:splitroute/state/server_risk.dart';
 import 'package:splitroute/state/services.dart';
@@ -125,9 +127,63 @@ void main() {
     expect(c.read(serversProvider).testing, isEmpty);
   });
 
+  group('the person is told of a server in use that is not safe', () {
+    List<NoticeText> told() => [for (final n in c.read(noticesProvider)) if (n.notice == Notice.unsafeServer) n];
+    Future<void> rest() => Future<void>.delayed(const Duration(milliseconds: 100));
+    Future<void> connect() async {
+      expect(await c.read(connectionProvider.notifier).connectByItself(), isTrue);
+      await until(() => phase() == Phase.on);
+    }
+
+    test('when it changes under the connection, once, and again for something else', () async {
+      c.listen(riskWatchProvider, (_, _) {});
+      await connect();
+      await set('s2', _plain);
+      await rest();
+      expect(told(), isEmpty, reason: 'not the one in use');
+      await set('s1', _plain);
+      await until(() => told().isNotEmpty);
+      expect(told().single.body, contains('not encrypted'));
+
+      c.read(noticesProvider.notifier).shown(Notice.unsafeServer);
+      c.invalidate(riskWatchProvider); // as after a restart
+      await rest();
+      expect(told(), isEmpty);
+      await set('s1', _insecure);
+      await until(() => told().isNotEmpty);
+      await set('s1', '{"type":"trojan","server":"a.example","tls":{"enabled":true}}');
+      await until(() => told().isEmpty);
+    });
+
+    test('when the app connected by itself, which does not ask', () async {
+      await set('s1', _plain);
+      c.listen(riskWatchProvider, (_, _) {});
+      await rest();
+      expect(told(), isEmpty, reason: 'nothing goes through it yet');
+      await connect();
+      await until(() => told().isNotEmpty);
+    });
+
+    test('not of one they agreed to, nor with the notices off', () async {
+      await set('s1', _plain);
+      c.listen(riskWatchProvider, (_, _) {});
+      toggle();
+      await unsafe().answer(true);
+      await until(() => phase() == Phase.on);
+      await rest();
+      expect(told(), isEmpty);
+      await c.read(prefsProvider.notifier).set(K.leakWatch, false);
+      await set('s1', _insecure);
+      await rest();
+      expect(told(), isEmpty);
+      await c.read(prefsProvider.notifier).set(K.leakWatch, true);
+      await until(() => told().isNotEmpty);
+    });
+  });
+
   test('the security check follows the setup', () async {
     c.listen(securityProvider, (_, _) {});
-    int count(SecurityCheck k) => c.read(securityProvider).firstWhere((r) => r.check == k).count;
+    int? count(SecurityCheck k) => c.read(securityProvider).firstWhere((r) => r.check == k).count;
     await set('s1', _plain);
     await until(() => count(SecurityCheck.servers) == 1);
     await c.read(secretsProvider).saveSubscriptionUrl('nord', 'http://a.example/sub');
@@ -136,10 +192,12 @@ void main() {
     expect(count(SecurityCheck.threats), 1, reason: 'the rule is on, but its lists were never downloaded');
     await c.read(prefsProvider.notifier).set(K.killSwitch, true);
     expect(count(SecurityCheck.killSwitch), 0);
-    expect(c.read(securityProvider).any((r) => r.check == SecurityCheck.proxy), isFalse, reason: 'it is not shared');
+    expect(count(SecurityCheck.proxy), isNull, reason: 'it is not shared, so it needs no login');
     await c.read(prefsProvider.notifier).set(D.proxyShare, true);
     await c.read(prefsProvider.notifier).set(D.proxyAuth, false);
     expect(count(SecurityCheck.proxy), 1);
+    await c.read(prefsProvider.notifier).set(D.proxyMode, true);
+    expect(count(SecurityCheck.killSwitch), isNull, reason: 'the local proxy has no tunnel to guard');
   });
 
   test('the security check says nothing of what it could not look at', () async {

@@ -8,7 +8,7 @@ import 'package:splitroute/core/widgets/basics.dart';
 import 'package:splitroute/core/widgets/dialogs.dart';
 import 'package:splitroute/domain/deep_link.dart';
 import 'package:splitroute/features/more/diagnosis_page.dart';
-import 'package:splitroute/features/more/leak_page.dart';
+import 'package:splitroute/features/more/security_page.dart';
 import 'package:splitroute/features/shell/shell.dart';
 import 'package:splitroute/link/daemon_link.dart' show lineTestApiRev;
 import 'package:splitroute/models/models.dart';
@@ -92,8 +92,14 @@ void main() {
     expect(app.native.notices, isEmpty, reason: 'the app is on screen');
     await t.tap(find.text('Details'));
     await app.wait(const Duration(seconds: 2));
-    expect(app.c.read(navProvider).page, Destination.leakTest);
+    expect(app.c.read(navProvider).page, Destination.security);
     expect(app.c.read(leakHistoryProvider), hasLength(1));
+    // What stops it is with the leak, and not a second time under the suggestions.
+    expect(find.text('Block STUN'), findsNothing);
+    await t.tap(find.text('Turn on Block STUN'));
+    await app.wait(const Duration(seconds: 1));
+    expect(app.c.read(prefsProvider).get(K.blockStun), isTrue);
+    expect(find.text('Turn on Block STUN'), findsNothing);
     // An hour later it is still there: not told of again.
     await t.pump(const Duration(hours: 1));
     await app.wait(const Duration(seconds: 20));
@@ -156,9 +162,9 @@ void main() {
       }
 
       await tap('leak-test');
-      await tap('leak-test');
-      expect(find.byType(LeakPage, skipOffstage: false), findsOneWidget);
-      if (isMacOS) expect(find.descendant(of: find.byType(SprCard).first, matching: find.text('Check for leaks automatically')), findsOneWidget, reason: 'in the first card');
+      await tap('security');
+      expect(find.byType(SecurityPage, skipOffstage: false), findsOneWidget);
+      if (isMacOS) expect(find.descendant(of: find.byType(SprCard).first, matching: find.text('Check and notify me')), findsOneWidget, reason: 'in the first card');
       await tap('why');
       await tap('why');
       expect(find.byType(DiagnosisPage, skipOffstage: false), findsOneWidget);

@@ -4,9 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../domain/server_risk.dart';
 import '../domain/snapshot_builder.dart' show autoMembers;
+import '../l10n/app_localizations.dart';
 import '../store/database.dart' as db;
 import 'prefs.dart';
 import 'services.dart';
+
+String riskText(AppL10n l, ServerRisk r) => switch (r) {
+  ServerRisk.identity => l.riskIdentity,
+  ServerRisk.plain => l.riskPlain,
+  ServerRisk.weak => l.riskWeak,
+};
 
 /// The servers that are not safe, and why.
 final serverRisksProvider = Provider<Map<String, List<ServerRisk>>>((ref) => {
@@ -41,14 +48,15 @@ class UnsafeServers extends Notifier<UnsafeQuestion?> {
     }
   }
 
-  static String _key(List<ServerRisk> risks) => [for (final r in risks) r.name].join(',');
+  /// What is wrong with a server, as it is remembered.
+  static String keyOf(List<ServerRisk> risks) => [for (final r in risks) r.name].join(',');
 
   /// Those of [servers] that are not safe and were not agreed to.
   Map<String, List<ServerRisk>> open(Iterable<String> servers) {
     final risks = ref.read(serverRisksProvider), agreed = _agreed;
     return {
       for (final id in servers)
-        if (risks[id] case final r? when agreed[id] != _key(r)) id: r,
+        if (risks[id] case final r? when agreed[id] != keyOf(r)) id: r,
     };
   }
 
@@ -84,7 +92,7 @@ class UnsafeServers extends Notifier<UnsafeQuestion?> {
       jsonEncode({
         // A server that is gone, or safe by now, is forgotten.
         for (final key in risks.keys)
-          if (q.servers[key] case final seen?) key: _key(seen) else key: ?agreed[key],
+          if (q.servers[key] case final seen?) key: keyOf(seen) else key: ?agreed[key],
       }),
     );
     q.then();

@@ -30,6 +30,7 @@ import 'state/leak_watch.dart' show leakWatchProvider;
 import 'state/native_events.dart';
 import 'state/pause.dart';
 import 'state/prefs.dart';
+import 'state/risk_watch.dart' show riskWatchProvider;
 import 'state/server_down.dart';
 import 'state/services.dart';
 import 'state/site_icons.dart' show siteIconsDirProvider;
@@ -236,6 +237,7 @@ Future<void> _startApp({
   container.listen(homeWidgetProvider, (_, _) {});
   container.listen(serverDownProvider, (_, _) {});
   container.listen(leakWatchProvider, (_, _) {});
+  container.listen(riskWatchProvider, (_, _) {});
   container.listen(threatWatchProvider, (_, _) {});
   container.listen(warpRepairProvider, (_, _) {});
   container.listen(warpTitleProvider, (_, _) {});

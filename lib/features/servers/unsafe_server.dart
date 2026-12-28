@@ -13,12 +13,6 @@ import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../state/server_risk.dart';
 
-String riskText(AppL10n l, ServerRisk r) => switch (r) {
-  ServerRisk.identity => l.riskIdentity,
-  ServerRisk.plain => l.riskPlain,
-  ServerRisk.weak => l.riskWeak,
-};
-
 /// Says that something is not safe; a click tells why. A phone has no room for the word.
 class RiskBadge extends StatelessWidget {
   const RiskBadge({super.key, required this.onTap});

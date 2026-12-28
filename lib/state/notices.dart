@@ -9,6 +9,7 @@ import 'services.dart' show nativeProvider;
 /// Something wrong with the connection that the person wants to be told of, and [page], what a tap on it opens (see `noticePages`).
 enum Notice {
   leak('leak', 'leak-test'),
+  unsafeServer('unsafe_server', 'security'),
   serverDown('server_down', 'why'); // ConnectTile.kt has the id too
 
   const Notice(this.id, this.page);

@@ -29,7 +29,7 @@ import '../routing/rule_dialogs.dart' show showRouteTest;
 import '../statistics/statistics_page.dart' show openStatistics;
 import 'control_page.dart';
 import 'diagnosis_page.dart';
-import 'leak_page.dart';
+import 'leak_widgets.dart';
 import 'security_page.dart';
 import 'speed_page.dart';
 import 'speed_widgets.dart';
@@ -57,7 +57,6 @@ class MorePage extends ConsumerWidget {
     final c = context.c;
     Widget state(bool on, String text, {Color? tone}) => SprPill.status(text, tone: tone ?? (on ? c.success : c.inkSecondary));
     final position = ref.pref(K.warp), control = ref.pref(K.control), threats = ref.watch(threatsBlockedProvider);
-    final bad = ref.watch(securityProvider).where((r) => r.count > 0 && !r.check.advice).length;
     return SprPageScaffold(
       title: l.more,
       maxWidth: kDashboardMax,
@@ -66,49 +65,39 @@ class MorePage extends ConsumerWidget {
           children: [
             if (context.isCompact) const SprSpan(child: _Today()),
             const SprSpan(wide: 6, child: _Speed()),
-            const SprSpan(wide: 6, child: _Leaks()),
+            const SprSpan(wide: 6, child: _Security()),
             SprSpan(
               wide: 6,
               narrow: 2,
-              child: _Tile(icon: LucideIcons.cloud, title: 'WARP', hint: l.moreWarpHint, glimpse: state(position.isNotEmpty, warpPositionName(l, position)), onTap: () => openWarp(context, ref)),
-            ),
-            SprSpan(
-              wide: 6,
-              narrow: 2,
-              child: _Tile(icon: LucideIcons.activity, title: l.connections, hint: l.moreLiveHint, onTap: () => openConnections(context, ref)),
+              child: _Tile(icon: LucideIcons.cloud, tone: AppColors.warp, title: 'WARP', hint: l.moreWarpHint, glimpse: state(position.isNotEmpty, warpPositionName(l, position)), onTap: () => openWarp(context, ref)),
             ),
             SprSpan(
               wide: 6,
               narrow: 2,
-              child: _Tile(icon: LucideIcons.shieldAlert, title: l.threatsTitle, hint: l.moreThreatsHint, glimpse: state(threats, threats ? l.on : l.off), onTap: () => openThreats(context, ref)),
+              child: _Tile(icon: LucideIcons.activity, tone: c.dataDown, title: l.connections, hint: l.moreLiveHint, onTap: () => openConnections(context, ref)),
             ),
             SprSpan(
               wide: 6,
               narrow: 2,
-              child: _Tile(
-                icon: LucideIcons.shieldCheck,
-                title: l.secTitle,
-                hint: l.moreSecHint,
-                glimpse: state(bad == 0, bad == 0 ? l.secGood : l.secCount(bad), tone: bad == 0 ? null : c.warning),
-                onTap: () => openSecurity(context, ref),
-              ),
+              child: _Tile(icon: LucideIcons.shieldAlert, tone: c.tagIndigo, title: l.threatsTitle, hint: l.moreThreatsHint, glimpse: state(threats, threats ? l.on : l.off), onTap: () => openThreats(context, ref)),
             ),
             SprSpan(
               wide: 6,
-              child: _Tile(icon: LucideIcons.stethoscope, title: l.whyTitle, hint: l.moreWhyHint, glimpse: const _Checks(), onTap: () => openDiagnosis(context, ref)),
+              narrow: 2,
+              child: _Tile(icon: LucideIcons.stethoscope, tone: c.tagPink, title: l.whyTitle, hint: l.moreWhyHint, glimpse: const _Checks(), onTap: () => openDiagnosis(context, ref)),
             ),
             SprSpan(
               wide: 6,
-              child: _Tile(icon: LucideIcons.route, title: l.moreRouteTitle, hint: l.moreRouteHint, onTap: () => showRouteTest(context)),
+              child: _Tile(icon: LucideIcons.route, tone: c.accent, title: l.moreRouteTitle, hint: l.moreRouteHint, onTap: () => showRouteTest(context)),
             ),
             if (controlSupported)
               SprSpan(
                 wide: 6,
-                child: _Tile(icon: LucideIcons.bot, title: l.controlTitle, hint: l.moreControlHint, glimpse: state(control, control ? l.on : l.off), onTap: () => openControl(context, ref)),
+                child: _Tile(icon: LucideIcons.bot, tone: c.dataUp, title: l.controlTitle, hint: l.moreControlHint, glimpse: state(control, control ? l.on : l.off), onTap: () => openControl(context, ref)),
               ),
             SprSpan(
-              wide: controlSupported ? 6 : 12,
-              child: _Tile(icon: LucideIcons.globe, title: l.moreInBrowser, hint: l.moreBrowserHint, onTap: () => showAppDialog<void>(context, (_) => const _InBrowser())),
+              wide: controlSupported ? 12 : 6,
+              child: _Tile(icon: LucideIcons.globe, tone: c.dataDown, title: l.moreInBrowser, hint: l.moreBrowserHint, onTap: () => showAppDialog<void>(context, (_) => const _InBrowser())),
             ),
           ],
         ),
@@ -119,8 +108,11 @@ class MorePage extends ConsumerWidget {
 
 /// A tool: its icon, its name, a few words, and at the top [glimpse], the state it is in.
 class _Tile extends StatelessWidget {
-  const _Tile({required this.icon, required this.title, required this.hint, required this.onTap, this.glimpse});
+  const _Tile({required this.icon, required this.tone, required this.title, required this.hint, required this.onTap, this.glimpse});
   final IconData icon;
+
+  /// Of the icon, to find the tool by; its state is in [glimpse].
+  final Color tone;
   final String title, hint;
   final Widget? glimpse;
   final VoidCallback onTap;
@@ -136,7 +128,7 @@ class _Tile extends StatelessWidget {
         children: [
           Row(
             children: [
-              SprIconTile(icon: icon, tone: c.inkSecondary, size: TileSize.card),
+              SprIconTile(icon: icon, tone: tone, size: TileSize.card),
               const SizedBox(width: Space.s),
               Expanded(child: Align(alignment: AlignmentDirectional.centerEnd, child: glimpse)),
             ],
@@ -355,23 +347,29 @@ class _Speed extends ConsumerWidget {
   }
 }
 
-/// The last leak test's four checks as one strip, colored by what each found.
-class _Leaks extends ConsumerWidget {
-  const _Leaks();
+/// The last leak test's four checks as one strip, colored by what each found, and how many settings need attention.
+class _Security extends ConsumerWidget {
+  const _Security();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final s = ref.watch(leakProvider);
+    final open = ref.watch(securityProvider).where((r) => r.isOpen && !r.check.advice).length;
     return SprCard(
-      onTap: () => openLeakTest(context, ref),
-      label: s.done ? '${l.leakTest}, ${leakTitle(l, s.verdict)}' : l.leakTest,
+      onTap: () => openSecurity(context, ref),
+      label: [l.secTitle, if (s.done) leakTitle(l, s.verdict), if (open > 0) l.secCount(open)].join(l.listComma),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisAlignment: MainAxisAlignment.spaceBetween, // beside a taller card the strip is at the bottom
         children: [
-          _Heading(l.leakTest, at: s.done ? s.at : null, status: s.running ? l.leakRunning : l.leakNever),
-          const SizedBox(height: 20),
+          _Heading(l.secTitle, at: s.done ? s.at : null, status: s.running ? l.leakRunning : l.leakNever),
+          if (open > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: Space.s),
+              child: Align(alignment: AlignmentDirectional.centerStart, child: SprPill.status(l.secCount(open), tone: context.c.warning)),
+            ),
+          const SizedBox(height: Space.m),
           LeakStrip(s),
         ],
       ),

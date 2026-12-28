@@ -2968,9 +2968,6 @@ class AppL10nEn extends AppL10n {
   String get routeTestAsk => 'Test';
 
   @override
-  String get leakTest => 'Leak test';
-
-  @override
   String get speedStart => 'Start';
 
   @override
@@ -3057,7 +3054,7 @@ class AppL10nEn extends AppL10n {
   String get testHistoryClearMsg => 'Every result in this list is deleted.';
 
   @override
-  String get leakAbout => 'About this test';
+  String get leakAbout => 'About the leak test';
 
   @override
   String get testHistoryDelete => 'Delete this result?';
@@ -3123,12 +3120,10 @@ class AppL10nEn extends AppL10n {
       'Your internet provider sees the names of the sites you open.';
 
   @override
-  String get leakWebrtcLeak =>
-      'Browser calls can show your address. Turn on Block STUN in Advanced.';
+  String get leakWebrtcLeak => 'Browser calls can show your address.';
 
   @override
-  String get leakIpv6Leak =>
-      'Sites see your own IPv6 address. Turn on Block IPv6 in Advanced.';
+  String get leakIpv6Leak => 'Sites see your own IPv6 address.';
 
   @override
   String get leakCheckUnknown => 'No clear answer. Try again in a moment.';
@@ -4700,11 +4695,11 @@ class AppL10nEn extends AppL10n {
       'Download failed. It is tried again automatically.';
 
   @override
-  String get leakWatch => 'Check for leaks automatically';
+  String get leakWatch => 'Check and notify me';
 
   @override
   String get leakWatchDesc =>
-      'After connecting, on a server change and every hour.';
+      'For leaks and other serious problems, not suggestions.';
 
   @override
   String get threatsNotify => 'Notify me about programs';
@@ -4839,15 +4834,9 @@ class AppL10nEn extends AppL10n {
   String get secTitle => 'Security check';
 
   @override
-  String get moreSecHint => 'What could be safer';
-
-  @override
   String secCount(int count) {
     return '$count to check';
   }
-
-  @override
-  String get secGood => 'Good';
 
   @override
   String get secAttention => 'Needs attention';
@@ -4859,7 +4848,23 @@ class AppL10nEn extends AppL10n {
   String get secFine => 'In order';
 
   @override
-  String get secNoProblems => 'No problems found';
+  String leakFix(String name) {
+    return 'Turn on $name';
+  }
+
+  @override
+  String leakFixAdvice(String name) {
+    return 'Turn on $name.';
+  }
+
+  @override
+  String get riskNoticeTitle => 'Your server is not safe';
+
+  @override
+  String get secNotShared => 'Not needed: your proxy is not shared.';
+
+  @override
+  String get secNoTunnel => 'Not needed in proxy mode.';
 
   @override
   String get secTurnOn => 'Turn on';

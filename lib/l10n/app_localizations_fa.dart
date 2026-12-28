@@ -2943,9 +2943,6 @@ class AppL10nFa extends AppL10n {
   String get routeTestAsk => 'آزمایش';
 
   @override
-  String get leakTest => 'آزمایش نشت';
-
-  @override
   String get speedStart => 'شروع';
 
   @override
@@ -3032,7 +3029,7 @@ class AppL10nFa extends AppL10n {
   String get testHistoryClearMsg => 'همهٔ نتیجه‌های این فهرست حذف می‌شوند.';
 
   @override
-  String get leakAbout => 'دربارهٔ این آزمایش';
+  String get leakAbout => 'دربارهٔ آزمایش نشت';
 
   @override
   String get testHistoryDelete => 'این نتیجه حذف شود؟';
@@ -3095,11 +3092,10 @@ class AppL10nFa extends AppL10n {
 
   @override
   String get leakWebrtcLeak =>
-      'تماس‌های مرورگر می‌توانند نشانی شما را نشان دهند. مسدودسازی STUN را در پیشرفته روشن کنید.';
+      'تماس‌های مرورگر می‌توانند نشانی شما را نشان دهند.';
 
   @override
-  String get leakIpv6Leak =>
-      'سایت‌ها آدرس IPv6 خودتان را می‌بینند. «مسدود کردن IPv6» را در پیشرفته روشن کنید.';
+  String get leakIpv6Leak => 'سایت‌ها آدرس IPv6 خودتان را می‌بینند.';
 
   @override
   String get leakCheckUnknown =>
@@ -4655,10 +4651,10 @@ class AppL10nFa extends AppL10n {
   String get threatsRetrying => 'دانلود ناموفق بود. خودکار دوباره تلاش می‌شود.';
 
   @override
-  String get leakWatch => 'بررسی خودکار نشت';
+  String get leakWatch => 'بررسی خودکار و اطلاع به من';
 
   @override
-  String get leakWatchDesc => 'پس از اتصال، با تغییر سرور و هر ساعت.';
+  String get leakWatchDesc => 'برای نشت و مشکلات جدی، نه پیشنهادها.';
 
   @override
   String get threatsNotify => 'اعلان دربارهٔ برنامه‌ها';
@@ -4791,15 +4787,9 @@ class AppL10nFa extends AppL10n {
   String get secTitle => 'بررسی امنیت';
 
   @override
-  String get moreSecHint => 'چه چیزی می‌تواند امن‌تر باشد';
-
-  @override
   String secCount(int count) {
     return '$count مورد';
   }
-
-  @override
-  String get secGood => 'خوب';
 
   @override
   String get secAttention => 'نیازمند توجه';
@@ -4811,7 +4801,23 @@ class AppL10nFa extends AppL10n {
   String get secFine => 'درست است';
 
   @override
-  String get secNoProblems => 'مشکلی پیدا نشد';
+  String leakFix(String name) {
+    return 'روشن کردن «$name»';
+  }
+
+  @override
+  String leakFixAdvice(String name) {
+    return '«$name» را روشن کنید.';
+  }
+
+  @override
+  String get riskNoticeTitle => 'سرور شما امن نیست';
+
+  @override
+  String get secNotShared => 'لازم نیست: پراکسی شما به اشتراک گذاشته نشده است.';
+
+  @override
+  String get secNoTunnel => 'در حالت پراکسی لازم نیست.';
 
   @override
   String get secTurnOn => 'روشن کردن';

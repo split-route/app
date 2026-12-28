@@ -20,7 +20,8 @@ import 'package:splitroute/core/theme/theme.dart';
 import 'package:splitroute/core/widgets/basics.dart';
 import 'package:splitroute/core/widgets/flag_icon.dart';
 import 'package:splitroute/domain/leak.dart';
-import 'package:splitroute/features/more/leak_page.dart' show LeakPage, LeakStrip;
+import 'package:splitroute/features/more/leak_widgets.dart' show LeakStrip;
+import 'package:splitroute/features/more/security_page.dart' show SecurityPage;
 import 'package:splitroute/features/more/speed_widgets.dart';
 import 'package:splitroute/l10n/app_localizations.dart';
 import 'package:splitroute/link/daemon_link.dart' show lineTestApiRev;
@@ -200,7 +201,7 @@ void main() {
       expect(run.address!.ip, '185.1.2.3', reason: 'looked up once it is over');
       await _shot('speed_done_$tag');
 
-      c.read(navProvider.notifier).go(Destination.leakTest);
+      c.read(navProvider.notifier).go(Destination.security);
       await settle();
       await t.tap(find.text(locale == 'en' ? 'Check for leaks' : 'بررسی نشت'));
       await settle();
@@ -230,7 +231,12 @@ void main() {
       c.invalidate(leakHistoryProvider);
       c.invalidate(leakProvider);
       await settle();
+      // On a phone the details are under what needs attention.
+      if (size.width < 640) await t.drag(find.byType(SecurityPage), const Offset(0, -500));
+      await settle();
       expect(find.text('198.51.*.*'), findsWidgets);
+      if (size.width < 640) await t.drag(find.byType(SecurityPage), const Offset(0, 1500));
+      await settle();
       expect((await t.runAsync(() => c.read(repoProvider).testRuns('leak_test')))!.single, isNot(contains('198.51.100.7')));
       expect(LeakState.fromJson({'at': 1}), isNull);
 
@@ -346,7 +352,7 @@ void main() {
     await settle();
     ProviderScope.containerOf(t.element(find.byType(SplitrouteApp))).read(navProvider.notifier).go(Destination.more);
     await settle();
-    await t.tap(find.text('Leak test'));
+    await t.tap(find.text('Security check'));
     await settle();
     await _shot('leak_phone_off');
     expect(find.text('Check for leaks'), findsNothing);
@@ -379,11 +385,11 @@ void main() {
       await settle();
       ProviderScope.containerOf(t.element(find.byType(SplitrouteApp))).read(navProvider.notifier).go(Destination.more);
       await settle();
-      await t.tap(find.text(locale == 'fa' ? 'آزمایش نشت' : 'Leak test'));
+      await t.tap(find.text(locale == 'fa' ? 'بررسی امنیت' : 'Security check'));
       await settle();
-      final page = find.byType(LeakPage);
+      final page = find.byType(SecurityPage);
       final card = t.getRect(find.descendant(of: page, matching: find.byType(SprPanel)).first);
-      final start = t.getRect(on ? find.descendant(of: page, matching: find.byType(SprButton)) : find.descendant(of: page, matching: find.text('Turn on the VPN to check')));
+      final start = t.getRect(on ? find.descendant(of: page, matching: find.byType(SprButton)).first : find.descendant(of: page, matching: find.text('Turn on the VPN to check')));
       if (locale == 'fa') {
         expect(start.left, closeTo(card.left + 16, 1));
       } else {
@@ -417,7 +423,7 @@ void main() {
     final c = ProviderScope.containerOf(t.element(find.byType(SplitrouteApp)));
     c.read(navProvider.notifier).go(Destination.more);
     await settle();
-    await t.tap(find.text('Leak test'));
+    await t.tap(find.text('Security check'));
     await settle();
     expect(t.getRect(find.widgetWithText(SprButton, 'Check for leaks')).bottom, 852 - 12);
     await t.tap(find.text('Check for leaks'));
@@ -432,9 +438,9 @@ void main() {
     await t.tap(find.text('Close'));
     await settle();
 
-    List<Rect> cards() => [for (final e in find.descendant(of: find.byType(LeakPage), matching: find.byType(SprPanel)).evaluate()) t.getRect(find.byWidget(e.widget))];
+    List<Rect> cards() => [for (final e in find.descendant(of: find.byType(SecurityPage), matching: find.byType(SprPanel)).evaluate()) t.getRect(find.byWidget(e.widget))];
     final before = cards();
-    expect(before, hasLength(3), reason: 'the automatic check is in the first');
+    expect(before, hasLength(greaterThanOrEqualTo(4)), reason: 'the test, what could be safer, and the two of what was seen');
     probe.gate = Completer();
     await t.tap(find.text('Check again'));
     for (var i = 0; i < 10; i++) {
@@ -555,7 +561,7 @@ void main() {
 
     c.read(navProvider.notifier).go(Destination.more);
     await settle();
-    for (final (title, page) in [('Speed test', Destination.speedTest), ('Leak test', Destination.leakTest), ('Live connections', Destination.connections)]) {
+    for (final (title, page) in [('Speed test', Destination.speedTest), ('Security check', Destination.security), ('Live connections', Destination.connections)]) {
       await t.tap(find.text(title));
       await settle();
       expect(c.read(navProvider).page, page);
@@ -596,7 +602,7 @@ void main() {
     await t.pumpWidget(ProviderScope(overrides: h.overrides, child: const SplitrouteApp()));
     await t.pump(const Duration(seconds: 1));
     final c = ProviderScope.containerOf(t.element(find.byType(SplitrouteApp)));
-    for (final d in [Destination.speedTest, Destination.leakTest]) {
+    for (final d in [Destination.speedTest, Destination.security]) {
       c.read(navProvider.notifier).go(d);
       await t.pump(const Duration(milliseconds: 500));
       await t.pump(const Duration(milliseconds: 500));

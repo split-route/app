@@ -1363,7 +1363,6 @@
     }
   },
   "routeTestAsk": "Test",
-  "leakTest": "Leak test",
   "speedStart": "Start",
   "speedAgain": "Test again",
   "speedStop": "Stop",
@@ -1392,7 +1391,7 @@
   "testHistory": "History",
   "testHistoryClear": "Clear history",
   "testHistoryClearMsg": "Every result in this list is deleted.",
-  "leakAbout": "About this test",
+  "leakAbout": "About the leak test",
   "testHistoryDelete": "Delete this result?",
   "testHistoryDeleteMsg": "It is removed from the history.",
   "inMinutes": "{n, plural, one{In {n} minute} other{In {n} minutes}}",
@@ -1431,8 +1430,8 @@
   "leakIpv6": "IPv6",
   "leakAddressLeak": "Sites see your own address.",
   "leakDnsLeak": "Your internet provider sees the names of the sites you open.",
-  "leakWebrtcLeak": "Browser calls can show your address. Turn on Block STUN in Advanced.",
-  "leakIpv6Leak": "Sites see your own IPv6 address. Turn on Block IPv6 in Advanced.",
+  "leakWebrtcLeak": "Browser calls can show your address.",
+  "leakIpv6Leak": "Sites see your own IPv6 address.",
   "leakCheckUnknown": "No clear answer. Try again in a moment.",
   "leakRule": "The test's site goes outside the VPN because of “{rule}”.",
   "@leakRule": {
@@ -2020,8 +2019,8 @@
     }
   },
   "threatsRetrying": "Download failed. It is tried again automatically.",
-  "leakWatch": "Check for leaks automatically",
-  "leakWatchDesc": "After connecting, on a server change and every hour.",
+  "leakWatch": "Check and notify me",
+  "leakWatchDesc": "For leaks and other serious problems, not suggestions.",
   "threatsNotify": "Notify me about programs",
   "threatsNotifyDesc": "When a program other than a browser tries to reach a threat",
   "threatsBlocked": "Blocked in the last 30 days",
@@ -2100,7 +2099,6 @@
   "subPlainTitle": "This subscription is not safe",
   "subPlainDesc": "Its address starts with http, so it is not encrypted. Someone on the way can see your servers or replace them. Ask your provider for an address that starts with https.",
   "secTitle": "Security check",
-  "moreSecHint": "What could be safer",
   "secCount": "{count} to check",
   "@secCount": {
     "placeholders": {
@@ -2109,11 +2107,28 @@
       }
     }
   },
-  "secGood": "Good",
   "secAttention": "Needs attention",
   "secTips": "Could be safer",
   "secFine": "In order",
-  "secNoProblems": "No problems found",
+  "leakFix": "Turn on {name}",
+  "@leakFix": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "leakFixAdvice": "Turn on {name}.",
+  "@leakFixAdvice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "riskNoticeTitle": "Your server is not safe",
+  "secNotShared": "Not needed: your proxy is not shared.",
+  "secNoTunnel": "Not needed in proxy mode.",
   "secTurnOn": "Turn on",
   "secShow": "Show",
   "secUpdate": "Update",

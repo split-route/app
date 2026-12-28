@@ -35,7 +35,6 @@ import '../home/home_page.dart';
 import '../more/approval_dialog.dart';
 import '../more/control_page.dart';
 import '../more/diagnosis_page.dart';
-import '../more/leak_page.dart';
 import '../more/more_page.dart';
 import '../more/security_page.dart';
 import '../more/speed_page.dart';
@@ -99,7 +98,6 @@ class Shell extends ConsumerWidget {
           Destination.about => const AboutPage(),
           Destination.connections => const ConnectionsPage(),
           Destination.speedTest => const SpeedPage(),
-          Destination.leakTest => const LeakPage(),
           Destination.warp => const WarpPage(),
           Destination.diagnosis => const DiagnosisPage(),
           Destination.licenses => const LicensesPage(),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,7 +9,6 @@ import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
-import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/flag_icon.dart';
 import '../../core/widgets/page_scaffold.dart';
 import '../../domain/describe.dart' show flagOf;
@@ -16,15 +17,12 @@ import '../../l10n/app_localizations.dart';
 import '../../models/models.dart';
 import '../../state/app_state.dart';
 import '../../state/leak_test.dart';
-import '../../state/leak_watch.dart' show leakReason;
+import '../../state/leak_watch.dart' show leakFix, leakFixName, leakReason;
 import '../../state/prefs.dart';
+import '../../state/security.dart';
 import '../routing/routing_page.dart' show storedRuleTitle;
-import 'history.dart';
 import 'speed_page.dart' show lineTestsProvider;
 import 'speed_widgets.dart' show Detail, DetailCard, TestedWith, addressOf;
-import 'tool_page.dart';
-
-void openLeakTest(BuildContext context, WidgetRef ref) => openTool(context, ref, Destination.leakTest, const LeakPage());
 
 /// Why the test can't run now, or null.
 String? leakBlocker(AppL10n l, WidgetRef ref) {
@@ -39,6 +37,20 @@ String? leakBlocker(AppL10n l, WidgetRef ref) {
   LeakVerdict.leak => (LucideIcons.circleAlert, c.danger),
   LeakVerdict.unknown => (LucideIcons.circleQuestionMark, c.inkSecondary),
 };
+
+/// What the person can turn on against the leaks of [s], where it is still off.
+Map<LeakCheck, SecurityCheck> leakFixes(LeakState s, List<SecurityResult> checks) => {
+  for (final MapEntry(:key, :value) in s.answers.entries)
+    if (value.verdict == LeakVerdict.leak)
+      if (leakFix(key) case final fix? when checks.any((r) => r.check == fix && r.isOpen)) key: fix,
+};
+
+/// Turns on Block IPv6 or Block STUN.
+void turnOnCheck(WidgetRef ref, SecurityCheck check) {
+  if (check == SecurityCheck.stun) return ref.setPref(K.blockStun, true);
+  final id = ref.read(ipv6RuleProvider)?.id;
+  if (id != null) unawaited(ref.read(rulesProvider.notifier).setEnabled(id, true));
+}
 
 String leakTitle(AppL10n l, LeakVerdict v) => switch (v) {
   LeakVerdict.safe => l.leakSafe,
@@ -112,101 +124,9 @@ class LeakStrip extends StatelessWidget {
   }
 }
 
-/// The verdict with the way to ask for it, then the connection it is of and what was seen of it.
-class LeakPage extends ConsumerStatefulWidget {
-  const LeakPage({super.key});
-
-  @override
-  ConsumerState<LeakPage> createState() => _LeakPageState();
-}
-
-class _LeakPageState extends ConsumerState<LeakPage> {
-  /// The earlier one chosen from the history, until a test starts or it is deleted.
-  LeakState? _old;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppL10n.of(context);
-    final c = context.c;
-    final now = ref.watch(leakProvider);
-    final old = !now.running && ref.watch(leakHistoryProvider).contains(_old) ? _old : null;
-    final s = old ?? now;
-    final still = MediaQuery.disableAnimationsOf(context);
-    final open = s.running || s.done;
-    // A phone opens the page over the app: its button is at the bottom, by the thumb. Beside the navigation it is in the card.
-    final below = context.isCompact && Navigator.canPop(context);
-    final height = context.controls.large;
-    final blocker = leakBlocker(l, ref);
-    // Why it can't run now stands where the button would.
-    final button = blocker != null && !s.running ? _Blocker(blocker, height: height) : SprButton(
-      ref.watch(leakHistoryProvider).isEmpty ? l.leakStart : l.leakAgain,
-      kind: SprButtonKind.solid,
-      busy: s.running,
-      onPressed: blocker == null
-          ? () {
-              setState(() => _old = null);
-              ref.read(leakProvider.notifier).start();
-            }
-          : null,
-    );
-    return SprPageScaffold(
-      title: l.leakTest,
-      leading: const ToolBack(),
-      footer: below ? button : null,
-      actions: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          SprRoundButton(
-            icon: LucideIcons.info,
-            tooltip: l.leakAbout,
-            onPressed: () => showAppDialog<void>(
-              context,
-              (ctx) => SprDialog(
-                title: l.leakAbout,
-                width: 420,
-                actions: [SprButton(l.close, onPressed: () => Navigator.pop(ctx))],
-                child: Text(l.leakNote, style: context.t.body.copyWith(color: ctx.c.inkSecondary, height: 1.45)),
-              ),
-            ),
-          ),
-          HistoryButton<LeakState>(
-            history: leakHistoryProvider,
-            enabled: !s.running,
-            onPick: (r) => setState(() => _old = r),
-            row: (context, r) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(leakMark(c, r.verdict).$1, size: 15, color: leakMark(c, r.verdict).$2),
-                    const SizedBox(width: 6),
-                    Expanded(child: Text(leakTitle(l, r.verdict), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.t.bodyStrong.copyWith(color: c.ink))),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                TestedWith(tunnel: r.tunnel, at: r.at),
-              ],
-            ),
-          ),
-        ],
-      ),
-      children: [
-        _Verdict(s, button: below ? null : button),
-        TweenAnimationBuilder<double>(
-          tween: Tween(end: open ? 1 : 0),
-          duration: still ? Duration.zero : Motion.slow,
-          curve: Curves.easeInOutCubic,
-          builder: (context, t, child) => t == 0 ? const SizedBox.shrink() : ClipRect(child: Align(alignment: Alignment.topCenter, heightFactor: t, child: Opacity(opacity: t, child: child))),
-          child: Padding(padding: const EdgeInsets.only(top: 12), child: _Found(s)),
-        ),
-      ],
-    );
-  }
-}
-
 /// Why the test can't run now, in the button's place.
-class _Blocker extends StatelessWidget {
-  const _Blocker(this.text, {required this.height});
+class LeakBlocker extends StatelessWidget {
+  const LeakBlocker(this.text, {super.key, required this.height});
   final String text;
   final double height;
 
@@ -217,8 +137,9 @@ class _Blocker extends StatelessWidget {
   );
 }
 
-class _Verdict extends ConsumerWidget {
-  const _Verdict(this.s, {required this.button});
+/// The verdict with the way to ask for it, whether that and the notices happen by themselves, and what was not simply fine.
+class LeakCard extends ConsumerWidget {
+  const LeakCard(this.s, {super.key, required this.button});
   final LeakState s;
 
   /// Null where the page has it elsewhere.
@@ -228,6 +149,7 @@ class _Verdict extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppL10n.of(context);
     final c = context.c;
+    final fixes = leakFixes(s, ref.watch(securityProvider));
     final firstReason = LeakCheck.values.where((k) => (s.answers[k]?.verdict ?? LeakVerdict.safe) != LeakVerdict.safe).firstOrNull;
     // Each part changes its own height, slowly; the server's line is always there, so a test that starts moves nothing.
     final words = Column(
@@ -274,12 +196,21 @@ class _Verdict extends ConsumerWidget {
                     Padding(padding: const EdgeInsets.only(top: 1), child: Icon(leakMark(c, a.verdict).$1, size: 16, color: leakMark(c, a.verdict).$2)),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text.rich(
-                        TextSpan(
-                          text: '${leakName(l, k)}  ',
-                          style: context.t.bodyStrong.copyWith(color: c.ink),
-                          children: [TextSpan(text: _why(l, ref, k, a), style: context.t.body.copyWith(color: c.inkSecondary, height: 1.4))],
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              text: '${leakName(l, k)}  ',
+                              style: context.t.bodyStrong.copyWith(color: c.ink),
+                              children: [TextSpan(text: _why(l, ref, k, a), style: context.t.body.copyWith(color: c.inkSecondary, height: 1.4))],
+                            ),
+                          ),
+                          if (fixes[k] case final fix?) ...[
+                            const SizedBox(height: Space.s),
+                            SprButton(l.leakFix(leakFixName(l, fix)), size: SprSize.small, onPressed: () => turnOnCheck(ref, fix)),
+                          ],
+                        ],
                       ),
                     ),
                   ],
@@ -315,8 +246,8 @@ class _Unfold extends StatelessWidget {
 }
 
 /// The connection that was tested, and beside it what each check saw, in the color of its verdict.
-class _Found extends ConsumerWidget {
-  const _Found(this.s);
+class LeakDetails extends ConsumerWidget {
+  const LeakDetails(this.s, {super.key});
   final LeakState s;
 
   @override

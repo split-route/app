@@ -5263,12 +5263,6 @@ abstract class AppL10n {
   /// **'Test'**
   String get routeTestAsk;
 
-  /// No description provided for @leakTest.
-  ///
-  /// In en, this message translates to:
-  /// **'Leak test'**
-  String get leakTest;
-
   /// No description provided for @speedStart.
   ///
   /// In en, this message translates to:
@@ -5440,7 +5434,7 @@ abstract class AppL10n {
   /// No description provided for @leakAbout.
   ///
   /// In en, this message translates to:
-  /// **'About this test'**
+  /// **'About the leak test'**
   String get leakAbout;
 
   /// No description provided for @testHistoryDelete.
@@ -5506,13 +5500,13 @@ abstract class AppL10n {
   /// No description provided for @leakWebrtcLeak.
   ///
   /// In en, this message translates to:
-  /// **'Browser calls can show your address. Turn on Block STUN in Advanced.'**
+  /// **'Browser calls can show your address.'**
   String get leakWebrtcLeak;
 
   /// No description provided for @leakIpv6Leak.
   ///
   /// In en, this message translates to:
-  /// **'Sites see your own IPv6 address. Turn on Block IPv6 in Advanced.'**
+  /// **'Sites see your own IPv6 address.'**
   String get leakIpv6Leak;
 
   /// No description provided for @leakCheckUnknown.
@@ -8242,13 +8236,13 @@ abstract class AppL10n {
   /// No description provided for @leakWatch.
   ///
   /// In en, this message translates to:
-  /// **'Check for leaks automatically'**
+  /// **'Check and notify me'**
   String get leakWatch;
 
   /// No description provided for @leakWatchDesc.
   ///
   /// In en, this message translates to:
-  /// **'After connecting, on a server change and every hour.'**
+  /// **'For leaks and other serious problems, not suggestions.'**
   String get leakWatchDesc;
 
   /// No description provided for @threatsNotify.
@@ -8449,23 +8443,11 @@ abstract class AppL10n {
   /// **'Security check'**
   String get secTitle;
 
-  /// No description provided for @moreSecHint.
-  ///
-  /// In en, this message translates to:
-  /// **'What could be safer'**
-  String get moreSecHint;
-
   /// No description provided for @secCount.
   ///
   /// In en, this message translates to:
   /// **'{count} to check'**
   String secCount(int count);
-
-  /// No description provided for @secGood.
-  ///
-  /// In en, this message translates to:
-  /// **'Good'**
-  String get secGood;
 
   /// No description provided for @secAttention.
   ///
@@ -8485,11 +8467,35 @@ abstract class AppL10n {
   /// **'In order'**
   String get secFine;
 
-  /// No description provided for @secNoProblems.
+  /// No description provided for @leakFix.
   ///
   /// In en, this message translates to:
-  /// **'No problems found'**
-  String get secNoProblems;
+  /// **'Turn on {name}'**
+  String leakFix(String name);
+
+  /// No description provided for @leakFixAdvice.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on {name}.'**
+  String leakFixAdvice(String name);
+
+  /// No description provided for @riskNoticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server is not safe'**
+  String get riskNoticeTitle;
+
+  /// No description provided for @secNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Not needed: your proxy is not shared.'**
+  String get secNotShared;
+
+  /// No description provided for @secNoTunnel.
+  ///
+  /// In en, this message translates to:
+  /// **'Not needed in proxy mode.'**
+  String get secNoTunnel;
 
   /// No description provided for @secTurnOn.
   ///
