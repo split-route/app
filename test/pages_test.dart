@@ -28,15 +28,11 @@ import 'package:splitroute/features/statistics/statistics_page.dart';
 import 'package:splitroute/models/models.dart' show StatBucket, StatsRange;
 import 'package:splitroute/state/app_state.dart';
 import 'package:splitroute/state/prefs.dart' show D, K, prefsProvider;
+import 'support/fonts.dart';
 import 'support/harness.dart';
 
 /// Every page renders in both themes and both languages without a layout error, at the window's default and smallest sizes.
 /// With `SHOTS=dir` set, each state is also written as a PNG (for a look at the screens without a window).
-Future<void> _loadFonts() async {
-  final inter = FontLoader('Inter')..addFont(Future.value(ByteData.sublistView(File('assets/fonts/Inter.ttf').readAsBytesSync())));
-  await inter.load();
-}
-
 Future<ProviderContainer> _pump(WidgetTester t, {String theme = 'light', String locale = 'en', Size size = const Size(950, 640)}) async {
   // Flutter's debug warning that it has no Cupertino strings for Persian is not an error of ours: the app uses no Cupertino widget,
   // and flutter_localizations has none for `fa` to install.
@@ -66,7 +62,7 @@ Future<void> _go(WidgetTester t, ProviderContainer c, Destination d) async {
 }
 
 void main() {
-  setUpAll(_loadFonts);
+  setUpAll(loadAppFonts);
 
   for (final theme in ['light', 'dark']) {
     for (final locale in ['en', 'fa']) {

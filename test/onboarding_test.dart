@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +14,7 @@ import 'package:splitroute/features/shell/shell.dart';
 import 'package:splitroute/features/upgrade/wait_page.dart';
 import 'package:splitroute/state/prefs.dart';
 import 'package:splitroute/store/database.dart';
+import 'support/fonts.dart';
 import 'support/harness.dart';
 
 /// The first-run page: shown until Get started, in both themes and languages without a layout error; what it saves. With `SHOTS=dir`
@@ -64,12 +64,7 @@ Future<void> _end(WidgetTester t) async {
 }
 
 void main() {
-  setUpAll(() async {
-    final inter = FontLoader('Inter')..addFont(Future.value(ByteData.sublistView(File('assets/fonts/Inter.ttf').readAsBytesSync())));
-    await inter.load();
-    final icons = File('${Platform.environment['HOME']}/.pub-cache/hosted/pub.dev/lucide_icons_flutter-4.0.5/assets/lucide.ttf');
-    if (icons.existsSync()) await (FontLoader('packages/lucide_icons_flutter/Lucide')..addFont(Future.value(ByteData.sublistView(icons.readAsBytesSync())))).load();
-  });
+  setUpAll(loadAppFonts);
 
   for (final theme in ['light', 'dark']) {
     for (final locale in ['en', 'fa']) {

@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,6 +9,7 @@ import 'package:splitroute/models/models.dart' show Phase;
 import 'package:splitroute/state/connection.dart';
 import 'package:splitroute/state/services.dart';
 
+import '../support/fonts.dart';
 import '../support/harness.dart';
 
 Future<void> _settle(WidgetTester t) async {
@@ -26,7 +26,7 @@ Future<void> _shot(String name) async {
 }
 
 void main() {
-  setUpAll(() async => (FontLoader('Inter')..addFont(Future.value(ByteData.sublistView(File('assets/fonts/Inter.ttf').readAsBytesSync())))).load());
+  setUpAll(loadAppFonts);
 
   for (final (name, size) in [('desktop', const Size(1100, 800)), ('phone', const Size(390, 844))]) {
     testWidgets('a lost connection says why under the card, and the words go when it is back ($name)', (t) async {

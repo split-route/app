@@ -17,16 +17,14 @@ import 'package:splitroute/features/shell/shell.dart';
 import 'package:splitroute/state/app_state.dart';
 import 'package:splitroute/store/database.dart';
 
+import 'support/fonts.dart';
 import 'support/harness.dart';
 
 void main() {
   final dir = Platform.environment['SHOTS'];
   if (dir == null) return;
 
-  setUpAll(() async {
-    final inter = FontLoader('Inter')..addFont(Future.value(ByteData.sublistView(File('assets/fonts/Inter.ttf').readAsBytesSync())));
-    await inter.load();
-  });
+  setUpAll(loadAppFonts);
 
   for (final theme in ['dark', 'light']) {
     testWidgets('shots $theme', (t) async {
