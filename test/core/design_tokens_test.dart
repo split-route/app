@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -11,7 +10,7 @@ final _leaks = {
   'color': RegExp(r'Color\(0x|Colors\.(white|black)'),
   'alpha': RegExp(r'withValues\(alpha:'),
   'radius': RegExp(r'Radius\.circular\(\s*[\d.]+'),
-  'style': RegExp(r'\bfontStyle\(|\bAppText\.'),
+  'style': RegExp(r'\bfontStyle\('),
   'fontSize': RegExp(r'\bfontSize:'),
   'fontWeight': RegExp(r'\bfontWeight:'),
   'duration': RegExp(r'Duration\(milliseconds: \d'),
@@ -29,42 +28,23 @@ const _exempt = [
   ('features/more/speed_widgets.dart', 'Color(0xFF000000)', 'a mask, where only the opacity counts'),
 ];
 
-/// How many each file still has. It only goes down: `LOWER=1 flutter test test/core/design_tokens_test.dart` writes the new counts, and
-/// never a higher one.
-final _allowance = File('test/core/design_allowance.json');
-
 void main() {
   test('the features take their colors, sizes and durations from the theme', () {
-    final now = <String, Map<String, int>>{};
+    final found = <String>[];
     for (final dir in ['lib/core/widgets', 'lib/features']) {
       for (final f in Directory(dir).listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
         final path = f.path.substring('lib/'.length);
-        for (final line in f.readAsLinesSync()) {
+        for (final (i, line) in f.readAsLinesSync().indexed) {
           if (line.trimLeft().startsWith('//')) continue;
           if (_exempt.any((e) => path == e.$1 && line.contains(e.$2))) continue;
           for (final MapEntry(key: leak, value: pattern) in _leaks.entries) {
             if (leak == 'duration' && _named.hasMatch(line)) continue;
-            final n = pattern.allMatches(line).length;
-            if (n > 0) now.putIfAbsent(path, () => {}).update(leak, (v) => v + n, ifAbsent: () => n);
+            if (pattern.hasMatch(line)) found.add('$path:${i + 1}: $leak: ${line.trim()}');
           }
         }
       }
     }
-    final allowed = {
-      for (final MapEntry(:key, :value) in (jsonDecode(_allowance.readAsStringSync()) as Map<String, dynamic>).entries) key: Map<String, int>.from(value as Map),
-    };
-    final up = [
-      for (final MapEntry(key: path, value: leaks) in now.entries)
-        for (final MapEntry(key: leak, value: n) in leaks.entries)
-          if (n > (allowed[path]?[leak] ?? 0)) '$path: $leak $n, allowed ${allowed[path]?[leak] ?? 0}',
-    ];
-    expect(up, isEmpty, reason: 'use a token (DESIGN.md)');
-    final sorted = {for (final k in now.keys.toList()..sort()) k: now[k]!};
-    if (Platform.environment['LOWER'] == '1') {
-      _allowance.writeAsStringSync('${const JsonEncoder.withIndent(' ').convert(sorted)}\n');
-      return;
-    }
-    expect(sorted, allowed, reason: 'fewer than allowed: lower the allowance (LOWER=1)');
+    expect(found, isEmpty, reason: 'use a token (DESIGN.md)');
   });
 
   double channel(double v) => v <= 0.04045 ? v / 12.92 : math.pow((v + 0.055) / 1.055, 2.4).toDouble();

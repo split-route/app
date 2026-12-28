@@ -120,27 +120,6 @@ extension TabularText on TextStyle {
   TextStyle get tabular => copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
 }
 
-/// The type of the pages that are not on `context.t` yet, always a pointer's: it goes with the last of them (the guard in
-/// test/core/design_tokens_test.dart counts them down).
-abstract final class AppText {
-  static final AppType _type = AppTypography.of(Density.pointer);
-  static TextStyle get title => _type.title;
-  static TextStyle get heading => _type.heading;
-  static TextStyle get body => _type.body;
-  static TextStyle get bodyStrong => _type.bodyStrong;
-  static TextStyle get sidebar => _type.body;
-  static TextStyle get sidebarStrong => _type.bodyStrong;
-  static TextStyle get secondary => _type.label;
-  static TextStyle get caption => _type.caption;
-  static TextStyle mono(double size, [int weight = 600]) => TextStyle(
-        fontFamily: 'Menlo',
-        fontFamilyFallback: const ['SF Mono', 'Consolas', 'DejaVu Sans Mono', 'monospace'],
-        fontSize: size,
-        fontWeight: FontWeight.values[((weight ~/ 100) - 1).clamp(0, 8)],
-        fontFeatures: const [FontFeature.tabularFigures()],
-      );
-}
-
 /// The letter that stands for a site without an icon, in a mark of this [size].
 TextStyle letterMark(double size, Color color) => fontStyle(size * 0.5, 600, color, 0, 1);
 

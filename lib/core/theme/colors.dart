@@ -102,10 +102,6 @@ class AppColors extends ThemeExtension<AppColors> {
   Color get routeProxy => success;
   Color get routeBlock => danger;
 
-  // The names pages that are not on the system yet use; they go with the last of them.
-  Color get violet => dataUp;
-  Color get pink => accent;
-
   /// On [accentFill], and the moving part of a switch.
   static const onAccent = Color(0xFFFFFFFF);
 

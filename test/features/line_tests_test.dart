@@ -15,6 +15,7 @@ import 'package:splitroute/app.dart';
 import 'package:splitroute/core/app_version.dart' show failureText;
 import 'package:splitroute/core/responsive.dart' show kCardRowMin, kMediumMax;
 import 'package:splitroute/core/theme/colors.dart';
+import 'package:splitroute/core/theme/text_styles.dart';
 import 'package:splitroute/core/theme/theme.dart';
 import 'package:splitroute/core/widgets/basics.dart';
 import 'package:splitroute/core/widgets/flag_icon.dart';
@@ -310,7 +311,7 @@ void main() {
     Widget page(SpeedRun run) => MaterialApp(
       theme: buildTheme(Brightness.dark),
       localizationsDelegates: AppL10n.localizationsDelegates,
-      home: Scaffold(body: Builder(builder: (context) => EvenRow(SpeedFigure.of(AppL10n.of(context), context.c, run, bytes: false, rest: 17).$2))),
+      home: Scaffold(body: Builder(builder: (context) => EvenRow(SpeedFigure.of(AppL10n.of(context), context.c, run, bytes: false, rest: context.t.heading).$2))),
     );
     await t.pumpWidget(page(run));
     await t.pump(const Duration(seconds: 1));

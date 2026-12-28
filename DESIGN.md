@@ -1,6 +1,6 @@
 # Design
 
-What the app looks like and why. The code is `lib/core/theme/` (tokens) and `lib/core/widgets/` (components); `test/core/design_tokens_test.dart` holds the features to it.
+What the app looks like and why. The code is `lib/core/theme/` (tokens) and `lib/core/widgets/` (components); `test/core/design_tokens_test.dart` holds the features to it (no raw color, size, weight, opacity or duration), and `test/features/every_page_test.dart` opens every page at every size and text scale, and checks what a finger can tap and what the keyboard shows.
 
 ## Principles
 
@@ -29,6 +29,7 @@ What the app looks like and why. The code is `lib/core/theme/` (tokens) and `lib
 | `control`, `inset`, `hover`, `header` | translucent | translucent | A control's fill, a well in a card, under the pointer, a header row |
 
 - A tone behind something is `tintSubtle` (0.10, a large area), `tint` (0.14, a pill or a tile) or `tintStrong` (0.22, pressed); a line around it is `outlineTone` (0.35). No other opacity of a tone.
+- Exceptions, all in the theme or named in the guard: WARP's orange (`AppColors.warp`), the networks' own marks, and a QR code, which scanners need dark on white.
 - An icon that only decorates is neutral or `accent`. A tool's state is in its pill, not in its icon: an amber icon reads as a fault.
 - Status always has a word or an icon too, never the color alone.
 - Text is at least 4.5:1 on what it is on, an icon or a line that carries meaning 3:1.
@@ -85,6 +86,9 @@ Inter, with Vazirmatn behind it. The two densities are chosen by the context.
 | Something is wrong here | `SprAlert`, with what can be done about it |
 | Nothing here, not yet here | `SprEmptyState`, `SprSkeleton` |
 | An action | `SprButton`; at most one solid one per screen or dialog |
+| How far something is | `SprProgressBar` |
+| Several values, each on or off | `SprChoiceChip` |
+| One of a list | `SprRadioMark` at the start of its row, and the row's tint |
 
 Every one that can be used has rest, hover, pressed, focused and disabled, and busy or selected where it applies.
 
@@ -94,6 +98,8 @@ Every one that can be used has rest, hover, pressed, focused and disabled, and b
 - Do use `EdgeInsetsDirectional` and `AlignmentDirectional`: Persian mirrors the page. Addresses, amounts and times stay left to right.
 - Do reserve the room for what comes and goes, so that a new number or state moves nothing.
 - Do draw rolling text with `SprRollText`, never `TextRoller` itself: it keeps the old widths of its letters when the text size changes.
+- Do show where the keyboard is: `focusRing`, or `ring:` on an `SprPressable` whose whole box is the target.
+- Do stack a button under its text when `context.isCompact` and `context.isLargeText`, rather than squeeze either.
 - Don't make hover the only way to find an action.
 - Don't add a gradient, a blur, a glow or a shadow to a card.
 - Don't use green for download or amber for upload: they mean protected and attention.
