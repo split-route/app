@@ -390,7 +390,7 @@ class DetailCard extends StatelessWidget {
     radius: Radii.card,
     padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
     child: AnimatedSize(
-      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : kMed,
+      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.medium,
       curve: Curves.easeOut,
       alignment: Alignment.topCenter,
       child: SelectionArea(

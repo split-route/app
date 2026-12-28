@@ -77,7 +77,7 @@ class RuleActionField extends StatelessWidget {
           onChanged: (a) => onPick(a, a == action ? serverId : null),
         ),
         AnimatedSize(
-          duration: kFast,
+          duration: Motion.fast,
           alignment: Alignment.topCenter,
           child: Padding(
             padding: const EdgeInsets.only(top: 14, bottom: 8),

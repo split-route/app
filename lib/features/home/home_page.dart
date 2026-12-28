@@ -556,7 +556,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
           // Slides out from under the card's content, and back.
           AnimatedSwitcher(
-            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : kMed,
+            duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.medium,
             switchInCurve: Curves.easeOut,
             switchOutCurve: Curves.easeIn,
             transitionBuilder: (child, a) => SizeTransition(sizeFactor: a, alignment: Alignment.bottomCenter, child: FadeTransition(opacity: a, child: child)),
@@ -662,7 +662,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     return SprPressable(
       onTap: onTap,
       builder: (context, hover, _, _) => AnimatedContainer(
-        duration: kMed,
+        duration: Motion.medium,
         color: hover ? context.c.hover : Colors.transparent,
         child: childFor?.call(hover) ?? child,
       ),

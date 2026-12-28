@@ -200,11 +200,11 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
             const SizedBox(height: 18),
           ],
           AnimatedSize(
-            duration: kMed,
+            duration: Motion.medium,
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
             child: AnimatedSwitcher(
-              duration: kFast,
+              duration: Motion.fast,
               child: KeyedSubtree(
                 key: ValueKey(_tab),
                 child: switch (_tab) {
@@ -241,7 +241,7 @@ class _AddServersDialogState extends ConsumerState<_AddServersDialog> {
                             children: [
                               AnimatedRotation(
                                 turns: _advanced ? (context.isRtl ? -0.25 : 0.25) : 0,
-                                duration: kFast,
+                                duration: Motion.fast,
                                 child: const SprChevron(size: 14),
                               ),
                               const SizedBox(width: 6),

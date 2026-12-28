@@ -513,7 +513,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
               final on = picked.contains(v);
               final c = context.c;
               return AnimatedContainer(
-                duration: kFast,
+                duration: Motion.fast,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(color: on ? c.accent.withValues(alpha: 0.16) : (hover ? c.hover : c.control), borderRadius: BorderRadius.circular(14)),
                 child: Text(label?.call(v) ?? v, style: AppText.mono(12, 600).copyWith(color: on ? c.accent : c.inkSecondary)),
@@ -961,7 +961,7 @@ class _FoldState extends State<_Fold> {
           SprPressable(
             onTap: () => setState(() => _open = !_open),
             builder: (context, hover, _, _) => AnimatedContainer(
-              duration: kFast,
+              duration: Motion.fast,
               color: hover ? c.hover : Colors.transparent,
               padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
               child: Row(children: [
@@ -973,12 +973,12 @@ class _FoldState extends State<_Fold> {
                     child: Text('${widget.count}', style: fontStyle(11.5, 600, c.accent)),
                   ),
                 const SizedBox(width: 8),
-                AnimatedRotation(turns: _open ? 0.5 : 0, duration: kFast, child: Icon(LucideIcons.chevronDown, size: 16, color: c.inkSecondary)),
+                AnimatedRotation(turns: _open ? 0.5 : 0, duration: Motion.fast, child: Icon(LucideIcons.chevronDown, size: 16, color: c.inkSecondary)),
               ]),
             ),
           ),
           AnimatedSize(
-            duration: kFast,
+            duration: Motion.fast,
             alignment: Alignment.topCenter,
             child: _open ? Padding(padding: const EdgeInsets.fromLTRB(14, 4, 14, 4), child: widget.child) : const SizedBox(width: double.infinity),
           ),
@@ -1123,7 +1123,7 @@ class _RouteTestFormState extends ConsumerState<RouteTestForm> {
           SprButton(l.routeTestAsk, kind: SprButtonKind.solid, busy: _slow, height: 36, onPressed: _run),
         ]),
         AnimatedSize(
-          duration: kMed,
+          duration: Motion.medium,
           alignment: Alignment.topCenter,
           child: _result == null
               ? const SizedBox(width: double.infinity)
@@ -1208,7 +1208,7 @@ class _AppPickerState extends ConsumerState<_AppPicker> {
         widget.onChanged();
       },
       builder: (context, hover, _, _) => AnimatedContainer(
-        duration: kFast,
+        duration: Motion.fast,
         height: 48,
         decoration: BoxDecoration(color: hover ? c.hover : Colors.transparent, borderRadius: BorderRadius.circular(Radii.row)),
         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -1277,7 +1277,7 @@ class _CopyButton extends StatelessWidget {
         context,
         focused,
         AnimatedContainer(
-          duration: kFast,
+          duration: Motion.fast,
           width: 28,
           height: 28,
           decoration: BoxDecoration(color: hover || pressed ? c.hover : c.hover.withValues(alpha: 0), borderRadius: BorderRadius.circular(Radii.row)),

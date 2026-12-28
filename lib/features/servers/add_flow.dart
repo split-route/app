@@ -325,7 +325,7 @@ class HowRow extends StatelessWidget {
       semanticLabel: label,
       // The same states as the other sheets' rows: the pressed fill on a touch, the hover fill under a mouse or the keyboard's focus.
       builder: (_, hover, pressed, focused) => AnimatedContainer(
-        duration: kFast,
+        duration: Motion.fast,
         margin: const EdgeInsets.symmetric(vertical: 2),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         decoration: BoxDecoration(color: pressed ? c.control : (hover || focused ? c.hover : Colors.transparent), borderRadius: BorderRadius.circular(12)),

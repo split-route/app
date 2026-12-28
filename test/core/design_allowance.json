@@ -1,0 +1,306 @@
+{
+ "core/widgets/app_menu.dart": {
+  "color": 2,
+  "alpha": 2,
+  "radius": 4,
+  "style": 6,
+  "fontSize": 1,
+  "duration": 1
+ },
+ "core/widgets/basics.dart": {
+  "alpha": 13,
+  "radius": 7,
+  "color": 5,
+  "style": 10,
+  "duration": 2
+ },
+ "core/widgets/controls.dart": {
+  "style": 8,
+  "radius": 4,
+  "color": 2,
+  "alpha": 2
+ },
+ "core/widgets/dialogs.dart": {
+  "style": 7,
+  "fontSize": 1,
+  "radius": 2,
+  "color": 2,
+  "duration": 1
+ },
+ "core/widgets/page_scaffold.dart": {
+  "style": 8,
+  "duration": 1,
+  "fontWeight": 1
+ },
+ "core/widgets/site_icon.dart": {
+  "alpha": 1,
+  "style": 1
+ },
+ "core/widgets/swipe_actions.dart": {
+  "duration": 1,
+  "color": 1,
+  "style": 1,
+  "fontSize": 1
+ },
+ "core/widgets/theme_reveal.dart": {
+  "duration": 1
+ },
+ "core/widgets/toast.dart": {
+  "duration": 2,
+  "radius": 1,
+  "style": 1
+ },
+ "core/widgets/window_drag_zone.dart": {
+  "duration": 1
+ },
+ "features/connections/connections_page.dart": {
+  "style": 6,
+  "alpha": 1
+ },
+ "features/home/exits_dialog.dart": {
+  "style": 5
+ },
+ "features/home/home_page.dart": {
+  "radius": 2,
+  "style": 4,
+  "alpha": 4,
+  "duration": 4
+ },
+ "features/home/home_widgets.dart": {
+  "duration": 4,
+  "alpha": 7,
+  "style": 15,
+  "radius": 4,
+  "fontSize": 1
+ },
+ "features/more/approval_dialog.dart": {
+  "style": 2
+ },
+ "features/more/control_page.dart": {
+  "style": 17,
+  "fontSize": 2,
+  "alpha": 4,
+  "radius": 1,
+  "fontWeight": 1
+ },
+ "features/more/diagnosis_page.dart": {
+  "alpha": 1,
+  "style": 10,
+  "radius": 1
+ },
+ "features/more/history.dart": {
+  "radius": 1
+ },
+ "features/more/leak_page.dart": {
+  "radius": 1,
+  "duration": 3,
+  "style": 7
+ },
+ "features/more/more_page.dart": {
+  "alpha": 2,
+  "radius": 4,
+  "style": 7,
+  "fontWeight": 1
+ },
+ "features/more/security_page.dart": {
+  "style": 1
+ },
+ "features/more/speed_page.dart": {
+  "style": 7,
+  "duration": 2,
+  "alpha": 2
+ },
+ "features/more/speed_widgets.dart": {
+  "duration": 6,
+  "alpha": 7,
+  "style": 17
+ },
+ "features/more/text_report.dart": {
+  "style": 1
+ },
+ "features/more/threats_page.dart": {
+  "style": 5,
+  "radius": 1
+ },
+ "features/more/warp_find.dart": {
+  "style": 4,
+  "radius": 1,
+  "alpha": 1
+ },
+ "features/more/warp_page.dart": {
+  "duration": 5,
+  "style": 11,
+  "fontSize": 1,
+  "radius": 2,
+  "color": 3,
+  "alpha": 1
+ },
+ "features/onboarding/onboarding_page.dart": {
+  "duration": 2,
+  "style": 5,
+  "fontSize": 1,
+  "fontWeight": 1,
+  "alpha": 6,
+  "color": 1,
+  "radius": 1
+ },
+ "features/routing/add_to_rule.dart": {
+  "style": 5,
+  "fontWeight": 1,
+  "radius": 1,
+  "alpha": 1
+ },
+ "features/routing/routing_page.dart": {
+  "style": 10,
+  "radius": 2,
+  "alpha": 1
+ },
+ "features/routing/rule_dialogs.dart": {
+  "style": 31,
+  "alpha": 4,
+  "radius": 5,
+  "duration": 1
+ },
+ "features/routing/rule_parts.dart": {
+  "style": 5
+ },
+ "features/servers/add_flow.dart": {
+  "radius": 3,
+  "style": 5
+ },
+ "features/servers/auto_select.dart": {
+  "color": 4,
+  "alpha": 3,
+  "style": 8
+ },
+ "features/servers/connection_card.dart": {
+  "style": 3,
+  "duration": 2,
+  "alpha": 1,
+  "radius": 2,
+  "fontWeight": 1,
+  "color": 1
+ },
+ "features/servers/ovpn_import.dart": {
+  "radius": 1,
+  "style": 4,
+  "fontWeight": 1
+ },
+ "features/servers/server_dialogs.dart": {
+  "style": 7,
+  "fontWeight": 1
+ },
+ "features/servers/server_editor.dart": {
+  "style": 2
+ },
+ "features/servers/server_form_view.dart": {
+  "style": 9,
+  "alpha": 1,
+  "radius": 1,
+  "fontWeight": 2
+ },
+ "features/servers/server_group_panel.dart": {
+  "style": 4,
+  "alpha": 2,
+  "duration": 1
+ },
+ "features/servers/server_row.dart": {
+  "alpha": 3,
+  "style": 3,
+  "fontWeight": 1,
+  "radius": 1,
+  "color": 1
+ },
+ "features/servers/servers_page.dart": {
+  "style": 1
+ },
+ "features/servers/share_dialog.dart": {
+  "radius": 2,
+  "style": 3,
+  "color": 1
+ },
+ "features/servers/sign_in.dart": {
+  "style": 2
+ },
+ "features/servers/unsafe_server.dart": {
+  "style": 5
+ },
+ "features/servers/warp_server.dart": {
+  "style": 3
+ },
+ "features/settings/about_page.dart": {
+  "color": 1,
+  "style": 3
+ },
+ "features/settings/backup_section.dart": {
+  "style": 2
+ },
+ "features/settings/dns_list_row.dart": {
+  "style": 6
+ },
+ "features/settings/hotkeys_section.dart": {
+  "style": 2
+ },
+ "features/settings/licenses_page.dart": {
+  "style": 2,
+  "fontWeight": 1
+ },
+ "features/settings/links_section.dart": {
+  "style": 3
+ },
+ "features/settings/logs_page.dart": {
+  "style": 2,
+  "alpha": 1
+ },
+ "features/settings/proxy_section.dart": {
+  "style": 1
+ },
+ "features/settings/settings_tabs.dart": {
+  "duration": 2
+ },
+ "features/shared/actions.dart": {
+  "style": 1
+ },
+ "features/shared/update_widgets.dart": {
+  "duration": 3,
+  "alpha": 2,
+  "style": 2,
+  "color": 1
+ },
+ "features/shared/whats_new_dialog.dart": {
+  "style": 3
+ },
+ "features/shell/bottom_nav.dart": {
+  "color": 11,
+  "alpha": 6,
+  "radius": 2,
+  "duration": 2,
+  "style": 1
+ },
+ "features/shell/sidebar.dart": {
+  "duration": 4,
+  "style": 5,
+  "radius": 1,
+  "color": 1,
+  "alpha": 1
+ },
+ "features/statistics/statistics_page.dart": {
+  "style": 20,
+  "alpha": 18,
+  "color": 2,
+  "radius": 2,
+  "duration": 3,
+  "fontSize": 1
+ },
+ "features/statistics/usage_card.dart": {
+  "style": 9,
+  "fontSize": 1,
+  "radius": 1
+ },
+ "features/upgrade/wait_page.dart": {
+  "style": 3,
+  "duration": 5,
+  "color": 2,
+  "alpha": 2
+ }
+}

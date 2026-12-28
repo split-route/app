@@ -68,7 +68,7 @@ class _AddToRuleState extends ConsumerState<_AddToRule> {
     _justOpened = false;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final box = _newBox.currentContext;
-      if (box != null) unawaited(Scrollable.ensureVisible(box, duration: kMed, curve: Curves.easeOutCubic, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd));
+      if (box != null) unawaited(Scrollable.ensureVisible(box, duration: Motion.medium, curve: Curves.easeOutCubic, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd));
     });
   }
 
@@ -201,7 +201,7 @@ class _AddToRuleState extends ConsumerState<_AddToRule> {
         if (_step == _Step.make) SprButton(l.save, kind: SprButtonKind.solid, busy: _busy != null, onPressed: _save),
       ],
       child: AnimatedSize(
-        duration: kFast,
+        duration: Motion.fast,
         onEnd: _reveal,
         alignment: Alignment.topCenter,
         child: Column(
@@ -358,7 +358,7 @@ class _AddToRuleState extends ConsumerState<_AddToRule> {
                 label: l.ruleStartNew,
                 help: l.ruleStartNewHelp,
                 inset: 14,
-                end: AnimatedRotation(turns: showNew ? 0.5 : 0, duration: kFast, child: end(LucideIcons.chevronDown, c.accent)),
+                end: AnimatedRotation(turns: showNew ? 0.5 : 0, duration: Motion.fast, child: end(LucideIcons.chevronDown, c.accent)),
                 onTap: () => setState(() => _newOpen = _justOpened = !showNew),
               ),
             ),
@@ -421,7 +421,7 @@ class _Choice extends StatelessWidget {
               left: inset > 0 ? 4 : -8,
               right: inset > 0 ? 4 : -8,
               child: AnimatedContainer(
-                duration: kFast,
+                duration: Motion.fast,
                 margin: EdgeInsets.symmetric(vertical: inset > 0 ? 4 : 0),
                 decoration: BoxDecoration(color: hover || pressed || focused ? c.hover : c.hover.withValues(alpha: 0), borderRadius: BorderRadius.circular(Radii.row)),
               ),

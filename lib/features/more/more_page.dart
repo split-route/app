@@ -180,7 +180,7 @@ class _Pill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-    duration: kMed,
+    duration: Motion.medium,
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(color: tone.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
     child: SprFadeText(text, style: AppText.secondary.copyWith(color: tone, fontWeight: FontWeight.w600)),
@@ -202,7 +202,7 @@ class _Checks extends ConsumerWidget {
         children: [
           for (final step in CheckStep.values)
             AnimatedContainer(
-              duration: kMed,
+              duration: Motion.medium,
               width: 6,
               height: 16,
               decoration: BoxDecoration(
@@ -460,7 +460,7 @@ class _Site extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(name, style: AppText.bodyStrong.copyWith(color: hover ? c.accentDeep : c.accent)),
+              Text(name, style: AppText.bodyStrong.copyWith(color: hover ? c.ink : c.accentText)),
               const SizedBox(width: 5),
               Icon(LucideIcons.externalLink, size: 13, color: c.inkSecondary),
             ],

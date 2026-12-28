@@ -618,7 +618,7 @@ class _ActionChip extends StatelessWidget {
         onTap: onTap,
         semanticLabel: action.label,
         builder: (context, hover, pressed, _) => AnimatedContainer(
-          duration: kFast,
+          duration: Motion.fast,
           width: side,
           height: side,
           alignment: Alignment.center,

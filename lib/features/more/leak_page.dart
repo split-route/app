@@ -87,14 +87,14 @@ class LeakStrip extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         AnimatedSize(
-          duration: kFast,
+          duration: Motion.fast,
           alignment: AlignmentDirectional.centerStart,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (mark != null || state.running)
                 AnimatedSwitcher(
-                  duration: kMed,
+                  duration: Motion.medium,
                   child: mark != null
                       ? Icon(mark.$1, key: ValueKey(a!.verdict), size: 14, color: mark.$2)
                       : Padding(
@@ -239,7 +239,7 @@ class _Verdict extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         AnimatedSize(
-          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : kMed,
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.medium,
           curve: Curves.easeOut,
           alignment: AlignmentDirectional.topStart,
           child: Semantics(

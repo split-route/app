@@ -650,7 +650,7 @@ class _Row extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           ProgramIcon(words.app(info), known: info.app.isNotEmpty, size: 22),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: Space.hair),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
@@ -670,7 +670,11 @@ class _Row extends ConsumerWidget {
                   children: [
                     Text(_Words.title(info), textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong.copyWith(color: c.ink)),
                     const SizedBox(height: 1),
-                    Text([words.sender(info), words.rule(info)].where((s) => s.isNotEmpty).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+                    // Empty, it still takes its line, so that every row is as tall as the others.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: MediaQuery.textScalerOf(context).scale(small.fontSize!) * small.height!),
+                      child: Text([words.sender(info), words.rule(info)].where((s) => s.isNotEmpty).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+                    ),
                   ],
                 ),
               ),

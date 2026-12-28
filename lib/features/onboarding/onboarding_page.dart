@@ -275,7 +275,7 @@ class _ThemeChoice extends StatelessWidget {
           child: Column(
             children: [
               AnimatedContainer(
-                duration: kMed,
+                duration: Motion.medium,
                 curve: Curves.easeOut,
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
@@ -308,7 +308,7 @@ class _ThemeChoice extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   AnimatedContainer(
-                    duration: kMed,
+                    duration: Motion.medium,
                     width: 16,
                     height: 16,
                     decoration: BoxDecoration(
@@ -438,7 +438,7 @@ class _ServiceRow extends ConsumerWidget {
       subtitle: l.serviceRowNote,
       beside: true,
       trailing: AnimatedSwitcher(
-        duration: kMed,
+        duration: Motion.medium,
         child: Row(
           key: ValueKey(text),
           mainAxisSize: MainAxisSize.min,

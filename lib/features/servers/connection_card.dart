@@ -86,7 +86,7 @@ class ConnectionCard extends ConsumerWidget {
                           // Always there, connecting too: the card keeps its height. Another server fades in over the old name instead
                           // of replacing it at once.
                           child: AnimatedSwitcher(
-                            duration: kMed,
+                            duration: Motion.medium,
                             layoutBuilder: (current, previous) =>
                                 Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?current]),
                             child: Text(
@@ -150,7 +150,7 @@ class _ConnectPill extends StatelessWidget {
       onTap: onTap,
       semanticLabel: label,
       builder: (_, hover, _, _) => AnimatedContainer(
-        duration: kFast,
+        duration: Motion.fast,
         height: 32,
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: BoxDecoration(
@@ -191,7 +191,7 @@ class _SwitchIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return AnimatedContainer(
-      duration: kMed,
+      duration: Motion.medium,
       width: size,
       height: size,
       decoration: BoxDecoration(
@@ -199,7 +199,7 @@ class _SwitchIcon extends StatelessWidget {
         color: on ? tone : c.control,
       ),
       child: AnimatedSwitcher(
-        duration: kMed,
+        duration: Motion.medium,
         transitionBuilder: (child, a) => ScaleTransition(
           scale: a,
           child: FadeTransition(opacity: a, child: child),

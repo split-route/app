@@ -174,7 +174,7 @@ class ServerGroupPanel extends ConsumerWidget {
                         children: [
                           AnimatedRotation(
                             turns: collapsed ? 0 : 0.25,
-                            duration: kFast,
+                            duration: Motion.fast,
                             child: Icon(
                               Directionality.of(context) == TextDirection.rtl
                                   ? LucideIcons.chevronLeft
@@ -259,7 +259,7 @@ class ServerGroupPanel extends ConsumerWidget {
             ),
           ),
           AnimatedSize(
-            duration: kMed,
+            duration: Motion.medium,
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
             child: collapsed

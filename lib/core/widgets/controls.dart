@@ -126,7 +126,7 @@ class SprSelect<T> extends StatelessWidget {
         entries: entries,
         onSelected: onChanged,
         builder: (context, open, hover) => AnimatedContainer(
-          duration: kFast,
+          duration: Motion.fast,
           width: width,
           height: field ? fieldHeight(context) : height,
           padding: EdgeInsetsDirectional.only(start: field ? 15 : 12, end: field ? 12 : 8),
@@ -160,7 +160,7 @@ class SprSelect<T> extends StatelessWidget {
               const SizedBox(width: 4),
               AnimatedRotation(
                 turns: open ? 0.5 : 0,
-                duration: kFast,
+                duration: Motion.fast,
                 child: Icon(LucideIcons.chevronDown, size: 15, color: c.inkSecondary),
               ),
             ],
@@ -208,7 +208,7 @@ class SprSegmentTabs<T> extends StatelessWidget {
           return Stack(
             children: [
               AnimatedPositionedDirectional(
-                duration: kMed,
+                duration: Motion.medium,
                 curve: Curves.easeOutCubic,
                 start: startOf(i),
                 width: wide,
@@ -224,7 +224,7 @@ class SprSegmentTabs<T> extends StatelessWidget {
               ),
               for (var k = 0; k < options.length; k++)
                 AnimatedPositionedDirectional(
-                  duration: kMed,
+                  duration: Motion.medium,
                   curve: Curves.easeOutCubic,
                   start: startOf(k),
                   width: widthOf(k),
@@ -285,7 +285,7 @@ class SprSegmentTabs<T> extends StatelessWidget {
                 children: [
                   AnimatedPositionedDirectional(
                     // Under a finger it follows at once.
-                    duration: position == null ? kMed : Duration.zero,
+                    duration: position == null ? Motion.medium : Duration.zero,
                     curve: Curves.easeOutCubic,
                     start: w * (position ?? i).clamp(0, options.length - 1),
                     width: w,
@@ -344,7 +344,7 @@ class SprSegmentTabs<T> extends StatelessWidget {
                                     ),
                                   ),
                                 AnimatedDefaultTextStyle(
-                                  duration: kFast,
+                                  duration: Motion.fast,
                                   style: (o == selected ? AppText.bodyStrong : AppText.body).copyWith(color: o == selected ? c.ink : c.inkSecondary),
                                   child: Text(label(o), maxLines: 1, overflow: TextOverflow.ellipsis),
                                 ),

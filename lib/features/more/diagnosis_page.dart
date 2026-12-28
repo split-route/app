@@ -135,7 +135,7 @@ class _DiagnosisPageState extends ConsumerState<DiagnosisPage> {
           child: Row(
             children: [
               AnimatedContainer(
-                duration: kMed,
+                duration: Motion.medium,
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(color: tone.withValues(alpha: 0.12), shape: BoxShape.circle),
@@ -162,7 +162,7 @@ class _DiagnosisPageState extends ConsumerState<DiagnosisPage> {
           ),
         ),
         AnimatedSize(
-          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : kMed,
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.medium,
           curve: Curves.easeOut,
           alignment: Alignment.topCenter,
           child: d.searching || d.fixes.isNotEmpty || d.done && d.total > 0 && finding != null ? Padding(padding: const EdgeInsets.only(top: 12), child: _Fixes(d)) : const SizedBox(width: double.infinity),
@@ -314,7 +314,7 @@ class _Row extends StatelessWidget {
           SizedBox.square(
             dimension: 18,
             child: AnimatedSwitcher(
-              duration: kMed,
+              duration: Motion.medium,
               child: check.mark == CheckMark.running
                   ? CircularProgressIndicator(key: const ValueKey('running'), strokeWidth: 2, color: c.accent)
                   : Icon(icon, key: ValueKey(check.mark), size: 18, color: check.mark == CheckMark.waiting ? c.hairline : color),

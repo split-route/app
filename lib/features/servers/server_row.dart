@@ -130,7 +130,7 @@ class ServerRow extends ConsumerWidget {
             .select(server.id), // a sign-in is asked for when it connects
         semanticLabel: server.name,
         builder: (context, hover, pressed, focused) => AnimatedContainer(
-          duration: kFast,
+          duration: Motion.fast,
           // The selected row: a clear tint (a bar would mix with Auto's gold one), a little more under the pointer.
           color: selected
               ? c.accent.withValues(alpha: hover ? 0.16 : 0.12)
@@ -291,7 +291,7 @@ class _ActiveMark extends StatelessWidget {
       onTap: onTap,
       semanticLabel: label,
       builder: (_, hover, _, _) => AnimatedContainer(
-        duration: kFast,
+        duration: Motion.fast,
         width: 16,
         height: 16,
         alignment: Alignment.center,
@@ -307,7 +307,7 @@ class _ActiveMark extends StatelessWidget {
           ),
         ),
         child: AnimatedContainer(
-          duration: kFast,
+          duration: Motion.fast,
           width: active ? 10 : 0,
           height: active ? 10 : 0,
           decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle),

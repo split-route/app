@@ -157,7 +157,7 @@ class AutoRow extends ConsumerWidget {
         onTap: () => ref.read(serversProvider.notifier).selectAuto(groupId),
         semanticLabel: l.autoName,
         builder: (context, hover, pressed, focused) => AnimatedContainer(
-          duration: kFast,
+          duration: Motion.fast,
           color: selected ? c.accent.withValues(alpha: hover ? 0.16 : 0.12) : (hover ? c.hover : Colors.transparent), // as a selected server's row
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
@@ -202,7 +202,7 @@ class _Mark extends StatelessWidget {
       onTap: onTap,
       semanticLabel: AppL10n.of(context).autoName,
       builder: (_, hover, _, _) => AnimatedContainer(
-        duration: kFast,
+        duration: Motion.fast,
         width: 16,
         height: 16,
         decoration: BoxDecoration(shape: BoxShape.circle, // The same colors as a server row's radio.

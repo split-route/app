@@ -143,7 +143,7 @@ class _FindDialogState extends ConsumerState<_FindDialog> {
                 return SprPressable(
                   onTap: () => setState(() => _picked = e),
                   builder: (context, hover, _, _) => AnimatedContainer(
-                    duration: kFast,
+                    duration: Motion.fast,
                     height: 44,
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     decoration: BoxDecoration(color: on ? c.accent.withValues(alpha: 0.1) : (hover ? c.hover : Colors.transparent), borderRadius: BorderRadius.circular(Radii.row)),

@@ -132,7 +132,7 @@ class _WarpSetupState extends ConsumerState<_WarpSetup> {
           const SizedBox(height: 12)],
           Text(_license ? l.warpLicenseNote : l.warpSetupFreeDesc, style: AppText.secondary.copyWith(color: c.inkSecondary)),
           AnimatedSize(
-            duration: kMed,
+            duration: Motion.medium,
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
             child: Column(

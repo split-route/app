@@ -77,7 +77,7 @@ class WarpPage extends ConsumerWidget {
       centerVertically: account == null,
       children: [
         AnimatedSwitcher(
-          duration: MediaQuery.of(context).disableAnimations ? Duration.zero : kMed,
+          duration: MediaQuery.of(context).disableAnimations ? Duration.zero : Motion.medium,
           layoutBuilder: (now, before) => Stack(alignment: Alignment.topCenter, children: [...before, ?now]),
           child: account == null ? _Welcome(busy: busy, onFree: () => begin(license: false), onLicense: () => begin(license: true)) : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             SprPanel(
@@ -204,7 +204,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                             excluding: p != _place,
                             child: AnimatedOpacity(
                               opacity: p == _place ? 1 : 0,
-                              duration: kMed,
+                              duration: Motion.medium,
                               child: Text(
                                 switch (p) { 'after' => l.warpUseAfterDesc, 'before' => l.warpUseBeforeDesc, _ => l.warpUseAloneDesc },
                                 textAlign: TextAlign.center,

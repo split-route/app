@@ -77,7 +77,7 @@ class _SpeedPageState extends ConsumerState<SpeedPage> {
         ),
         const SizedBox(height: 16),
         AnimatedSize(
-          duration: still ? Duration.zero : kMed,
+          duration: still ? Duration.zero : Motion.medium,
           curve: Curves.easeOut,
           alignment: Alignment.topCenter,
           child: Column(
@@ -175,7 +175,7 @@ class _Dial extends ConsumerWidget {
       ],
     );
     final button = AnimatedSwitcher(
-      duration: still ? Duration.zero : kMed,
+      duration: still ? Duration.zero : Motion.medium,
       child: run == null
           ? const SizedBox.shrink()
           : state.running
@@ -403,7 +403,7 @@ class _StartButtonState extends State<_StartButton> with SingleTickerProviderSta
                   child: ScaleTransition(
                     scale: _scale,
                     child: AnimatedContainer(
-                      duration: kFast,
+                      duration: Motion.fast,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: c.accent.withValues(alpha: pressed ? .18 : (hover ? .1 : 0)),

@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/platform.dart' show isDesktop;
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
-import '../../core/widgets/basics.dart';
 import '../../core/widgets/window_drag_zone.dart';
 
 enum WaitStage { running, done, failed }
@@ -46,7 +45,7 @@ class WaitPage extends StatelessWidget {
                   const SizedBox(height: Space.s),
                   _Fading(body, style: AppText.body.copyWith(color: c.inkSecondary, height: 1.5)),
                   AnimatedSize(
-                    duration: still ? Duration.zero : kMed,
+                    duration: still ? Duration.zero : Motion.medium,
                     curve: Curves.easeOut,
                     child: actions.isNotEmpty
                         ? Padding(
@@ -104,7 +103,7 @@ class _Steps extends StatelessWidget {
     Widget mark(int i) => SizedBox.square(
       dimension: size,
       child: AnimatedSwitcher(
-        duration: still ? Duration.zero : kMed,
+        duration: still ? Duration.zero : Motion.medium,
         transitionBuilder: (child, a) => ScaleTransition(scale: a, child: FadeTransition(opacity: a, child: child)),
         child: i < step
             ? Container(
@@ -130,7 +129,7 @@ class _Steps extends StatelessWidget {
                 Row(children: [line(i > 0, i <= step), const SizedBox(width: 6), mark(i), const SizedBox(width: 6), line(i < steps.length - 1, i < step)]),
                 const SizedBox(height: Space.s),
                 AnimatedDefaultTextStyle(
-                  duration: still ? Duration.zero : kMed,
+                  duration: still ? Duration.zero : Motion.medium,
                   style: AppText.secondary.copyWith(color: i <= step ? c.ink : c.inkSecondary),
                   child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),

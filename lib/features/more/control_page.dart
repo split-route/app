@@ -109,7 +109,7 @@ class _Hero extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
                 child: Column(children: [
                   AnimatedSize(
-                    duration: still ? Duration.zero : kMed,
+                    duration: still ? Duration.zero : Motion.medium,
                     curve: Curves.easeOut,
                     alignment: Alignment.topCenter,
                     child: !on
@@ -131,7 +131,7 @@ class _Hero extends StatelessWidget {
               ),
               // Only means something while the server is on.
               AnimatedSize(
-                duration: still ? Duration.zero : kMed,
+                duration: still ? Duration.zero : Motion.medium,
                 curve: Curves.easeOut,
                 alignment: Alignment.topCenter,
                 child: !on

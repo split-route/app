@@ -7,9 +7,6 @@ import '../responsive.dart';
 import '../theme/colors.dart';
 import '../theme/text_styles.dart';
 
-const kFast = Duration(milliseconds: 160);
-const kMed = Duration(milliseconds: 240);
-
 /// A rule between rows.
 class SprHairline extends StatelessWidget {
   const SprHairline({super.key, this.indent = 0});
@@ -43,7 +40,7 @@ class SprPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return AnimatedContainer(
-      duration: kMed,
+      duration: Motion.medium,
       curve: Curves.easeOut,
       padding: padding,
       clipBehavior: Clip.antiAlias,
@@ -177,7 +174,7 @@ class SprSwitch extends StatelessWidget {
             context,
             focused,
             AnimatedContainer(
-              duration: kFast,
+              duration: Motion.fast,
               curve: Curves.easeOut,
               width: 40,
               height: 24,
@@ -195,7 +192,7 @@ class SprSwitch extends StatelessWidget {
                       ),
               ),
               child: AnimatedContainer(
-                duration: kFast,
+                duration: Motion.fast,
                 width: pressed ? 20 : 18,
                 height: 18,
                 decoration: BoxDecoration(
@@ -282,7 +279,7 @@ class SprButton extends StatelessWidget {
           final bg = solid
               ? Color.lerp(
                   c.accent,
-                  c.accentDeep,
+                  c.accentFillHover,
                   pressed ? 0.7 : (hover ? 0.25 : 0),
                 )!
               : Color.alphaBlend(
@@ -293,7 +290,7 @@ class SprButton extends StatelessWidget {
             context,
             focused,
             AnimatedContainer(
-              duration: kFast,
+              duration: Motion.fast,
               height: height ?? (SprSheetButtons.of(context) ? 46 : (compact ? 28 : 40)),
               padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
               decoration: BoxDecoration(
@@ -444,7 +441,7 @@ class SprRoundButton extends StatelessWidget {
           context,
           focused,
           AnimatedContainer(
-            duration: kFast,
+            duration: Motion.fast,
             width: size,
             height: size,
             decoration: BoxDecoration(
@@ -456,7 +453,7 @@ class SprRoundButton extends StatelessWidget {
                   : solid
                   ? Color.lerp(
                       c.accent,
-                      c.accentDeep,
+                      c.accentFillHover,
                       pressed ? 0.7 : (hover ? 0.3 : 0),
                     )
                   : active
@@ -469,7 +466,7 @@ class SprRoundButton extends StatelessWidget {
                     ),
             ),
             child: AnimatedSwitcher(
-              duration: kFast,
+              duration: Motion.fast,
               child: busy
                   ? SizedBox(
                       key: const ValueKey('busy'),
@@ -517,7 +514,7 @@ class SprIconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-    duration: kMed,
+    duration: Motion.medium,
     width: size,
     height: size,
     decoration: BoxDecoration(
@@ -526,7 +523,7 @@ class SprIconTile extends StatelessWidget {
     ),
     child: Center(
       child: AnimatedSwitcher(
-        duration: kMed,
+        duration: Motion.medium,
         child: Icon(
           icon,
           key: ValueKey('$icon$tone'),
@@ -585,7 +582,7 @@ class _SprStatusPillState extends State<SprStatusPill>
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-    duration: kMed,
+    duration: Motion.medium,
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     decoration: BoxDecoration(
       color: widget.tone.withValues(alpha: 0.12),
@@ -597,7 +594,7 @@ class _SprStatusPillState extends State<SprStatusPill>
         FadeTransition(
           opacity: Tween(begin: 1.0, end: 0.25).animate(_ctl),
           child: AnimatedContainer(
-            duration: kMed,
+            duration: Motion.medium,
             width: 8,
             height: 8,
             decoration: BoxDecoration(
@@ -608,7 +605,7 @@ class _SprStatusPillState extends State<SprStatusPill>
         ),
         const SizedBox(width: 8),
         AnimatedSwitcher(
-          duration: kFast,
+          duration: Motion.fast,
           child: Text(
             widget.text,
             key: ValueKey(widget.text),
@@ -629,7 +626,7 @@ class SprChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-    duration: kMed,
+    duration: Motion.medium,
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
     child: Text(text, style: (mono ? AppText.mono(11.5, 500) : fontStyle(11, 500)).copyWith(color: tone)),
@@ -866,7 +863,7 @@ class SprRowHighlight extends StatelessWidget {
           top: inset,
           bottom: inset,
           child: AnimatedContainer(
-            duration: kFast,
+            duration: Motion.fast,
             decoration: BoxDecoration(color: on ? c.hover : c.hover.withValues(alpha: 0), borderRadius: BorderRadius.circular(Radii.row)),
           ),
         ),

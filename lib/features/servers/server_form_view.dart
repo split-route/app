@@ -141,7 +141,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
                   builder: (_, hover, _, _) {
                     final on = form.listOf(_c.opts, f.path).contains(v);
                     return AnimatedContainer(
-                      duration: kFast,
+                      duration: Motion.fast,
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(color: on ? c.accent.withValues(alpha: 0.16) : (hover ? c.hover : c.control), borderRadius: BorderRadius.circular(14)),
                       child: Text(v, style: AppText.mono(12, 600).copyWith(color: on ? c.accent : c.inkSecondary)),
@@ -258,7 +258,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
                 builder: (_, _, _, _) => Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(children: [
-                    AnimatedRotation(turns: _open.contains(key) ? (context.isRtl ? -0.25 : 0.25) : 0, duration: kFast, child: const SprChevron(size: 14)),
+                    AnimatedRotation(turns: _open.contains(key) ? (context.isRtl ? -0.25 : 0.25) : 0, duration: Motion.fast, child: const SprChevron(size: 14)),
                     const SizedBox(width: 6),
                     Text(l.advancedOptions, style: AppText.bodyStrong.copyWith(color: c.inkSecondary)),
                   ]),
@@ -290,7 +290,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
             focused,
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              child: Text(_asJson ? l.editAsForm : l.editAsJson, style: AppText.secondary.copyWith(color: hover ? c.accentLight : c.accent, fontWeight: FontWeight.w600)),
+              child: Text(_asJson ? l.editAsForm : l.editAsJson, style: AppText.secondary.copyWith(color: hover ? c.ink : c.accentText, fontWeight: FontWeight.w600)),
             ),
           ),
         ),

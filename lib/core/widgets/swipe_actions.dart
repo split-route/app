@@ -158,7 +158,7 @@ class _Button extends StatelessWidget {
           fit: BoxFit.scaleDown,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             AnimatedOpacity(
-              duration: kFast,
+              duration: Motion.fast,
               opacity: pressed ? 0.7 : 1,
               child: Container(
                 width: 30,

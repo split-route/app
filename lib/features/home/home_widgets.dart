@@ -139,7 +139,7 @@ class _PowerButtonState extends State<PowerButton> {
             semanticLabel: p == Phase.off || p == Phase.failed ? AppL10n.of(context).connect : AppL10n.of(context).disconnect,
             builder: (context, hover, pressed, focused) => AnimatedScale(
               scale: pressed ? 0.96 : 1,
-              duration: kFast,
+              duration: Motion.fast,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 300),
                 curve: Curves.easeOut,
@@ -253,7 +253,7 @@ class DetailRow extends StatelessWidget {
               children: [
                 // A plain cross-fade, the words aligned at the start so they don't shift while one replaces the other.
                 AnimatedSwitcher(
-                  duration: kFast,
+                  duration: Motion.fast,
                   layoutBuilder: (current, previous) => Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?current]),
                   child: Text(
                     label,
@@ -644,7 +644,7 @@ class LatencyBadge extends ConsumerWidget {
     final ms = ref.watch(latencyProvider.select((s) => s.result?.pingMs ?? 0));
     // Fades in when the first result lands, and out when it goes.
     return AnimatedSwitcher(
-      duration: kMed,
+      duration: Motion.medium,
       child: ms <= 0
           ? const SizedBox.shrink(key: ValueKey('none'))
           : SprChip('$ms ms', key: const ValueKey('ms'), tone: latencyTone(context.c, ms)),
@@ -676,7 +676,7 @@ class NavTile extends StatelessWidget {
           context,
           focused,
           AnimatedContainer(
-            duration: kFast,
+            duration: Motion.fast,
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: Color.alphaBlend(hover && onTap != null ? c.hover : Colors.transparent, c.surface),

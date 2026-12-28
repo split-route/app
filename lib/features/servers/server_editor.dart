@@ -138,7 +138,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
       // The reason is at the form's end, which may be out of sight.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final why = _whyKey.currentContext;
-        if (why != null) unawaited(Scrollable.ensureVisible(why, duration: kMed, alignment: 1));
+        if (why != null) unawaited(Scrollable.ensureVisible(why, duration: Motion.medium, alignment: 1));
       });
     }
   }

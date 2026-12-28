@@ -316,7 +316,7 @@ class _Slide extends StatelessWidget {
   // Not clipped here: what the slot has not opened to yet lies over the row's padding and past it, where the panel's rounded edge
   // clips it, so it slides in from the box's very edge (a clip here would cut it at the padding).
   Widget build(BuildContext context) => AnimatedContainer(
-      duration: kMed,
+      duration: Motion.medium,
       curve: Curves.easeOutCubic,
       width: open ? width : closedWidth,
       height: 36,
@@ -330,7 +330,7 @@ class _Slide extends StatelessWidget {
           ignoring: !open,
           child: ExcludeFocus(
             excluding: !open,
-            child: ExcludeSemantics(excluding: !open, child: AnimatedOpacity(duration: kFast, opacity: open ? 1 : 0, child: child)),
+            child: ExcludeSemantics(excluding: !open, child: AnimatedOpacity(duration: Motion.fast, opacity: open ? 1 : 0, child: child)),
           ),
         ),
       ),
@@ -344,7 +344,7 @@ class _RowHairline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedPadding(
-    duration: kMed,
+    duration: Motion.medium,
     curve: Curves.easeOutCubic,
     padding: EdgeInsetsDirectional.only(start: handles ? 72 : 50),
     child: const SprHairline(),
@@ -455,7 +455,7 @@ class _RuleRow extends ConsumerWidget {
           // editor is in its menu: a long press or a swipe).
           onTap: !context.isCompact ? edit : () => n.setEnabled(rule.id, !rule.enabled),
           builder: (context, hover, _, _) => AnimatedContainer(
-            duration: kFast,
+            duration: Motion.fast,
             color: hover ? c.hover : Colors.transparent,
             padding: const EdgeInsetsDirectional.fromSTEB(6, 10, 12, 10),
             child: Column(children: [
@@ -466,7 +466,7 @@ class _RuleRow extends ConsumerWidget {
                 Expanded(
                   // A rule turned off is dimmed: it is kept, and applies nothing.
                   child: AnimatedOpacity(
-                    duration: kFast,
+                    duration: Motion.fast,
                     opacity: rule.enabled ? 1 : 0.55,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(ruleTitle(l, rule), style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -587,7 +587,7 @@ class RuleActionMenu extends ConsumerWidget {
           const SizedBox(width: 6),
           Flexible(child: Text(text, style: fontStyle(12.5, 600, tone), maxLines: 1, overflow: TextOverflow.ellipsis)),
           const SizedBox(width: 2),
-          AnimatedRotation(turns: open ? 0.5 : 0, duration: kFast, child: Icon(LucideIcons.chevronDown, size: 14, color: tone)),
+          AnimatedRotation(turns: open ? 0.5 : 0, duration: Motion.fast, child: Icon(LucideIcons.chevronDown, size: 14, color: tone)),
         ]),
       ),
     );

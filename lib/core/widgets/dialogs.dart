@@ -138,7 +138,7 @@ class _SheetDragState extends State<_SheetDrag> {
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-        duration: _held ? Duration.zero : kMed,
+        duration: _held ? Duration.zero : Motion.medium,
         curve: Curves.easeOutCubic,
         transform: Matrix4.translationValues(0, _y, 0),
         child: widget.child,
@@ -220,7 +220,7 @@ class SprCheckbox extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return AnimatedContainer(
-      duration: kFast,
+      duration: Motion.fast,
       width: 18,
       height: 18,
       decoration: BoxDecoration(

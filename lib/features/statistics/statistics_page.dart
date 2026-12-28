@@ -63,7 +63,7 @@ class _StatisticsPageState extends ConsumerState<StatisticsPage> {
       children: [
         // Slides down from above, with what is under it, and back.
         AnimatedSwitcher(
-          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : kMed,
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.medium,
           switchInCurve: Curves.easeOut,
           switchOutCurve: Curves.easeIn,
           transitionBuilder: (child, a) => SizeTransition(sizeFactor: a, alignment: Alignment.bottomCenter, child: FadeTransition(opacity: a, child: child)),
@@ -758,7 +758,7 @@ class _FadingTipState extends State<_FadingTip> {
         curve: Curves.easeOutCubic,
         builder: (context, now, _) => TweenAnimationBuilder<double>(
           tween: Tween(end: _shown && slot != null ? 1 : 0),
-          duration: still ? Duration.zero : kFast,
+          duration: still ? Duration.zero : Motion.fast,
           curve: Curves.easeOut,
           builder: (context, strength, _) {
             final at = Offset(widget.slotX(now.dx, plot), now.dy);

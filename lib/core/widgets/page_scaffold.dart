@@ -103,7 +103,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
   Widget _title(AppColors c) {
     final text = Text(widget.title!, style: AppText.title.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis);
     if (!widget.titleOnScroll) return text;
-    return AnimatedOpacity(opacity: _past ? 1 : 0, duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : kMed, child: text);
+    return AnimatedOpacity(opacity: _past ? 1 : 0, duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.medium, child: text);
   }
 
   @override
@@ -223,7 +223,7 @@ class SprSection extends StatelessWidget {
     final c = context.c;
     // A row that a switch above it shows or hides slides in or out.
     final rows = AnimatedSize(
-      duration: kFast,
+      duration: Motion.fast,
       alignment: Alignment.topCenter,
       clipBehavior: boxed ? Clip.hardEdge : Clip.none,
       child: Column(
@@ -378,7 +378,7 @@ class SprFormRow extends StatelessWidget {
       onTap: tap,
       builder: (context, hover, _, focused) => focusRing(context, focused, edge
           ? SprRowHighlight(on: hover, inset: 2, child: row)
-          : AnimatedContainer(duration: kFast, color: hover ? c.hover : Colors.transparent, child: row)),
+          : AnimatedContainer(duration: Motion.fast, color: hover ? c.hover : Colors.transparent, child: row)),
     );
   }
 }
