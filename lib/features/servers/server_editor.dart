@@ -138,7 +138,7 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
       // The reason is at the form's end, which may be out of sight.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final why = _whyKey.currentContext;
-        if (why != null) unawaited(Scrollable.ensureVisible(why, duration: kMed, alignment: 1));
+        if (why != null) unawaited(Scrollable.ensureVisible(why, duration: Motion.medium, alignment: 1));
       });
     }
   }
@@ -333,16 +333,16 @@ class _ServerEditorState extends ConsumerState<_ServerEditor> {
           if (context.isCompact)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: SprSheetButtons(child: Row(children: [Expanded(child: testButton), const SizedBox(width: 8), Expanded(child: deleteButton)])),
+              child: Row(children: [Expanded(child: testButton), const SizedBox(width: Space.s), Expanded(child: deleteButton)]),
             ),
           if (result?.why case final why? when why.isNotEmpty)
-            Padding(key: _whyKey, padding: const EdgeInsets.only(top: 10), child: Text(why, style: AppText.secondary.copyWith(color: c.danger))),
+            Padding(key: _whyKey, padding: const EdgeInsets.only(top: 10), child: Text(why, style: context.t.label.copyWith(color: c.danger))),
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(top: 12),
               child: Text(
                 _error!,
-                style: AppText.secondary.copyWith(color: c.danger),
+                style: context.t.label.copyWith(color: c.danger),
               ),
             ),
         ],

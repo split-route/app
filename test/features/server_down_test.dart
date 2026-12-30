@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
+import 'package:splitroute/core/widgets/basics.dart' show SprAlert;
 import 'package:splitroute/domain/snapshot_builder.dart' show autoMembers, autoMinServers;
-import 'package:splitroute/features/home/home_widgets.dart' show HomeAlert;
 import 'package:splitroute/features/shell/shell.dart';
 import 'package:splitroute/models/models.dart';
 import 'package:splitroute/state/app_state.dart';
@@ -75,7 +75,7 @@ Future<void> _end(WidgetTester t) async {
 }
 
 void main() {
-  final box = find.byType(HomeAlert);
+  final box = find.byType(SprAlert);
 
   testWidgets('in the app, turned off: a box on Home and no dialog, gone when the server answers, and back at once when it stops again', (t) async {
     final (app, id) = await _connected(t, auto: true);
@@ -100,7 +100,7 @@ void main() {
     expect(app.native.notices, isEmpty);
     await t.tap(find.text('Details'));
     await app.settle();
-    expect(app.c.read(navProvider).page, Destination.diagnosis);
+    expect(app.c.read(navProvider).page, Destination.check);
     await app.measured(id, ping: 80);
     await app.measured(id, down: true);
     expect(find.text(_title), findsNothing, reason: 'told a moment ago');

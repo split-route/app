@@ -1,7 +1,7 @@
 # Split Route app
 
-The cross-platform Flutter app for [Split Route](https://github.com/split-route). Desktop first (macOS, Windows, Linux). The macOS
-Swift app in `split-route/macos` is the reference for look and behavior.
+The cross-platform Flutter app for [Split Route](https://github.com/split-route). Desktop first (macOS, Windows, Linux).
+[`DESIGN.md`](DESIGN.md) is the reference for how it looks; the macOS Swift app in `split-route/macos` is where its behavior comes from.
 
 The app owns the data (a Drift database, the preferences, the secrets) and builds a snapshot of what the network layer should run;
 the privileged service (`splitrouted`, from [`split-route/core`](https://github.com/split-route/core)) runs it. They talk gRPC over a
@@ -35,8 +35,8 @@ in CI).
 
 | Path | What |
 |------|------|
-| `lib/core/theme/` | Palette (`AppColors`, the macOS app's tones), type scale (Inter, variable `wght` axis), `ThemeData` |
-| `lib/core/widgets/` | The design system's widgets, each prefixed `Spr` (Split Route): `SprPanel`, `SprSwitch`, `SprButton`, `SprRoundButton`, `SprChip`, `SprTextField`, `SprSelect`, `SprSegmentTabs`, `SprPageScaffold`, `SprDialog`, ... |
+| `lib/core/theme/` | Tokens (`tokens.dart`), palette (`AppColors`), type scale (`AppType`: Inter, variable `wght` axis, in two densities), `ThemeData` |
+| `lib/core/widgets/` | The design system's widgets, each prefixed `Spr` (Split Route): `SprPanel`, `SprSwitch`, `SprButton`, `SprRoundButton`, `SprCard`, `SprRow`, `SprPill`, `SprTextField`, `SprSelect`, `SprSegmentTabs`, `SprPageScaffold`, `SprDialog`, ... |
 | `lib/features/<page>/` | `home`, `servers`, `routing`, `statistics`, `settings` (general, advanced, about), `shell` (sidebar and page switch), `upgrade` (the page shown while data is upgraded) |
 | `lib/state/` | Riverpod: `services.dart` (database, service, sync), `app_state.dart` (connection, servers, rules, traffic, latency, statistics), `smart_select.dart`, `automation.dart`, `prefs.dart` (preferences, and `D`: what the person wants the service to run) |
 | `lib/domain/` | Pure logic with tests: `snapshot_builder.dart`, `sync.dart` (the push rules), `subscription_sync.dart`, `releases.dart`, `smart_select.dart`, `smart_lists.dart`, `server_form.dart` (the server editor's fields, a port of the Swift `ServerForm`), `resolver_address.dart`, `names.dart` (names are counted in UTF-8 bytes, as the service does), `automation.dart`, `stats.dart`, `updates.dart` |
@@ -51,12 +51,14 @@ in CI).
 ## Rules
 
 - Every user-facing string is in the ARB files. No literals in widgets (`l10n` keys, `AppL10n.of(context)`).
-- Colors come from `context.c` (`AppColors`), never raw values. Radii and spacing from `Radii` and `Space`.
+- The look follows [`DESIGN.md`](DESIGN.md): colors from `context.c` (`AppColors`), text styles from `context.t` (`AppType`), radii, spacing, icon
+  sizes and durations from `Radii`, `Space`, `IconSize` and `Motion`, never raw values. `test/core/design_tokens_test.dart` counts what is
+  left of those, per file, and the counts only go down.
 - Persian (RTL) must keep working: use `EdgeInsetsDirectional`, `AlignmentDirectional`, `start`/`end`.
 - Repeating motion only while it is visible and respects reduced motion.
 - Secrets (credentials, subscription addresses) never go in `shared_preferences`.
 - Import `package:material_ui/material_ui.dart`, not `package:flutter/material.dart` (deprecated in this Flutter).
-- A widget of the design system (`lib/core/widgets/`) is named `Spr<Name>`: it never clashes with Flutter's own (`SprChip`, not
+- A widget of the design system (`lib/core/widgets/`) is named `Spr<Name>`: it never clashes with Flutter's own (`SprCard`, not
   `Chip2`), and it reads as ours at the call site. Feature widgets are named for what they show (`ServerRow`), without the prefix.
 - Generated code (`*.g.dart`, `lib/l10n/app_localizations*.dart`, `lib/wire/`) is never edited and not linted; run its generator.
 

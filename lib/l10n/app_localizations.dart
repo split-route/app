@@ -5353,12 +5353,6 @@ abstract class AppL10n {
   /// **'Test'**
   String get routeTestAsk;
 
-  /// No description provided for @leakTest.
-  ///
-  /// In en, this message translates to:
-  /// **'Leak test'**
-  String get leakTest;
-
   /// No description provided for @speedStart.
   ///
   /// In en, this message translates to:
@@ -5437,18 +5431,6 @@ abstract class AppL10n {
   /// **'The service is too old for this test. Update it in Advanced settings.'**
   String get toolOldService;
 
-  /// No description provided for @leakStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Check for leaks'**
-  String get leakStart;
-
-  /// No description provided for @leakAgain.
-  ///
-  /// In en, this message translates to:
-  /// **'Check again'**
-  String get leakAgain;
-
   /// No description provided for @leakRunning.
   ///
   /// In en, this message translates to:
@@ -5509,41 +5491,17 @@ abstract class AppL10n {
   /// **'WebRTC'**
   String get leakWebrtc;
 
-  /// No description provided for @testHistory.
-  ///
-  /// In en, this message translates to:
-  /// **'History'**
-  String get testHistory;
-
   /// No description provided for @testHistoryClear.
   ///
   /// In en, this message translates to:
   /// **'Clear history'**
   String get testHistoryClear;
 
-  /// No description provided for @testHistoryClearMsg.
-  ///
-  /// In en, this message translates to:
-  /// **'Every result in this list is deleted.'**
-  String get testHistoryClearMsg;
-
   /// No description provided for @leakAbout.
   ///
   /// In en, this message translates to:
-  /// **'About this test'**
+  /// **'About the leak test'**
   String get leakAbout;
-
-  /// No description provided for @testHistoryDelete.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete this result?'**
-  String get testHistoryDelete;
-
-  /// No description provided for @testHistoryDeleteMsg.
-  ///
-  /// In en, this message translates to:
-  /// **'It is removed from the history.'**
-  String get testHistoryDeleteMsg;
 
   /// No description provided for @inMinutes.
   ///
@@ -5596,13 +5554,13 @@ abstract class AppL10n {
   /// No description provided for @leakWebrtcLeak.
   ///
   /// In en, this message translates to:
-  /// **'Browser calls can show your address. Turn on Block STUN in Advanced.'**
+  /// **'Browser calls can show your address.'**
   String get leakWebrtcLeak;
 
   /// No description provided for @leakIpv6Leak.
   ///
   /// In en, this message translates to:
-  /// **'Sites see your own IPv6 address. Turn on Block IPv6 in Advanced.'**
+  /// **'Sites see your own IPv6 address.'**
   String get leakIpv6Leak;
 
   /// No description provided for @leakCheckUnknown.
@@ -5626,13 +5584,13 @@ abstract class AppL10n {
   /// No description provided for @leakNeedsVpn.
   ///
   /// In en, this message translates to:
-  /// **'Turn on the VPN to check'**
+  /// **'Turn on the VPN to test for leaks'**
   String get leakNeedsVpn;
 
   /// No description provided for @leakProxyMode.
   ///
   /// In en, this message translates to:
-  /// **'Only programs using the proxy are covered. Test that browser below.'**
+  /// **'The leak test covers only programs that use the proxy. Use “Test in your browser” in More.'**
   String get leakProxyMode;
 
   /// No description provided for @leakNote.
@@ -5652,12 +5610,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Cloudflare\'s network'**
   String get moreWarpHint;
-
-  /// No description provided for @moreWhyHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Finds the problem and fixes it'**
-  String get moreWhyHint;
 
   /// No description provided for @moreLiveHint.
   ///
@@ -5832,18 +5784,6 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Switch to Auto'**
   String get serverDownSwitch;
-
-  /// No description provided for @serverDownNotify.
-  ///
-  /// In en, this message translates to:
-  /// **'Notify when the server stops answering'**
-  String get serverDownNotify;
-
-  /// No description provided for @serverDownNotifyDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'A notification, or a message in the app while it is open.'**
-  String get serverDownNotifyDesc;
 
   /// No description provided for @serverDownNotice.
   ///
@@ -6463,11 +6403,71 @@ abstract class AppL10n {
   /// **'That didn\'t work. Try again.'**
   String get backupFailed;
 
-  /// No description provided for @whyTitle.
+  /// No description provided for @checkTitle.
   ///
   /// In en, this message translates to:
-  /// **'Why isn\'t it working?'**
-  String get whyTitle;
+  /// **'Connection check'**
+  String get checkTitle;
+
+  /// No description provided for @checkHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks your connection and security'**
+  String get checkHint;
+
+  /// No description provided for @leakTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Leak test'**
+  String get leakTest;
+
+  /// No description provided for @checkSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Step by step'**
+  String get checkSteps;
+
+  /// No description provided for @checkSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings in order'**
+  String get checkSettings;
+
+  /// No description provided for @checkBelow.
+  ///
+  /// In en, this message translates to:
+  /// **'See what needs attention below.'**
+  String get checkBelow;
+
+  /// No description provided for @noticesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify me about'**
+  String get noticesTitle;
+
+  /// No description provided for @noticesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'With Leaks chosen, they are also tested for automatically.'**
+  String get noticesDesc;
+
+  /// No description provided for @noticeServerDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Server down'**
+  String get noticeServerDown;
+
+  /// No description provided for @noticeLeaks.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaks'**
+  String get noticeLeaks;
+
+  /// No description provided for @noticeUnsafe.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsafe server'**
+  String get noticeUnsafe;
 
   /// No description provided for @whyAgain.
   ///
@@ -8329,18 +8329,6 @@ abstract class AppL10n {
   /// **'Download failed. It is tried again automatically.'**
   String get threatsRetrying;
 
-  /// No description provided for @leakWatch.
-  ///
-  /// In en, this message translates to:
-  /// **'Check for leaks automatically'**
-  String get leakWatch;
-
-  /// No description provided for @leakWatchDesc.
-  ///
-  /// In en, this message translates to:
-  /// **'After connecting, when the server changes and every hour. You are told if something leaks. Each check asks the sites named in “About this test”.'**
-  String get leakWatchDesc;
-
   /// No description provided for @threatsNotify.
   ///
   /// In en, this message translates to:
@@ -8533,29 +8521,11 @@ abstract class AppL10n {
   /// **'Its address starts with http, so it is not encrypted. Someone on the way can see your servers or replace them. Ask your provider for an address that starts with https.'**
   String get subPlainDesc;
 
-  /// No description provided for @secTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Security check'**
-  String get secTitle;
-
-  /// No description provided for @moreSecHint.
-  ///
-  /// In en, this message translates to:
-  /// **'What could be safer'**
-  String get moreSecHint;
-
   /// No description provided for @secCount.
   ///
   /// In en, this message translates to:
   /// **'{count} to check'**
   String secCount(int count);
-
-  /// No description provided for @secGood.
-  ///
-  /// In en, this message translates to:
-  /// **'Good'**
-  String get secGood;
 
   /// No description provided for @secAttention.
   ///
@@ -8569,17 +8539,35 @@ abstract class AppL10n {
   /// **'Could be safer'**
   String get secTips;
 
-  /// No description provided for @secFine.
+  /// No description provided for @leakFix.
   ///
   /// In en, this message translates to:
-  /// **'In order'**
-  String get secFine;
+  /// **'Turn on {name}'**
+  String leakFix(String name);
 
-  /// No description provided for @secNoProblems.
+  /// No description provided for @leakFixAdvice.
   ///
   /// In en, this message translates to:
-  /// **'No problems found'**
-  String get secNoProblems;
+  /// **'Turn on {name}.'**
+  String leakFixAdvice(String name);
+
+  /// No description provided for @riskNoticeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server is not safe'**
+  String get riskNoticeTitle;
+
+  /// No description provided for @secNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Not needed: your proxy is not shared.'**
+  String get secNotShared;
+
+  /// No description provided for @secNoTunnel.
+  ///
+  /// In en, this message translates to:
+  /// **'Not needed in proxy mode.'**
+  String get secNoTunnel;
 
   /// No description provided for @secTurnOn.
   ///

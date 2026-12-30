@@ -271,20 +271,19 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
               subtitle: l.serviceUpdateDesc,
               beside: true,
               // Not a restart: the service runs its own copy of the program, which only an install replaces.
-              trailing: SprButton(l.serviceUpdate, kind: SprButtonKind.solid, compact: true, onPressed: ref.read(serviceInstallProvider.notifier).run),
+              trailing: SprButton(l.serviceUpdate, kind: SprButtonKind.solid, size: SprSize.small, onPressed: ref.read(serviceInstallProvider.notifier).run),
             ),
           Builder(builder: (context) {
             return SprFormRow(
               title: up ? l.serviceRestartTitle : (outdated ? l.serviceOld : l.serviceStopped),
               subtitle: _error ?? (up ? l.serviceRestartDesc : (sync.status == null ? null : l.serviceRunningVersion(sync.status!.version))),
               icon: Container(width: 9, height: 9, decoration: BoxDecoration(color: up ? c.success : (outdated ? c.warning : c.danger), shape: BoxShape.circle)),
-              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+              trailing: Wrap(spacing: Space.s, runSpacing: Space.s, alignment: WrapAlignment.end, children: [
                 if (up || outdated) ...[
-                  SprButton(l.restart, busy: _restarting, compact: true, onPressed: _restart),
-                  const SizedBox(width: 8),
-                  SprButton(l.uninstall, kind: SprButtonKind.danger, compact: true, onPressed: _uninstall),
+                  SprButton(l.restart, busy: _restarting, size: SprSize.small, onPressed: _restart),
+                  SprButton(l.uninstall, kind: SprButtonKind.danger, size: SprSize.small, onPressed: _uninstall),
                 ] else
-                  SprButton(l.serviceInstall, kind: SprButtonKind.solid, compact: true, onPressed: ref.read(serviceInstallProvider.notifier).run),
+                  SprButton(l.serviceInstall, kind: SprButtonKind.solid, size: SprSize.small, onPressed: ref.read(serviceInstallProvider.notifier).run),
               ]),
             );
           }),

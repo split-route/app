@@ -77,7 +77,7 @@ class WarpPage extends ConsumerWidget {
       centerVertically: account == null,
       children: [
         AnimatedSwitcher(
-          duration: MediaQuery.of(context).disableAnimations ? Duration.zero : kMed,
+          duration: MediaQuery.of(context).disableAnimations ? Duration.zero : Motion.medium,
           layoutBuilder: (now, before) => Stack(alignment: Alignment.topCenter, children: [...before, ?now]),
           child: account == null ? _Welcome(busy: busy, onFree: () => begin(license: false), onLicense: () => begin(license: true)) : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             SprPanel(
@@ -97,11 +97,11 @@ class WarpPage extends ConsumerWidget {
                           excluding: o != position,
                           child: AnimatedOpacity(
                             opacity: o == position ? 1 : 0,
-                            duration: const Duration(milliseconds: 200),
+                            duration: Motion.fast,
                             child: Text(
                               switch (o) { 'after' => l.warpAfterDesc, 'before' => l.warpBeforeDesc, _ => l.warpOffDesc },
                               textAlign: TextAlign.center,
-                              style: AppText.body.copyWith(color: context.c.inkSecondary, height: 1.45),
+                              style: context.t.body.copyWith(color: context.c.inkSecondary, height: 1.45),
                             ),
                           ),
                         ),
@@ -114,14 +114,14 @@ class WarpPage extends ConsumerWidget {
             ),
             const SizedBox(height: 20),
             AnimatedSize(
-              duration: const Duration(milliseconds: 200),
+              duration: Motion.fast,
               curve: Curves.easeOutCubic,
               alignment: Alignment.topCenter,
               child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (isServer && position.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 16), child: SprNote(l.warpIsServer)),
-                        if (old) Padding(padding: const EdgeInsets.only(bottom: 16), child: SprNote(l.warpOldService)),
+                        if (isServer && position.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 16), child: SprAlert(l.warpIsServer)),
+                        if (old) Padding(padding: const EdgeInsets.only(bottom: 16), child: SprAlert(l.warpOldService)),
                         WarpSettings(position: position),
                         const _Unlisted(),
                       ],
@@ -146,7 +146,8 @@ class _Welcome extends StatefulWidget {
 }
 
 class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin {
-  late final _flow = AnimationController(vsync: this, duration: const Duration(milliseconds: 3600));
+  static const _flowTime = Duration(milliseconds: 3600);
+  late final _flow = AnimationController(vsync: this, duration: _flowTime);
   static const _places = ['', 'after', 'before'];
   String _place = '';
   Timer? _next; // shows the places in turn, until one is chosen
@@ -174,8 +175,8 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
-    final free = SprButton(l.warpWelcomeFree, kind: SprButtonKind.solid, height: 44, busy: widget.busy, onPressed: widget.onFree);
-    final license = SprButton(l.warpWelcomeLicense, height: 44, onPressed: widget.busy ? null : widget.onLicense);
+    final free = SprButton(l.warpWelcomeFree, kind: SprButtonKind.solid, busy: widget.busy, onPressed: widget.onFree);
+    final license = SprButton(l.warpWelcomeLicense, onPressed: widget.busy ? null : widget.onLicense);
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
@@ -183,9 +184,9 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
           builder: (context, box) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l.warpWelcomeTitle, textAlign: TextAlign.center, style: AppText.title.copyWith(color: c.ink, fontSize: 26)),
+              Text(l.warpWelcomeTitle, textAlign: TextAlign.center, style: context.t.display.copyWith(color: c.ink)),
               const SizedBox(height: 6),
-              Text(l.warpWelcomeDesc, textAlign: TextAlign.center, style: AppText.body.copyWith(color: c.inkSecondary, height: 1.45)),
+              Text(l.warpWelcomeDesc, textAlign: TextAlign.center, style: context.t.body.copyWith(color: c.inkSecondary, height: 1.45)),
               const SizedBox(height: 22),
               SprPanel(
                 radius: Radii.card,
@@ -204,11 +205,11 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                             excluding: p != _place,
                             child: AnimatedOpacity(
                               opacity: p == _place ? 1 : 0,
-                              duration: kMed,
+                              duration: Motion.medium,
                               child: Text(
                                 switch (p) { 'after' => l.warpUseAfterDesc, 'before' => l.warpUseBeforeDesc, _ => l.warpUseAloneDesc },
                                 textAlign: TextAlign.center,
-                                style: AppText.bodyStrong.copyWith(color: c.ink, height: 1.45),
+                                style: context.t.bodyStrong.copyWith(color: c.ink, height: 1.45),
                               ),
                             ),
                           ),
@@ -233,7 +234,7 @@ class _WelcomeState extends State<_Welcome> with SingleTickerProviderStateMixin 
                 Row(children: [Expanded(child: free), const SizedBox(width: 12), Expanded(child: license)])
               else ...[free, const SizedBox(height: 10), license],
               const SizedBox(height: 14),
-              Text(l.warpSetupTerms, textAlign: TextAlign.center, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+              Text(l.warpSetupTerms, textAlign: TextAlign.center, style: context.t.label.copyWith(color: c.inkSecondary)),
               const WarpLinks(),
             ],
           ),
@@ -253,16 +254,16 @@ class _Journey extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
     final c = context.c;
-    final duration = MediaQuery.of(context).disableAnimations ? Duration.zero : const Duration(milliseconds: 520);
+    final duration = MediaQuery.of(context).disableAnimations ? Duration.zero : Motion.slow;
     const high = 64.0;
-    Widget name(String text, Color color, [int weight = 500]) => Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: fontStyle(13, weight, color));
+    Widget name(String text, Color color, {bool strong = false}) => Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: (strong ? context.t.labelStrong : context.t.label).copyWith(color: color));
     Widget node(Widget mark, Widget name) => Column(mainAxisSize: MainAxisSize.min, children: [SizedBox(height: high, child: Center(child: mark)), const SizedBox(height: 6), name]);
     Widget plain(IconData icon, String text) => node(
       Container(
         width: 46,
         height: 46,
-        decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: c.hairline, width: 1.5)),
-        child: Icon(icon, size: 21, color: c.inkSecondary),
+        decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(Radii.panel), border: Border.all(color: c.hairline)),
+        child: Icon(icon, size: IconSize.l, color: c.inkSecondary),
       ),
       name(text, c.inkSecondary),
     );
@@ -290,7 +291,7 @@ class _Journey extends StatelessWidget {
                 end: w / 2,
                 top: 0,
                 height: high,
-                child: RepaintBoundary(child: CustomPaint(painter: _Packets(flow, c.hairline, warpOrange, rtl: context.isRtl))),
+                child: RepaintBoundary(child: CustomPaint(painter: _Packets(flow, c.hairline, AppColors.warp, rtl: context.isRtl))),
               ),
               at(0, plain(LucideIcons.monitorSmartphone, l.warpDevice)),
               at(place == 'before' ? 2 : 1, plain(LucideIcons.server, l.warpServerNode), shown: place.isNotEmpty),
@@ -301,14 +302,10 @@ class _Journey extends StatelessWidget {
                   Container(
                     width: high,
                     height: high,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFFFBAD41), warpOrange]),
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [BoxShadow(color: warpOrange.withValues(alpha: 0.35), blurRadius: 28)],
-                    ),
-                    child: const Icon(LucideIcons.cloud, size: 32, color: Colors.white),
+                    decoration: BoxDecoration(color: AppColors.warp, borderRadius: BorderRadius.circular(Radii.card)),
+                    child: const Icon(LucideIcons.cloud, size: 32, color: AppColors.onAccent),
                   ),
-                  name('WARP', c.ink, 600),
+                  name('WARP', c.ink, strong: true),
                 ),
               ),
             ],
@@ -350,7 +347,7 @@ class _Unlisted extends ConsumerWidget {
     final l = AppL10n.of(context);
     if (!ref.watch(serverRowsProvider.select((r) => r.value?.every((s) => s.id != warpServer) ?? false))) return const SizedBox.shrink();
     return SprSection(children: [
-      SprFormRow(title: l.warpNotListed, beside: true, trailing: SprButton(l.add, compact: true, onPressed: () => ref.read(repoProvider).addWarp())),
+      SprFormRow(title: l.warpNotListed, beside: true, trailing: SprButton(l.add, size: SprSize.small, onPressed: () => ref.read(repoProvider).addWarp())),
     ]);
   }
 }
@@ -372,7 +369,7 @@ class WarpLinks extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = AppL10n.of(context);
-    Widget link(String text, String url) => SprButton(text, kind: SprButtonKind.plain, compact: true, onPressed: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication));
+    Widget link(String text, String url) => SprButton(text, kind: SprButtonKind.plain, size: SprSize.small, onPressed: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication));
     return Wrap(alignment: WrapAlignment.center, spacing: 8, children: [link(l.warpTerms, _terms), link(l.warpPrivacy, _privacy)]);
   }
 }
@@ -453,7 +450,7 @@ class WarpSettings extends ConsumerWidget {
               beside: true,
               trailing: SprButton(
                 p.get(K.warpServer).isEmpty ? l.fpAutomatic : p.get(K.warpServer),
-                compact: true,
+                size: SprSize.small,
                 onPressed: () => edit(K.warpServer, l.warpAddress, '162.159.198.2', l.warpAddressNote, l.warpAddressError, canonicalWarpServer),
               ),
             ),
@@ -461,7 +458,7 @@ class WarpSettings extends ConsumerWidget {
               title: l.warpFind,
               subtitle: l.warpFindDesc,
               beside: true,
-              trailing: SprButton(l.warpFindGo, compact: true, icon: LucideIcons.search, onPressed: account == null ? null : () => findWarpAddress(context, ref)),
+              trailing: SprButton(l.warpFindGo, size: SprSize.small, icon: LucideIcons.search, onPressed: account == null ? null : () => findWarpAddress(context, ref)),
             ),
             SprFormRow(
               title: l.warpPort,
@@ -479,7 +476,7 @@ class WarpSettings extends ConsumerWidget {
                 beside: true,
                 trailing: SprButton(
                   p.get(K.warpName).isEmpty ? l.fpAutomatic : p.get(K.warpName),
-                  compact: true,
+                  size: SprSize.small,
                   onPressed: () => edit(K.warpName, l.warpName, 'www.example.com', l.warpNameNote, l.warpNameError, canonicalWarpName),
                 ),
               ),
@@ -510,7 +507,7 @@ class _Account extends ConsumerWidget {
     final gone = now?.gone ?? false;
     if (account == null) {
       return SprSection(title: l.warpAccount, children: [
-        SprFormRow(title: l.warpNoAccount, subtitle: l.warpNoAccountDesc, beside: true, trailing: SprButton(l.warpSetUp, compact: true, onPressed: () => showWarpSetup(context))),
+        SprFormRow(title: l.warpNoAccount, subtitle: l.warpNoAccountDesc, beside: true, trailing: SprButton(l.warpSetUp, size: SprSize.small, onPressed: () => showWarpSetup(context))),
       ]);
     }
     final facts = [
@@ -535,7 +532,7 @@ class _Account extends ConsumerWidget {
           title: l.warpLicense,
           subtitle: l.warpLicenseEnding(key.substring(key.length - 4)),
           beside: true,
-          trailing: SprButton(l.warpLicenseRemove, kind: SprButtonKind.danger, compact: true, busy: task == WarpTask.license, onPressed: task != null && task != WarpTask.license ? null : onRemoveLicense),
+          trailing: SprButton(l.warpLicenseRemove, kind: SprButtonKind.danger, size: SprSize.small, busy: task == WarpTask.license, onPressed: task != null && task != WarpTask.license ? null : onRemoveLicense),
         ),
     ]);
   }
@@ -550,18 +547,18 @@ class _AccountHead extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final style = AppText.secondary.copyWith(color: warn ? c.warning : c.inkSecondary);
+    final style = context.t.label.copyWith(color: warn ? c.warning : c.inkSecondary);
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          SprIconTile(icon: paid ? LucideIcons.crown : LucideIcons.cloud, tone: warpOrange, size: 40),
+          SprIconTile(icon: paid ? LucideIcons.crown : LucideIcons.cloud, tone: AppColors.warp, size: TileSize.card),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SprFadeText(title, style: AppText.heading.copyWith(color: c.ink)),
+                SprFadeText(title, style: context.t.heading.copyWith(color: c.ink)),
                 if (loading || text.isNotEmpty) ...[const SizedBox(height: 3), loading ? SpeedSkeleton(style, 'Created Dec 26, 2026') : SprFadeText(text, style: style)],
               ],
             ),
@@ -609,13 +606,13 @@ class _Figure extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final style = fontStyle(15, 600, c.ink);
+    final style = context.t.bodyStrong.copyWith(color: c.ink);
     Widget fit(Widget child) => FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: child);
     return MergeSemantics(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          fit(Text(label, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+          fit(Text(label, style: context.t.label.copyWith(color: c.inkSecondary))),
           const SizedBox(height: 4),
           fit(SprFadeText(value, style: style)),
         ],
@@ -636,13 +633,13 @@ class _Way extends ConsumerWidget {
     final id = ref.watch(effectiveServerIdProvider);
     final pooled = ref.watch(autoPooledProvider);
     final server = ref.watch(serversProvider.select((s) => s.servers.where((x) => x.id == id).firstOrNull));
-    final duration = MediaQuery.of(context).disableAnimations ? Duration.zero : const Duration(milliseconds: 320);
+    final duration = MediaQuery.of(context).disableAnimations ? Duration.zero : Motion.slow;
     Widget node(Widget mark, String name, {Color? tone}) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(height: 40, child: Center(child: mark)),
         const SizedBox(height: 6),
-        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: AppText.secondary.copyWith(color: tone ?? c.ink)),
+        Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: context.t.label.copyWith(color: tone ?? c.ink)),
       ],
     );
     final on = position.isNotEmpty;
@@ -683,7 +680,7 @@ class _Way extends ConsumerWidget {
                     pooled ? l.autoName : server?.name ?? l.warpServerNode,
                   ),
                 ),
-                at(position == 'before' ? 1 : 2, node(_Mark(LucideIcons.cloud, warpOrange), 'WARP'), shown: on),
+                at(position == 'before' ? 1 : 2, node(_Mark(LucideIcons.cloud, AppColors.warp), 'WARP'), shown: on),
                 at(places - 1, node(_Mark(LucideIcons.globe, c.inkSecondary), l.warpInternet)),
               ],
             ),
@@ -693,9 +690,6 @@ class _Way extends ConsumerWidget {
     );
   }
 }
-
-/// Cloudflare's color.
-const warpOrange = Color(0xFFF38020);
 
 /// On the card's own color, so the line behind doesn't show through.
 class _Disc extends StatelessWidget {
@@ -712,5 +706,5 @@ class _Mark extends StatelessWidget {
   final Color tone;
 
   @override
-  Widget build(BuildContext context) => _Disc(child: SprIconTile(icon: icon, tone: tone, size: 34));
+  Widget build(BuildContext context) => _Disc(child: SprIconTile(icon: icon, tone: tone, size: TileSize.card));
 }

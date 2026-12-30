@@ -50,28 +50,28 @@ class ControlPage extends ConsumerWidget {
           private: ref.pref(K.controlPrivate),
           onPrivate: (v) => set(K.controlPrivate, v),
         ),
-        if (failed != null) ...[const SizedBox(height: 12), Text(l.controlFailed(failed), style: AppText.secondary.copyWith(color: c.danger))],
+        if (failed != null) ...[const SizedBox(height: 12), Text(l.controlFailed(failed), style: context.t.label.copyWith(color: c.danger))],
         gap,
         _Title(l.controlSetUp, l.controlSetUpHint),
         const _Install(),
         gap,
         _Title(l.controlTry, l.controlTryHint),
-        _Grid([for (final (icon, tone, text) in [
-          (LucideIcons.landmark, c.success, l.controlPrompt1),
-          (LucideIcons.gauge, c.accent, l.controlPrompt2),
-          (LucideIcons.ban, c.danger, l.controlPrompt3),
-          (LucideIcons.stethoscope, c.violet, l.controlPrompt4),
-        ]) _Prompt(icon, tone, text)]),
+        _Grid([for (final (icon, text) in [
+          (LucideIcons.landmark, l.controlPrompt1),
+          (LucideIcons.gauge, l.controlPrompt2),
+          (LucideIcons.ban, l.controlPrompt3),
+          (LucideIcons.stethoscope, l.controlPrompt4),
+        ]) _Prompt(icon, text)]),
         gap,
         _Title(l.controlTerminal, l.controlTerminalHint),
         const _Terminal(),
         gap,
         _Title(l.controlSafety, l.controlSafetyHint),
         _Grid([
-          _Point(LucideIcons.handshake, c.accent, l.controlAskTitle, l.controlAskText),
-          _Point(LucideIcons.undo2, c.violet, l.controlUndoTitle, l.controlUndoText),
-          _Point(LucideIcons.keyRound, c.success, l.controlSecretTitle, l.controlSecretText),
-          _Point(LucideIcons.laptop, c.warning, l.controlLocalTitle, l.controlLocalText),
+          _Point(LucideIcons.handshake, l.controlAskTitle, l.controlAskText),
+          _Point(LucideIcons.undo2, l.controlUndoTitle, l.controlUndoText),
+          _Point(LucideIcons.keyRound, l.controlSecretTitle, l.controlSecretText),
+          _Point(LucideIcons.laptop, l.controlLocalTitle, l.controlLocalText),
         ]),
       ],
     );
@@ -97,24 +97,24 @@ class _Hero extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(l.controlHero, textAlign: TextAlign.center, style: AppText.title.copyWith(color: c.ink, fontSize: 26)),
+          Text(l.controlHero, textAlign: TextAlign.center, style: context.t.display.copyWith(color: c.ink)),
           const SizedBox(height: 6),
-          Text(l.controlHeroText, textAlign: TextAlign.center, style: AppText.body.copyWith(color: c.inkSecondary, height: 1.45)),
+          Text(l.controlHeroText, textAlign: TextAlign.center, style: context.t.body.copyWith(color: c.inkSecondary, height: 1.45)),
           const SizedBox(height: 22),
           SprPanel(
             radius: Radii.card,
-            borderColor: ready ? c.success.withValues(alpha: .55) : null,
+            borderColor: ready ? c.success.outlineTone : null,
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
                 child: Column(children: [
                   AnimatedSize(
-                    duration: still ? Duration.zero : kMed,
+                    duration: still ? Duration.zero : Motion.medium,
                     curve: Curves.easeOut,
                     alignment: Alignment.topCenter,
                     child: !on
                         ? const SizedBox(width: double.infinity)
-                        : Padding(padding: const EdgeInsets.only(bottom: 16), child: SprStatusPill(text: failed ? l.controlStateFailed : l.controlStateOn, tone: tone, blink: ready && !still)),
+                        : Padding(padding: const EdgeInsets.only(bottom: 16), child: SprPill.status(failed ? l.controlStateFailed : l.controlStateOn, tone: tone, blink: ready && !still)),
                   ),
                   const _Chat(),
                 ]),
@@ -131,7 +131,7 @@ class _Hero extends StatelessWidget {
               ),
               // Only means something while the server is on.
               AnimatedSize(
-                duration: still ? Duration.zero : kMed,
+                duration: still ? Duration.zero : Motion.medium,
                 curve: Curves.easeOut,
                 alignment: Alignment.topCenter,
                 child: !on
@@ -209,14 +209,14 @@ class _ChatState extends State<_Chat> with SingleTickerProviderStateMixin {
       child: Container(
         constraints: const BoxConstraints(maxWidth: 380),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-        decoration: BoxDecoration(color: person ? c.accent.withValues(alpha: .14) : c.inset, borderRadius: BorderRadius.circular(Radii.panel)),
-        child: Text(text, style: AppText.body.copyWith(color: c.ink, height: 1.4)),
+        decoration: BoxDecoration(color: person ? c.accent.tint : c.inset, borderRadius: BorderRadius.circular(Radii.panel)),
+        child: Text(text, style: context.t.body.copyWith(color: c.ink, height: 1.4)),
       ),
     );
     Widget done(IconData icon, Color tone, String text, {bool code = false}) => Row(children: [
       SprIconTile(icon: icon, tone: tone, size: 26),
       const SizedBox(width: 10),
-      Flexible(child: Text(text, textDirection: code ? TextDirection.ltr : null, style: (code ? AppText.mono(12, 500) : AppText.secondary).copyWith(color: c.inkSecondary, height: 1.4))),
+      Flexible(child: Text(text, textDirection: code ? TextDirection.ltr : null, style: (code ? context.t.mono : context.t.label).copyWith(color: c.inkSecondary, height: 1.4))),
     ]);
     return ExcludeSemantics(
       child: RepaintBoundary(
@@ -239,9 +239,9 @@ class _Title extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 14),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: AppText.title.copyWith(fontSize: 18, color: context.c.ink)),
+      Text(title, style: context.t.heading.copyWith(color: context.c.ink)),
       const SizedBox(height: 4),
-      Text(hint, style: AppText.body.copyWith(color: context.c.inkSecondary, height: 1.45)),
+      Text(hint, style: context.t.body.copyWith(color: context.c.inkSecondary, height: 1.45)),
     ]),
   );
 }
@@ -266,24 +266,9 @@ class _Grid extends StatelessWidget {
   );
 }
 
-class _Badge extends StatelessWidget {
-  const _Badge(this.icon, this.tone);
-  final IconData icon;
-  final Color tone;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: 34,
-    height: 34,
-    decoration: BoxDecoration(color: tone.withValues(alpha: .14), borderRadius: BorderRadius.circular(11)),
-    child: Icon(icon, size: 18, color: tone),
-  );
-}
-
 class _Point extends StatelessWidget {
-  const _Point(this.icon, this.tone, this.title, this.text);
+  const _Point(this.icon, this.title, this.text);
   final IconData icon;
-  final Color tone;
   final String title, text;
 
   @override
@@ -291,11 +276,11 @@ class _Point extends StatelessWidget {
     radius: Radii.card,
     padding: const EdgeInsets.all(16),
     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      _Badge(icon, tone),
+      SprIconTile(icon: icon, tone: context.c.inkSecondary, size: TileSize.card),
       const SizedBox(height: 12),
-      Text(title, style: AppText.heading.copyWith(color: context.c.ink)),
+      Text(title, style: context.t.heading.copyWith(color: context.c.ink)),
       const SizedBox(height: 4),
-      Text(text, style: AppText.secondary.copyWith(color: context.c.inkSecondary, height: 1.5)),
+      Text(text, style: context.t.label.copyWith(color: context.c.inkSecondary, height: 1.5)),
     ]),
   );
 }
@@ -307,9 +292,8 @@ Future<void> _copy(BuildContext context, String text) async {
 
 /// Something to say to an agent; a click copies it.
 class _Prompt extends StatelessWidget {
-  const _Prompt(this.icon, this.tone, this.text);
+  const _Prompt(this.icon, this.text);
   final IconData icon;
-  final Color tone;
   final String text;
 
   @override
@@ -323,12 +307,12 @@ class _Prompt extends StatelessWidget {
         focused,
         SprPanel(
           radius: Radii.card,
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(Space.l),
           color: Color.alphaBlend(pressed ? c.control : (hover ? c.hover : Colors.transparent), c.surface),
           child: Row(children: [
-            _Badge(icon, tone),
+            SprIconTile(icon: icon, tone: c.inkSecondary, size: TileSize.card),
             const SizedBox(width: 12),
-            Expanded(child: Text(text, style: AppText.body.copyWith(color: c.ink, height: 1.45))),
+            Expanded(child: Text(text, style: context.t.body.copyWith(color: c.ink, height: 1.45))),
             const SizedBox(width: 8),
             Icon(LucideIcons.copy, size: 14, color: hover ? c.accent : c.inkSecondary),
           ]),
@@ -353,7 +337,7 @@ class _Code extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
         decoration: BoxDecoration(color: c.inset, borderRadius: BorderRadius.circular(Radii.panel), border: Border.all(color: c.hairline)),
         child: Row(crossAxisAlignment: text.contains('\n') ? CrossAxisAlignment.start : CrossAxisAlignment.center, children: [
-          Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: SelectableText(text, style: AppText.mono(12, 500).copyWith(color: c.ink, height: 1.5)))),
+          Expanded(child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: SelectableText(text, style: context.t.mono.copyWith(color: c.ink, height: 1.5)))),
           const SizedBox(width: 6),
           SprRoundButton(icon: LucideIcons.copy, tooltip: AppL10n.of(context).copy, onPressed: () => _copy(context, text)),
         ]),
@@ -378,13 +362,13 @@ class _Step extends StatelessWidget {
           width: 24,
           height: 24,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: c.accent.withValues(alpha: .14), shape: BoxShape.circle),
-          child: Text('$number', style: AppText.caption.copyWith(color: c.accent, fontWeight: FontWeight.w700)),
+          decoration: BoxDecoration(color: c.accent.tint, shape: BoxShape.circle),
+          child: Text('$number', style: context.t.labelStrong.copyWith(color: c.accentText)),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Padding(padding: const EdgeInsets.only(top: 3), child: Text(text, style: AppText.body.copyWith(color: c.ink, height: 1.4))),
+            Padding(padding: const EdgeInsets.only(top: 3), child: Text(text, style: context.t.body.copyWith(color: c.ink, height: 1.4))),
             if (child case final child?) ...[const SizedBox(height: 10), child],
           ]),
         ),
@@ -452,7 +436,7 @@ class _Terminal extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.all(18),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(l.controlPath, style: AppText.body.copyWith(color: c.ink, height: 1.4)),
+            Text(l.controlPath, style: context.t.body.copyWith(color: c.ink, height: 1.4)),
             const SizedBox(height: 10),
             _Code('sudo mkdir -p /usr/local/bin && sudo ln -sf ${_quoted(_program)} /usr/local/bin/splitroute'),
           ]),
@@ -466,9 +450,9 @@ class _Terminal extends StatelessWidget {
               color: pressed ? c.control : (hover || focused ? c.hover : null),
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
               child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(what, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+                Text(what, style: context.t.label.copyWith(color: c.inkSecondary)),
                 const SizedBox(height: 4),
-                Text(command, textDirection: TextDirection.ltr, textAlign: context.isRtl ? TextAlign.right : TextAlign.left, style: AppText.mono(12.5, 500).copyWith(color: c.ink)),
+                Text(command, textDirection: TextDirection.ltr, textAlign: context.isRtl ? TextAlign.right : TextAlign.left, style: context.t.mono.copyWith(color: c.ink)),
               ]),
             ),
           ),

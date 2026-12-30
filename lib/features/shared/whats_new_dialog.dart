@@ -35,7 +35,7 @@ Future<void> showWhatsNew(BuildContext context, List<ReleaseNotes> notes, {bool 
                 if (notes.length > 1)
                   Padding(
                     padding: EdgeInsets.only(top: i == 0 ? 0 : 14, bottom: 8),
-                    child: Text(l.version(n.version), style: AppText.bodyStrong.copyWith(color: context.c.ink)),
+                    child: Text(l.version(n.version), style: context.t.bodyStrong.copyWith(color: context.c.ink)),
                   ),
                 _Lines(n),
               ],
@@ -63,9 +63,9 @@ class _Lines extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('•', style: AppText.body.copyWith(color: c.accent)),
+                  Text('•', style: context.t.body.copyWith(color: c.accent)),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(line, style: AppText.body.copyWith(color: c.ink))),
+                  Expanded(child: Text(line, style: context.t.body.copyWith(color: c.ink))),
                 ],
               ),
             ),

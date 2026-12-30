@@ -64,9 +64,9 @@ class _ModeBox extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(autoModeLabel(l, mode), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong.copyWith(color: c.ink)),
+                Text(autoModeLabel(l, mode), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.t.bodyStrong.copyWith(color: c.ink)),
                 const SizedBox(height: 2),
-                Text(mode.strategy == 'round_robin' ? l.exitIpsByConnection : l.exitIpsBySite, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+                Text(mode.strategy == 'round_robin' ? l.exitIpsByConnection : l.exitIpsBySite, style: context.t.label.copyWith(color: c.inkSecondary)),
               ],
             ),
           ),
@@ -104,10 +104,10 @@ class _ExitRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (x == null)
-                  Text(l.exitIpUnknown, style: AppText.body.copyWith(color: c.inkSecondary))
+                  Text(l.exitIpUnknown, style: context.t.body.copyWith(color: c.inkSecondary))
                 else
-                  FittedBox(fit: BoxFit.scaleDown, child: Text(x.ip, textDirection: TextDirection.ltr, style: AppText.mono(14, 600).copyWith(color: c.ink))),
-                for (final s in servers) Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+                  FittedBox(fit: BoxFit.scaleDown, child: Text(x.ip, textDirection: TextDirection.ltr, style: context.t.mono.copyWith(color: c.ink))),
+                for (final s in servers) Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.t.label.copyWith(color: c.inkSecondary)),
               ],
             ),
           ),
@@ -115,7 +115,7 @@ class _ExitRow extends StatelessWidget {
             const SizedBox(width: 8),
             SprRoundButton(
               icon: LucideIcons.copy,
-              size: 30,
+              size: SprSize.small,
               tooltip: l.copy,
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: x.ip));

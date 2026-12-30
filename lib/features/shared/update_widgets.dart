@@ -44,7 +44,7 @@ class UpdateButton extends ConsumerWidget {
       return SprButton(
         l.openReleasePage,
         kind: SprButtonKind.solid,
-        compact: compact,
+        size: compact ? SprSize.small : SprSize.large,
         onPressed: () => launchUrl(Uri.parse(u.info!.url)),
       );
     }
@@ -52,7 +52,7 @@ class UpdateButton extends ConsumerWidget {
         ? SprButton(
             l.installUpdate,
             kind: SprButtonKind.solid,
-            compact: compact,
+            size: compact ? SprSize.small : SprSize.large,
             busy: u.installing,
             onPressed: up.install,
           )
@@ -63,7 +63,7 @@ class UpdateButton extends ConsumerWidget {
                   ? '${((u.progress ?? 0) * 100).round()}%'
                   : l.downloadUpdate,
               kind: SprButtonKind.solid,
-              compact: compact,
+              size: compact ? SprSize.small : SprSize.large,
               busy: u.downloading,
               busyIcon: u.downloading ? const _DownloadingIcon() : null,
               onPressed: up.download,
@@ -80,11 +80,11 @@ class UpdateBanner extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final u = ref.watch(updateProvider);
     return AnimatedSize(
-      duration: const Duration(milliseconds: 300),
+      duration: Motion.medium,
       curve: Curves.easeOutCubic,
       alignment: Alignment.topCenter,
       child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 300),
+        duration: Motion.medium,
         child: u.info == null
             ? const SizedBox(width: double.infinity)
             : _box(context, u, ref.watch(updateNotesProvider).value ?? const []),
@@ -95,50 +95,41 @@ class UpdateBanner extends ConsumerWidget {
   Widget _box(BuildContext context, UpdateState u, List<ReleaseNotes> notes) {
     final l = AppL10n.of(context);
     final c = context.c;
-    final whatsNew = notes.isEmpty ? null : SprButton(l.whatsNew, compact: true, onPressed: () => showWhatsNew(context, notes, update: true));
+    final whatsNew = notes.isEmpty ? null : SprButton(l.whatsNew, size: SprSize.small, onPressed: () => showWhatsNew(context, notes, update: true));
     return Padding(
       key: const ValueKey('update-box'),
-      padding: const EdgeInsets.only(bottom: 14),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Color.alphaBlend(c.accent.withValues(alpha: 0.08), c.surface),
-          borderRadius: BorderRadius.circular(Radii.card),
-          border: Border.all(color: c.accent.withValues(alpha: 0.35)),
-        ),
-        child: Row(
+      padding: const EdgeInsets.only(bottom: Space.m),
+      child: SprCard(
+        tone: c.accent,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SprIconTile(
-              icon: LucideIcons.circleArrowDown,
-              tone: c.accent,
-              size: 34,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SprFadeText(
-                    updateTitle(l, u),
-                    style: AppText.bodyStrong.copyWith(color: c.ink),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+            Row(
+              children: [
+                SprIconTile(icon: LucideIcons.circleArrowDown, tone: c.accent, size: TileSize.card),
+                const SizedBox(width: Space.m),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SprFadeText(updateTitle(l, u), style: context.t.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      const SizedBox(height: Space.hair),
+                      SprFadeText(updateLine(l, u)!, style: context.t.label.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  SprFadeText(
-                    updateLine(l, u)!,
-                    style: AppText.caption.copyWith(color: c.inkSecondary),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  // No room for two buttons beside the text on a phone.
-                  if (whatsNew != null && context.isCompact) Padding(padding: const EdgeInsets.only(top: 8), child: whatsNew),
+                ),
+                if (!context.isCompact) ...[
+                  if (whatsNew != null) ...[const SizedBox(width: Space.m), whatsNew],
+                  const SizedBox(width: Space.m),
+                  UpdateButton(u),
                 ],
-              ),
+              ],
             ),
-            if (whatsNew != null && !context.isCompact) ...[const SizedBox(width: 12), whatsNew],
-            const SizedBox(width: 12),
-            UpdateButton(u),
+            // No room beside the text on a phone.
+            if (context.isCompact) ...[
+              const SizedBox(height: Space.m),
+              Wrap(alignment: WrapAlignment.end, spacing: Space.s, runSpacing: Space.s, children: [?whatsNew, UpdateButton(u)]),
+            ],
           ],
         ),
       ),
@@ -156,9 +147,10 @@ class _DownloadingIcon extends StatefulWidget {
 
 class _DownloadingIconState extends State<_DownloadingIcon>
     with SingleTickerProviderStateMixin {
+  static const _fallTime = Duration(milliseconds: 1100);
   late final _ctrl = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    duration: _fallTime,
   )..repeat();
 
   @override
@@ -185,7 +177,7 @@ class _DownloadingIconState extends State<_DownloadingIcon>
           child: const Icon(
             LucideIcons.arrowDown,
             size: 14,
-            color: Colors.white,
+            color: AppColors.onAccent,
           ),
         ),
       ),

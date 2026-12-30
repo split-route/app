@@ -88,9 +88,9 @@ class ProxySection extends ConsumerWidget {
         subtitle: !lan ? '127.0.0.1:$port' : (ips.isEmpty ? l.proxyAddressLan(port) : ips.map((ip) => '$ip:$port').join('\n')),
         beside: true,
         trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-          SprRoundButton(icon: LucideIcons.copy, size: 28, tooltip: l.copy, onPressed: () => copy(!lan ? '127.0.0.1:$port' : (ips.isEmpty ? '$port' : '${ips.first}:$port'))),
+          SprRoundButton(icon: LucideIcons.copy, size: SprSize.small, tooltip: l.copy, onPressed: () => copy(!lan ? '127.0.0.1:$port' : (ips.isEmpty ? '$port' : '${ips.first}:$port'))),
           const SizedBox(width: 8),
-          SprRoundButton(icon: LucideIcons.pencil, size: 28, tooltip: l.edit, onPressed: edit),
+          SprRoundButton(icon: LucideIcons.pencil, size: SprSize.small, tooltip: l.edit, onPressed: edit),
         ]),
       );
     }
@@ -141,9 +141,9 @@ class ProxySection extends ConsumerWidget {
         ),
         if (auth) ...[
           SprFormRow(title: l.proxyUser, subtitle: p.get(D.proxyUser), beside: true, trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-            SprRoundButton(icon: LucideIcons.copy, size: 28, tooltip: l.copy, onPressed: () => copy(p.get(D.proxyUser))),
+            SprRoundButton(icon: LucideIcons.copy, size: SprSize.small, tooltip: l.copy, onPressed: () => copy(p.get(D.proxyUser))),
             const SizedBox(width: 8),
-            SprRoundButton(icon: LucideIcons.pencil, size: 28, tooltip: l.edit, onPressed: editUser),
+            SprRoundButton(icon: LucideIcons.pencil, size: SprSize.small, tooltip: l.edit, onPressed: editUser),
           ])),
           _PasswordRow(onCopy: (text) => copySecret(context, ref, text)),
         ],
@@ -184,7 +184,7 @@ class _PasswordRowState extends ConsumerState<_PasswordRow> {
 
     Widget button(IconData icon, String tooltip, VoidCallback onPressed) => Padding(
       padding: const EdgeInsetsDirectional.only(start: 8),
-      child: SprRoundButton(icon: icon, size: 28, tooltip: tooltip, onPressed: onPressed),
+      child: SprRoundButton(icon: icon, size: SprSize.small, tooltip: tooltip, onPressed: onPressed),
     );
     return SprFormRow(
       title: l.proxyPassword,
@@ -219,7 +219,7 @@ class ConnectionModeDialog extends ConsumerWidget {
         children: [
           SprSegmentTabs<bool>(options: const [false, true], selected: proxy, expand: true, label: (v) => v ? l.modeProxy : l.modeTun, onChanged: (v) => setProxyMode(context, ref, v)),
           const SizedBox(height: 10),
-          SprFadeText(proxy ? l.modeProxyDesc : l.modeTunDesc, style: AppText.secondary.copyWith(color: context.c.inkSecondary)),
+          SprFadeText(proxy ? l.modeProxyDesc : l.modeTunDesc, style: context.t.label.copyWith(color: context.c.inkSecondary)),
           const SizedBox(height: 16),
           const ProxySection(inDialog: true),
         ],

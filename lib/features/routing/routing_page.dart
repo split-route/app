@@ -26,7 +26,7 @@ import 'rule_dialogs.dart';
 
 String actionLabel(AppL10n l, RuleAction a) => switch (a) { RuleAction.direct => l.actionDirect, RuleAction.block => l.actionBlock, RuleAction.tunnel => l.actionTunnel };
 
-Color actionTone(AppColors c, RuleAction a) => switch (a) { RuleAction.direct => c.accent, RuleAction.block => c.danger, RuleAction.tunnel => c.success };
+Color actionTone(AppColors c, RuleAction a) => switch (a) { RuleAction.direct => c.routeDirect, RuleAction.block => c.routeBlock, RuleAction.tunnel => c.routeProxy };
 
 IconData actionIcon(RuleAction a) => switch (a) { RuleAction.direct => LucideIcons.arrowRight, RuleAction.block => LucideIcons.ban, RuleAction.tunnel => LucideIcons.shield };
 
@@ -93,7 +93,7 @@ class _RoutingPageState extends ConsumerState<RoutingPage> {
   /// so a rule turned off here stays in view until the page opens again.
   final _seenOn = <String>{};
 
-  Widget _hideButton(AppL10n l, bool hide, {double size = 34}) => SprRoundButton(
+  Widget _hideButton(AppL10n l, bool hide, {SprSize size = SprSize.medium}) => SprRoundButton(
         icon: hide ? LucideIcons.eyeOff : LucideIcons.eye,
         tooltip: hide ? l.showDisabledRules : l.hideDisabledRules,
         size: size,
@@ -132,20 +132,20 @@ class _RoutingPageState extends ConsumerState<RoutingPage> {
         Row(children: [
           Expanded(child: SprSearchField(value: st.query, onChanged: ref.read(rulesProvider.notifier).setQuery, hint: l.searchRules)),
           const SizedBox(width: 8),
-          _hideButton(l, hide, size: 40),
+          _hideButton(l, hide, size: SprSize.large),
           const SizedBox(width: 8),
           // A search shows some of the rules, and an order among some says nothing of the rest: no edit mode then.
           SprRoundButton(
             icon: editing ? LucideIcons.check : LucideIcons.pencil,
             tooltip: editing ? l.done : l.editRules,
-            size: 40,
+            size: SprSize.large,
             solid: editing,
             onPressed: q.isEmpty ? () => setState(() => _editing = !_editing) : null,
           ),
         ]),
         const SizedBox(height: 12),
         if (rules.isEmpty && q.isNotEmpty)
-          Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.noRulesMatch, style: AppText.body.copyWith(color: c.inkSecondary))))
+          Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.noRulesMatch, style: context.t.body.copyWith(color: c.inkSecondary))))
         else
           // Searching shows what matches, in order, with nothing to drag: an order among some rules says nothing of the rest.
           SprPanel(child: _RuleList(rules: rules, all: st.rules, canReorder: q.isEmpty, handles: editing, query: q)),
@@ -200,7 +200,7 @@ class _RuleListState extends ConsumerState<_RuleList> {
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
         itemCount: movable.length,
-        proxyDecorator: (child, _, _) => Material(color: c.surface, elevation: 6, borderRadius: BorderRadius.circular(12), child: child),
+        proxyDecorator: (child, _, _) => Material(color: c.surface, elevation: 6, borderRadius: BorderRadius.circular(Radii.panel), child: child),
         onReorderItem: (from, to) {
           final ids = [for (final r in movable) r.id];
           ids.insert(to, ids.removeAt(from));
@@ -241,12 +241,12 @@ class _RoutingCard extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(children: [
-          SprIconTile(icon: LucideIcons.gitBranch, tone: c.inkSecondary, size: 40),
-          const SizedBox(width: 16),
+          SprIconTile(icon: LucideIcons.gitBranch, tone: c.inkSecondary, size: TileSize.card),
+          const SizedBox(width: Space.m),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(l.routing, style: AppText.heading.copyWith(color: c.ink)),
-              if (!phone) Text(l.routingProfileSub, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+              Text(l.routing, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.t.heading.copyWith(color: c.ink)),
+              if (!phone) Text(l.routingProfileSub, style: context.t.label.copyWith(color: c.inkSecondary)),
             ]),
           ),
           if (profile != null)
@@ -316,10 +316,10 @@ class _Slide extends StatelessWidget {
   // Not clipped here: what the slot has not opened to yet lies over the row's padding and past it, where the panel's rounded edge
   // clips it, so it slides in from the box's very edge (a clip here would cut it at the padding).
   Widget build(BuildContext context) => AnimatedContainer(
-      duration: kMed,
+      duration: Motion.medium,
       curve: Curves.easeOutCubic,
       width: open ? width : closedWidth,
-      height: 36,
+      height: context.isTouch ? context.controls.hit : context.controls.medium,
       child: OverflowBox(
         // Pinned to the row's inner side, so it comes in from the edge.
         alignment: atStart ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
@@ -330,12 +330,15 @@ class _Slide extends StatelessWidget {
           ignoring: !open,
           child: ExcludeFocus(
             excluding: !open,
-            child: ExcludeSemantics(excluding: !open, child: AnimatedOpacity(duration: kFast, opacity: open ? 1 : 0, child: child)),
+            child: ExcludeSemantics(excluding: !open, child: AnimatedOpacity(duration: Motion.fast, opacity: open ? 1 : 0, child: child)),
           ),
         ),
       ),
   );
 }
+
+/// Where a rule's name starts: past its handle's slot and its icon.
+double _textStart(bool handles) => Space.tight + (handles ? 28 : 6) + TileSize.row + Space.m;
 
 /// The hairline between rows, starting under the text: it moves with the handles.
 class _RowHairline extends StatelessWidget {
@@ -344,9 +347,9 @@ class _RowHairline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedPadding(
-    duration: kMed,
+    duration: Motion.medium,
     curve: Curves.easeOutCubic,
-    padding: EdgeInsetsDirectional.only(start: handles ? 72 : 50),
+    padding: EdgeInsetsDirectional.only(start: _textStart(handles)),
     child: const SprHairline(),
   );
 }
@@ -364,7 +367,7 @@ class _ActionLine extends ConsumerWidget {
     final tone = actionTone(c, rule.action);
     final serverName = ref.watch(serversProvider.select((s) => s.servers.where((x) => x.id == rule.serverId).map((x) => x.name).firstOrNull));
     final text = rule.action == RuleAction.tunnel ? (serverName ?? l.activeServer) : actionLabel(l, rule.action);
-    final soft = AppText.secondary.copyWith(color: bad ? c.danger : c.inkSecondary);
+    final soft = context.t.label.copyWith(color: bad ? c.danger : c.inkSecondary);
     final country = rule.country;
     // One run of text, so the line has the row's whole width: two Flexibles in a Row each get half of it, and a short action left
     // the note cut off beside empty space.
@@ -375,7 +378,7 @@ class _ActionLine extends ConsumerWidget {
     return Text.rich(
       TextSpan(style: soft, children: [
         inline(Icon(actionIcon(rule.action), size: 12, color: tone)),
-        TextSpan(text: text, style: fontStyle(12, 600, tone)),
+        TextSpan(text: text, style: context.t.labelStrong.copyWith(color: tone)),
         if (country != null) ...[dot, inline(SprFlagIcon(flagOf(country), size: 14)), TextSpan(text: countryName(l, country))],
         if (rule.progress case final p?) ...[
           // A download in flight says how far it got, in place of the note.
@@ -454,22 +457,22 @@ class _RuleRow extends ConsumerWidget {
           // A wide layout has the switch a pointer away, so a click opens the editor; a phone's tap turns the rule on or off (its
           // editor is in its menu: a long press or a swipe).
           onTap: !context.isCompact ? edit : () => n.setEnabled(rule.id, !rule.enabled),
-          builder: (context, hover, _, _) => AnimatedContainer(
-            duration: kFast,
+          ring: Radii.row, builder: (context, hover, _, _) => AnimatedContainer(
+            duration: Motion.fast,
             color: hover ? c.hover : Colors.transparent,
-            padding: const EdgeInsetsDirectional.fromSTEB(6, 10, 12, 10),
+            padding: const EdgeInsetsDirectional.fromSTEB(Space.tight, Space.s, Space.m, Space.s),
             child: Column(children: [
               Row(children: [
                 _HandleSlot(open: handles, index: index),
-                SprIconTile(icon: bad ? LucideIcons.triangleAlert : _icon, tone: bad ? c.danger : c.inkSecondary, size: 30),
-                const SizedBox(width: 14),
+                SprIconTile(icon: bad ? LucideIcons.triangleAlert : _icon, tone: bad ? c.danger : c.inkSecondary, size: TileSize.row),
+                const SizedBox(width: Space.m),
                 Expanded(
                   // A rule turned off is dimmed: it is kept, and applies nothing.
                   child: AnimatedOpacity(
-                    duration: kFast,
+                    duration: Motion.fast,
                     opacity: rule.enabled ? 1 : 0.55,
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(ruleTitle(l, rule), style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(ruleTitle(l, rule), style: context.t.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
                       const SizedBox(height: 2),
                       _ActionLine(rule: rule),
                     ]),
@@ -480,20 +483,20 @@ class _RuleRow extends ConsumerWidget {
                 // Edit mode: the rule's editor a click away, sliding in from the end as the handle does from the start.
                 _Slide(
                   open: handles,
-                  width: 36,
+                  width: Space.tight + (context.isTouch ? context.controls.hit : context.controls.small),
                   atStart: false,
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    const SizedBox(width: 6),
-                    SprRoundButton(icon: LucideIcons.pencil, size: 30, tooltip: l.edit, onPressed: edit),
+                    const SizedBox(width: Space.tight),
+                    SprRoundButton(icon: LucideIcons.pencil, size: SprSize.small, tooltip: l.edit, onPressed: edit),
                   ]),
                 ),
               ]),
               if (bad)
                 Padding(
-                  padding: EdgeInsetsDirectional.only(top: 8, start: handles ? 72 : 50),
+                  padding: EdgeInsetsDirectional.only(top: Space.s, start: _textStart(handles) - Space.tight),
                   child: Row(children: [
-                    Expanded(child: Text(failureText(l.downloadFailed, rule.problem), style: AppText.secondary.copyWith(color: c.danger))),
-                    SprButton(l.retry, compact: true, onPressed: () => n.retryDownload(rule.id)),
+                    Expanded(child: Text(failureText(l.downloadFailed, rule.problem), style: context.t.label.copyWith(color: c.danger))),
+                    SprButton(l.retry, size: SprSize.small, onPressed: () => n.retryDownload(rule.id)),
                   ]),
                 ),
             ]),
@@ -517,13 +520,13 @@ class _FinalRow extends ConsumerWidget {
       padding: const EdgeInsetsDirectional.fromSTEB(6, 12, 12, 12),
       child: Row(children: [
         const _HandleSlot(open: false),
-        SprIconTile(icon: LucideIcons.flag, tone: c.inkSecondary, size: 30),
-        const SizedBox(width: 14),
+        SprIconTile(icon: LucideIcons.flag, tone: c.inkSecondary, size: TileSize.row),
+        const SizedBox(width: Space.m),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(l.finalRoute, style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(l.finalRoute, style: context.t.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
             const SizedBox(height: 2),
-            Text(l.finalRouteSub, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(l.finalRouteSub, style: context.t.label.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
           ]),
         ),
         const SizedBox(width: 8),
@@ -567,28 +570,20 @@ class RuleActionMenu extends ConsumerWidget {
       },
       entries: [
         if (!serversOnly) ...[
-          SprMenuOption('direct', l.actionDirect, icon: actionIcon(RuleAction.direct), tone: c.accent, selected: action == RuleAction.direct),
-          SprMenuOption('block', l.actionBlock, icon: actionIcon(RuleAction.block), tone: c.danger, selected: action == RuleAction.block),
+          SprMenuOption('direct', l.actionDirect, icon: actionIcon(RuleAction.direct), tone: c.routeDirect, selected: action == RuleAction.direct),
+          SprMenuOption('block', l.actionBlock, icon: actionIcon(RuleAction.block), tone: c.routeBlock, selected: action == RuleAction.block),
           const SprMenuDivider(),
         ],
-        SprMenuOption('active', active, icon: actionIcon(RuleAction.tunnel), tone: c.success, selected: action == RuleAction.tunnel && serverId == null),
+        SprMenuOption('active', active, icon: actionIcon(RuleAction.tunnel), tone: c.routeProxy, selected: action == RuleAction.tunnel && serverId == null),
         for (final g in groupServers(servers, subscriptions)) ...[
           SprMenuHeader(g.title ?? l.addedServers),
           for (final s in g.servers) if (canBeNamed(ref, s) || serverId == s.id) SprMenuOption('s:${s.id}', s.name, leading: SprFlagIcon(s.flag, size: 18, cdn: s.cdn), selected: action == RuleAction.tunnel && serverId == s.id),
         ],
       ],
-      builder: (context, open, hover) => Container(
-        height: 30,
+      radius: Radii.full,
+      builder: (context, open, hover) => ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 220),
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(color: tone.withValues(alpha: open || hover ? 0.22 : 0.13), borderRadius: BorderRadius.circular(15)),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(actionIcon(action), size: 13, color: tone),
-          const SizedBox(width: 6),
-          Flexible(child: Text(text, style: fontStyle(12.5, 600, tone), maxLines: 1, overflow: TextOverflow.ellipsis)),
-          const SizedBox(width: 2),
-          AnimatedRotation(turns: open ? 0.5 : 0, duration: kFast, child: Icon(LucideIcons.chevronDown, size: 14, color: tone)),
-        ]),
+        child: SprPill.menu(text, tone: tone, icon: actionIcon(action), open: open, hover: hover),
       ),
     );
   }

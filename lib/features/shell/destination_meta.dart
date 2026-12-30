@@ -16,15 +16,13 @@ extension DestinationMeta on Destination {
         Destination.about => l.about,
         Destination.connections => l.connections,
         Destination.speedTest => l.toolSpeedTest,
-        Destination.leakTest => l.leakTest,
         Destination.warp => 'WARP',
-        Destination.diagnosis => l.whyTitle,
+        Destination.check => l.checkTitle,
         Destination.licenses => l.licenses,
         Destination.logs => l.logs,
         Destination.usage => l.usageCardTitle,
         Destination.control => l.controlTitle,
         Destination.threats => l.threatsTitle,
-        Destination.security => l.secTitle,
       };
 
   IconData get icon => switch (this) {
@@ -38,14 +36,12 @@ extension DestinationMeta on Destination {
         Destination.about => LucideIcons.info,
         Destination.connections => LucideIcons.activity,
         Destination.speedTest => LucideIcons.gauge,
-        Destination.leakTest => LucideIcons.scanSearch,
         Destination.warp => LucideIcons.cloud,
-        Destination.diagnosis => LucideIcons.stethoscope,
+        Destination.check => LucideIcons.shieldCheck,
         Destination.licenses => LucideIcons.scale,
         Destination.logs => LucideIcons.scrollText,
         Destination.usage => LucideIcons.chartNoAxesColumn,
         Destination.control => LucideIcons.bot,
         Destination.threats => LucideIcons.shieldAlert,
-        Destination.security => LucideIcons.shieldCheck,
       };
 }

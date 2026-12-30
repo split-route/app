@@ -50,12 +50,12 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                   height: 64,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(Radii.card),
-                    color: c.accent,
+                    color: c.accentFill,
                   ),
                   child: const Icon(
                     LucideIcons.shieldCheck,
                     size: 34,
-                    color: Colors.white,
+                    color: AppColors.onAccent,
                   ),
                 ),
                 const SizedBox(width: 20),
@@ -65,17 +65,17 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                     children: [
                       Text(
                         l.appName,
-                        style: AppText.title.copyWith(color: c.ink),
+                        style: context.t.title.copyWith(color: c.ink),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         l.version(kAppVersion),
-                        style: AppText.body.copyWith(color: c.inkSecondary),
+                        style: context.t.body.copyWith(color: c.inkSecondary),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         l.aboutTagline,
-                        style: AppText.body.copyWith(color: c.inkSecondary),
+                        style: context.t.body.copyWith(color: c.inkSecondary),
                       ),
                     ],
                   ),
@@ -102,7 +102,7 @@ class _AboutPageState extends ConsumerState<AboutPage> {
                     SprButton(
                       l.checkUpdates,
                       busy: u.checking,
-                      compact: true,
+                      size: SprSize.small,
                       onPressed: up.check,
                     ),
                 ],
@@ -134,13 +134,13 @@ class _AboutPageState extends ConsumerState<AboutPage> {
               title: 'GPL-3.0-or-later',
               subtitle: l.licenseDesc,
               beside: true,
-              trailing: SprButton(l.licenses, compact: true, onPressed: () => openLicenses(context, ref)),
+              trailing: SprButton(l.licenses, size: SprSize.small, onPressed: () => openLicenses(context, ref)),
             ),
             SprFormRow(
               title: l.sourceCode,
               subtitle: kSourceUrl.substring('https://'.length),
               beside: true,
-              trailing: SprButton(l.openSettings, compact: true, onPressed: () => launchUrl(Uri.parse(kSourceUrl), mode: LaunchMode.externalApplication)),
+              trailing: SprButton(l.openSettings, size: SprSize.small, onPressed: () => launchUrl(Uri.parse(kSourceUrl), mode: LaunchMode.externalApplication)),
             ),
           ],
         ),

@@ -142,6 +142,7 @@ void main() {
       // Without the key: a new free account, and the key gets this device's place back.
       final remove = find.widgetWithText(SprButton, fa ? 'حذف مجوز' : 'Remove license');
       await t.ensureVisible(remove);
+      await settle();
       await t.tap(remove);
       await settle();
       h.service.warpSays = pb.WarpInfoResponse(type: 'free', devices: 1, createdMs: Int64(1798100000000));

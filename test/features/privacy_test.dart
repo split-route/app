@@ -69,8 +69,7 @@ void main() {
       await _settle(t);
       await _shot('servers_$locale');
       expect(find.byType(RiskBadge), findsNWidgets(2), reason: 'the server and its subscription');
-      await t.ensureVisible(find.byType(RiskBadge).last);
-      await t.drag(find.byType(Scrollable).first, const Offset(0, -120)); // clear of the bottom bar
+      await Scrollable.ensureVisible(t.element(find.byType(RiskBadge).last), alignment: 0.5); // clear of the bars
       await _settle(t);
       await t.tap(find.byType(RiskBadge).last);
       await _settle(t);
@@ -92,7 +91,7 @@ void main() {
 
     testWidgets('the security page names what is open and turns it on: ${size.width.toInt()} $locale', (t) async {
       final (c, _, l) = await _open(t, size: size, locale: locale);
-      c.read(navProvider.notifier).go(Destination.security);
+      c.read(navProvider.notifier).go(Destination.check);
       await _settle(t);
       await _shot('security_$locale');
       expect(find.text(l.secServersBad(1)), findsOneWidget);

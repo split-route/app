@@ -266,7 +266,7 @@ class _ConnectionsPageState extends ConsumerState<ConnectionsPage> {
       title: l.connSort,
       width: compact ? null : 150,
       compactIcon: LucideIcons.arrowDownWideNarrow,
-      compactSize: 40,
+      size: SprSize.large,
       label: (v) => switch (v) {
         _Sort.newest => l.connSortNewest,
         _Sort.longest => l.connSortLongest,
@@ -337,7 +337,7 @@ class _ConnectionsPageState extends ConsumerState<ConnectionsPage> {
     // The icon is what a press does; the color says that the list stands still. Beside the sort icon on a phone, in the top bar on a wide window.
     final pause = SprRoundButton(
       icon: s.paused ? LucideIcons.play : LucideIcons.pause,
-      size: 40,
+      size: SprSize.large,
       active: s.paused,
       color: s.paused ? c.warning : null,
       tooltip: s.paused ? l.connResume : l.connPause,
@@ -620,7 +620,7 @@ class _Row extends ConsumerWidget {
     final flag = words.server(info)?.flag ?? '';
     final moving = conn.down + conn.up >= 1;
     final radius = BorderRadius.vertical(top: first ? const Radius.circular(Radii.panel) : Radius.zero, bottom: last ? const Radius.circular(Radii.panel) : Radius.zero);
-    final small = AppText.secondary.copyWith(color: c.inkSecondary);
+    final small = context.t.label.copyWith(color: c.inkSecondary);
     return SprContextMenu<void>(
       title: _Words.title(info),
       entries: [
@@ -638,7 +638,7 @@ class _Row extends ConsumerWidget {
             color: hover || focused ? Color.alphaBlend(c.hover, c.surface) : c.surface,
             borderRadius: radius,
           ),
-          foregroundDecoration: last ? null : BoxDecoration(border: Border(bottom: BorderSide(color: c.hairline.withValues(alpha: 0.7)))),
+          foregroundDecoration: last ? null : BoxDecoration(border: Border(bottom: BorderSide(color: c.hairline))),
           child: Row(
             children: [
               // How long it has been open is under the icon, where nothing else needs the room. A blocked request never was.
@@ -650,14 +650,14 @@ class _Row extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           ProgramIcon(words.app(info), known: info.app.isNotEmpty, size: 22),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: Space.hair),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             child: Text(
                               shortDuration(conn.lasted(now)),
                               textDirection: TextDirection.ltr,
                               maxLines: 1,
-                              style: AppText.caption.copyWith(height: 1.1, color: c.inkSecondary, fontFeatures: const [FontFeature.tabularFigures()]),
+                              style: context.t.caption.copyWith(height: 1.1, color: c.inkSecondary, fontFeatures: const [FontFeature.tabularFigures()]),
                             ),
                           ),
                         ],
@@ -668,9 +668,13 @@ class _Row extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_Words.title(info), textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong.copyWith(color: c.ink)),
+                    Text(_Words.title(info), textDirection: TextDirection.ltr, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.t.bodyStrong.copyWith(color: c.ink)),
                     const SizedBox(height: 1),
-                    Text([words.sender(info), words.rule(info)].where((s) => s.isNotEmpty).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+                    // Empty, it still takes its line, so that every row is as tall as the others.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: MediaQuery.textScalerOf(context).scale(small.fontSize!) * small.height!),
+                      child: Text([words.sender(info), words.rule(info)].where((s) => s.isNotEmpty).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: small),
+                    ),
                   ],
                 ),
               ),
@@ -685,7 +689,7 @@ class _Row extends ConsumerWidget {
                       children: [
                         if (flag.isEmpty) Icon(actionIcon(action), size: 13, color: actionTone(c, action)) else SprFlagIcon(flag, size: 14),
                         const SizedBox(width: 5),
-                        Flexible(child: Text(words.route(conn), maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.secondary.copyWith(color: c.ink))),
+                        Flexible(child: Text(words.route(conn), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.t.label.copyWith(color: c.ink))),
                       ],
                     ),
                     const SizedBox(height: 2),
@@ -774,10 +778,10 @@ class _Details extends ConsumerWidget {
       width: 460,
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         if (_canRule(info)) ...[
-          SprRoundButton(icon: LucideIcons.listPlus, size: 30, tooltip: l.ruleAddTo, onPressed: () => unawaited(_createRule(context, ref, conn))),
+          SprRoundButton(icon: LucideIcons.listPlus, size: SprSize.small, tooltip: l.ruleAddTo, onPressed: () => unawaited(_createRule(context, ref, conn))),
           const SizedBox(width: 6),
         ],
-        SprRoundButton(icon: LucideIcons.copy, size: 30, tooltip: l.connCopy, onPressed: () => unawaited(_copy(context, info))),
+        SprRoundButton(icon: LucideIcons.copy, size: SprSize.small, tooltip: l.connCopy, onPressed: () => unawaited(_copy(context, info))),
       ]),
       // Ending the connection stands alone at the start, away from the button that only closes the dialog.
       footer: conn.open
@@ -798,13 +802,13 @@ class _Details extends ConsumerWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(width: 110, child: Text(name, style: AppText.body.copyWith(color: c.inkSecondary))),
+                    SizedBox(width: 110, child: Text(name, style: context.t.body.copyWith(color: c.inkSecondary))),
                     Expanded(
                       child: Text(
                         value,
                         textDirection: ltr ? TextDirection.ltr : null,
                         textAlign: context.isRtl ? TextAlign.right : TextAlign.left,
-                        style: AppText.body.copyWith(color: c.ink),
+                        style: context.t.body.copyWith(color: c.ink),
                       ),
                     ),
                   ],

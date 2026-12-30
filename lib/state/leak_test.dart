@@ -9,10 +9,10 @@ import '../domain/leak.dart';
 import '../domain/sync.dart';
 import '../net/http.dart';
 import '../wire/splitroute/v1/supervisor.pb.dart' as pb;
+import 'last_test.dart';
 import 'latency.dart' show autoPooledProvider, effectiveServerIdProvider;
 import 'prefs.dart';
 import 'services.dart';
-import 'test_history.dart';
 
 /// In the order they are shown.
 enum LeakCheck { address, ipv6, dns, webrtc }
@@ -93,7 +93,7 @@ class LeakState {
   }
 }
 
-final leakHistoryProvider = NotifierProvider<TestHistory<LeakState>, List<LeakState>>(() => TestHistory('leak_test', at: (s) => s.at, toJson: (s) => s.toJson(), fromJson: LeakState.fromJson));
+final lastLeakProvider = NotifierProvider<LastTest<LeakState>, LeakState?>(() => LastTest(D.lastLeakTest, toJson: (s) => s.toJson(), fromJson: LeakState.fromJson));
 
 /// What the test does to the network, from this process: its traffic takes the way every other program's takes. Replaced in tests.
 class LeakProbe {
@@ -153,7 +153,7 @@ class LeakNotifier extends Notifier<LeakState> {
   static const stunHosts = [('stun.cloudflare.com', 3478), ('stun.l.google.com', 19302)];
   int _run = 0;
 
-  LeakState get _last => ref.read(leakHistoryProvider).firstOrNull ?? const LeakState();
+  LeakState get _last => ref.read(lastLeakProvider) ?? const LeakState();
 
   @override
   LeakState build() {
@@ -162,7 +162,7 @@ class LeakNotifier extends Notifier<LeakState> {
       _run++;
       if (state.running) state = _last;
     });
-    ref.listen(leakHistoryProvider, (_, _) {
+    ref.listen(lastLeakProvider, (_, _) {
       if (!state.running) state = _last;
     });
     ref.onDispose(() => _run++);
@@ -176,21 +176,17 @@ class LeakNotifier extends Notifier<LeakState> {
     final s = await _test(run, (s) => state = s);
     if (s == null) return;
     state = s;
-    ref.read(leakHistoryProvider.notifier).add(s);
+    ref.read(lastLeakProvider.notifier).set(s);
   }
 
   /// A test nobody asked for: nothing shows that it runs. Null when another one runs or the connection changed under it.
   Future<LeakState?> check() async => state.running ? null : _test(++_run, (_) {});
 
-  /// Shows the result of a [check] as the last one, without keeping it.
-  void show(LeakState s) {
-    if (!state.running) state = s;
-  }
-
-  /// The same, and keeps it.
+  /// Makes the result of a [check] the last one.
   void keep(LeakState s) {
-    show(s);
-    ref.read(leakHistoryProvider.notifier).add(s);
+    if (state.running) return;
+    state = s;
+    ref.read(lastLeakProvider.notifier).set(s);
   }
 
   /// The finished test, or null when it was ended; [show] gets it as it goes.

@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/responsive.dart';
 import 'core/theme/colors.dart';
 import 'core/theme/theme.dart';
 import 'core/widgets/theme_reveal.dart';
@@ -67,7 +68,7 @@ class SplitrouteApp extends ConsumerWidget {
         // Gesture navigation has no buttons to keep readable: it stays clear (navButtonsProvider, from Android's tappable insets).
         // ponytail: only a bottom bar is drawn; in landscape a phone's buttons may be at a side, with nothing behind them.
         final buttons = navButtons && mq.viewPadding.bottom > 0;
-        return AnnotatedRegion<SystemUiOverlayStyle>(
+        final page = AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle(
             statusBarColor: Colors.transparent,
             systemNavigationBarColor: Colors.transparent,
@@ -87,7 +88,7 @@ class SplitrouteApp extends ConsumerWidget {
                 child: IgnorePointer(
                   ignoring: install == null,
                   child: AnimatedSwitcher(
-                    duration: mq.disableAnimations ? Duration.zero : const Duration(milliseconds: 400),
+                    duration: mq.disableAnimations ? Duration.zero : Motion.slow,
                     child: install == null ? const SizedBox.shrink() : ServiceInstallPage(install),
                   ),
                 ),
@@ -103,10 +104,11 @@ class SplitrouteApp extends ConsumerWidget {
             ],
           ),
         );
+        return SprDensity(density: densityOf(mq.size.width), child: page);
       },
       // The first-run page until it is finished, then the app: a cross-fade, not a page pushed on top.
       home: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 400),
+        duration: Motion.slow,
         child: ref.pref(K.onboarded) ? const Shell() : const OnboardingPage(),
       ),
     );

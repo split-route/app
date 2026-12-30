@@ -20,9 +20,9 @@ const double kBottomBarRoom = 100;
 mixin SprBack on Widget {}
 
 /// A page: a title with its buttons on top (a rule shows under it once the content scrolls) and the content below,
-/// centered and at most 860 wide. Choosing the open page in the sidebar again scrolls it to the top.
+/// centered and at most [maxWidth] wide. Choosing the open page in the sidebar again scrolls it to the top.
 class SprPageScaffold extends ConsumerStatefulWidget {
-  const SprPageScaffold({super.key, this.title, this.actions, this.header, this.leading, required this.children, this.maxWidth = 860, this.centerVertically = false, this.empty, this.body, this.footer, this.titleOnScroll = false});
+  const SprPageScaffold({super.key, this.title, this.actions, this.header, this.leading, required this.children, this.maxWidth = kListMax, this.centerVertically = false, this.empty, this.body, this.footer, this.titleOnScroll = false});
 
   final String? title;
   final Widget? actions;
@@ -83,38 +83,42 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
   }
 
   /// The top bar's buttons are icons, with a circle only under the pointer.
-  static Widget? _quiet(Widget? w) => w == null ? null : SprQuietButtons(child: w);
+  static Widget? _quiet(Widget? w, [AlignmentGeometry at = AlignmentDirectional.center]) => w == null ? null : SprQuietButtons(alignment: at, child: w);
 
   /// The title in the middle of the screen, whatever is at each end; it moves aside only for buttons that would cover it.
   /// Its icons, not their larger touch areas, line up with the content's edges; a chevron is narrower than the others, so its area
   /// starts further out.
   Widget _centeredHeader(AppColors c) {
-    Widget? end(Widget? w, EdgeInsetsDirectional inset) => w == null ? null : Padding(padding: inset, child: Center(widthFactor: 1, child: _quiet(w)));
+    Widget? end(Widget? w, EdgeInsetsDirectional inset, AlignmentGeometry at) => w == null ? null : Padding(padding: inset, child: Center(widthFactor: 1, child: _quiet(w, at)));
     return NavigationToolbar(
-      leading: end(widget.leading, EdgeInsetsDirectional.only(start: widget.leading is SprBack ? 0 : 6)),
+      leading: end(widget.leading, EdgeInsetsDirectional.only(start: widget.leading is SprBack ? 0 : _edge), AlignmentDirectional.centerStart),
       middle: widget.title == null
           ? null
-          : _title(c),
-      trailing: end(widget.actions, const EdgeInsetsDirectional.only(end: 6)),
-      middleSpacing: 8,
+          // A long one at a large text size gets smaller before it is cut.
+          : FittedBox(fit: BoxFit.scaleDown, child: _title(c)),
+      trailing: end(widget.actions, const EdgeInsetsDirectional.only(end: _edge), AlignmentDirectional.centerEnd),
+      middleSpacing: Space.s,
     );
   }
 
+  /// From the window's side to a bar button's circle: its icon is then at the page's edge.
+  static const _edge = Space.tight;
+
   Widget _title(AppColors c) {
-    final text = Text(widget.title!, style: AppText.title.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis);
+    final text = Text(widget.title!, style: context.t.title.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis);
     if (!widget.titleOnScroll) return text;
-    return AnimatedOpacity(opacity: _past ? 1 : 0, duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : kMed, child: text);
+    return AnimatedOpacity(opacity: _past ? 1 : 0, duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : Motion.medium, child: text);
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
     ref.listen(scrollTopProvider, (_, _) {
-      if (_scroll.hasClients) _scroll.animateTo(0, duration: const Duration(milliseconds: 300), curve: Curves.easeInOut);
+      if (_scroll.hasClients) _scroll.animateTo(0, duration: Motion.medium, curve: Curves.easeOutCubic);
     });
     final hasHeader = widget.title != null || widget.actions != null || widget.header != null;
     final compact = context.isCompact;
-    final gutter = compact ? 16.0 : 24.0;
+    final gutter = compact ? Space.l : Space.xl;
     return Column(
       children: [
         if (hasHeader)
@@ -123,8 +127,8 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
             height: 76,
             // A phone's centered title is centered on the screen: the insets of its ends are their own.
             padding: compact && widget.header == null
-                ? const EdgeInsets.only(top: 16)
-                : EdgeInsetsDirectional.only(start: compact ? 6 : (widget.leading is SprBack ? 10 : 28), end: compact ? 6 : 14, top: compact ? 16 : 14),
+                ? const EdgeInsets.only(top: Space.l)
+                : EdgeInsetsDirectional.only(start: compact ? _edge : (widget.leading is SprBack ? Space.m : gutter), end: compact ? _edge : Space.l, top: compact ? Space.l : Space.m),
             decoration: BoxDecoration(
               border: Border(bottom: BorderSide(color: _scrolled ? c.hairline : Colors.transparent)),
             ),
@@ -135,7 +139,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
                     ? _centeredHeader(c)
                     : Row(
                         children: [
-                          if (widget.leading != null) Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: _quiet(widget.leading)),
+                          if (widget.leading != null) Padding(padding: const EdgeInsetsDirectional.only(end: Space.xs), child: _quiet(widget.leading)),
                           Expanded(
                             child: Align(
                               alignment: AlignmentDirectional.centerStart,
@@ -144,7 +148,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
                                   : _title(c),
                             ),
                           ),
-                          if (widget.actions != null) _quiet(widget.actions)!,
+                          if (widget.actions != null) _quiet(widget.actions, AlignmentDirectional.centerEnd)!,
                         ],
                       )),
           ),
@@ -153,7 +157,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
             builder: (context, box) {
               final side = ((box.maxWidth - widget.maxWidth) / 2).clamp(gutter, double.infinity);
               // The bar sits above the system navigation bar (or gesture area), so the room is that much taller.
-              final bottomRoom = widget.footer != null ? 16.0 : kBottomBarRoom + MediaQuery.viewPaddingOf(context).bottom;
+              final bottomRoom = widget.footer != null ? Space.l : kBottomBarRoom + MediaQuery.viewPaddingOf(context).bottom;
               if (widget.body case final body?) return body;
               return CustomScrollView(
                 controller: _scroll,
@@ -167,7 +171,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
                           child: Padding(
                             // On a wide window the content starts level with the sidebar panel's top (the 10 px strip above is the panel's margin) and ends level
                             // with its bottom (10 px), so when it scrolls its first card lines up with the panel.
-                            padding: EdgeInsets.fromLTRB(side, compact ? 16 : 10, side, compact ? bottomRoom : 10),
+                            padding: EdgeInsets.fromLTRB(side, compact ? Space.l : 10, side, compact ? bottomRoom : 10),
                             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.children),
                           ),
                         ),
@@ -175,7 +179,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
                     )
                   else
                     SliverPadding(
-                      padding: EdgeInsets.fromLTRB(side, 8, side, widget.empty != null ? 0 : (compact ? bottomRoom : 32)),
+                      padding: EdgeInsets.fromLTRB(side, Space.s, side, widget.empty != null ? 0 : (compact ? bottomRoom : Space.xxl)),
                       sliver: SliverList.list(children: widget.children),
                     ),
                   if (widget.empty case final empty? when !widget.centerVertically)
@@ -193,7 +197,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
         ),
         if (widget.footer case final footer?)
           Padding(
-            padding: EdgeInsets.fromLTRB(gutter, 8, gutter, 12 + MediaQuery.viewPaddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(gutter, Space.s, gutter, Space.m + MediaQuery.viewPaddingOf(context).bottom),
             child: SizedBox(width: double.infinity, child: footer),
           ),
       ],
@@ -203,7 +207,7 @@ class _SprPageScaffoldState extends ConsumerState<SprPageScaffold> {
 
 /// A group of settings: a small title over a panel of rows.
 class SprSection extends StatelessWidget {
-  const SprSection({super.key, this.title, this.action, required this.children, this.footer, this.gap = 20, this.boxed = true});
+  const SprSection({super.key, this.title, this.action, required this.children, this.footer, this.gap = Space.xl, this.boxed = true});
 
   final String? title;
 
@@ -223,12 +227,12 @@ class SprSection extends StatelessWidget {
     final c = context.c;
     // A row that a switch above it shows or hides slides in or out.
     final rows = AnimatedSize(
-      duration: kFast,
+      duration: Motion.fast,
       alignment: Alignment.topCenter,
       clipBehavior: boxed ? Clip.hardEdge : Clip.none,
       child: Column(
         children: [
-          for (var i = 0; i < children.length; i++) ...[if (i > 0 && boxed) const SprHairline(indent: 16), children[i]],
+          for (var i = 0; i < children.length; i++) ...[if (i > 0 && boxed) const SprHairline(indent: Space.l), children[i]],
         ],
       ),
     );
@@ -239,17 +243,17 @@ class SprSection extends StatelessWidget {
         children: [
           if (title != null)
             Padding(
-              padding: EdgeInsetsDirectional.only(start: 4, bottom: action == null ? 8 : 4),
+              padding: EdgeInsets.only(bottom: action == null ? Space.s : Space.xs),
               child: Row(children: [
-                Expanded(child: Text(title!, style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
+                Expanded(child: Text(title!, style: context.t.labelStrong.copyWith(color: c.inkSecondary))),
                 ?action,
               ]),
             ),
           if (boxed) SprPanel(child: rows) else _RowEdge(child: rows),
           if (footer != null)
             Padding(
-              padding: const EdgeInsetsDirectional.only(start: 4, top: 8),
-              child: Text(footer!, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+              padding: const EdgeInsets.only(top: Space.s),
+              child: Text(footer!, style: context.t.label.copyWith(color: c.inkSecondary)),
             ),
         ],
       ),
@@ -301,7 +305,7 @@ class SprFormRow extends StatelessWidget {
     final control = trailing;
     final opener = onTap == null && (opensMenu || (control is SprSelect && control.enabled)) ? SprMenuOpener() : null;
     final tap = onTap ?? (opener == null ? null : () => opener.open?.call());
-    final name = fade ? SprFadeText(title, style: AppText.body.copyWith(color: c.ink)) : Text(title, style: AppText.body.copyWith(color: c.ink));
+    final name = fade ? SprFadeText(title, style: context.t.body.copyWith(color: c.ink)) : Text(title, style: context.t.body.copyWith(color: c.ink));
     final texts = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -316,13 +320,13 @@ class SprFormRow extends StatelessWidget {
                 (ctx) => SprDialog(
                   title: title,
                   actions: [SprButton(l.close, onPressed: () => Navigator.pop(ctx))],
-                  child: Text(subtitle!, style: AppText.body.copyWith(color: c.inkSecondary)),
+                  child: Text(subtitle!, style: context.t.body.copyWith(color: c.inkSecondary)),
                 ),
               ),
               semanticLabel: title,
-              builder: (_, hover, _, _) => Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
-                child: Icon(LucideIcons.info, size: 16, color: hover ? c.ink : c.inkSecondary),
+              ring: Radii.row, builder: (_, hover, _, _) => Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(Space.s, 14, 20, 14), // 44 by 44, the icon near the name
+                child: Icon(LucideIcons.info, size: IconSize.m, color: hover ? c.ink : c.inkSecondary),
               ),
             ),
           ])
@@ -330,10 +334,10 @@ class SprFormRow extends StatelessWidget {
           name,
         if (subtitle != null && !help)
           Padding(
-            padding: const EdgeInsets.only(top: 2),
+            padding: const EdgeInsets.only(top: Space.hair),
             child: fade
-                ? SprFadeText(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary))
-                : Text(subtitle!, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: subtitleLines, overflow: subtitleLines == null ? null : TextOverflow.ellipsis),
+                ? SprFadeText(subtitle!, style: context.t.label.copyWith(color: c.inkSecondary))
+                : Text(subtitle!, style: context.t.label.copyWith(color: c.inkSecondary), maxLines: subtitleLines, overflow: subtitleLines == null ? null : TextOverflow.ellipsis),
           ),
       ],
     );
@@ -342,9 +346,9 @@ class SprFormRow extends StatelessWidget {
       builder: (context, box) {
         final stacked = !phone && stack && !beside && trailing != null && trailing is! SprSelect && box.maxWidth < 480;
         return Container(
-          constraints: BoxConstraints(minHeight: edge ? 48 : 54),
+          constraints: BoxConstraints(minHeight: context.controls.row),
           // The info icon has room of its own around it.
-          padding: EdgeInsets.symmetric(horizontal: edge ? 0 : 16, vertical: help ? 7 : 10),
+          padding: EdgeInsets.symmetric(horizontal: edge ? 0 : Space.l, vertical: help ? Space.xs : Space.s),
           child: stacked
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -352,11 +356,11 @@ class SprFormRow extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        if (icon != null) ...[icon!, const SizedBox(width: 12)],
+                        if (icon != null) ...[icon!, const SizedBox(width: Space.m)],
                         Expanded(child: texts),
                       ],
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: Space.s),
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: SprMenuTitle(title: title, opener: opener, child: trailing!),
@@ -365,9 +369,9 @@ class SprFormRow extends StatelessWidget {
                 )
               : Row(
                   children: [
-                    if (icon != null) ...[icon!, const SizedBox(width: 12)],
+                    if (icon != null) ...[icon!, const SizedBox(width: Space.m)],
                     Expanded(child: texts),
-                    if (trailing != null) ...[const SizedBox(width: 12), SprMenuTitle(title: title, opener: opener, child: trailing!)],
+                    if (trailing != null) ...[const SizedBox(width: Space.m), SprMenuTitle(title: title, opener: opener, child: trailing!)],
                   ],
                 ),
         );
@@ -378,7 +382,7 @@ class SprFormRow extends StatelessWidget {
       onTap: tap,
       builder: (context, hover, _, focused) => focusRing(context, focused, edge
           ? SprRowHighlight(on: hover, inset: 2, child: row)
-          : AnimatedContainer(duration: kFast, color: hover ? c.hover : Colors.transparent, child: row)),
+          : AnimatedContainer(duration: Motion.fast, color: hover ? c.hover : Colors.transparent, child: row)),
     );
   }
 }
@@ -402,7 +406,7 @@ class SprToggleRow extends StatelessWidget {
       onTap: enabled ? () => onChanged(!value) : null,
       stack: false,
       trailing: IgnorePointer(
-        child: SprSwitch(value: value, onChanged: enabled ? onChanged : null, label: title),
+        child: SprSwitch(value: value, onChanged: enabled ? onChanged : null, label: title, inRow: true),
       ),
     ),
   );

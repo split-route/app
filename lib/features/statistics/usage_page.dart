@@ -60,9 +60,11 @@ class _UsagePageState extends ConsumerState<UsagePage> {
           : [for (final r in all) if (names.name(b, r.key).toLowerCase().contains(q)) r];
       if (shown.isEmpty) {
         return Center(
-          child: all.isEmpty
-              ? SprEmptyState(icon: LucideIcons.chartNoAxesColumn, title: l.usageCardTitle, message: l.nothingRecorded)
-              : SprEmptyState(icon: LucideIcons.search, title: l.connNoMatch, message: l.usageNoMatchMsg),
+          child: SingleChildScrollView(
+            child: all.isEmpty
+                ? SprEmptyState(icon: LucideIcons.chartNoAxesColumn, title: l.usageCardTitle, message: l.nothingRecorded)
+                : SprEmptyState(icon: LucideIcons.search, title: l.connNoMatch, message: l.usageNoMatchMsg),
+          ),
         );
       }
       return ListView.builder(
@@ -106,7 +108,7 @@ class _UsagePageState extends ConsumerState<UsagePage> {
                           selected: range,
                           title: l.usageRange,
                           width: compact ? 120 : 150,
-                          height: 40,
+                          size: SprSize.large,
                           label: (r) => statsRangeLabel(l, r),
                           onChanged: (r) => ref.setPref(K.statsRange, r.name),
                         ),

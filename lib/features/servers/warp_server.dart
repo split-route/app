@@ -130,9 +130,9 @@ class _WarpSetupState extends ConsumerState<_WarpSetup> {
             },
           ),
           const SizedBox(height: 12)],
-          Text(_license ? l.warpLicenseNote : l.warpSetupFreeDesc, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+          Text(_license ? l.warpLicenseNote : l.warpSetupFreeDesc, style: context.t.label.copyWith(color: c.inkSecondary)),
           AnimatedSize(
-            duration: kMed,
+            duration: Motion.medium,
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
             child: Column(
@@ -142,12 +142,12 @@ class _WarpSetupState extends ConsumerState<_WarpSetup> {
                   const SizedBox(height: 12),
                   SprTextField(controller: _key, mono: true, hint: 'xxxxxxxx-xxxxxxxx-xxxxxxxx', autofocus: true, onSubmitted: (_) => _busy ? null : _go()),
                 ],
-                if (_error case final e?) ...[const SizedBox(height: 12), Text(e, style: AppText.secondary.copyWith(color: c.danger))],
+                if (_error case final e?) ...[const SizedBox(height: 12), Text(e, style: context.t.label.copyWith(color: c.danger))],
               ],
             ),
           ),
           const SizedBox(height: 14),
-          Text(l.warpSetupTerms, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+          Text(l.warpSetupTerms, style: context.t.label.copyWith(color: c.inkSecondary)),
           const WarpLinks(),
           // It is set around another server, which works without it.
           if (ref.read(warpAccountProvider) == null && ref.pref(K.warp).isNotEmpty && ref.watch(effectiveServerIdProvider) != warpServer)

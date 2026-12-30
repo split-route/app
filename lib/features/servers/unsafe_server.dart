@@ -13,12 +13,6 @@ import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../state/server_risk.dart';
 
-String riskText(AppL10n l, ServerRisk r) => switch (r) {
-  ServerRisk.identity => l.riskIdentity,
-  ServerRisk.plain => l.riskPlain,
-  ServerRisk.weak => l.riskWeak,
-};
-
 /// Says that something is not safe; a click tells why. A phone has no room for the word.
 class RiskBadge extends StatelessWidget {
   const RiskBadge({super.key, required this.onTap});
@@ -35,7 +29,7 @@ class RiskBadge extends StatelessWidget {
       builder: (context, _, _, focused) => focusRing(
         context,
         focused,
-        context.isCompact ? Padding(padding: const EdgeInsets.all(6), child: Icon(LucideIcons.shieldAlert, size: 18, color: tone)) : SprChip(l.riskBadge, tone: tone),
+        context.isCompact ? Padding(padding: const EdgeInsets.all(6), child: Icon(LucideIcons.shieldAlert, size: 18, color: tone)) : SprPill(l.riskBadge, tone: tone),
         radius: 8,
       ),
     );
@@ -62,7 +56,7 @@ Future<void> showPlainSubscription(BuildContext context, String name) => showApp
     subtitle: name,
     width: 440,
     actions: [SprButton(l.close, onPressed: () => Navigator.pop(context))],
-    child: Text(l.subPlainDesc, style: AppText.body.copyWith(color: context.c.inkSecondary, height: 1.45)),
+    child: Text(l.subPlainDesc, style: context.t.body.copyWith(color: context.c.inkSecondary, height: 1.45)),
   );
 });
 
@@ -113,12 +107,12 @@ Future<bool> showUnsafeQuestion(BuildContext context, WidgetRef ref, UnsafeQuest
             mainAxisSize: MainAxisSize.min,
             children: [
               if (ids.length > 1) ...[
-                Text(l.riskAskAuto(ids.length), style: AppText.body.copyWith(color: c.ink)),
+                Text(l.riskAskAuto(ids.length), style: context.t.body.copyWith(color: c.ink)),
                 const SizedBox(height: 4),
                 Text(
                   // The bidi marks keep a name in the other direction from moving the ones beside it.
                   [for (final id in ids.take(_named)) '\u2068${names[id] ?? id}\u2069', if (ids.length > _named) '…'].join('\n'),
-                  style: AppText.secondary.copyWith(color: c.inkSecondary, height: 1.5),
+                  style: context.t.label.copyWith(color: c.inkSecondary, height: 1.5),
                 ),
                 const SizedBox(height: 14),
               ],
@@ -152,11 +146,11 @@ class _Reasons extends StatelessWidget {
               children: [
                 Padding(padding: const EdgeInsets.only(top: 2), child: Icon(LucideIcons.shieldAlert, size: 17, color: c.warning)),
                 const SizedBox(width: 10),
-                Expanded(child: Text(riskText(l, r), style: AppText.body.copyWith(color: c.ink, height: 1.45))),
+                Expanded(child: Text(riskText(l, r), style: context.t.body.copyWith(color: c.ink, height: 1.45))),
               ],
             ),
           ),
-        Text(l.riskAdvice, style: AppText.secondary.copyWith(color: c.inkSecondary, height: 1.45)),
+        Text(l.riskAdvice, style: context.t.label.copyWith(color: c.inkSecondary, height: 1.45)),
       ],
     );
   }

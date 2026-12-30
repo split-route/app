@@ -6,9 +6,11 @@ import 'package:text_roller/text_roller.dart';
 import '../responsive.dart';
 import '../theme/colors.dart';
 import '../theme/text_styles.dart';
+import 'hit_area.dart';
 
-const kFast = Duration(milliseconds: 160);
-const kMed = Duration(milliseconds: 240);
+export '../responsive.dart' show SprSize;
+export 'cards.dart';
+export 'status.dart';
 
 /// A rule between rows.
 class SprHairline extends StatelessWidget {
@@ -19,7 +21,7 @@ class SprHairline extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     height: 1,
     margin: EdgeInsetsDirectional.only(start: indent),
-    color: context.c.hairline.withValues(alpha: 0.7),
+    color: context.c.hairline,
   );
 }
 
@@ -43,8 +45,8 @@ class SprPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.c;
     return AnimatedContainer(
-      duration: kMed,
-      curve: Curves.easeOut,
+      duration: Motion.medium,
+      curve: Curves.easeOutCubic,
       padding: padding,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
@@ -66,6 +68,7 @@ class SprPressable extends StatefulWidget {
     this.semanticLabel,
     this.tooltip,
     this.behavior = HitTestBehavior.opaque,
+    this.ring,
   });
   final Widget Function(
     BuildContext context,
@@ -78,6 +81,9 @@ class SprPressable extends StatefulWidget {
   final String? semanticLabel;
   final String? tooltip;
   final HitTestBehavior behavior;
+
+  /// Draws the [focusRing] around the whole of it, with these corners; without, [builder] draws it where it belongs.
+  final double? ring;
 
   @override
   State<SprPressable> createState() => _SprPressableState();
@@ -107,12 +113,10 @@ class _SprPressableState extends State<SprPressable> {
         onTapUp: enabled ? (_) => setState(() => _pressed = false) : null,
         onTapCancel: enabled ? () => setState(() => _pressed = false) : null,
         onTap: widget.onTap,
-        child: widget.builder(
-          context,
-          _hover && enabled,
-          _pressed && enabled,
-          _focused && enabled,
-        ),
+        child: switch (widget.builder(context, _hover && enabled, _pressed && enabled, _focused && enabled)) {
+          final child when widget.ring != null => focusRing(context, _focused && enabled, child, radius: widget.ring!),
+          final child => child,
+        },
       ),
     );
     if (widget.semanticLabel != null) {
@@ -134,14 +138,14 @@ Widget focusRing(
   BuildContext context,
   bool focused,
   Widget child, {
-  double radius = 8,
+  double radius = Radii.row,
 }) => DecoratedBox(
   position: DecorationPosition.foreground,
   decoration: BoxDecoration(
     borderRadius: BorderRadius.circular(radius),
     border: Border.all(
-      // Thin and soft, as macOS draws it: it marks the keyboard's place without reading as an error or a selection.
-      color: focused ? context.c.accent.withValues(alpha: 0.6) : Colors.transparent,
+      // Thin, as macOS draws it: it marks the keyboard's place without reading as an error or a selection.
+      color: focused ? context.c.accent : Colors.transparent,
       width: 1.5,
     ),
   ),
@@ -156,11 +160,15 @@ class SprSwitch extends StatelessWidget {
     required this.onChanged,
     this.pending = false,
     this.label,
+    this.inRow = false,
   });
   final bool value;
   final ValueChanged<bool>? onChanged;
   final bool pending;
   final String? label;
+
+  /// The row around it is what is tapped: it needs no room of its own for a finger.
+  final bool inRow;
 
   @override
   Widget build(BuildContext context) {
@@ -173,12 +181,13 @@ class SprSwitch extends StatelessWidget {
         label: label,
         child: SprPressable(
           onTap: enabled && !pending ? () => onChanged!(!value) : null,
-          builder: (context, hover, pressed, focused) => focusRing(
+          builder: (context, hover, pressed, focused) {
+            final drawn = focusRing(
             context,
             focused,
             AnimatedContainer(
-              duration: kFast,
-              curve: Curves.easeOut,
+              duration: Motion.fast,
+              curve: Curves.easeOutCubic,
               width: 40,
               height: 24,
               padding: const EdgeInsets.all(3),
@@ -186,42 +195,32 @@ class SprSwitch extends StatelessWidget {
                   ? AlignmentDirectional.centerEnd
                   : AlignmentDirectional.centerStart,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(Radii.full),
                 color: value
                     ? c.accent
-                    : Color.alphaBlend(
-                        c.control,
-                        c.inkSecondary.withValues(alpha: 0.28),
-                      ),
+                    : c.controlOff,
               ),
               child: AnimatedContainer(
-                duration: kFast,
+                duration: Motion.fast,
                 width: pressed ? 20 : 18,
                 height: 18,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(9),
-                  color: Colors.white,
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x33000000),
-                      blurRadius: 3,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
+                  borderRadius: BorderRadius.circular(Radii.full),
+                  color: AppColors.onAccent,
+                  boxShadow: Shadows.thumb,
                 ),
                 child: pending
-                    ? const Padding(
-                        padding: EdgeInsets.all(4),
-                        child: CircularProgressIndicator(
-                          strokeWidth: 1.6,
-                          color: Color(0xFF8A94A6),
-                        ),
+                    ? Padding(
+                        padding: const EdgeInsets.all(Space.xs),
+                        child: CircularProgressIndicator(strokeWidth: 1.6, color: c.accentFill),
                       )
                     : null,
               ),
             ),
-            radius: 13,
-          ),
+            radius: Radii.full,
+          );
+            return inRow ? drawn : SprHitArea(child: drawn);
+          },
         ),
       ),
     );
@@ -239,8 +238,7 @@ class SprButton extends StatelessWidget {
     this.icon,
     this.busy = false,
     this.busyIcon,
-    this.compact = false,
-    this.height,
+    this.size = SprSize.large,
     this.tone,
   });
   final String label;
@@ -251,13 +249,10 @@ class SprButton extends StatelessWidget {
 
   /// Shown instead of the spinner while [busy].
   final Widget? busyIcon;
-  final bool compact;
+  final SprSize size;
 
   /// The text's and the icon's color, when the label says how something went.
   final Color? tone;
-
-  /// Taller (or shorter) than the usual 40 (28 when [compact]).
-  final double? height;
 
   @override
   Widget build(BuildContext context) {
@@ -273,37 +268,39 @@ class SprButton extends StatelessWidget {
           final fg = tone != null
               ? tone!
               : solid
-              ? Colors.white
+              ? AppColors.onAccent
               : kind == SprButtonKind.danger
               ? c.danger
               : kind == SprButtonKind.plain
-              ? c.accent
+              ? c.accentText
               : c.ink;
           final bg = solid
               ? Color.lerp(
-                  c.accent,
-                  c.accentDeep,
-                  pressed ? 0.7 : (hover ? 0.25 : 0),
+                  c.accentFill,
+                  c.accentFillHover,
+                  pressed ? 1 : (hover ? 0.5 : 0),
                 )!
               : Color.alphaBlend(
                   pressed ? c.control : (hover ? c.hover : Colors.transparent),
                   Colors.transparent,
                 );
-          return focusRing(
+          final style = context.t.bodyStrong.copyWith(color: fg);
+          final radius = size == SprSize.large && context.isTouch ? Radii.panel : Radii.row;
+          return SprHitArea(child: focusRing(
             context,
             focused,
             AnimatedContainer(
-              duration: kFast,
-              height: height ?? (SprSheetButtons.of(context) ? 46 : (compact ? 28 : 40)),
-              padding: EdgeInsets.symmetric(horizontal: compact ? 10 : 14),
+              duration: Motion.fast,
+              height: context.controls.of(size) + style.growth(context),
+              padding: EdgeInsets.symmetric(horizontal: size == SprSize.small ? Space.m : Space.l),
               decoration: BoxDecoration(
                 color: bg,
-                borderRadius: BorderRadius.circular(SprSheetButtons.of(context) ? Radii.panel : Radii.row),
+                borderRadius: BorderRadius.circular(radius),
                 border: kind == SprButtonKind.outline || kind == SprButtonKind.danger
                     ? Border.all(
                         color: kind == SprButtonKind.danger
-                            ? c.danger.withValues(alpha: 0.5)
-                            : c.hairline,
+                            ? c.danger.outlineTone
+                            : c.inkSecondary.outlineTone,
                       )
                     : null,
               ),
@@ -313,22 +310,22 @@ class SprButton extends StatelessWidget {
                 children: [
                   if (busy)
                     busyIcon ??
-                        SizedBox(
-                          width: 14,
-                          height: 14,
+                        SizedBox.square(
+                          dimension: IconSize.m,
                           child: CircularProgressIndicator(
-                            strokeWidth: 1.8,
+                            strokeWidth: 2,
                             color: fg,
                           ),
                         )
                   else if (icon != null)
-                    Icon(icon, size: 15, color: fg),
-                  if (busy || icon != null) const SizedBox(width: 6),
-                  Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.bodyStrong.copyWith(color: fg))),
+                    Icon(icon, size: IconSize.m, color: fg),
+                  if (busy || icon != null) const SizedBox(width: Space.tight),
+                  Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: style)),
                 ],
               ),
             ),
-          );
+            radius: radius,
+          ));
         },
       ),
     );
@@ -344,25 +341,15 @@ class SprSheetHandle extends StatelessWidget {
         child: Container(
           width: 36,
           height: 4,
-          margin: const EdgeInsets.only(top: 10, bottom: 4),
-          decoration: BoxDecoration(color: context.c.inkSecondary.withValues(alpha: 0.45), borderRadius: BorderRadius.circular(2)),
+          margin: const EdgeInsets.only(top: Space.s, bottom: Space.xs),
+          decoration: BoxDecoration(color: context.c.inkSecondary.outlineTone, borderRadius: BorderRadius.circular(Radii.full)),
         ),
       );
 }
 
-/// The buttons at the end of a phone's sheet are as tall as a finger needs.
-class SprSheetButtons extends InheritedWidget {
-  const SprSheetButtons({super.key, required super.child});
-
-  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SprSheetButtons>() != null;
-
-  @override
-  bool updateShouldNotify(SprSheetButtons old) => false;
-}
-
 /// "Opens something": an arrow toward the end, whichever way the text runs.
 class SprChevron extends StatelessWidget {
-  const SprChevron({super.key, this.size = 16, this.color});
+  const SprChevron({super.key, this.size = IconSize.m, this.color});
   final double size;
   final Color? color;
 
@@ -379,32 +366,35 @@ class SprRowValue extends StatelessWidget {
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 190),
-          child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.body.copyWith(color: context.c.inkSecondary)),
+          child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.t.body.copyWith(color: context.c.inkSecondary)),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: Space.xs),
         const SprChevron(),
       ]);
 }
 
-/// The round button of the top bar and of row ends.
 /// Round buttons below show only their icon, with the circle under the pointer or a press (a page's top bar). Every one looks the
 /// same: a solid or active one too.
 class SprQuietButtons extends InheritedWidget {
-  const SprQuietButtons({super.key, required super.child});
+  const SprQuietButtons({super.key, this.alignment = AlignmentDirectional.center, required super.child});
 
-  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SprQuietButtons>() != null;
+  /// Where the circle is in the larger area a finger gets: at the bar's end its icon lines up with the page's edge.
+  final AlignmentGeometry alignment;
+
+  static SprQuietButtons? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SprQuietButtons>();
 
   @override
-  bool updateShouldNotify(SprQuietButtons old) => false;
+  bool updateShouldNotify(SprQuietButtons old) => alignment != old.alignment;
 }
 
+/// The round button of the top bar and of row ends.
 class SprRoundButton extends StatelessWidget {
   const SprRoundButton({
     super.key,
     required this.icon,
     required this.onPressed,
     required this.tooltip,
-    this.size = 34,
+    this.size = SprSize.medium,
     this.busy = false,
     this.color,
     this.active = false,
@@ -413,7 +403,7 @@ class SprRoundButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback? onPressed;
   final String tooltip;
-  final double size;
+  final SprSize size;
   final bool busy;
   final Color? color;
 
@@ -426,41 +416,37 @@ class SprRoundButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final quiet = SprQuietButtons.of(context);
+    final bar = SprQuietButtons.of(context);
+    final quiet = bar != null;
     final solid = this.solid && !quiet;
-    // A page's top bar: a 24 icon in a 40 circle on phones (Material's app bar; iOS is about the same),
-    // a 20 in a 36 on desktop, where toolbar icons run smaller next to the page title.
-    final bar = quiet;
-    final compact = context.isCompact;
-    final size = bar ? (compact ? 40.0 : 36.0) : this.size;
-    final iconSize = bar ? (compact ? 24.0 : 20.0) : size * 0.44;
+    // A page's top bar: a 24 icon in a 40 circle for a finger (Material's app bar; iOS is about the same), a 20 in a 36 for a pointer,
+    // where toolbar icons run smaller next to the page title.
+    final touch = context.isTouch;
+    final size = quiet ? (touch ? 40.0 : 36.0) : context.controls.of(this.size);
+    final iconSize = quiet ? (touch ? IconSize.xl : IconSize.l) : (size < 32 ? IconSize.s : (size < 44 ? IconSize.m : IconSize.l));
     return Opacity(
       opacity: onPressed == null ? 0.4 : 1,
       child: SprPressable(
         onTap: busy ? null : onPressed,
         semanticLabel: tooltip,
         tooltip: tooltip,
-        builder: (context, hover, pressed, focused) => focusRing(
+        builder: (context, hover, pressed, focused) => SprHitArea(alignment: bar?.alignment ?? AlignmentDirectional.center, child: focusRing(
           context,
           focused,
           AnimatedContainer(
-            duration: kFast,
+            duration: Motion.fast,
             width: size,
             height: size,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: quiet && active && color != null
-                  ? color!.withValues(alpha: pressed || hover ? 0.26 : 0.18)
+                  ? (pressed || hover ? color!.tintStrong : color!.tint)
                   : quiet
                   ? (pressed ? c.control : (hover || active ? Color.alphaBlend(c.hover, c.control) : Colors.transparent))
                   : solid
-                  ? Color.lerp(
-                      c.accent,
-                      c.accentDeep,
-                      pressed ? 0.7 : (hover ? 0.3 : 0),
-                    )
+                  ? Color.lerp(c.accentFill, c.accentFillHover, pressed ? 1 : (hover ? 0.5 : 0))
                   : active
-                  ? (color ?? c.accent).withValues(alpha: 0.16)
+                  ? (color ?? c.accent).tint
                   : Color.alphaBlend(
                       pressed
                           ? c.control
@@ -469,7 +455,7 @@ class SprRoundButton extends StatelessWidget {
                     ),
             ),
             child: AnimatedSwitcher(
-              duration: kFast,
+              duration: Motion.fast,
               child: busy
                   ? SizedBox(
                       key: const ValueKey('busy'),
@@ -491,13 +477,13 @@ class SprRoundButton extends StatelessWidget {
                       key: ValueKey(icon.codePoint),
                       size: iconSize,
                       color: solid
-                          ? Colors.white
+                          ? AppColors.onAccent
                           : (color ?? (active && !quiet ? c.accent : c.ink)),
                     ),
             ),
           ),
-          radius: size / 2,
-        ),
+          radius: Radii.full,
+        )),
       ),
     );
   }
@@ -509,7 +495,7 @@ class SprIconTile extends StatelessWidget {
     super.key,
     required this.icon,
     required this.tone,
-    this.size = 28,
+    this.size = TileSize.row,
   });
   final IconData icon;
   final Color tone;
@@ -517,20 +503,20 @@ class SprIconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedContainer(
-    duration: kMed,
+    duration: Motion.medium,
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: tone.withValues(alpha: 0.14),
-      borderRadius: BorderRadius.circular(size * 0.28),
+      color: tone.tint,
+      borderRadius: BorderRadius.circular(size > TileSize.row ? Radii.panel : Radii.row),
     ),
     child: Center(
       child: AnimatedSwitcher(
-        duration: kMed,
+        duration: Motion.medium,
         child: Icon(
           icon,
           key: ValueKey('$icon$tone'),
-          size: size * 0.52,
+          size: size > TileSize.row ? IconSize.l : IconSize.m,
           color: tone,
         ),
       ),
@@ -538,185 +524,8 @@ class SprIconTile extends StatelessWidget {
   );
 }
 
-/// A colored capsule with a dot, like "Protected".
-class SprStatusPill extends StatefulWidget {
-  const SprStatusPill({
-    super.key,
-    required this.text,
-    required this.tone,
-    this.blink = false,
-  });
-  final String text;
-  final Color tone;
-  final bool blink;
-
-  @override
-  State<SprStatusPill> createState() => _SprStatusPillState();
-}
-
-class _SprStatusPillState extends State<SprStatusPill>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.blink) _ctl.repeat(reverse: true);
-  }
-
-  @override
-  void didUpdateWidget(SprStatusPill old) {
-    super.didUpdateWidget(old);
-    if (widget.blink && !_ctl.isAnimating) _ctl.repeat(reverse: true);
-    if (!widget.blink && _ctl.isAnimating) {
-      _ctl.stop();
-      _ctl.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _ctl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: kMed,
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-    decoration: BoxDecoration(
-      color: widget.tone.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        FadeTransition(
-          opacity: Tween(begin: 1.0, end: 0.25).animate(_ctl),
-          child: AnimatedContainer(
-            duration: kMed,
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: widget.tone,
-              shape: BoxShape.circle,
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        AnimatedSwitcher(
-          duration: kFast,
-          child: Text(
-            widget.text,
-            key: ValueKey(widget.text),
-            style: fontStyle(12, 600, widget.tone),
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-/// A small chip: "ON", a count, a latency.
-class SprChip extends StatelessWidget {
-  const SprChip(this.text, {super.key, required this.tone, this.mono = false});
-  final String text;
-  final Color tone;
-  final bool mono;
-
-  @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: kMed,
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-    decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
-    child: Text(text, style: (mono ? AppText.mono(11.5, 500) : fontStyle(11, 500)).copyWith(color: tone)),
-  );
-}
-
-/// A note line under a card: a warning or an error.
-class SprNote extends StatelessWidget {
-  const SprNote(this.text, {super.key, this.error = false});
-  final String text;
-  final bool error;
-
-  @override
-  Widget build(BuildContext context) {
-    final tone = error ? context.c.danger : context.c.warning;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(LucideIcons.triangleAlert, size: 14, color: tone),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(text, style: AppText.secondary.copyWith(color: tone)),
-        ),
-      ],
-    );
-  }
-}
-
-class SprEmptyState extends StatelessWidget {
-  const SprEmptyState({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.message,
-    this.actions = const [],
-  });
-  final IconData icon;
-  final String title;
-  final String message;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 44, horizontal: 24),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: c.accent.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(icon, color: c.accent, size: 26),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                title,
-                style: AppText.heading.copyWith(color: c.ink),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                message,
-                style: AppText.body.copyWith(color: c.inkSecondary),
-                textAlign: TextAlign.center,
-              ),
-              if (actions.isNotEmpty) ...[
-                const SizedBox(height: 18),
-                Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 10, children: actions),
-              ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// How tall a field of a form is: a text field and a dropdown beside it are the same.
-double fieldHeight(BuildContext context) => context.isCompact ? 46 : 38;
+double fieldHeight(BuildContext context) => context.controls.large + context.t.body.growth(context);
 
 /// A text field in the look of the app. A [mono] or [obscure] one, or one with a [keyboard] of its own, holds an address, a key or a
 /// number: the phone's keyboard must not correct it.
@@ -760,16 +569,17 @@ class SprTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final style = (mono ? AppText.mono(13, 500) : AppText.body).copyWith(
+    final style = (mono ? context.t.mono : context.t.body).copyWith(
       color: c.ink,
     );
     OutlineInputBorder border(Color col, [double w = 1]) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(Radii.row),
       borderSide: BorderSide(color: col, width: w),
     );
     final exact = mono || obscure || keyboard != null;
     // An address or a key reads left to right in Persian too: its dots and slashes would move.
     final direction = mono || keyboard != null ? TextDirection.ltr : null;
+    final around = (context.controls.large - style.fontSize! * style.height!) / 2;
     return TextField(
       controller: controller,
       focusNode: focusNode,
@@ -791,19 +601,20 @@ class SprTextField extends StatelessWidget {
       cursorColor: c.accent,
       decoration: InputDecoration(
         isDense: true,
+        visualDensity: VisualDensity.standard,
         hintText: hint,
         hintTextDirection: direction,
-        hintStyle: style.copyWith(color: c.inkSecondary.withValues(alpha: 0.7)),
+        hintStyle: style.copyWith(color: c.inkSecondary),
         // The search fields' fill, no line until it has the focus.
         filled: true,
         fillColor: c.control,
-        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: context.isCompact ? 17 : 13),
+        contentPadding: EdgeInsets.symmetric(horizontal: Space.m, vertical: around),
         enabledBorder: border(invalid ? c.danger : Colors.transparent),
         focusedBorder: border(invalid ? c.danger : c.accent, 1.5),
         border: border(Colors.transparent),
         suffixIcon: suffix,
         // A button in the field never makes it taller than the others.
-        suffixIconConstraints: const BoxConstraints(minWidth: 40),
+        suffixIconConstraints: BoxConstraints(minWidth: 40, maxHeight: context.controls.large),
       ),
     );
   }
@@ -819,7 +630,7 @@ class SprFadeText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-    duration: const Duration(milliseconds: 250),
+    duration: Motion.medium,
     layoutBuilder: (current, previous) => Stack(
       alignment: AlignmentDirectional.topStart,
       children: [...previous, ?current],
@@ -839,7 +650,12 @@ class SprRollText extends StatelessWidget {
   static final _joined = RegExp('[\u0620-\u065F\u066E-\u06EF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFC]');
 
   @override
-  Widget build(BuildContext context) => _joined.hasMatch(value) ? SprFadeText(value, style: style, maxLines: 1) : TextRoller(value, style: style, options: options);
+  Widget build(BuildContext context) {
+    if (_joined.hasMatch(value)) return SprFadeText(value, style: style, maxLines: 1);
+    final scaled = (style ?? context.t.body).scaled(context);
+    // It keeps the widths its characters had in the old size: in another one it starts anew.
+    return TextRoller(value, key: ValueKey((scaled.fontSize, scaled.fontWeight)), style: scaled, options: options);
+  }
 }
 
 /// The highlight of a row that has no room of its own at the sides: it goes [reach] past it, so what is in the row stays in line with
@@ -852,7 +668,7 @@ class SprRowHighlight extends StatelessWidget {
   final double inset;
   final Widget child;
 
-  static const reach = 10.0;
+  static const reach = Space.s;
 
   @override
   Widget build(BuildContext context) {
@@ -866,27 +682,12 @@ class SprRowHighlight extends StatelessWidget {
           top: inset,
           bottom: inset,
           child: AnimatedContainer(
-            duration: kFast,
-            decoration: BoxDecoration(color: on ? c.hover : c.hover.withValues(alpha: 0), borderRadius: BorderRadius.circular(Radii.row)),
+            duration: Motion.fast,
+            decoration: BoxDecoration(color: on ? c.hover : c.hover.clear, borderRadius: BorderRadius.circular(Radii.row)),
           ),
         ),
         child,
       ],
     );
   }
-}
-
-/// A word in its own color on a tint of it: a state, or a warning beside a name.
-class SprPill extends StatelessWidget {
-  const SprPill(this.text, this.tone, {super.key});
-  final String text;
-  final Color tone;
-
-  @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: kMed,
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(color: tone.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-    child: SprFadeText(text, style: AppText.secondary.copyWith(color: tone, fontWeight: FontWeight.w600)),
-  );
 }

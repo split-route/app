@@ -101,7 +101,6 @@ class _AddRuleHowDialog extends StatelessWidget {
     return SprDialog(
       title: l.addHow,
       width: 420,
-      scrollable: false,
       bodyPadding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
       actions: [SprButton(l.cancel, onPressed: () => Navigator.pop(context))],
       child: Column(
@@ -494,8 +493,8 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
   Widget _row(String title, String? hint, Widget control, {bool below = false}) {
     final c = context.c;
     final text = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: AppText.body.copyWith(color: c.ink)),
-      if (hint != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(hint, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+      Text(title, style: context.t.body.copyWith(color: c.ink)),
+      if (hint != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(hint, style: context.t.label.copyWith(color: c.inkSecondary))),
     ]);
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
@@ -507,19 +506,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
 
   Widget _chips(List<String> all, Set<String> picked, {String Function(String)? label}) => Wrap(spacing: 6, runSpacing: 6, children: [
         for (final v in all)
-          SprPressable(
-            onTap: () => setState(() => picked.contains(v) ? picked.remove(v) : picked.add(v)),
-            builder: (_, hover, _, _) {
-              final on = picked.contains(v);
-              final c = context.c;
-              return AnimatedContainer(
-                duration: kFast,
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: on ? c.accent.withValues(alpha: 0.16) : (hover ? c.hover : c.control), borderRadius: BorderRadius.circular(14)),
-                child: Text(label?.call(v) ?? v, style: AppText.mono(12, 600).copyWith(color: on ? c.accent : c.inkSecondary)),
-              );
-            },
-          ),
+          SprChoiceChip(label?.call(v) ?? v, on: picked.contains(v), onTap: () => setState(() => picked.contains(v) ? picked.remove(v) : picked.add(v))),
       ]);
 
   Widget _actionRow(AppL10n l) => RuleActionField(
@@ -536,7 +523,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       f.title,
       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         SprTextField(controller: _ctl(f.key), mono: true, hint: f.example.split('\n').first, minLines: 1, maxLines: 4, onChanged: (_) => setState(() {})),
-        if (f.key == 'applications' && isMacOS) Padding(padding: const EdgeInsets.only(top: 6), child: SprButton(l.addApplications, compact: true, onPressed: _pickApplications)),
+        if (f.key == 'applications' && isMacOS) Padding(padding: const EdgeInsets.only(top: 6), child: SprButton(l.addApplications, size: SprSize.small, onPressed: _pickApplications)),
       ]),
       help: f.hint,
     );
@@ -554,7 +541,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           SprSegmentTabs<String>(options: const ['or', 'and'], selected: _mode, label: (v) => v == 'or' ? l.ruleAnyField : l.ruleEveryField, expand: true, onChanged: (v) => setState(() => _mode = v)),
           Padding(
             padding: const EdgeInsets.only(top: 14, bottom: 6),
-            child: _neverMatches ? SprNote(l.ruleEveryWarning) : Text(_mode == 'or' ? l.ruleLogicOr : l.ruleLogicAnd, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+            child: _neverMatches ? SprAlert(l.ruleEveryWarning) : Text(_mode == 'or' ? l.ruleLogicOr : l.ruleLogicAnd, style: context.t.label.copyWith(color: c.inkSecondary)),
           ),
         ]),
       ),
@@ -564,9 +551,9 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
         Padding(
           padding: const EdgeInsets.only(bottom: 14),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            SprNote('${l.ruleSetUrls}: ${_urls.where(_isSite).take(3).join(', ')}\n${l.ruleSetIsSite}', error: true),
+            SprAlert('${l.ruleSetUrls}: ${_urls.where(_isSite).take(3).join(', ')}\n${l.ruleSetIsSite}', error: true),
             const SizedBox(height: 8),
-            SprButton(l.ruleSetMove, compact: true, onPressed: _moveSites),
+            SprButton(l.ruleSetMove, size: SprSize.small, onPressed: _moveSites),
           ]),
         ),
       for (final g in _fieldGroups(l).where((g) => g.$1 != l.ruleGroupNetwork))
@@ -576,7 +563,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           startOpen: g.$1 == l.ruleGroupDomain && _adding ? true : null,
           count: [for (final f in g.$2) _lines(f.key).length].fold(0, (a, b) => a + b),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (g.$1 == l.ruleGroupProgram) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.ruleProgramNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+            if (g.$1 == l.ruleGroupProgram) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.ruleProgramNote, style: context.t.label.copyWith(color: c.inkSecondary))),
             for (final f in g.$2) _field(f, l),
           ]),
         ),
@@ -589,19 +576,19 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           _row(l.fProtocol, l.fProtocolHint, _chips(_protocols, _protocol), below: true),
           _row(l.fClient, l.fClientHint, _chips(_clients, _client), below: true),
           _row(l.fIpVersion, l.fIpVersionHint, SprSelect<int>(options: const [0, 4, 6], selected: _ipVersion, label: (v) => v == 0 ? l.any : 'IPv$v', onChanged: (v) => setState(() => _ipVersion = v), width: 100)),
-          Text(l.ruleTrafficNote, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+          Text(l.ruleTrafficNote, style: context.t.label.copyWith(color: c.inkSecondary)),
         ]),
       ),
       _Fold(
         title: l.ruleSetUrls,
         count: _urls.length,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(l.ruleSetUrlsHint, style: AppText.secondary.copyWith(color: _urlsValid || _urls.any(_isSite) ? c.inkSecondary : c.danger))),
+          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(l.ruleSetUrlsHint, style: context.t.label.copyWith(color: _urlsValid || _urls.any(_isSite) ? c.inkSecondary : c.danger))),
           SprTextField(controller: _ctl(_urlsKey), invalid: !_urlsValid, mono: true, hint: 'https://example.com/rules.srs', minLines: 2, maxLines: 6, onChanged: (_) => setState(() {})),
           const SizedBox(height: 10),
         ]),
       ),
-      Text(l.ruleOneValuePerLine, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+      Text(l.ruleOneValuePerLine, style: context.t.label.copyWith(color: c.inkSecondary)),
     ]);
   }
 
@@ -616,7 +603,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       title: l.ruleGroupNetwork,
       count: [for (final f in fields) _lines(f.key).length].fold(_networkType.length, (a, b) => a + b),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (old) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.networkOldService, style: AppText.secondary.copyWith(color: c.warning))),
+        if (old) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.networkOldService, style: context.t.label.copyWith(color: c.warning))),
         _row(
           l.fNetworkType,
           l.fNetworkTypeHint,
@@ -625,9 +612,9 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
         ),
         for (final f in fields)
           if (here.contains(f.key) || _lines(f.key).isNotEmpty) _field(f, l),
-        SprButton(l.useCurrentNetwork, compact: true, onPressed: _addCurrentNetwork),
-        if (isAndroid) Padding(padding: const EdgeInsets.only(top: 6), child: Text(l.wifiAccessNote, style: AppText.caption.copyWith(color: c.inkSecondary))),
-        Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(l.ruleNetworkNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+        SprButton(l.useCurrentNetwork, size: SprSize.small, onPressed: _addCurrentNetwork),
+        if (isAndroid) Padding(padding: const EdgeInsets.only(top: 6), child: Text(l.wifiAccessNote, style: context.t.caption.copyWith(color: c.inkSecondary))),
+        Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(l.ruleNetworkNote, style: context.t.label.copyWith(color: c.inkSecondary))),
       ]),
     );
   }
@@ -656,7 +643,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
       Padding(
         padding: const EdgeInsets.only(bottom: 16),
-        child: Text(builtinDescription(l, b), style: AppText.secondary.copyWith(color: c.inkSecondary)),
+        child: Text(builtinDescription(l, b), style: context.t.label.copyWith(color: c.inkSecondary)),
       ),
       if (b == BuiltinRule.apps) Flexible(child: _AppPicker(selected: _apps, onChanged: () => setState(() {}))),
       // What the person chooses first; the fixed match, which is only to read, under it.
@@ -687,7 +674,7 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: Row(children: [
-                Expanded(child: MiddleEllipsis(m, style: AppText.mono(12, 500).copyWith(color: c.inkSecondary))),
+                Expanded(child: MiddleEllipsis(m, style: context.t.mono.copyWith(color: c.inkSecondary))),
                 const SizedBox(width: 8),
                 _CopyButton(
                   tooltip: l.copy,
@@ -718,9 +705,9 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SprTextField(controller: _query, hint: l.searchRules, onChanged: (_) => setState(() {})),
       const SizedBox(height: 12),
-      if (_releaseFailed) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.readyUnreachable, style: AppText.secondary.copyWith(color: c.warning))),
+      if (_releaseFailed) Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(l.readyUnreachable, style: context.t.label.copyWith(color: c.warning))),
       if (items.isEmpty)
-        Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(q.isEmpty ? l.readyAllAdded : l.noRulesMatch, style: AppText.body.copyWith(color: c.inkSecondary))))
+        Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(q.isEmpty ? l.readyAllAdded : l.noRulesMatch, style: context.t.body.copyWith(color: c.inkSecondary))))
       else
         for (final e in items)
           Padding(
@@ -728,8 +715,8 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(e.title, style: AppText.bodyStrong.copyWith(color: c.ink)),
-                  if (e.description.isNotEmpty) Text(e.description, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+                  Text(e.title, style: context.t.bodyStrong.copyWith(color: c.ink)),
+                  if (e.description.isNotEmpty) Text(e.description, style: context.t.label.copyWith(color: c.inkSecondary)),
                 ]),
               ),
               const SizedBox(width: 10),
@@ -741,14 +728,14 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
                 width: 150,
               ),
               const SizedBox(width: 8),
-              SprButton(l.add, compact: true, onPressed: () async {
+              SprButton(l.add, size: SprSize.small, onPressed: () async {
                 final why = await ref.read(rulesProvider.notifier).addRelease(e.name, action: _readyActions[e.name] ?? actionOf(e.action));
                 if (mounted) setState(() => _error = why);
               }),
             ]),
           ),
       const SizedBox(height: 8),
-      Text(l.ruleActionsNote, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+      Text(l.ruleActionsNote, style: context.t.label.copyWith(color: c.inkSecondary)),
     ]);
   }
 
@@ -769,9 +756,9 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
       width: 620,
       // The apps rule keeps its sentence and search in place: only the list of apps scrolls.
       scrollable: builtin != BuiltinRule.apps,
-      footer: builtin == BuiltinRule.apps ? Text(l.appsChosen(_apps.length), style: AppText.secondary.copyWith(color: c.inkSecondary)) : null,
+      footer: builtin == BuiltinRule.apps ? Text(l.appsChosen(_apps.length), style: context.t.label.copyWith(color: c.inkSecondary)) : null,
       trailing: _editing && canDuplicate(widget.editing!)
-          ? SprRoundButton(icon: LucideIcons.copyPlus, size: 30, tooltip: l.duplicate, onPressed: _busy ? null : _duplicate)
+          ? SprRoundButton(icon: LucideIcons.copyPlus, size: SprSize.small, tooltip: l.duplicate, onPressed: _busy ? null : _duplicate)
           : null,
       actions: [
         // Delete one of the person's own (Update now stays on the row's menu).
@@ -791,15 +778,15 @@ class _RuleDialogState extends ConsumerState<_RuleDialog> {
           _readyList(l, rules.rules)
         else ...[
           if (_kind == _Kind.file && _adding) ...[
-            FormRowBox(title: _fileName ?? l.noFileChosen, trailing: SprButton(l.chooseFile, compact: true, onPressed: _pickFile)),
+            FormRowBox(title: _fileName ?? l.noFileChosen, trailing: SprButton(l.chooseFile, size: SprSize.small, onPressed: _pickFile)),
             const SizedBox(height: 14),
           ],
           Labeled(l.name, SprTextField(controller: _name, hint: l.ruleNameHint, onChanged: (_) => setState(() {}))),
           if (_kind == _Kind.url && _adding) Labeled(l.ruleUrlField, SprTextField(controller: _url, keyboard: TextInputType.url, hint: 'https://', mono: true, onChanged: (_) => setState(() {}))),
-          if (_kind == _Kind.file && _adding) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(l.ruleFileNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+          if (_kind == _Kind.file && _adding) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(l.ruleFileNote, style: context.t.label.copyWith(color: c.inkSecondary))),
           _actionRow(l),
         ],
-        if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: AppText.secondary.copyWith(color: c.danger))),
+        if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: context.t.label.copyWith(color: c.danger))),
       ]),
     );
   }
@@ -885,8 +872,8 @@ class _ListDialogState extends ConsumerState<_ListDialog> {
       title: widget.copying ? l.duplicate : widget.rule.name,
       width: 520,
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        if (!widget.copying) ...[SprRoundButton(icon: LucideIcons.copyPlus, size: 30, tooltip: l.duplicate, onPressed: _busy ? null : _duplicate), const SizedBox(width: 4)],
-        SprButton(l.advanced, compact: true, kind: SprButtonKind.plain, onPressed: _busy ? null : _advanced),
+        if (!widget.copying) ...[SprRoundButton(icon: LucideIcons.copyPlus, size: SprSize.small, tooltip: l.duplicate, onPressed: _busy ? null : _duplicate), const SizedBox(width: 4)],
+        SprButton(l.advanced, size: SprSize.small, kind: SprButtonKind.plain, onPressed: _busy ? null : _advanced),
       ]),
       actions: [
         if (!widget.copying) SprButton(l.delete, kind: SprButtonKind.danger, onPressed: _busy ? null : _delete),
@@ -904,7 +891,7 @@ class _ListDialogState extends ConsumerState<_ListDialog> {
           }),
         ),
         SiteList(key: _sites, matches: _matches, onChanged: (v) => _matches = v),
-        if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: AppText.secondary.copyWith(color: context.c.danger))),
+        if (_error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error!, style: context.t.label.copyWith(color: context.c.danger))),
       ]),
     );
   }
@@ -955,30 +942,26 @@ class _FoldState extends State<_Fold> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Container(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: c.hairline)),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(Radii.panel), border: Border.all(color: c.hairline)),
         clipBehavior: Clip.antiAlias,
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           SprPressable(
             onTap: () => setState(() => _open = !_open),
-            builder: (context, hover, _, _) => AnimatedContainer(
-              duration: kFast,
+            ring: Radii.row, builder: (context, hover, _, _) => AnimatedContainer(
+              duration: Motion.fast,
               color: hover ? c.hover : Colors.transparent,
               padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
               child: Row(children: [
-                Expanded(child: Text(widget.title, style: AppText.bodyStrong.copyWith(color: c.ink))),
+                Expanded(child: Text(widget.title, style: context.t.bodyStrong.copyWith(color: c.ink))),
                 if (widget.count > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(color: c.accent.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
-                    child: Text('${widget.count}', style: fontStyle(11.5, 600, c.accent)),
-                  ),
+                  SprPill('${widget.count}', tone: c.accentText),
                 const SizedBox(width: 8),
-                AnimatedRotation(turns: _open ? 0.5 : 0, duration: kFast, child: Icon(LucideIcons.chevronDown, size: 16, color: c.inkSecondary)),
+                AnimatedRotation(turns: _open ? 0.5 : 0, duration: Motion.fast, child: Icon(LucideIcons.chevronDown, size: 16, color: c.inkSecondary)),
               ]),
             ),
           ),
           AnimatedSize(
-            duration: kFast,
+            duration: Motion.fast,
             alignment: Alignment.topCenter,
             child: _open ? Padding(padding: const EdgeInsets.fromLTRB(14, 4, 14, 4), child: widget.child) : const SizedBox(width: double.infinity),
           ),
@@ -998,8 +981,8 @@ class FormRowBox extends StatelessWidget {
     final c = context.c;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: c.hairline)),
-      child: Row(children: [Expanded(child: Text(title, style: AppText.body.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)), trailing]),
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(Radii.panel), border: Border.all(color: c.hairline)),
+      child: Row(children: [Expanded(child: Text(title, style: context.t.body.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)), trailing]),
     );
   }
 }
@@ -1023,7 +1006,6 @@ class _RouteTestDialog extends StatelessWidget {
     return SprDialog(
       title: l.moreRouteTitle,
       width: 480,
-      scrollable: false,
       actions: [SprButton(l.close, onPressed: () => Navigator.pop(context))],
       child: const RouteTestForm(autofocus: true),
     );
@@ -1053,6 +1035,8 @@ class _RouteTestFormState extends ConsumerState<RouteTestForm> {
   bool _running = false;
 
   /// Set once a test runs past a moment: a quick answer shows no spinner, a slow one (big lists to search) does.
+  /// A quick answer shows no spinner.
+  static const _slowAfter = Duration(milliseconds: 300);
   bool _slow = false;
 
   @override
@@ -1066,7 +1050,7 @@ class _RouteTestFormState extends ConsumerState<RouteTestForm> {
     final q = routeQuery(_ctl.text);
     if (q.isEmpty || _running) return;
     _running = true;
-    final slow = Timer(const Duration(milliseconds: 300), () => mounted ? setState(() => _slow = true) : null);
+    final slow = Timer(_slowAfter, () => mounted ? setState(() => _slow = true) : null);
     try {
       final r = await ref.read(apiProvider).routeTest(q);
       // A bypass sends the address straight out, whatever the server's own action.
@@ -1120,10 +1104,10 @@ class _RouteTestFormState extends ConsumerState<RouteTestForm> {
         Row(children: [
           Expanded(child: SprTextField(controller: _ctl, hint: l.routeTestHint, mono: true, autofocus: widget.autofocus, onSubmitted: (_) => _run())),
           const SizedBox(width: 8),
-          SprButton(l.routeTestAsk, kind: SprButtonKind.solid, busy: _slow, height: 36, onPressed: _run),
+          SprButton(l.routeTestAsk, kind: SprButtonKind.solid, busy: _slow, onPressed: _run),
         ]),
         AnimatedSize(
-          duration: kMed,
+          duration: Motion.medium,
           alignment: Alignment.topCenter,
           child: _result == null
               ? const SizedBox(width: double.infinity)
@@ -1132,7 +1116,7 @@ class _RouteTestFormState extends ConsumerState<RouteTestForm> {
                   child: Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: tone.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
+                    decoration: BoxDecoration(color: tone.tintSubtle, borderRadius: BorderRadius.circular(Radii.panel)),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Padding(
                         padding: const EdgeInsetsDirectional.only(top: 2, end: 10),
@@ -1140,8 +1124,8 @@ class _RouteTestFormState extends ConsumerState<RouteTestForm> {
                       ),
                       Expanded(
                         child: SelectionArea(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(_result!, style: (action == null ? AppText.body : AppText.bodyStrong).copyWith(color: c.ink)),
-                          for (final line in [?_why, ?_note]) Padding(padding: const EdgeInsets.only(top: 4), child: Text(line, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+                          Text(_result!, style: (action == null ? context.t.body : context.t.bodyStrong).copyWith(color: c.ink)),
+                          for (final line in [?_why, ?_note]) Padding(padding: const EdgeInsets.only(top: 4), child: Text(line, style: context.t.label.copyWith(color: c.inkSecondary))),
                         ])),
                       ),
                     ]),
@@ -1184,10 +1168,10 @@ class _AppPickerState extends ConsumerState<_AppPicker> {
         ...all.where((a) => !_first.contains(a.id)),
       ].where((a) => q.isEmpty || a.name.toLowerCase().contains(q) || a.id.toLowerCase().contains(q)).toList();
       body = items.isEmpty
-          ? Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.noAppsMatch, style: AppText.body.copyWith(color: c.inkSecondary))))
+          ? Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.noAppsMatch, style: context.t.body.copyWith(color: c.inkSecondary))))
           : ListView.builder(shrinkWrap: true, itemCount: items.length, itemBuilder: (_, i) => _row(items[i]));
     } else if (apps.hasError) {
-      body = Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.appsUnreadable, style: AppText.body.copyWith(color: c.warning))));
+      body = Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Center(child: Text(l.appsUnreadable, style: context.t.body.copyWith(color: c.warning))));
     } else {
       body = const Padding(padding: EdgeInsets.symmetric(vertical: 40), child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))));
     }
@@ -1207,8 +1191,8 @@ class _AppPickerState extends ConsumerState<_AppPicker> {
         on ? widget.selected.remove(a.id) : widget.selected.add(a.id);
         widget.onChanged();
       },
-      builder: (context, hover, _, _) => AnimatedContainer(
-        duration: kFast,
+      ring: Radii.row, builder: (context, hover, _, _) => AnimatedContainer(
+        duration: Motion.fast,
         height: 48,
         decoration: BoxDecoration(color: hover ? c.hover : Colors.transparent, borderRadius: BorderRadius.circular(Radii.row)),
         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -1220,7 +1204,7 @@ class _AppPickerState extends ConsumerState<_AppPicker> {
                 : Icon(LucideIcons.appWindow, size: 20, color: c.inkSecondary),
           ),
           const SizedBox(width: 10),
-          Expanded(child: Text(a.name, style: AppText.body.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
+          Expanded(child: Text(a.name, style: context.t.body.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis)),
           SprCheckbox(value: on),
         ]),
       ),
@@ -1277,10 +1261,10 @@ class _CopyButton extends StatelessWidget {
         context,
         focused,
         AnimatedContainer(
-          duration: kFast,
+          duration: Motion.fast,
           width: 28,
           height: 28,
-          decoration: BoxDecoration(color: hover || pressed ? c.hover : c.hover.withValues(alpha: 0), borderRadius: BorderRadius.circular(Radii.row)),
+          decoration: BoxDecoration(color: hover || pressed ? c.hover : c.hover.clear, borderRadius: BorderRadius.circular(Radii.row)),
           child: Icon(LucideIcons.copy, size: 16, color: hover ? c.ink : c.inkSecondary),
         ),
         radius: Radii.row,

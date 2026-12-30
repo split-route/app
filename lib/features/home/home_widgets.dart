@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:text_roller/text_roller.dart';
 
 import '../../core/format.dart';
+import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/basics.dart';
@@ -17,16 +18,11 @@ import '../../state/app_state.dart';
 import '../../state/prefs.dart';
 
 /// The speed readouts roll quickly: they change every poll, and each frame of a roll redraws the whole window.
-const _speedRoll = TextRollerOptions(motion: CurveMotion(time: Duration(milliseconds: 250)));
+const _speedRoll = TextRollerOptions(motion: CurveMotion(time: Motion.medium));
 
-/// True while the connection is not up: every icon on Home is grey then.
-class HomeIdle extends InheritedWidget {
-  const HomeIdle({super.key, required this.idle, required super.child});
-  final bool idle;
-  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<HomeIdle>()?.idle ?? false;
-  @override
-  bool updateShouldNotify(HomeIdle old) => idle != old.idle;
-}
+/// The ring around the connected button: once around, and how often it is drawn.
+const _pulseTime = Duration(milliseconds: 2200);
+const _pulseStep = Duration(milliseconds: 66);
 
 /// The round switch of the connection: a pulse while connected and a spinner while connecting.
 class PowerButton extends StatefulWidget {
@@ -63,7 +59,7 @@ class _PowerButtonState extends State<PowerButton> {
     if (widget.phase == Phase.on && motion) {
       if (_timer == null) {
         _clock.start();
-        _timer = Timer.periodic(const Duration(milliseconds: 66), (_) => _pulse.value = (_clock.elapsedMilliseconds % 2200) / 2200);
+        _timer = Timer.periodic(_pulseStep, (_) => _pulse.value = (_clock.elapsedMilliseconds % _pulseTime.inMilliseconds) / _pulseTime.inMilliseconds);
       }
     } else {
       _timer?.cancel();
@@ -88,7 +84,7 @@ class _PowerButtonState extends State<PowerButton> {
     final s = widget.size;
     final fill = switch (p) {
       Phase.on => c.success,
-      Phase.connecting => c.accent.withValues(alpha: 0.15),
+      Phase.connecting => c.accent.tint,
       _ => c.control,
     };
     final icon = switch (p) {
@@ -98,7 +94,7 @@ class _PowerButtonState extends State<PowerButton> {
     };
     final border = switch (p) {
       Phase.on => Colors.transparent,
-      Phase.connecting => c.accent.withValues(alpha: 0.35),
+      Phase.connecting => c.accent.outlineTone,
       _ => c.hairline,
     };
     return SizedBox(
@@ -119,7 +115,7 @@ class _PowerButtonState extends State<PowerButton> {
                       height: s * (1 + 0.32 * t),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: c.success.withValues(alpha: 0.5 * (1 - t)), width: 2),
+                        border: Border.all(color: Color.lerp(c.success.outlineTone, c.success.clear, t)!, width: 2),
                       ),
                     );
                   },
@@ -137,21 +133,30 @@ class _PowerButtonState extends State<PowerButton> {
           SprPressable(
             onTap: widget.onPressed,
             semanticLabel: p == Phase.off || p == Phase.failed ? AppL10n.of(context).connect : AppL10n.of(context).disconnect,
-            builder: (context, hover, pressed, focused) => AnimatedScale(
-              scale: pressed ? 0.96 : 1,
-              duration: kFast,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 300),
-                curve: Curves.easeOut,
-                width: s,
-                height: s,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: hover ? Color.alphaBlend(c.hover, fill) : fill,
-                  border: Border.all(color: focused ? c.accent : border, width: focused ? 2 : 1),
+            // The ring stands off the button: on its own green it would be hard to see.
+            builder: (context, hover, pressed, focused) => focusRing(
+              context,
+              focused,
+              Padding(
+                padding: const EdgeInsets.all(Space.xs),
+                child: AnimatedScale(
+                  scale: pressed ? 0.96 : 1,
+                  duration: Motion.fast,
+                  child: AnimatedContainer(
+                    duration: Motion.medium,
+                    curve: Curves.easeOutCubic,
+                    width: s,
+                    height: s,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: hover ? Color.alphaBlend(c.hover, fill) : fill,
+                      border: Border.all(color: border),
+                    ),
+                    child: Icon(LucideIcons.power, size: s * 0.34, color: icon),
+                  ),
                 ),
-                child: Icon(LucideIcons.power, size: s * 0.34, color: icon),
               ),
+              radius: Radii.full,
             ),
           ),
         ],
@@ -188,7 +193,7 @@ class _SessionClockState extends State<SessionClock> {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     final (since, until) = (widget.since, widget.until);
-    return Text(until != null ? countdown(until.difference(now)) : uptime(since == null ? Duration.zero : now.difference(since)), style: AppText.mono(16, 600).copyWith(color: context.c.ink));
+    return Text(until != null ? countdown(until.difference(now)) : uptime(since == null ? Duration.zero : now.difference(since)), style: context.t.bodyStrong.tabular.copyWith(color: context.c.ink));
   }
 }
 
@@ -218,34 +223,24 @@ class DetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    final idle = HomeIdle.of(context);
-    final tone = idle ? c.inkSecondary : this.tone;
+    final t = context.t;
+    final strong = t.bodyStrong.copyWith(color: c.ink);
     return Container(
-      constraints: const BoxConstraints(minHeight: 56),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      constraints: BoxConstraints(minHeight: context.controls.row),
+      padding: const EdgeInsets.symmetric(horizontal: Space.m, vertical: Space.s),
       child: Row(
         children: [
           SizedBox(
-            width: 30,
+            width: TileSize.row,
             child: icon != null
-                ? Icon(icon, size: 16, color: tone)
+                ? Icon(icon, size: IconSize.m, color: tone)
                 : skeleton
-                ? Container(
-                    width: 30,
-                    height: 24,
-                    decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(6)),
-                  )
+                ? const SprSkeleton(width: TileSize.row, height: IconSize.xl)
                 : badge != null
-                ? Center(child: SprFlagIcon(badge!, size: 24, network: network))
-                : Container(
-                    width: 30,
-                    height: 24,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(color: tone.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(6)),
-                    child: Text('—', style: TextStyle(fontSize: 12, color: c.inkSecondary)),
-                  ),
+                ? Center(child: SprFlagIcon(badge!, size: IconSize.xl, network: network))
+                : const SizedBox.shrink(),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: Space.m),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -253,36 +248,28 @@ class DetailRow extends StatelessWidget {
               children: [
                 // A plain cross-fade, the words aligned at the start so they don't shift while one replaces the other.
                 AnimatedSwitcher(
-                  duration: kFast,
+                  duration: Motion.fast,
                   layoutBuilder: (current, previous) => Stack(alignment: AlignmentDirectional.centerStart, children: [...previous, ?current]),
                   child: Text(
                     label,
                     key: ValueKey(label),
-                    style: AppText.secondary.copyWith(color: c.inkSecondary),
+                    style: t.label.copyWith(color: c.inkSecondary),
                     maxLines: 1,
                   ),
                 ),
-                const SizedBox(height: 2),
                 SizedBox(
-                  height: 20,
+                  height: strong.fontSize! * strong.height! + strong.growth(context),
                   child: skeleton
-                      ? Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Container(
-                            width: 110,
-                            height: 12,
-                            decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(4)),
-                          ),
-                        )
+                      ? const Align(alignment: AlignmentDirectional.centerStart, child: SprSkeleton(width: 110))
                       : Align(
                           alignment: AlignmentDirectional.centerStart,
-                          child: flags.isNotEmpty ? _flagged(context, c) : mono ? _address(c) : _name(context, c),
+                          child: flags.isNotEmpty ? _flagged(context, strong) : mono ? _address(context, strong) : _name(context, strong),
                         ),
                 ),
               ],
             ),
           ),
-          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+          if (trailing != null) ...[const SizedBox(width: Space.s), trailing!],
         ],
       ),
     );
@@ -292,11 +279,11 @@ class DetailRow extends StatelessWidget {
   static const _flag = 20.0, _step = 15.0;
   static const _maxFlags = 3;
 
-  Widget _flagged(BuildContext context, AppColors c) {
+  Widget _flagged(BuildContext context, TextStyle style) {
     final hidden = flags.length - _maxFlags;
     final marks = [
       for (final f in flags.take(_maxFlags)) SprFlagIcon(f, size: _flag),
-      if (hidden > 0) _hiddenFlags(hidden, c),
+      if (hidden > 0) _hiddenFlags(hidden, context),
     ];
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -304,8 +291,8 @@ class DetailRow extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SprRollText(value, style: fontStyle(14, 600, c.ink)),
-          const SizedBox(width: 12),
+          SprRollText(value, style: style),
+          const SizedBox(width: Space.m),
           SizedBox(
             width: _flag + _step * (marks.length - 1),
             height: _flag,
@@ -326,37 +313,36 @@ class DetailRow extends StatelessWidget {
     );
   }
 
-  Widget _hiddenFlags(int count, AppColors c) => Container(
+  Widget _hiddenFlags(int count, BuildContext context) => Container(
     width: _flag,
     height: _flag,
-    padding: const EdgeInsets.all(3),
+    padding: const EdgeInsets.all(Space.hair),
     alignment: Alignment.center,
-    decoration: BoxDecoration(color: c.control, shape: BoxShape.circle),
+    decoration: BoxDecoration(color: context.c.control, shape: BoxShape.circle),
     child: FittedBox(
       fit: BoxFit.scaleDown,
-      child: Text('+$count', textDirection: TextDirection.ltr, style: fontStyle(10, 600, c.ink)),
+      child: Text('+$count', textDirection: TextDirection.ltr, style: context.t.caption.copyWith(color: context.c.ink)),
     ),
   );
 
-  Widget _address(AppColors c) => FittedBox(
+  Widget _address(BuildContext context, TextStyle style) => FittedBox(
     fit: BoxFit.scaleDown,
     alignment: AlignmentDirectional.centerStart,
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SprRollText(value, style: AppText.mono(14, 600).copyWith(color: c.ink)),
+        SprRollText(value, style: style.tabular),
         if (more > 0) ...[
-          const SizedBox(width: 8),
-          Text('+$more', textDirection: TextDirection.ltr, style: fontStyle(14, 600, c.inkSecondary)),
+          const SizedBox(width: Space.s),
+          Text('+$more', textDirection: TextDirection.ltr, style: style.copyWith(color: context.c.inkSecondary)),
         ],
       ],
     ),
   );
 
   /// Rolls to another name. One that does not fit ends in an ellipsis, which rolling text can't have.
-  Widget _name(BuildContext context, AppColors c) => LayoutBuilder(
+  Widget _name(BuildContext context, TextStyle style) => LayoutBuilder(
     builder: (context, box) {
-      final style = fontStyle(14, 600, c.ink);
       final text = TextPainter(
         text: TextSpan(text: value, style: DefaultTextStyle.of(context).style.merge(style)),
         textDirection: Directionality.of(context),
@@ -375,63 +361,6 @@ class DetailRow extends StatelessWidget {
       );
     },
   );
-}
-
-/// A warning (or an [error]) across the bottom of the power card.
-class HomeAlert extends StatelessWidget {
-  const HomeAlert(this.text, {super.key, this.error = false, required this.icon, this.actions = const []});
-  final String text;
-  final bool error;
-  final IconData icon;
-  final List<(String, VoidCallback)> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    final tone = error ? c.danger : c.warning;
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-        decoration: BoxDecoration(
-          color: tone.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(Radii.panel),
-          border: Border.all(color: tone.withValues(alpha: 0.3)),
-        ),
-        child: LayoutBuilder(
-          builder: (context, box) {
-            // Two buttons beside the text leave it no room on a phone.
-            final below = box.maxWidth < 420 && actions.isNotEmpty;
-            // Beside the text they are low enough for the box to be as high as one without buttons.
-            final buttons = [for (final (label, onTap) in actions) SprButton(label, height: below ? null : 32, onPressed: onTap)];
-            final message = Row(
-              children: [
-                Icon(icon, size: 18, color: tone),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Text(text, style: AppText.body.copyWith(color: c.ink)),
-                  ),
-                ),
-                if (!below) for (final b in buttons) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: b),
-              ],
-            );
-            if (!below) return message;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                message,
-                const SizedBox(height: 4),
-                Wrap(alignment: WrapAlignment.end, spacing: 8, runSpacing: 8, children: buttons),
-                const SizedBox(height: 6),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
 }
 
 /// Cuts out of a round flag the place of the next one, [step] to its right, and a gap around it: empty, so that it is right on any
@@ -471,81 +400,32 @@ class SpeedCard extends ConsumerWidget {
     final peak = download ? t.peakDown : t.peakUp;
     final session = download ? t.sessionDown : t.sessionUp;
     final parts = speedParts(speed, unit);
-    final tone = download ? c.success : c.warning;
+    final tone = download ? c.dataDown : c.dataUp;
     // The meter is scaled to the session's peak and never under 2 Mbps / 500 Kbps.
     final floor = download ? 250000.0 : 62500.0;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(Radii.card),
-        border: Border.all(color: c.hairline),
-      ),
+    return SprCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              SprIconTile(icon: download ? LucideIcons.arrowDown : LucideIcons.arrowUp, tone: live ? tone : c.inkSecondary, size: 28),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(download ? l.download : l.upload, style: AppText.bodyStrong.copyWith(color: c.ink)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 42,
-            child: live
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.baseline,
-                    textBaseline: TextBaseline.alphabetic,
-                    children: [
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: TextRoller(parts.value, style: fontStyle(34, 600, c.ink, -1), options: _speedRoll),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      TextRoller(parts.unit, style: fontStyle(14, 600, tone), options: _speedRoll),
-                    ],
-                  )
-                // Not connected: a blank bar, not "0 bps" (that would be a measurement).
-                : Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: _Skeleton(width: 76, height: 26, radius: 8, color: c.control),
-                  ),
-          ),
-          const SizedBox(height: 10),
+          SprCardHeader(download ? l.download : l.upload, icon: download ? LucideIcons.arrowDown : LucideIcons.arrowUp, tone: tone, quiet: true),
+          const SizedBox(height: Space.m),
+          // Not connected: a blank bar, not "0 bps" (that would be a measurement).
+          SprMetric(live ? parts.value : null, parts.unit, options: _speedRoll),
+          const SizedBox(height: Space.s),
           _LevelMeter(fraction: live ? speed / math.max(peak, floor) : 0, tone: tone, off: c.control),
-          const SizedBox(height: 10),
-          Divider(height: 1, thickness: 1, color: c.hairline),
-          const SizedBox(height: 10),
+          const SizedBox(height: Space.m),
           Row(
+            spacing: Space.s,
             children: [
-              Expanded(child: _Stat(l.session, live ? bytesText(session) : null)),
-              Expanded(child: _Stat(l.peak, live && peak > 0 ? speedText(peak, unit) : null)),
+              Expanded(child: SprFigure(l.session, live ? bytesText(session) : null, options: _speedRoll)),
+              Expanded(child: SprFigure(l.peak, live && peak > 0 ? speedText(peak, unit) : null, options: _speedRoll)),
             ],
           ),
         ],
       ),
     );
   }
-}
-
-class _Skeleton extends StatelessWidget {
-  const _Skeleton({required this.width, required this.height, required this.radius, required this.color});
-  final double width, height, radius;
-  final Color color;
-  @override
-  Widget build(BuildContext context) => Container(
-    width: width,
-    height: height,
-    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(radius)),
-  );
 }
 
 /// 24 rising bars, lit up to the speed's share of the session's peak (not a chart: no history).
@@ -559,14 +439,14 @@ class _LevelMeter extends StatelessWidget {
     // One painter and two tweens, not an animated widget per bar: the level fills bars smoothly, the color fades between grey and tone.
     return ExcludeSemantics(
       child: SizedBox(
-        height: 22,
+        height: IconSize.l,
         child: RepaintBoundary(
           child: TweenAnimationBuilder<Color?>(
             tween: ColorTween(end: tone),
-            duration: const Duration(milliseconds: 300),
+            duration: Motion.medium,
             builder: (_, color, _) => TweenAnimationBuilder<double>(
               tween: Tween(end: fraction.clamp(0.0, 1.0)),
-              duration: const Duration(milliseconds: 300),
+              duration: Motion.medium,
               curve: Curves.easeOut,
               builder: (_, level, _) => CustomPaint(painter: _MeterPainter(level, color ?? tone, off), size: Size.infinite),
             ),
@@ -582,7 +462,7 @@ class _MeterPainter extends CustomPainter {
   final double level;
   final Color tone, off;
   static const _count = 24;
-  static const _gap = 2.0;
+  static const _gap = Space.hair;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -592,44 +472,12 @@ class _MeterPainter extends CustomPainter {
       // A bar is lit as far as the level has reached it.
       paint.color = Color.lerp(off, tone, (level * _count - i).clamp(0.0, 1.0))!;
       final h = 8 + i * 0.5;
-      canvas.drawRRect(RRect.fromLTRBR(i * (w + _gap), size.height - h, i * (w + _gap) + w, size.height, const Radius.circular(2)), paint);
+      canvas.drawRRect(RRect.fromLTRBR(i * (w + _gap), size.height - h, i * (w + _gap) + w, size.height, const Radius.circular(Space.hair)), paint);
     }
   }
 
   @override
   bool shouldRepaint(_MeterPainter old) => old.level != level || old.tone != tone || old.off != off;
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat(this.label, this.value);
-  final String label;
-
-  /// Null: nothing to show yet, a blank bar.
-  final String? value;
-  @override
-  Widget build(BuildContext context) {
-    final c = context.c;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: fontStyle(12, 400, c.inkSecondary)),
-        const SizedBox(height: 4),
-        SizedBox(
-          height: 18,
-          child: value == null
-              ? Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: _Skeleton(width: 44, height: 12, radius: 4, color: c.control),
-                )
-              : FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: AlignmentDirectional.centerStart,
-                  child: SprRollText(value!, style: fontStyle(14, 600, c.ink), options: _speedRoll),
-                ),
-        ),
-      ],
-    );
-  }
 }
 
 /// The tone of a ping: green up to 300 ms, amber up to a second, red beyond.
@@ -644,73 +492,48 @@ class LatencyBadge extends ConsumerWidget {
     final ms = ref.watch(latencyProvider.select((s) => s.result?.pingMs ?? 0));
     // Fades in when the first result lands, and out when it goes.
     return AnimatedSwitcher(
-      duration: kMed,
+      duration: Motion.medium,
       child: ms <= 0
           ? const SizedBox.shrink(key: ValueKey('none'))
-          : SprChip('$ms ms', key: const ValueKey('ms'), tone: latencyTone(context.c, ms)),
+          : SprPill('$ms ms', key: const ValueKey('ms'), tone: latencyTone(context.c, ms)),
     );
   }
 }
 
-/// A card that only leads to another page: an icon, a title, and a chevron (or a note while there is no page yet, [onTap] null).
+/// A card that only opens something: an icon, a name, and what it is set to.
 class NavTile extends StatelessWidget {
-  const NavTile({super.key, required this.title, required this.icon, required this.tone, this.onTap, this.note, this.noteIcon});
-  final String title;
+  const NavTile({super.key, required this.title, required this.icon, required this.tone, required this.note, required this.onTap});
+  final String title, note;
   final IconData icon;
-  final Color tone;
-  final VoidCallback? onTap;
-  final String? note;
 
-  /// Before the note.
-  final IconData? noteIcon;
+  /// Of the icon: which one is chosen, or that it is on.
+  final Color tone;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.c;
-    return Opacity(
-      opacity: onTap == null ? 0.6 : 1,
-      child: SprPressable(
-        onTap: onTap,
-        semanticLabel: title,
-        builder: (context, hover, pressed, focused) => focusRing(
-          context,
-          focused,
-          AnimatedContainer(
-            duration: kFast,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Color.alphaBlend(hover && onTap != null ? c.hover : Colors.transparent, c.surface),
-              borderRadius: BorderRadius.circular(Radii.card),
-              border: Border.all(color: c.hairline),
-            ),
-            child: Row(
+    final t = context.t;
+    return SprCard(
+      onTap: onTap,
+      label: '$title, $note',
+      padding: const EdgeInsets.all(Space.m),
+      child: Row(
+        children: [
+          SprIconTile(icon: icon, tone: tone),
+          const SizedBox(width: Space.s),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                SprIconTile(icon: icon, tone: onTap == null ? c.inkSecondary : tone, size: 34),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(title, style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 2, overflow: TextOverflow.ellipsis),
-                      if (note != null) ...[
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            if (noteIcon != null) ...[Icon(noteIcon, size: 13, color: c.inkSecondary), const SizedBox(width: 5)],
-                            Flexible(child: Text(note!, style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis)),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (onTap != null) SprChevron(size: 14, color: c.inkSecondary.withValues(alpha: 0.6)),
+                Text(title, style: t.bodyStrong.copyWith(color: c.ink), maxLines: 2, overflow: TextOverflow.ellipsis),
+                Text(note, style: t.label.copyWith(color: c.inkSecondary), maxLines: 2, overflow: TextOverflow.ellipsis),
               ],
             ),
           ),
-          radius: Radii.card,
-        ),
+          const SprChevron(size: IconSize.s),
+        ],
       ),
     );
   }

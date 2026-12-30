@@ -19,6 +19,7 @@ abstract final class K {
   static const showDisconnectMessage = PrefKey<bool>('showDisconnectMessage', false);
   static const serverDownNotice = PrefKey<bool>('serverDownNotice', true); // the person is told when the chosen server stops answering
   static const leakWatch = PrefKey<bool>('leakWatch', true); // leak tests by themselves, and the person is told of a leak
+  static const riskNotice = PrefKey<bool>('riskNotice', true); // the person is told when the server in use is not safe
   static const threatNotice = PrefKey<bool>('threatNotice', true); // a notification when a program tries to reach a known threat
   static const tlsFragment = PrefKey<bool>('tlsFragment', false);
   static const tlsRecordFragment = PrefKey<bool>('tlsRecordFragment', false);
@@ -202,6 +203,13 @@ abstract final class D {
 
   /// The servers that are not safe and that the person agreed to use all the same, with the risks they had then, as JSON.
   static const risksAgreed = PrefKey<String>('risksAgreed', '{}');
+
+  /// The servers in use that the person was told are not safe, with the risks they had then, as JSON (see `RiskWatchNotifier`).
+  static const risksTold = PrefKey<String>('risksTold', '{}');
+
+  /// The last speed and leak test, as JSON (`SpeedRun`, `LeakState`).
+  static const lastSpeedTest = PrefKey<String>('lastSpeedTest', '');
+  static const lastLeakTest = PrefKey<String>('lastLeakTest', '');
 
   /// When a paused connection comes back (ms since 1970); 0: no pause. Android's WatchService reads it too.
   static const pausedUntil = PrefKey<int>('pausedUntil', 0);

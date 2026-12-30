@@ -207,6 +207,7 @@ final controlSettings = <ControlSetting>[
   _bool('show_disconnect_message', 'Say so when it disconnects for sleep', K.showDisconnectMessage),
   if (isMacOS || isAndroid) _bool('server_down_notification', 'Say so when the chosen server stops answering: a notification, or a dialog in the app', K.serverDownNotice),
   if (isMacOS || isAndroid) _bool('leak_checks', 'Test for leaks after connecting, when the server changes and every hour, and say so when something leaks', K.leakWatch, asks: _off),
+  if (isMacOS || isAndroid) _bool('unsafe_server_notification', 'Say so when the server in use turns out not to be safe: a notification, or a dialog in the app', K.riskNotice, asks: _off),
   if (isMacOS || isAndroid) _bool('threat_notification', 'Notify when a program other than a browser tries to reach a known threat: a notification, or a dialog in the app', K.threatNotice, asks: _off),
   _text('test_url', 'Address server tests ask for (http or https)', K.testUrl, _httpUrl, 'an http or https address.'),
   if (isDesktop)
@@ -236,7 +237,7 @@ final controlSettings = <ControlSetting>[
   ],
 
   _bool('block_stun', 'Block STUN, which can show the real address to websites (WebRTC)', K.blockStun, asks: _off),
-  _bool('block_dns_bypass', 'Block DNS over TLS, QUIC and well-known HTTPS resolvers that apps ask by themselves, around the rules (VPN mode only). Does nothing yet: it waits for a newer service', K.blockDnsBypass, asks: _off),
+  _bool('block_dns_bypass', 'Block DNS over TLS, QUIC and well-known HTTPS resolvers that apps ask by themselves, around the rules (VPN mode only). An older service ignores it', K.blockDnsBypass, asks: _off),
   _bool('block_quic', 'Block QUIC (HTTP/3)', K.blockQuic, asks: _off),
   _choice('tls_fingerprint', 'Browser whose TLS handshake is imitated; "" is automatic', K.tlsFingerprint, const ['', 'chrome', 'firefox', 'safari', 'edge', 'ios', 'android', 'random']),
   _bool('tls_fragment', 'Split the TLS handshake into pieces', K.tlsFragment),

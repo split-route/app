@@ -25,15 +25,14 @@ import 'state/background.dart';
 import 'state/backup.dart';
 import 'state/commands.dart';
 import 'state/home_widget.dart';
-import 'state/leak_test.dart' show leakHistoryProvider;
 import 'state/leak_watch.dart' show leakWatchProvider;
 import 'state/native_events.dart';
 import 'state/pause.dart';
 import 'state/prefs.dart';
+import 'state/risk_watch.dart' show riskWatchProvider;
 import 'state/server_down.dart';
 import 'state/services.dart';
 import 'state/site_icons.dart' show siteIconsDirProvider;
-import 'state/speed_test.dart' show speedHistoryProvider;
 import 'state/threats.dart';
 import 'state/updates.dart';
 import 'state/warp.dart' show warpRepairProvider, warpTitleProvider;
@@ -236,6 +235,7 @@ Future<void> _startApp({
   container.listen(homeWidgetProvider, (_, _) {});
   container.listen(serverDownProvider, (_, _) {});
   container.listen(leakWatchProvider, (_, _) {});
+  container.listen(riskWatchProvider, (_, _) {});
   container.listen(threatWatchProvider, (_, _) {});
   container.listen(warpRepairProvider, (_, _) {});
   container.listen(warpTitleProvider, (_, _) {});
@@ -255,9 +255,6 @@ Future<void> _startApp({
       unawaited(container.read(automationProvider.notifier).update());
     }
   }
-  // Read now, so the last results are there when their page opens.
-  container.listen(speedHistoryProvider, (_, _) {});
-  container.listen(leakHistoryProvider, (_, _) {});
   runApp(
     UncontrolledProviderScope(
       container: container,

@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../responsive.dart' show Density;
 import 'colors.dart';
 import 'text_styles.dart';
 
 ThemeData buildTheme(Brightness brightness) {
+  final t = AppTypography.of(Density.pointer);
   final c = brightness == Brightness.dark ? AppColors.dark : AppColors.light;
   final scheme = ColorScheme.fromSeed(seedColor: c.accent, brightness: brightness).copyWith(
     primary: c.accent,
-    onPrimary: Colors.white,
+    onPrimary: AppColors.onAccent,
     surface: c.surface,
     onSurface: c.ink,
     error: c.danger,
@@ -27,41 +29,41 @@ ThemeData buildTheme(Brightness brightness) {
     visualDensity: VisualDensity.compact,
     dividerColor: c.hairline,
     textTheme: TextTheme(
-      bodyLarge: AppText.body.copyWith(color: c.ink),
-      bodyMedium: AppText.body.copyWith(color: c.ink),
-      bodySmall: AppText.secondary.copyWith(color: c.inkSecondary),
-      titleMedium: AppText.heading.copyWith(color: c.ink),
-      titleLarge: AppText.title.copyWith(color: c.ink),
-      labelLarge: AppText.bodyStrong.copyWith(color: c.ink),
+      bodyLarge: t.body.copyWith(color: c.ink),
+      bodyMedium: t.body.copyWith(color: c.ink),
+      bodySmall: t.label.copyWith(color: c.inkSecondary),
+      titleMedium: t.heading.copyWith(color: c.ink),
+      titleLarge: t.title.copyWith(color: c.ink),
+      labelLarge: t.bodyStrong.copyWith(color: c.ink),
     ),
     tooltipTheme: TooltipThemeData(
       waitDuration: const Duration(milliseconds: 600),
-      textStyle: AppText.secondary.copyWith(color: c.ground),
-      decoration: BoxDecoration(color: c.ink.withValues(alpha: 0.92), borderRadius: BorderRadius.circular(6)),
+      textStyle: t.label.copyWith(color: c.ground),
+      decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(Radii.control)),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: c.surface,
       surfaceTintColor: Colors.transparent,
       elevation: 8,
-      shadowColor: Colors.black54,
+      shadowColor: AppColors.barrier,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(Radii.panel),
         side: BorderSide(color: c.hairline),
       ),
-      textStyle: AppText.body.copyWith(color: c.ink),
+      textStyle: t.body.copyWith(color: c.ink),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: c.surface,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.panel + 4), side: BorderSide(color: c.hairline)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.card), side: BorderSide(color: c.hairline)),
     ),
     scrollbarTheme: ScrollbarThemeData(
       thickness: const WidgetStatePropertyAll(6),
       radius: const Radius.circular(3),
-      thumbColor: WidgetStatePropertyAll(c.inkSecondary.withValues(alpha: 0.35)),
+      thumbColor: WidgetStatePropertyAll(c.inkSecondary.outlineTone),
     ),
-    textSelectionTheme: TextSelectionThemeData(cursorColor: c.accent, selectionColor: c.accent.withValues(alpha: 0.25)),
-    extensions: [c],
+    textSelectionTheme: TextSelectionThemeData(cursorColor: c.accent, selectionColor: c.accent.tintStrong),
+    extensions: [c, const AppTypography()],
   );
 }

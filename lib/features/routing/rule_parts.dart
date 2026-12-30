@@ -77,12 +77,12 @@ class RuleActionField extends StatelessWidget {
           onChanged: (a) => onPick(a, a == action ? serverId : null),
         ),
         AnimatedSize(
-          duration: kFast,
+          duration: Motion.fast,
           alignment: Alignment.topCenter,
           child: Padding(
             padding: const EdgeInsets.only(top: 14, bottom: 8),
             child: Row(children: [
-              Expanded(child: Text(actionDoes(l, action), style: AppText.secondary.copyWith(color: c.inkSecondary))),
+              Expanded(child: Text(actionDoes(l, action), style: context.t.label.copyWith(color: c.inkSecondary))),
               if (action == RuleAction.tunnel) ...[
                 const SizedBox(width: 12),
                 RuleActionMenu(action: action, serverId: serverId, onPick: onPick, serversOnly: true),
@@ -174,24 +174,24 @@ class SiteListState extends State<SiteList> {
       invalid: _error != null,
       onChanged: _typed,
       onSubmitted: (_) => _add(),
-      suffix: Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: SprRoundButton(icon: LucideIcons.plus, size: 28, tooltip: l.add, onPressed: _add)),
+      suffix: Padding(padding: const EdgeInsetsDirectional.only(end: 6), child: SprRoundButton(icon: LucideIcons.plus, size: SprSize.small, tooltip: l.add, onPressed: _add)),
     );
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (widget.titled)
         Labeled(l.ruleSites, field, help: l.ruleSitesHelp)
       else ...[
-        Text(l.ruleSitesHelp, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+        Text(l.ruleSitesHelp, style: context.t.label.copyWith(color: c.inkSecondary)),
         const SizedBox(height: 10),
         field,
         const SizedBox(height: 14),
       ],
-      if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(_error!, style: AppText.secondary.copyWith(color: c.danger))),
+      if (_error != null) Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(_error!, style: context.t.label.copyWith(color: c.danger))),
       if (shown.isNotEmpty)
         SprPanel(
           child: Column(children: [
             for (final (i, m) in shown.indexed) ...[if (i > 0) const SprHairline(indent: 14), _row(l, m)],
             if (shown.length < _matches.length)
-              Padding(padding: const EdgeInsets.all(8), child: SprButton(l.ruleShowAll(_matches.length), kind: SprButtonKind.plain, compact: true, onPressed: () => setState(() => _all = true))),
+              Padding(padding: const EdgeInsets.all(8), child: SprButton(l.ruleShowAll(_matches.length), kind: SprButtonKind.plain, size: SprSize.small, onPressed: () => setState(() => _all = true))),
           ]),
         ),
     ]);
@@ -200,7 +200,7 @@ class SiteListState extends State<SiteList> {
   Widget _row(AppL10n l, RuleMatch m) {
     final c = context.c;
     final (icon, words) = matchWords(l, m);
-    final soft = AppText.secondary.copyWith(color: c.inkSecondary);
+    final soft = context.t.label.copyWith(color: c.inkSecondary);
     final app = icon == LucideIcons.appWindow;
     return Padding(
       key: ValueKey('${m.field} ${m.value}'),
@@ -210,7 +210,7 @@ class SiteListState extends State<SiteList> {
         const SizedBox(width: 12),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(app ? m.name : m.value, textDirection: app ? null : TextDirection.ltr, style: AppText.bodyStrong.copyWith(color: c.ink)),
+            Text(app ? m.name : m.value, textDirection: app ? null : TextDirection.ltr, style: context.t.bodyStrong.copyWith(color: c.ink)),
             const SizedBox(height: 2),
             if (m.field == 'domain' || m.field == 'domain_suffix')
               SprMenuButton<bool>(
@@ -232,7 +232,7 @@ class SiteListState extends State<SiteList> {
           ]),
         ),
         const SizedBox(width: 8),
-        SprRoundButton(icon: LucideIcons.x, size: 28, tooltip: '${l.remove} ${m.name}', onPressed: () => _set([for (final x in _matches) if (x != m) x])),
+        SprRoundButton(icon: LucideIcons.x, size: SprSize.small, tooltip: '${l.remove} ${m.name}', onPressed: () => _set([for (final x in _matches) if (x != m) x])),
       ]),
     );
   }

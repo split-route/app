@@ -30,7 +30,9 @@ class SprThemeReveal extends StatefulWidget {
 
 class _SprThemeRevealState extends State<SprThemeReveal> with SingleTickerProviderStateMixin {
   final _boundary = GlobalKey();
-  late final _grow = AnimationController(vsync: this, duration: const Duration(milliseconds: 550));
+  /// The new look crosses the whole window: slower than anything in it.
+  static const _grows = Duration(milliseconds: 550);
+  late final _grow = AnimationController(vsync: this, duration: _grows);
   late final _curve = CurvedAnimation(parent: _grow, curve: Curves.easeInOutCubic);
   ui.Image? _old;
   Offset _center = Offset.zero;

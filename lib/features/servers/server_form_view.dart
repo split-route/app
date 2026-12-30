@@ -109,8 +109,8 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
 
   Widget _fieldRow(AppL10n l, form.Field f, String id) {
     final c = context.c;
-    final label = Text(f.title, style: AppText.body.copyWith(color: c.ink));
-    final hint = f.hint == null ? null : Padding(padding: const EdgeInsets.only(top: 2), child: Text(f.hint!, style: AppText.secondary.copyWith(color: c.inkSecondary)));
+    final label = Text(f.title, style: context.t.body.copyWith(color: c.ink));
+    final hint = f.hint == null ? null : Padding(padding: const EdgeInsets.only(top: 2), child: Text(f.hint!, style: context.t.label.copyWith(color: c.inkSecondary)));
     // A phone: a field has the whole width, under its name; a switch or a stepper stays beside it.
     final narrow = context.isCompact;
     Widget control;
@@ -136,27 +136,16 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
             const SizedBox(height: 8),
             Wrap(spacing: 6, runSpacing: 6, children: [
               for (final v in form.chipValues(f, _c.opts))
-                SprPressable(
-                  onTap: () => _edit(() => form.toggleChip(_c.opts, f.path, v)),
-                  builder: (_, hover, _, _) {
-                    final on = form.listOf(_c.opts, f.path).contains(v);
-                    return AnimatedContainer(
-                      duration: kFast,
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(color: on ? c.accent.withValues(alpha: 0.16) : (hover ? c.hover : c.control), borderRadius: BorderRadius.circular(14)),
-                      child: Text(v, style: AppText.mono(12, 600).copyWith(color: on ? c.accent : c.inkSecondary)),
-                    );
-                  },
-                ),
+                SprChoiceChip(v, on: form.listOf(_c.opts, f.path).contains(v), onTap: () => _edit(() => form.toggleChip(_c.opts, f.path, v))),
             ]),
           ]),
         );
       case form.Kind.stepper:
         final v = form.value(_c.opts, f.path);
         control = Row(mainAxisSize: MainAxisSize.min, children: [
-          SprRoundButton(icon: LucideIcons.minus, size: 28, tooltip: '−', onPressed: () => _edit(() => form.stepBy(_c.opts, f, -1))),
-          SizedBox(width: 64, child: Center(child: Text(v is int ? '$v' : '—', style: AppText.mono(13, 600).copyWith(color: c.ink)))),
-          SprRoundButton(icon: LucideIcons.plus, size: 28, tooltip: '+', onPressed: () => _edit(() => form.stepBy(_c.opts, f, 1))),
+          SprRoundButton(icon: LucideIcons.minus, size: SprSize.small, tooltip: '−', onPressed: () => _edit(() => form.stepBy(_c.opts, f, -1))),
+          SizedBox(width: 64, child: Center(child: Text(v is int ? '$v' : '—', style: context.t.mono.copyWith(color: c.ink)))),
+          SprRoundButton(icon: LucideIcons.plus, size: SprSize.small, tooltip: '+', onPressed: () => _edit(() => form.stepBy(_c.opts, f, 1))),
         ]);
       case form.Kind.map:
         return Padding(
@@ -250,17 +239,17 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             // A card whose first line has its name needs no heading.
-            if ((main.firstOrNull?.title ?? 'Advanced') != s.title) Padding(padding: const EdgeInsets.only(top: 4, bottom: 2), child: Text(s.title, style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
+            if ((main.firstOrNull?.title ?? 'Advanced') != s.title) Padding(padding: const EdgeInsets.only(top: 4, bottom: 2), child: Text(s.title, style: context.t.labelStrong.copyWith(color: c.inkSecondary))),
             for (final f in main) _fieldRow(l, f, '$key/${f.path.join('.')}/${f.title}'),
             if (adv.isNotEmpty) ...[
               SprPressable(
                 onTap: () => setState(() => _open.contains(key) ? _open.remove(key) : _open.add(key)),
-                builder: (_, _, _, _) => Padding(
+                ring: Radii.row, builder: (_, _, _, _) => Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(children: [
-                    AnimatedRotation(turns: _open.contains(key) ? (context.isRtl ? -0.25 : 0.25) : 0, duration: kFast, child: const SprChevron(size: 14)),
+                    AnimatedRotation(turns: _open.contains(key) ? (context.isRtl ? -0.25 : 0.25) : 0, duration: Motion.fast, child: const SprChevron(size: 14)),
                     const SizedBox(width: 6),
-                    Text(l.advancedOptions, style: AppText.bodyStrong.copyWith(color: c.inkSecondary)),
+                    Text(l.advancedOptions, style: context.t.bodyStrong.copyWith(color: c.inkSecondary)),
                   ]),
                 ),
               ),
@@ -290,7 +279,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
             focused,
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-              child: Text(_asJson ? l.editAsForm : l.editAsJson, style: AppText.secondary.copyWith(color: hover ? c.accentLight : c.accent, fontWeight: FontWeight.w600)),
+              child: Text(_asJson ? l.editAsForm : l.editAsJson, style: context.t.labelStrong.copyWith(color: hover ? c.ink : c.accentText)),
             ),
           ),
         ),
@@ -309,21 +298,12 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
         ),
       ),
       if (deprecatedProtocols.contains(kind))
-        Container(
-          margin: const EdgeInsets.only(bottom: 14),
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: c.warning.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(Radii.row),
-            border: Border.all(color: c.warning.withValues(alpha: 0.35)),
-          ),
-          child: SprNote(kind == 'ikev1' ? l.ikev1Why : l.hysteriaWhy),
-        ),
+        Padding(padding: const EdgeInsets.only(bottom: Space.l), child: SprAlert(kind == 'ikev1' ? l.ikev1Why : l.hysteriaWhy)),
       if (_asJson)
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(l.serverOptionsNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+          Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(l.serverOptionsNote, style: context.t.label.copyWith(color: c.inkSecondary))),
           SprTextField(controller: _json, invalid: _jsonError != null, hint: '{ "server": "vpn.example.com", "server_port": 443, … }', mono: true, minLines: 12, maxLines: 20),
-          if (_jsonError != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_jsonError!, style: AppText.secondary.copyWith(color: c.danger))),
+          if (_jsonError != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_jsonError!, style: context.t.label.copyWith(color: c.danger))),
         ])
       else
         for (var i = 0; i < secs.length; i++) _section(l, secs[i], i),

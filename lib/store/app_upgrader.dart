@@ -50,8 +50,8 @@ final appUpgrades = <AppUpgrade>[
     await c.prefs.remove('blockIpv6');
     await c.db.customStatement("DELETE FROM meta WHERE key = 'ipv6_from_setting'");
   }),
-  // The speed and leak tests are rows of the database.
-  AppUpgrade('0.15-test-runs-to-database', (c) => c.repo.moveTestRuns(), required: false),
+  // The secure store no longer holds speed and leak tests. The id is from when they moved to the database, which keeps none now either.
+  AppUpgrade('0.15-test-runs-to-database', (c) => c.repo.dropTestRuns(), required: false),
 ];
 
 /// Brings the person's data up to this version: the database schema, then each [AppUpgrade] not done yet. `main` shows the upgrade

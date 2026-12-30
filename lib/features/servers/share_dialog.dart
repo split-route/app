@@ -11,6 +11,7 @@ import 'package:qr/qr.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/platform.dart';
+import '../../core/responsive.dart';
 import '../../core/theme/colors.dart';
 import '../../core/theme/text_styles.dart';
 import '../../core/widgets/app_menu.dart';
@@ -183,24 +184,24 @@ class _ShareDialogState extends ConsumerState<_ShareDialog> {
               children: [
                 Expanded(
                   child: Container(
-                    height: 36,
+                    height: context.controls.medium,
                     alignment: AlignmentDirectional.centerStart,
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(10)),
-                    child: MiddleEllipsis(text, style: AppText.mono(12, 500).copyWith(color: c.inkSecondary)),
+                    decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(Radii.row)),
+                    child: MiddleEllipsis(text, style: context.t.mono.copyWith(color: c.inkSecondary)),
                   ),
                 ),
                 const SizedBox(width: 6),
-                SprRoundButton(icon: LucideIcons.copy, tooltip: l.copy, size: 36, onPressed: () => copySecret(context, ref, text)),
+                SprRoundButton(icon: LucideIcons.copy, tooltip: l.copy, size: SprSize.medium, onPressed: () => copySecret(context, ref, text)),
                 if (_canShareSheet) const SizedBox(width: 6),
-                if (_canShareSheet) SprRoundButton(icon: LucideIcons.share2, tooltip: l.share, size: 36, onPressed: () => _shareText(context, text)),
+                if (_canShareSheet) SprRoundButton(icon: LucideIcons.share2, tooltip: l.share, size: SprSize.medium, onPressed: () => _shareText(context, text)),
               ],
             ),
-          if (widget.problem != null) Text(widget.problem!, style: AppText.body.copyWith(color: c.ink)),
+          if (widget.problem != null) Text(widget.problem!, style: context.t.body.copyWith(color: c.ink)),
           Padding(
             padding: const EdgeInsets.only(top: 12),
             // What is handed over unlocks the server or the subscription.
-            child: Text(widget.note, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+            child: Text(widget.note, style: context.t.label.copyWith(color: c.inkSecondary)),
           ),
         ],
       ),
@@ -220,7 +221,7 @@ class _QrCard extends StatelessWidget {
     final n = qr.image.moduleCount, cell = side / n;
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22)),
+      decoration: BoxDecoration(color: AppColors.onAccent, borderRadius: BorderRadius.circular(Radii.hero)),
       child: SizedBox.square(
         dimension: side,
         child: Stack(alignment: Alignment.center, children: [

@@ -33,7 +33,8 @@ class OnboardingPage extends ConsumerStatefulWidget {
 }
 
 class _OnboardingPageState extends ConsumerState<OnboardingPage> with SingleTickerProviderStateMixin {
-  late final _intro = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  static const _introTime = Duration(milliseconds: 900);
+  late final _intro = AnimationController(vsync: this, duration: _introTime);
   String? _country;
   List<String>? _countrySets; // set once another country is picked
   bool _busy = false;
@@ -117,13 +118,13 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> with SingleTick
               Text(
                 l.onboardingTitle,
                 textAlign: TextAlign.center,
-                style: AppText.title.copyWith(color: c.ink, fontSize: 26),
+                style: context.t.display.copyWith(color: c.ink),
               ),
               const SizedBox(height: 8),
               Text(
                 l.onboardingSubtitle,
                 textAlign: TextAlign.center,
-                style: AppText.body.copyWith(color: c.inkSecondary, height: 1.45),
+                style: context.t.body.copyWith(color: c.inkSecondary, height: 1.45),
               ),
             ],
           ),
@@ -181,7 +182,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> with SingleTick
                 padding: const EdgeInsetsDirectional.only(start: 4, bottom: 10),
                 child: Text(
                   l.appearance,
-                  style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600),
+                  style: context.t.labelStrong.copyWith(color: c.inkSecondary),
                 ),
               ),
               Row(
@@ -212,7 +213,6 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> with SingleTick
           SprButton(
             !install ? l.getStarted : (link == LinkState.tooOld ? l.serviceUpdateTitle : l.serviceInstallTitle),
             kind: SprButtonKind.solid,
-            height: 44,
             busy: _busy,
             onPressed: _busy ? null : (install ? ref.read(serviceInstallProvider.notifier).run : _start),
           ),
@@ -271,17 +271,17 @@ class _ThemeChoice extends StatelessWidget {
         onTap: () => onTap(context),
         builder: (context, hover, pressed, focused) => AnimatedScale(
           scale: pressed ? 0.97 : 1,
-          duration: const Duration(milliseconds: 120),
+          duration: Motion.fast,
           child: Column(
             children: [
               AnimatedContainer(
-                duration: kMed,
+                duration: Motion.medium,
                 curve: Curves.easeOut,
                 padding: const EdgeInsets.all(3),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(Radii.panel + 3),
                   border: Border.all(
-                    color: selected ? c.accent : (hover || focused ? c.inkSecondary.withValues(alpha: 0.5) : c.hairline),
+                    color: selected ? c.accent : (hover || focused ? c.controlOff : c.hairline),
                     width: 2,
                   ),
                 ),
@@ -307,23 +307,13 @@ class _ThemeChoice extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AnimatedContainer(
-                    duration: kMed,
-                    width: 16,
-                    height: 16,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: selected ? c.accent : Colors.transparent,
-                      border: Border.all(color: selected ? c.accent : c.inkSecondary.withValues(alpha: 0.5), width: 1.5),
-                    ),
-                    child: selected ? const Icon(LucideIcons.check, size: 11, color: Colors.white) : null,
-                  ),
+                  SprRadioMark(on: selected),
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
                       label,
                       overflow: TextOverflow.ellipsis,
-                      style: AppText.bodyStrong.copyWith(color: selected ? c.ink : c.inkSecondary),
+                      style: context.t.bodyStrong.copyWith(color: selected ? c.ink : c.inkSecondary),
                     ),
                   ),
                 ],
@@ -373,7 +363,7 @@ class _Preview extends StatelessWidget {
             child: Column(
               children: [
                 for (final tone in [p.accent, p.inkSecondary, p.inkSecondary]) ...[
-                  bar(10, tone.withValues(alpha: 0.7)),
+                  bar(10, tone),
                   const SizedBox(height: 6),
                 ],
               ],
@@ -385,22 +375,22 @@ class _Preview extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  bar(28, p.ink.withValues(alpha: 0.75), h: 5),
+                  bar(28, p.ink, h: 5),
                   const SizedBox(height: 8),
                   Expanded(
                     child: Container(
                       decoration: BoxDecoration(
                         color: p.surface,
-                        borderRadius: BorderRadius.circular(5),
+                        borderRadius: BorderRadius.circular(Radii.control),
                         border: Border.all(color: p.hairline),
                       ),
                       padding: const EdgeInsets.all(6),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          bar(24, p.inkSecondary.withValues(alpha: 0.6)),
+                          bar(24, p.inkSecondary),
                           const SizedBox(height: 4),
-                          bar(16, p.inkSecondary.withValues(alpha: 0.35)),
+                          bar(16, p.inkSecondary.outlineTone),
                           const Spacer(),
                           Align(alignment: AlignmentDirectional.centerEnd, child: bar(20, p.accent, h: 8)),
                         ],
@@ -438,14 +428,14 @@ class _ServiceRow extends ConsumerWidget {
       subtitle: l.serviceRowNote,
       beside: true,
       trailing: AnimatedSwitcher(
-        duration: kMed,
+        duration: Motion.medium,
         child: Row(
           key: ValueKey(text),
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 16, color: tone),
             const SizedBox(width: 6),
-            Text(text, style: AppText.bodyStrong.copyWith(color: tone)),
+            Text(text, style: context.t.bodyStrong.copyWith(color: tone)),
           ],
         ),
       ),

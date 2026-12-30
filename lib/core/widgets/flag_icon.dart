@@ -5,7 +5,6 @@ import 'package:world_flags/world_flags.dart';
 
 import '../../domain/describe.dart';
 import '../theme/colors.dart';
-import 'basics.dart' show kFast;
 
 /// The logo, brand color and name of a network the service names by key (see `providerKey` in the core). The logos are Simple Icons
 /// marks, one color, drawn white on the brand color.
@@ -110,7 +109,7 @@ class SprFlagIcon extends StatelessWidget {
     }
     // A flag that is found later (a test, a lookup) fades in over the empty place, and one that changes cross-fades.
     return AnimatedSwitcher(
-      duration: kFast,
+      duration: Motion.fast,
       child: _frame(flag, ValueKey('$emoji/$network/$cdn')),
     );
   }

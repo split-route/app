@@ -60,7 +60,7 @@ class _ApprovalDialog extends ConsumerWidget {
         children: [
           Text(
             [approval.client == cliClient ? l.askFromCli : l.askFrom(name.isEmpty ? '?' : name), if (danger) l.askForGood].join(' '),
-            style: AppText.body.copyWith(color: c.inkSecondary, height: 1.45),
+            style: context.t.body.copyWith(color: c.inkSecondary, height: 1.45),
           ),
           if (ask.details.isNotEmpty) ...[
             const SizedBox(height: 14),
@@ -70,7 +70,7 @@ class _ApprovalDialog extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final d in ask.details) Text(d, textDirection: TextDirection.ltr, textAlign: TextAlign.left, style: AppText.mono(12, 500).copyWith(color: c.ink, height: 1.6)),
+                  for (final d in ask.details) Text(d, textDirection: TextDirection.ltr, textAlign: TextAlign.left, style: context.t.mono.copyWith(color: c.ink, height: 1.6)),
                 ],
               ),
             ),

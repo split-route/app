@@ -83,7 +83,6 @@ Future<void> showAddFromQr(BuildContext context, WidgetRef ref) async {
           (ctx) => SprDialog(
             title: l.addScanQr,
             width: 420,
-            scrollable: false,
             // As in the Add dialog: the icons line up with the title.
             bodyPadding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
             actions: [SprButton(l.cancel, onPressed: () => Navigator.pop(ctx))],
@@ -279,7 +278,6 @@ class _AddHowDialogState extends State<_AddHowDialog> {
     final dialog = SprDialog(
       title: l.addHow,
       width: 420,
-      scrollable: false,
       // The rows have 10 px of their own: the icons line up with the title.
       bodyPadding: const EdgeInsets.fromLTRB(14, 4, 14, 12),
       actions: [SprButton(l.cancel, onPressed: _busy ? null : () => Navigator.pop(context))],
@@ -327,30 +325,24 @@ class HowRow extends StatelessWidget {
       semanticLabel: label,
       // The same states as the other sheets' rows: the pressed fill on a touch, the hover fill under a mouse or the keyboard's focus.
       builder: (_, hover, pressed, focused) => AnimatedContainer(
-        duration: kFast,
+        duration: Motion.fast,
         margin: const EdgeInsets.symmetric(vertical: 2),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        decoration: BoxDecoration(color: pressed ? c.control : (hover || focused ? c.hover : Colors.transparent), borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: pressed ? c.control : (hover || focused ? c.hover : Colors.transparent), borderRadius: BorderRadius.circular(Radii.panel)),
         child: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: c.control, borderRadius: BorderRadius.circular(10)),
-              child: Icon(icon, size: 18, color: c.accent),
-            ),
-            const SizedBox(width: 14),
+            SprIconTile(icon: icon, tone: c.accent, size: TileSize.card),
+            const SizedBox(width: Space.m),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, style: AppText.bodyStrong.copyWith(color: c.ink)),
-                if (help != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(help!, style: AppText.secondary.copyWith(color: c.inkSecondary))),
+                Text(label, style: context.t.bodyStrong.copyWith(color: c.ink)),
+                if (help != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(help!, style: context.t.label.copyWith(color: c.inkSecondary))),
               ]),
             ),
             if (busy)
               SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: c.accent))
             else
-              Icon(Directionality.of(context) == TextDirection.rtl ? LucideIcons.chevronLeft : LucideIcons.chevronRight, size: 14, color: c.inkSecondary),
+              const SprChevron(),
           ],
         ),
       ),
@@ -381,13 +373,12 @@ class _QrDialogState extends State<_QrDialog> {
     return SprDialog(
       title: l.addScanQr,
       width: 420,
-      scrollable: false,
       actions: [SprButton(l.cancel, onPressed: () => Navigator.pop(context))],
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(Radii.panel),
             child: SizedBox(
               height: 280,
               child: MobileScanner(
@@ -398,12 +389,12 @@ class _QrDialogState extends State<_QrDialog> {
                   _done = true;
                   Navigator.pop(context, text);
                 },
-                errorBuilder: (_, _) => Center(child: Text(l.qrFailed, style: AppText.body.copyWith(color: c.danger))),
+                errorBuilder: (_, _) => Center(child: Text(l.qrFailed, style: context.t.body.copyWith(color: c.danger))),
               ),
             ),
           ),
           const SizedBox(height: 12),
-          Text(l.qrHint, textAlign: TextAlign.center, style: AppText.secondary.copyWith(color: c.inkSecondary)),
+          Text(l.qrHint, textAlign: TextAlign.center, style: context.t.label.copyWith(color: c.inkSecondary)),
         ],
       ),
     );
@@ -518,7 +509,7 @@ Future<void> importFiles(BuildContext context, WidgetRef ref, List<String> paths
       subtitle: l.filesNotImported(failed.length),
       width: 460,
       actions: [SprButton(l.close, onPressed: () => Navigator.pop(ctx))],
-      child: Text(failed.join('\n\n'), style: AppText.body.copyWith(color: ctx.c.inkSecondary)),
+      child: Text(failed.join('\n\n'), style: context.t.body.copyWith(color: ctx.c.inkSecondary)),
     ),
   );
 }

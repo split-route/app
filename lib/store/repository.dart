@@ -487,40 +487,10 @@ class Repository {
 
   // ───────────── speed and leak tests
 
-  static const mostTestRuns = 50;
-
-  /// The results of [kind], the newest first.
-  Future<List<String>> testRuns(String kind) =>
-      (db.select(db.testRuns)..where((t) => t.kind.equals(kind))..orderBy([(t) => OrderingTerm.desc(t.at)])).map((t) => t.result).get();
-
-  /// Keeps one and drops the oldest others over [mostTestRuns]; never the new one, whose time is the lowest after a clock set back.
-  Future<void> addTestRun(String kind, int at, String result) => db.transaction(() async {
-    await db.into(db.testRuns).insertOnConflictUpdate(TestRunsCompanion.insert(kind: kind, at: at, result: result));
-    final old = await (db.select(db.testRuns)..where((t) => t.kind.equals(kind) & t.at.equals(at).not())..orderBy([(t) => OrderingTerm.desc(t.at)])..limit(1, offset: mostTestRuns - 1)).getSingleOrNull();
-    if (old != null) await (db.delete(db.testRuns)..where((t) => t.kind.equals(kind) & t.at.isSmallerOrEqualValue(old.at) & t.at.equals(at).not())).go();
-  });
-
-  /// Nothing when it was deleted since.
-  Future<void> updateTestRun(String kind, int at, String result) =>
-      (db.update(db.testRuns)..where((t) => t.kind.equals(kind) & t.at.equals(at))).write(TestRunsCompanion(result: Value(result)));
-
-  /// Deletes the one of [at], or without it all of [kind].
-  Future<void> deleteTestRuns(String kind, {int? at}) => (db.delete(db.testRuns)..where((t) => at == null ? t.kind.equals(kind) : t.kind.equals(kind) & t.at.equals(at))).go();
-
-  /// Moves what a development build kept in the secure store.
-  Future<void> moveTestRuns() async {
+  /// Removes what a development build kept of them in the secure store.
+  Future<void> dropTestRuns() async {
     if (!secrets.persistent) throw const StoreError('The secure store could not be opened.'); // the next start tries again
     for (final kind in const ['speed_test', 'leak_test']) {
-      final text = secrets.tests(kind);
-      if (text.isEmpty) continue;
-      try {
-        final j = jsonDecode(text);
-        for (final r in j is List ? j : [j]) {
-          if (r case {'at': final int at}) await addTestRun(kind, at, jsonEncode(r));
-        }
-      } on FormatException {
-        // Not a result: only removed.
-      }
       await secrets.dropTests(kind);
     }
   }

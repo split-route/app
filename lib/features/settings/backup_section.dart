@@ -55,8 +55,8 @@ class BackupSection extends ConsumerWidget {
     }
 
     return SprSection(title: l.backup, children: [
-      SprFormRow(title: l.backupSave, subtitle: l.backupSaveDesc, beside: true, trailing: SprButton(l.backupSaveGo, compact: true, onPressed: save)),
-      SprFormRow(title: l.backupRestore, subtitle: l.backupRestoreDesc, beside: true, trailing: SprButton(l.backupChoose, compact: true, onPressed: restore)),
+      SprFormRow(title: l.backupSave, subtitle: l.backupSaveDesc, beside: true, trailing: SprButton(l.backupSaveGo, size: SprSize.small, onPressed: save)),
+      SprFormRow(title: l.backupRestore, subtitle: l.backupRestoreDesc, beside: true, trailing: SprButton(l.backupChoose, size: SprSize.small, onPressed: restore)),
     ]);
   }
 }
@@ -135,14 +135,14 @@ class _PasswordDialogState extends ConsumerState<_PasswordDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(restoring ? l.backupRestoreNote : l.backupSaveNote, style: AppText.body.copyWith(color: c.inkSecondary, height: 1.45)),
+            Text(restoring ? l.backupRestoreNote : l.backupSaveNote, style: context.t.body.copyWith(color: c.inkSecondary, height: 1.45)),
             const SizedBox(height: 14),
             Labeled(l.proxyPassword, field(_password, first: true)),
             if (!restoring) Labeled(l.backupAgain, field(_again)),
             AnimatedSize(
-              duration: kMed,
+              duration: Motion.medium,
               alignment: Alignment.topCenter,
-              child: _error == null ? const SizedBox(width: double.infinity) : Text(_error!, style: AppText.secondary.copyWith(color: c.danger)),
+              child: _error == null ? const SizedBox(width: double.infinity) : Text(_error!, style: context.t.label.copyWith(color: c.danger)),
             ),
           ],
         ),

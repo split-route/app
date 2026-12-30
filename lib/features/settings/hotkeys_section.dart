@@ -92,7 +92,6 @@ class _RecorderState extends State<_Recorder> {
     return SprDialog(
       title: widget.title,
       width: 400,
-      scrollable: false,
       actions: [
         if (widget.current != null) SprButton(l.remove, kind: SprButtonKind.danger, onPressed: () => Navigator.pop(context, (key: null))),
         const Spacer(),
@@ -105,9 +104,9 @@ class _RecorderState extends State<_Recorder> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Text(_key?.label ?? '…', textDirection: TextDirection.ltr, style: AppText.title.copyWith(color: c.ink)),
+            child: Text(_key?.label ?? '…', textDirection: TextDirection.ltr, style: context.t.title.copyWith(color: c.ink)),
           ),
-          Text(_error ?? l.hotkeyPress, textAlign: TextAlign.center, style: AppText.secondary.copyWith(color: _error == null ? c.inkSecondary : c.danger)),
+          Text(_error ?? l.hotkeyPress, textAlign: TextAlign.center, style: context.t.label.copyWith(color: _error == null ? c.inkSecondary : c.danger)),
         ]),
       ),
     );

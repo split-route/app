@@ -1399,7 +1399,6 @@
     }
   },
   "routeTestAsk": "Test",
-  "leakTest": "Leak test",
   "speedStart": "Start",
   "speedAgain": "Test again",
   "speedStop": "Stop",
@@ -1413,8 +1412,6 @@
   "speedFailedPlain": "The test stopped before it finished.",
   "subscriptionUpdateFailed": "The subscription could not be updated.",
   "toolOldService": "The service is too old for this test. Update it in Advanced settings.",
-  "leakStart": "Check for leaks",
-  "leakAgain": "Check again",
   "leakRunning": "Checking…",
   "leakSafe": "No leaks found",
   "leakFound": "Your own connection is visible",
@@ -1425,12 +1422,8 @@
   "leakAddress": "IP address",
   "leakDns": "DNS",
   "leakWebrtc": "WebRTC",
-  "testHistory": "History",
   "testHistoryClear": "Clear history",
-  "testHistoryClearMsg": "Every result in this list is deleted.",
-  "leakAbout": "About this test",
-  "testHistoryDelete": "Delete this result?",
-  "testHistoryDeleteMsg": "It is removed from the history.",
+  "leakAbout": "About the leak test",
   "inMinutes": "{n, plural, one{In {n} minute} other{In {n} minutes}}",
   "@inMinutes": {
     "placeholders": {
@@ -1467,8 +1460,8 @@
   "leakIpv6": "IPv6",
   "leakAddressLeak": "Sites see your own address.",
   "leakDnsLeak": "Your internet provider sees the names of the sites you open.",
-  "leakWebrtcLeak": "Browser calls can show your address. Turn on Block STUN in Advanced.",
-  "leakIpv6Leak": "Sites see your own IPv6 address. Turn on Block IPv6 in Advanced.",
+  "leakWebrtcLeak": "Browser calls can show your address.",
+  "leakIpv6Leak": "Sites see your own IPv6 address.",
   "leakCheckUnknown": "No clear answer. Try again in a moment.",
   "leakRule": "The test's site goes outside the VPN because of “{rule}”.",
   "@leakRule": {
@@ -1479,12 +1472,11 @@
     }
   },
   "leakRuleDefault": "The test's site goes outside the VPN because your default route is direct.",
-  "leakNeedsVpn": "Turn on the VPN to check",
-  "leakProxyMode": "Only programs using the proxy are covered. Test that browser below.",
+  "leakNeedsVpn": "Turn on the VPN to test for leaks",
+  "leakProxyMode": "The leak test covers only programs that use the proxy. Use “Test in your browser” in More.",
   "leakNote": "Asks ipify.org, bash.ws and a Cloudflare or Google STUN server through the VPN, and one address service outside it. A browser with its own DNS may differ.",
   "moreRouteTitle": "Where does a site go?",
   "moreWarpHint": "Cloudflare's network",
-  "moreWhyHint": "Finds the problem and fixes it",
   "moreLiveHint": "What's open now",
   "moreRouteHint": "Proxy, direct or blocked",
   "moreBrowserHint": "Speed and leak test sites",
@@ -1535,8 +1527,6 @@
     }
   },
   "serverDownSwitch": "Switch to Auto",
-  "serverDownNotify": "Notify when the server stops answering",
-  "serverDownNotifyDesc": "A notification, or a message in the app while it is open.",
   "serverDownNotice": "“{server}” stopped answering. See why, and what gets you back online.",
   "@serverDownNotice": {
     "placeholders": {
@@ -1682,7 +1672,17 @@
   "backupNewer": "This backup is from a newer version. Update the app first.",
   "backupNotOne": "This isn't a Split Route backup.",
   "backupFailed": "That didn't work. Try again.",
-  "whyTitle": "Why isn't it working?",
+  "checkTitle": "Connection check",
+  "checkHint": "Checks your connection and security",
+  "leakTest": "Leak test",
+  "checkSteps": "Step by step",
+  "checkSettings": "Settings in order",
+  "checkBelow": "See what needs attention below.",
+  "noticesTitle": "Notify me about",
+  "noticesDesc": "With Leaks chosen, they are also tested for automatically.",
+  "noticeServerDown": "Server down",
+  "noticeLeaks": "Leaks",
+  "noticeUnsafe": "Unsafe server",
   "whyAgain": "Check again",
   "whyChecking": "Checking",
   "whyCheckingDesc": "This takes a few seconds.",
@@ -2056,8 +2056,6 @@
     }
   },
   "threatsRetrying": "Download failed. It is tried again automatically.",
-  "leakWatch": "Check for leaks automatically",
-  "leakWatchDesc": "After connecting, when the server changes and every hour. You are told if something leaks. Each check asks the sites named in “About this test”.",
   "threatsNotify": "Notify me about programs",
   "threatsNotifyDesc": "When a program other than a browser tries to reach a threat",
   "threatsBlocked": "Blocked in the last 30 days",
@@ -2135,8 +2133,6 @@
   "whyUnsafe": "The server is not safe. Answer the question in the app.",
   "subPlainTitle": "This subscription is not safe",
   "subPlainDesc": "Its address starts with http, so it is not encrypted. Someone on the way can see your servers or replace them. Ask your provider for an address that starts with https.",
-  "secTitle": "Security check",
-  "moreSecHint": "What could be safer",
   "secCount": "{count} to check",
   "@secCount": {
     "placeholders": {
@@ -2145,11 +2141,27 @@
       }
     }
   },
-  "secGood": "Good",
   "secAttention": "Needs attention",
   "secTips": "Could be safer",
-  "secFine": "In order",
-  "secNoProblems": "No problems found",
+  "leakFix": "Turn on {name}",
+  "@leakFix": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "leakFixAdvice": "Turn on {name}.",
+  "@leakFixAdvice": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "riskNoticeTitle": "Your server is not safe",
+  "secNotShared": "Not needed: your proxy is not shared.",
+  "secNoTunnel": "Not needed in proxy mode.",
   "secTurnOn": "Turn on",
   "secShow": "Show",
   "secUpdate": "Update",

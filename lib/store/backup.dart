@@ -50,7 +50,7 @@ final _listName = RegExp(r'^[a-z0-9][a-z0-9_-]{0,63}\.(txt|srs|sets)$');
 
 /// Never in a backup, and kept as they are by a restore.
 const _deviceKeys = {
-  'windowBounds', 'onboarded', 'launchAtLogin', 'subLast', 'vpnOn', 'autoNetwork', 'pausedUntil', 'warpInfo', 'subDue', 'legacyHandled', 'seenVersion',
+  'windowBounds', 'onboarded', 'launchAtLogin', 'subLast', 'vpnOn', 'autoNetwork', 'pausedUntil', 'warpInfo', 'subDue', 'legacyHandled', 'lastSpeedTest', 'lastLeakTest', 'seenVersion',
   // It needs a permission of the system, which is asked where it is turned on.
   'autoConnect',
   // Which sites were used on this device: neither the choice to record them nor what was recorded leaves it.

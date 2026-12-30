@@ -14,12 +14,13 @@ import '../../l10n/app_localizations.dart';
 import '../../state/app_state.dart';
 import '../../store/repository.dart' show StoreError;
 import '../../wire/splitroute/v1/supervisor.pb.dart' as pb;
+import '../shared/privacy.dart' show SecureScreen;
 import 'server_dialogs.dart' show Labeled;
 
 /// Shows what another VPN client's file holds ([nodes], read from [data]) before anything is saved. A certificate in it can need a
 /// password first: the service then reads the file again with it.
 Future<void> showFileImport(BuildContext context, String path, List<int> data, pb.Nodes nodes) =>
-    showAppDialog<void>(context, (_) => _FileImport(path: path, data: data, nodes: nodes));
+    showAppDialog<void>(context, (_) => SecureScreen(child: _FileImport(path: path, data: data, nodes: nodes)));
 
 class _FileImport extends ConsumerStatefulWidget {
   const _FileImport({required this.path, required this.data, required this.nodes});
@@ -71,14 +72,6 @@ class _FileImportState extends ConsumerState<_FileImport> {
     final c = context.c;
     final locked = _nodes.needsPassword;
     final go = _busy || (locked ? _password.text.isEmpty : _nodes.nodes.isEmpty) ? null : (locked ? _open : _import);
-    Widget note(IconData icon, Color tone, String text) => Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(padding: const EdgeInsets.only(top: 2), child: Icon(icon, size: 14, color: tone)),
-        const SizedBox(width: 8),
-        Expanded(child: Text(text, style: AppText.secondary.copyWith(color: tone))),
-      ]),
-    );
     return SprDialog(
       title: l.fileImportTitle,
       subtitle: cleanLinkName(fileNameOf(widget.path)),
@@ -87,28 +80,38 @@ class _FileImportState extends ConsumerState<_FileImport> {
         SprButton(l.cancel, onPressed: () => Navigator.pop(context)),
         SprButton(locked ? l.fileOpen : l.importBtn, kind: SprButtonKind.solid, onPressed: go),
       ],
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         if (locked)
           Labeled(
             l.filePassword,
             help: l.filePasswordNote,
             SprTextField(controller: _password, obscure: true, autofocus: true, onChanged: (_) => setState(() {}), onSubmitted: (_) => go?.call()),
           ),
-        for (final n in _nodes.nodes)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(cleanLinkName(n.name), style: AppText.bodyStrong.copyWith(color: c.ink), maxLines: 1, overflow: TextOverflow.ellipsis),
-              Text('${protocolName(n.protocol)} · ${n.server}', style: AppText.secondary.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
-              if (n.warning.isNotEmpty) Text(n.warning, style: AppText.secondary.copyWith(color: c.warning)),
+        if (_nodes.nodes.isNotEmpty)
+          SprPanel(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (final (i, n) in _nodes.nodes.indexed) ...[
+                if (i > 0) const SprHairline(),
+                SprRow(title: cleanLinkName(n.name), subtitle: '${protocolName(n.protocol)} · ${n.server}'),
+                if (n.warning.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.fromSTEB(Space.l, 0, Space.l, Space.m),
+                    child: Text(n.warning, style: context.t.label.copyWith(color: c.warning)),
+                  ),
+              ],
             ]),
           ),
         if (_nodes.skipped.isNotEmpty) ...[
-          Padding(padding: const EdgeInsets.only(top: 4, bottom: 2), child: Text(l.fileImportSkipped, style: AppText.secondary.copyWith(color: c.inkSecondary, fontWeight: FontWeight.w600))),
-          for (final s in _nodes.skipped) Text('${s.label}: ${s.reason}', style: AppText.secondary.copyWith(color: c.inkSecondary)),
+          const SizedBox(height: Space.l),
+          Text(l.fileImportSkipped, style: context.t.labelStrong.copyWith(color: c.inkSecondary)),
+          for (final s in _nodes.skipped)
+            Padding(
+              padding: const EdgeInsets.only(top: Space.xs),
+              child: Text('${s.label}: ${s.reason}', style: context.t.label.copyWith(color: c.inkSecondary)),
+            ),
         ],
-        if (!locked) note(LucideIcons.shieldAlert, c.warning, _nodes.signed ? l.fileImportSigned : l.openFilesMsg),
-        if (_error != null) note(LucideIcons.circleAlert, c.danger, _error!),
+        if (!locked) ...[const SizedBox(height: Space.l), SprAlert(_nodes.signed ? l.fileImportSigned : l.openFilesMsg, icon: LucideIcons.shieldAlert)],
+        if (_error case final error?) ...[const SizedBox(height: Space.m), SprAlert(error, error: true, icon: LucideIcons.circleAlert)],
       ]),
     );
   }

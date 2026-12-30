@@ -170,11 +170,11 @@ class ServerGroupPanel extends ConsumerWidget {
                       onTap: () =>
                           ref.read(collapsedProvider.notifier).toggle(gid),
                       semanticLabel: title,
-                      builder: (_, _, _, _) => Row(
+                      ring: Radii.row, builder: (_, _, _, _) => Row(
                         children: [
                           AnimatedRotation(
                             turns: collapsed ? 0 : 0.25,
-                            duration: kFast,
+                            duration: Motion.fast,
                             child: Icon(
                               Directionality.of(context) == TextDirection.rtl
                                   ? LucideIcons.chevronLeft
@@ -190,7 +190,7 @@ class ServerGroupPanel extends ConsumerWidget {
                               children: [
                                 Text(
                                   title,
-                                  style: AppText.heading.copyWith(color: c.ink),
+                                  style: context.t.heading.copyWith(color: c.ink),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -198,7 +198,7 @@ class ServerGroupPanel extends ConsumerWidget {
                                 Padding(
                                   padding: const EdgeInsets.only(top: 3),
                                   child: (sub == null ? null : _usageLine(context, sub!, servers.length)) ??
-                                      Text(l.serverCount(servers.length), style: AppText.secondary.copyWith(color: c.inkSecondary)),
+                                      Text(l.serverCount(servers.length), style: context.t.label.copyWith(color: c.inkSecondary)),
                                 ),
                               ],
                             ),
@@ -210,31 +210,29 @@ class ServerGroupPanel extends ConsumerWidget {
                   const SizedBox(width: 6),
                   Row(
                     mainAxisSize: MainAxisSize.min,
+                    // A finger's buttons have their room around them already.
+                    spacing: context.isTouch ? 0 : Space.xs,
                     children: [
                       if (sub != null && ref.watch(plainSubscriptionsProvider).contains(sub!.id)) ...[
                         RiskBadge(onTap: () => showPlainSubscription(context, sub!.name)),
-                        const SizedBox(width: 6),
                       ],
                       // Update is a button on every layout; support and test are too, except on compact (they are in the menu there).
                       if (sub != null) ...[
-                        _UpdateButton(key: ValueKey(sub!.id), id: sub!.id, busy: updating, size: phone ? 34 : 30),
-                        const SizedBox(width: 4),
+                        _UpdateButton(key: ValueKey(sub!.id), id: sub!.id, busy: updating),
                       ],
                       if (sub != null && sub!.supportUrl.isNotEmpty && !context.isCompact) ...[
                         SprRoundButton(
                           icon: LucideIcons.headphones,
-                          size: phone ? 34 : 30,
+                          size: SprSize.small,
                           tooltip: l.supportLink,
                           onPressed: () => launchUrl(
                             Uri.parse(sub!.supportUrl),
                             mode: LaunchMode.externalApplication,
                           ),
                         ),
-                        const SizedBox(width: 4),
                       ],
                       if (!phone && servers.isNotEmpty) ...[
-                        SprRoundButton(icon: LucideIcons.gauge, size: phone ? 34 : 30, busy: testing, tooltip: l.testGroup, onPressed: test),
-                        const SizedBox(width: 4),
+                        SprRoundButton(icon: LucideIcons.gauge, size: SprSize.small, busy: testing, tooltip: l.testGroup, onPressed: test),
                       ],
                       // Unlike the rows, a group keeps its "more" button too; on a phone it shows the group's test running.
                       SprMenuButton<String>(
@@ -244,7 +242,7 @@ class ServerGroupPanel extends ConsumerWidget {
                         builder: (context, open, hover) => IgnorePointer(
                           child: SprRoundButton(
                             icon: LucideIcons.ellipsis,
-                            size: phone ? 34 : 30,
+                            size: SprSize.small,
                             busy: phone && testing,
                             active: open || hover,
                             tooltip: l.more,
@@ -259,7 +257,7 @@ class ServerGroupPanel extends ConsumerWidget {
             ),
           ),
           AnimatedSize(
-            duration: kMed,
+            duration: Motion.medium,
             curve: Curves.easeOutCubic,
             alignment: Alignment.topCenter,
             child: collapsed
@@ -273,7 +271,7 @@ class ServerGroupPanel extends ConsumerWidget {
                             alignment: AlignmentDirectional.centerStart,
                             child: Text(
                               l.groupEmpty,
-                              style: AppText.body.copyWith(
+                              style: context.t.body.copyWith(
                                 color: c.inkSecondary,
                               ),
                             ),
@@ -321,7 +319,7 @@ Widget? _usageLine(BuildContext context, Subscription sub, int count) {
   final used = sub.usedGb;
   if (used == null && expiry == null) return null;
   final dataTone = share == null ? c.inkSecondary : (share < 0.05 ? c.danger : (share < 0.15 ? c.warning : c.inkSecondary));
-  final style = AppText.secondary;
+  final style = context.t.label;
   // One part: its icon and its text, centered on each other. Only the last gives way ("…") when the line is too short: shared out,
   // every part was cut.
   Widget part(Widget lead, String text, Color color, {bool last = false}) {
@@ -354,10 +352,12 @@ Widget? _usageLine(BuildContext context, Subscription sub, int count) {
       final before = (data == null ? 0 : width(data, 13) + gap) + (expiry == null ? 0 : width(expiry.$1, 12) + gap);
       // The count shows whole or not at all: cut, it was an icon with nothing after it.
       final showCount = before + width(countText, 12) <= box.maxWidth;
+      // Even the data alone may be too long, in large text.
+      final tight = data != null && width(data, 13) + (expiry == null ? 0 : gap + IconSize.l) > box.maxWidth;
       return Row(
         children: [
           if (data != null) ...[
-            part(_UsageRing(used: share == null ? 1 : 1 - share, color: dataTone, unlimited: share == null), data, dataTone),
+            part(_UsageRing(used: share == null ? 1 : 1 - share, color: dataTone, unlimited: share == null), data, dataTone, last: tight),
             const SizedBox(width: gap),
           ],
           if (expiry != null) ...[
@@ -384,7 +384,7 @@ class _UsageRing extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     width: 13,
     height: 13,
-    child: CustomPaint(painter: _RingPainter(unlimited ? 1 : used, unlimited ? color.withValues(alpha: 0.5) : color, color.withValues(alpha: 0.2))),
+    child: CustomPaint(painter: _RingPainter(unlimited ? 1 : used, unlimited ? color.outlineTone : color, color.tintStrong)),
   );
 }
 
@@ -418,16 +418,17 @@ class _RingPainter extends CustomPainter {
 
 /// Updates a subscription; a check stands in its icon's place for a moment when that went through.
 class _UpdateButton extends ConsumerStatefulWidget {
-  const _UpdateButton({super.key, required this.id, required this.busy, required this.size});
+  const _UpdateButton({super.key, required this.id, required this.busy});
   final String id;
   final bool busy;
-  final double size;
 
   @override
   ConsumerState<_UpdateButton> createState() => _UpdateButtonState();
 }
 
 class _UpdateButtonState extends ConsumerState<_UpdateButton> {
+  /// How long the check stands there.
+  static const _doneFor = Duration(milliseconds: 1500);
   Timer? _done;
 
   @override
@@ -443,14 +444,14 @@ class _UpdateButtonState extends ConsumerState<_UpdateButton> {
     final why = await ref.read(serversProvider.notifier).updateSubscription(widget.id);
     if (!mounted) return;
     if (why != null) return showErrorToast(context, l.subscriptionUpdateFailed, why);
-    setState(() => _done = Timer(const Duration(milliseconds: 1500), () => setState(() => _done = null)));
+    setState(() => _done = Timer(_doneFor, () => setState(() => _done = null)));
   }
 
   @override
   Widget build(BuildContext context) => SprRoundButton(
     icon: _done == null ? LucideIcons.refreshCw : LucideIcons.check,
     color: _done == null ? null : context.c.success,
-    size: widget.size,
+    size: SprSize.small,
     busy: widget.busy,
     tooltip: AppL10n.of(context).updateSubscription,
     onPressed: _update,
