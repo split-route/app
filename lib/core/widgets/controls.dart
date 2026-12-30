@@ -26,6 +26,7 @@ class SprSelect<T> extends StatelessWidget {
     this.groupOf,
     this.decorate,
     this.leadingOf,
+    this.badgeOf,
     this.subtitleOf,
     this.actionsOf,
     this.selectedLabel,
@@ -53,6 +54,9 @@ class SprSelect<T> extends StatelessWidget {
   final String? Function(T)? groupOf;
   final ({IconData icon, Color tone})? Function(T)? decorate;
   final Widget? Function(T)? leadingOf;
+
+  /// A word at the end of a choice's row (a warning about it).
+  final ({String text, Color tone})? Function(T)? badgeOf;
 
   /// A line under a choice's name in the open menu.
   final String? Function(T)? subtitleOf;
@@ -85,7 +89,7 @@ class SprSelect<T> extends StatelessWidget {
       if (g != null && g != group) entries.add(SprMenuHeader<T>(g));
       group = g ?? group;
       final d = decorate?.call(o);
-      entries.add(SprMenuOption<T>(o, label(o), subtitle: subtitleOf?.call(o), icon: d?.icon, tone: d?.tone, leading: leadingOf?.call(o), selected: o == selected, actions: actionsOf?.call(o) ?? const []));
+      entries.add(SprMenuOption<T>(o, label(o), subtitle: subtitleOf?.call(o), icon: d?.icon, tone: d?.tone, leading: leadingOf?.call(o), badge: badgeOf?.call(o), selected: o == selected, actions: actionsOf?.call(o) ?? const []));
     }
     if (footer != null) entries.addAll(footer!);
     return entries;

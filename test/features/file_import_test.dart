@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -7,12 +8,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
 import 'package:splitroute/core/widgets/toast.dart';
+import 'package:splitroute/domain/snapshot_builder.dart' show filesRev;
 import 'package:splitroute/features/servers/add_flow.dart';
 import 'package:splitroute/features/shell/shell.dart';
 import 'package:splitroute/net/http.dart';
 import 'package:splitroute/state/app_state.dart';
 import 'package:splitroute/state/opened_files.dart';
 import 'package:splitroute/state/services.dart';
+import 'package:splitroute/wire/splitroute/v1/supervisor.pb.dart' as pb;
 
 import '../support/harness.dart';
 import 'ovpn_import_test.dart' show settle;
@@ -25,8 +28,9 @@ void main() {
     await inter.load();
   });
 
-  Future<ProviderContainer> open(WidgetTester t, FakeNative native, {Fetcher? fetcher}) async {
+  Future<ProviderContainer> open(WidgetTester t, FakeNative native, {Fetcher? fetcher, void Function(FakeService)? service}) async {
     final h = await t.runAsync(() => harness(seeded: false, native: native, fetcher: fetcher)) as Harness;
+    service?.call(h.service);
     t.view.physicalSize = const Size(1100, 900);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
@@ -92,6 +96,52 @@ void main() {
     expect(find.text('Import an OpenVPN profile'), findsOneWidget);
     expect(find.text('User name'), findsOneWidget);
     expect(await names(t, c), isEmpty);
+    await close(t);
+  });
+
+  testWidgets("another VPN client's file asks for its password, shows what it holds, and is saved with its sign-in", (t) async {
+    final c = await open(t, FakeNative(), service: (s) => s
+      ..apiRev = filesRev
+      ..files = {
+        '': pb.Nodes(needsPassword: true),
+        'right': pb.Nodes(
+          signed: true,
+          nodes: [
+            pb.Node(name: 'Office', protocol: 'ikev1', server: 'vpn.example.net:500', options: utf8.encode('{"type":"ikev1-client","server":"vpn.example.net","pre_shared_key":"k"}'), username: 'ali', password: 'pw'),
+            pb.Node(name: 'Lab', protocol: 'openvpn', server: 'lab.example.net:1194', options: utf8.encode('client\nremote lab.example.net 1194\nauth-user-pass\n')),
+          ],
+          skipped: [pb.Skipped(label: 'Old', reason: 'L2TP is not supported')],
+        ),
+      });
+    final dir = (await t.runAsync(() => Directory.systemTemp.createTemp('files')))!;
+    addTearDown(() => dir.deleteSync(recursive: true));
+    c.read(openedFilesProvider.notifier).add([(File('${dir.path}/office.mobileconfig')..writeAsStringSync('<plist/>')).path]);
+    await settle(t);
+    expect(find.text('Certificate password'), findsOneWidget);
+    Future<void> type(String password) async {
+      await t.enterText(find.byType(EditableText).last, password);
+      await t.pump();
+      await t.tap(find.text('Open'));
+      await settle(t);
+    }
+
+    await type('wrong');
+    expect(find.text('the certificate password is wrong'), findsOneWidget);
+    await type('right');
+    expect(find.text('IKEv1 · vpn.example.net:500'), findsOneWidget);
+    expect(find.text('Old: L2TP is not supported'), findsOneWidget);
+    expect(find.textContaining('does not check who signed it'), findsOneWidget);
+    expect(await names(t, c), isEmpty, reason: 'nothing is saved before the person agrees');
+    await t.tap(find.text('Import'));
+    // Two servers, each with its own database work: the dialog closes when both are saved.
+    for (var i = 0; i < 10 && find.text('Import').evaluate().isNotEmpty; i++) {
+      await settle(t);
+    }
+    expect(await names(t, c), ['Office', 'Lab']);
+    final rows = (await t.runAsync(() => c.read(repoProvider).servers()))!;
+    final s = c.read(secretsProvider).serverSecret(rows.first.id)!;
+    expect((s.username, s.password, rows.first.needsAuth), ('ali', 'pw', true));
+    expect(rows.first.options, isNot(contains('"k"')));
     await close(t);
   });
 

@@ -318,6 +318,9 @@ void main() {
         ..['username'] = 'u'
         ..['password'] = 'p',
       'masque': form.blank('masque')..['server'] = 'a.example',
+      'ikev1': form.blank('ikev1')
+        ..['server'] = 'a.example'
+        ..['pre_shared_key'] = 'k',
     };
     for (final e in cases.entries) {
       final n = await api.parseLinks(form.wrapped(form.normalized(e.value)));

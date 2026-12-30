@@ -476,7 +476,7 @@ class DiagnosisNotifier extends Notifier<Diagnosis> {
       'WARP: ${p.get(K.warp).isEmpty ? 'off' : p.get(K.warp)}, kill switch: ${!p.get(K.killSwitch) ? 'off' : (p.get(K.killSwitchAlways) ? 'always' : 'on')}',
       'Rules: ${rules.rules.length}, the rest: ${rules.finalAction.name}',
       'DNS: servers ${set(K.dnsList)}, direct ${set(K.dnsDirect)}, hosts ${set(K.dnsHosts)}, server\'s own ${on(K.preferServerDns)}, fake IP ${on(K.fakeIp)}, mDNS ${on(K.mdns)}, cache ${on(K.dnsCache)}, stale ${on(K.dnsStale)}',
-      'TUN: stack ${p.get(K.tunStack).isEmpty ? 'default' : p.get(K.tunStack)}, MTU ${p.get(K.tunMtu) == 0 ? 'default' : p.get(K.tunMtu)}, excluded networks ${p.get(K.tunExclude).trim().isEmpty ? 'none' : 'some'}',
+      'TUN: stack ${p.get(K.tunStack).isEmpty ? 'default' : p.get(K.tunStack)}, MTU ${p.get(K.tunMtu) == 0 ? 'default' : p.get(K.tunMtu)}, excluded networks ${p.get(K.tunExclude).trim().isEmpty ? 'none' : 'some'}, other VPNs ${p.get(K.otherVpn).trim().isEmpty ? 'none' : 'some'}',
       'Blocked: STUN ${on(K.blockStun)}, DNS bypass ${on(K.blockDnsBypass)}, QUIC ${on(K.blockQuic)}; TLS: fingerprint ${set(K.tlsFingerprint)}, fragment ${on(K.tlsFragment)}, record fragment ${on(K.tlsRecordFragment)}',
       '',
       for (final c in state.checks) '${c.step.name}: ${c.mark.name}${c.why.isEmpty ? '' : ' (${c.why})'}',

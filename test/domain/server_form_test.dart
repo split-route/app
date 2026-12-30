@@ -1,5 +1,7 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
-import 'package:splitroute/domain/describe.dart' show needsSignIn;
+import 'package:splitroute/domain/describe.dart' show deprecatedProtocols, needsSignIn;
 import 'package:splitroute/domain/server_form.dart' as f;
 
 void main() {
@@ -177,6 +179,29 @@ void forcedTests() {
     expect(f.boolean(reality, ['tls', 'insecure']), isFalse);
     // Nothing asked: nothing changed (the hash of an unchanged answer stays the same).
     expect(f.applyForced(vless), vless);
+  });
+
+  test('IKEv1 is an endpoint of our own: no port, a key or a certificate, and a sign-in unless it is off', () {
+    final o = f.blank('ikev1');
+    expect(o, {'type': 'ikev1-client'});
+    expect(f.wrapped(o), startsWith('{"endpoints":'));
+    o['server'] = 'vpn.example.com';
+    expect(f.problem('ikev1', o), contains('pre-shared key'));
+    o['pre_shared_key'] = 'k';
+    expect(f.problem('ikev1', o), isNull);
+    expect(needsSignIn('ikev1', jsonEncode(o)), isTrue);
+    final signIn = f.sections('ikev1').first.fields.firstWhere((x) => x.title == 'Sign-in');
+    f.choose(signIn, 'none', o);
+    expect((o['xauth'], f.current(signIn, o)), (false, 'none'));
+    expect(needsSignIn('ikev1', jsonEncode(o)), isFalse);
+    f.choose(signIn, '', o);
+    expect(o.containsKey('xauth'), isFalse);
+    // IKEv2's own ports and proposals do not come along.
+    expect(f.converted({'type': 'ikev2-client', 'server': 'a', 'server_port': 4500, 'transport': 'tcp', 'pre_shared_key': 'k'}, 'ikev1'), {'type': 'ikev1-client', 'server': 'a', 'pre_shared_key': 'k'});
+  });
+
+  test('the deprecated protocols can still be chosen, at the end of the list', () {
+    expect(f.order.skip(f.order.length - deprecatedProtocols.length).toSet(), deprecatedProtocols);
   });
 
   test('SSTP and IKEv2 have their own type name in the options, are endpoints, and need no port', () {

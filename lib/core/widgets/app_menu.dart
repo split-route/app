@@ -38,7 +38,7 @@ sealed class SprMenuEntry<T> {
 
 /// A choice. With [onTap] it is an action (it does not report [value]); [selected] shows the check.
 class SprMenuOption<T> extends SprMenuEntry<T> {
-  const SprMenuOption(this.value, this.label, {this.subtitle, this.icon, this.tone, this.leading, this.selected = false, this.tintLabel = false, this.onTap, this.actions = const []});
+  const SprMenuOption(this.value, this.label, {this.subtitle, this.icon, this.tone, this.leading, this.badge, this.selected = false, this.tintLabel = false, this.onTap, this.actions = const []});
   final T? value;
   final String label;
 
@@ -47,6 +47,9 @@ class SprMenuOption<T> extends SprMenuEntry<T> {
   final IconData? icon;
   final Color? tone;
   final Widget? leading;
+
+  /// A word at the row's end (a warning about this choice).
+  final ({String text, Color tone})? badge;
   final bool selected;
 
   /// The name takes the [tone] too (a destructive choice), not only the icon.
@@ -577,7 +580,7 @@ class _Row<T> extends StatelessWidget {
     final name = o.selected ? context.t.bodyStrong : context.t.body;
     return SprPressable(
       onTap: onTap,
-      semanticLabel: o.label,
+      semanticLabel: o.badge == null ? o.label : '${o.label}, ${o.badge!.text}',
       builder: (context, hover, pressed, focused) => Container(
         height: heightOf(o, tall) + name.growth(context) + (o.subtitle == null ? 0 : context.t.label.growth(context)),
         padding: const EdgeInsets.symmetric(horizontal: Space.s),
@@ -592,6 +595,7 @@ class _Row<T> extends StatelessWidget {
                     Text(o.subtitle!, style: context.t.label.copyWith(color: c.inkSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
                   ]),
           ),
+          if (o.badge case final b?) Padding(padding: const EdgeInsetsDirectional.only(start: Space.s), child: SprPill(b.text, tone: b.tone)),
           // The check is at the end, so every name starts on one line, the title's.
           if (o.selected) Padding(padding: const EdgeInsetsDirectional.only(start: 8), child: Icon(LucideIcons.check, size: IconSize.m, color: c.accent)),
           for (final a in o.actions) ...[const SizedBox(width: 4), _ActionChip(a, large: tall, onTap: () => onAction(a))],

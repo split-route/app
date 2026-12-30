@@ -227,6 +227,15 @@
     }
   },
   "openFilesMsg": "Only import files from a source you trust.",
+  "protocolDeprecated": "Deprecated",
+  "ikev1Why": "IKEv1 is deprecated: IKEv2 replaced it, and its old ciphers can be broken. Use it only for a server that has nothing newer.",
+  "hysteriaWhy": "Hysteria is deprecated: Hysteria2 replaced it. Use it only for a server that has nothing newer.",
+  "fileImportTitle": "Import servers",
+  "fileImportSigned": "The file is signed, but the app does not check who signed it. Import it only if you trust where it came from.",
+  "fileImportSkipped": "Left out",
+  "filePassword": "Certificate password",
+  "filePasswordNote": "A certificate in this file opens with a password. Whoever gave you the file has it.",
+  "fileOpen": "Open",
   "filesImported": "{count, plural, =0{No server added} =1{1 server added} other{{count} servers added}}",
   "@filesImported": {
     "placeholders": {
@@ -1332,6 +1341,33 @@
     }
   },
   "tunExcludeOldService": "Not in effect: the installed service is too old. Update it below.",
+  "otherVpn": "Other VPN's address",
+  "otherVpnDesc": "Lets another VPN, such as NetBird, work while the kill switch is on.",
+  "otherVpnNote": "Your own address in that VPN, one per line. Its traffic skips rules and the kill switch.",
+  "otherVpnInvalid": "\"{entry}\" is not a single IPv4 address.",
+  "@otherVpnInvalid": {
+    "placeholders": {
+      "entry": {
+        "type": "String"
+      }
+    }
+  },
+  "otherVpnNetwork": "\"{entry}\" is this Mac's address on your network. It would turn the kill switch off for everything.",
+  "@otherVpnNetwork": {
+    "placeholders": {
+      "entry": {
+        "type": "String"
+      }
+    }
+  },
+  "otherVpnTooMany": "At most {n} addresses.",
+  "@otherVpnTooMany": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
   "trayRecent": "Recent",
   "trayTest": "Test Servers",
   "trayImportClipboard": "Import from Clipboard",

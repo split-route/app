@@ -58,6 +58,7 @@ abstract final class K {
   static const tunStack = PrefKey<String>('tunStack', ''); // '' is the service's default, or 'gvisor'
   static const tunMtu = PrefKey<int>('tunMtu', 0);
   static const tunExclude = PrefKey<String>('tunExclude', ''); // networks the tunnel leaves out, as typed (see parseTunExclude)
+  static const otherVpn = PrefKey<String>('otherVpn', ''); // this Mac's addresses in other VPNs, as typed (see parseOtherVpn)
   static const dnsHosts = PrefKey<String>('dnsHosts', ''); // names with fixed addresses (see parseDnsHosts)
   static const mdns = PrefKey<bool>('mdns', true); // ask the local network for .local names: no other resolver knows them
   static const dnsCache = PrefKey<bool>('dnsCache', true);

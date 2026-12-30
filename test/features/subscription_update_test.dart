@@ -38,6 +38,17 @@ void main() {
       }
     }
 
+    // As many rounds as the update takes: a fixed number was too few on a slow machine.
+    Future<void> updated() async {
+      for (var i = 0; i < 300 && c.read(serversProvider).updating.contains('nord'); i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+        await t.pump(const Duration(milliseconds: 30));
+      }
+      expect(c.read(serversProvider).updating, isEmpty);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 30));
+    }
+
     await t.runAsync(() => c.read(secretsProvider).saveSubscriptionUrl('nord', 'https://sub.example/x'));
     c.read(navProvider.notifier).go(Destination.servers);
     await settle();
@@ -46,12 +57,12 @@ void main() {
     final check = find.descendant(of: group, matching: find.byIcon(LucideIcons.check));
 
     await t.tap(update);
-    await settle();
+    await updated();
     expect((check.evaluate().length, update.evaluate().length), (0, 1));
 
     provider.up = true;
     await t.tap(update);
-    await settle();
+    await updated();
     expect((check.evaluate().length, update.evaluate().length), (1, 0));
     await t.pump(const Duration(milliseconds: 1500));
     await t.pump(const Duration(milliseconds: 500));

@@ -9,16 +9,37 @@ import 'package:material_ui/material_ui.dart';
 import 'package:splitroute/app.dart';
 import 'package:splitroute/core/theme/colors.dart';
 import 'package:splitroute/core/widgets/basics.dart';
+import 'package:splitroute/core/widgets/dialogs.dart';
 import 'package:splitroute/core/widgets/swipe_actions.dart';
 import 'package:splitroute/features/routing/rule_dialogs.dart' show showAddRule;
+import 'package:splitroute/features/servers/file_import.dart' show showFileImport;
 import 'package:splitroute/features/servers/server_dialogs.dart' show showAddManually;
+import 'package:splitroute/features/servers/server_form_view.dart' show ServerFormController, ServerFormView;
 import 'package:splitroute/features/shell/shell.dart';
 import 'package:splitroute/state/app_state.dart';
+import 'package:splitroute/wire/splitroute/v1/supervisor.pb.dart' as pb;
 
 import '../support/fonts.dart';
 import '../support/harness.dart';
 
 const _mainPages = [Destination.home, Destination.servers, Destination.routing, Destination.statistics, Destination.more, Destination.general, Destination.advanced, Destination.about];
+
+/// Another VPN client's file with all that its dialog can show.
+Future<void> _importFile(BuildContext context) => showFileImport(context, '/tmp/office.mobileconfig', const [], pb.Nodes(
+      signed: true,
+      nodes: [
+        pb.Node(name: 'Office', protocol: 'ikev1', server: 'vpn.example.net:500', warning: 'The server offers only old ciphers, which can be broken.'),
+        pb.Node(name: 'A laboratory with a name that is longer than its row', protocol: 'openvpn', server: 'laboratory.example.net:1194'),
+      ],
+      skipped: [pb.Skipped(label: 'Old', reason: 'L2TP is not supported')],
+    ));
+
+Future<void> _importLocked(BuildContext context) => showFileImport(context, '/tmp/office.mobileconfig', const [], pb.Nodes(needsPassword: true));
+
+Future<void> _deprecatedType(BuildContext context) {
+  final form = ServerFormController('ikev1', const {});
+  return showAppDialog<void>(context, (_) => SprDialog(title: 'IKEv1', width: 520, actions: const [], child: ServerFormView(controller: form)));
+}
 
 void main() {
   setUpAll(loadAppFonts);
@@ -78,7 +99,7 @@ void main() {
           await shot('${name}_${page.name}');
         }
         c.read(navProvider.notifier).go(Destination.routing);
-        for (final (what, dialog) in [('add_rule', showAddRule), ('add_server', showAddManually)]) {
+        for (final (what, dialog) in [('add_rule', showAddRule), ('add_server', showAddManually), ('import_file', _importFile), ('import_locked', _importLocked), ('deprecated_type', _deprecatedType)]) {
           unawaited(dialog(t.element(find.byType(Shell))));
           await settle(t);
           if (t.takeException() case final e?) wrong.add('$what: ${'$e'.split('\n').first}');

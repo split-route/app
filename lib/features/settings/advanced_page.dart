@@ -11,7 +11,8 @@ import '../../core/widgets/page_scaffold.dart';
 import '../../domain/dns_hosts.dart';
 import '../../domain/dns_list.dart';
 import '../../domain/fake_ip_range.dart';
-import '../../domain/snapshot_builder.dart' show dnsBypassRev, networkRev, speedRev;
+import '../../domain/other_vpn.dart';
+import '../../domain/snapshot_builder.dart' show dnsBypassRev, networkRev, otherVpnRev, speedRev;
 import '../../domain/tun_exclude.dart';
 import '../../l10n/app_localizations.dart';
 import '../../link/daemon_link.dart' show LinkState;
@@ -108,6 +109,21 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
       if (v != null) await set(K.tunExclude, parseTunExclude(v, fakeIpRange: fakeRange).networks.join('\n'));
     }
 
+    // This Mac's addresses in other VPNs, which the kill switch lets pass.
+    final others = parseOtherVpn(p.get(K.otherVpn), fakeIpRange: fakeRange).addresses;
+    Future<void> editOthers() async {
+      final network = await networkAddresses();
+      if (!context.mounted) return;
+      final v = await showValueDialog(context, title: l.otherVpn, hint: '100.92.0.7', note: l.otherVpnNote, current: others.join('\n'), lines: 3, check: (v) => switch (parseOtherVpn(v, fakeIpRange: fakeRange, network: network).bad) {
+            null => null,
+            (final e, OtherVpnProblem.own) => l.tunExcludeOwn(e),
+            (final e, OtherVpnProblem.network) => l.otherVpnNetwork(e),
+            (_, OtherVpnProblem.tooMany) => l.otherVpnTooMany(maxOtherVpn),
+            (final e, _) => l.otherVpnInvalid(e),
+          });
+      if (v != null) await set(K.otherVpn, parseOtherVpn(v, fakeIpRange: fakeRange, network: network).addresses.join('\n'));
+    }
+
     // Names with fixed addresses, like a hosts file.
     final hosts = parseDnsHosts(p.get(K.dnsHosts));
     Future<void> editHosts() async {
@@ -139,13 +155,9 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
               onChanged: (v) => ref.read(rulesProvider.notifier).setEnabled(ipv6!.id, v),
             ),
             SprToggleRow(title: l.blockStun, subtitle: l.blockStunDesc, value: p.get(K.blockStun), onChanged: (v) => set(K.blockStun, v)),
-            SprToggleRow(
+            if ((sync.status?.apiRev ?? 0) >= dnsBypassRev) SprToggleRow(
               title: l.blockDnsBypass,
-              subtitle: (sync.status?.apiRev ?? dnsBypassRev) < dnsBypassRev
-                  ? l.tunExcludeOldService
-                  : isAndroid
-                  ? '${l.blockDnsBypassDesc} ${l.blockDnsBypassAndroid}'
-                  : l.blockDnsBypassDesc,
+              subtitle: isAndroid ? '${l.blockDnsBypassDesc} ${l.blockDnsBypassAndroid}' : l.blockDnsBypassDesc,
               value: p.get(K.blockDnsBypass),
               onChanged: (v) => set(K.blockDnsBypass, v),
             ),
@@ -235,6 +247,14 @@ class _AdvancedPageState extends ConsumerState<AdvancedPage> {
               stack: false,
               trailing: SprRowValue(excluded.networks.isEmpty ? l.tunExcludeNone : l.tunExcludeCount(excluded.networks.length)),
             ),
+            if (isMacOS)
+              SprFormRow(
+                title: l.otherVpn,
+                subtitle: others.isNotEmpty && (sync.status?.apiRev ?? 0) < otherVpnRev ? l.tunExcludeOldService : l.otherVpnDesc,
+                onTap: editOthers,
+                stack: false,
+                trailing: SprRowValue(others.isEmpty ? l.tunExcludeNone : others.join(', ')),
+              ),
             choice(l.udpTimeout, l.udpTimeoutDesc, K.udpTimeout, const [30, 60, 0, 900, 1800, 3600], (v) => v == 30 ? l.secondsN(v) : l.minutesN(v == 0 ? 5 : v ~/ 60)),
             choice(l.udpMapping, l.udpMappingDesc, K.udpMapping, _natBehaviors, natLabel),
             choice(l.udpFiltering, l.udpFilteringDesc, K.udpFiltering, _natBehaviors, natLabel),

@@ -21,8 +21,10 @@ import '../../domain/server_file.dart';
 import '../../l10n/app_localizations.dart';
 import '../../native/native_api.dart' show ScreenCaptureDenied;
 import '../../state/app_state.dart';
-import '../../state/services.dart' show nativeProvider;
+import '../../state/services.dart' show apiProvider, nativeProvider;
 import '../../store/repository.dart' show StoreError;
+import '../../wire/splitroute/v1/supervisor.pb.dart' as pb;
+import 'file_import.dart';
 import 'ovpn_import.dart';
 import 'server_dialogs.dart' show showAddManually, showAddSubscription;
 
@@ -429,11 +431,11 @@ Future<void> _importFile(BuildContext context, WidgetRef ref) async {
 final _imageFile = RegExp(r'\.(png|jpe?g|heic|gif|tiff?|bmp|webp)$', caseSensitive: false);
 
 /// Files the system asked the app to open. Another app can send them too, so nothing is added before the person agrees: an OpenVPN
-/// profile by itself has its own dialog for that, anything else is asked here.
+/// profile or another VPN client's file by itself has its own dialog for that, anything else is asked here.
 Future<void> importOpenedFiles(BuildContext context, WidgetRef ref, List<String> paths) async {
   try {
     ref.read(navProvider.notifier).go(Destination.servers);
-    if (paths.length > 1 || !paths.single.toLowerCase().endsWith('.ovpn')) {
+    if (paths.length > 1 || !paths.single.toLowerCase().endsWith('.ovpn') && !isClientFile(paths.single)) {
       final l = AppL10n.of(context);
       const shown = 8;
       final names = [for (final p in paths.take(shown)) cleanLinkName(fileNameOf(p)), if (paths.length > shown) '…'].join('\n');
@@ -465,11 +467,22 @@ Future<void> importFiles(BuildContext context, WidgetRef ref, List<String> paths
     final path = paths.single;
     if (canReadQrImage && _imageFile.hasMatch(path)) return _importQrImage(context, ref, path);
     var openVpn = false;
+    pb.Nodes? ask;
+    var data = const <int>[];
     await _run(context, () async {
-      openVpn = isOpenVpnFile(path, await readServerFile(path));
-      if (!openVpn) await _addFile(ref, path);
+      data = await readServerBytes(path);
+      openVpn = isOpenVpnFile(path, serverText(data));
+      if (openVpn) return;
+      final nodes = await ref.read(serversProvider.notifier).readFile(path, data);
+      if (nodes.needsPassword || nodes.signed || isClientFile(path) && nodes.nodes.isNotEmpty) {
+        ask = nodes;
+      } else {
+        await _addNodes(ref, path, nodes);
+      }
     });
-    if (openVpn && context.mounted) await showOpenVpnImport(context, path);
+    if (!context.mounted) return;
+    if (openVpn) return showOpenVpnImport(context, path);
+    if (ask case final nodes?) await showFileImport(context, path, data, nodes);
     return;
   }
   final ids = <String>[];
@@ -504,16 +517,21 @@ Future<void> importFiles(BuildContext context, WidgetRef ref, List<String> paths
 /// Adds the servers of one file and returns their IDs; throws when there is none.
 Future<List<String>> _addFile(WidgetRef ref, String path, {bool test = true}) async {
   final n = ref.read(serversProvider.notifier);
-  final String text;
   if (canReadQrImage && _imageFile.hasMatch(path)) {
-    text = (await _qrOfFile(ref, path) ?? const []).join('\n');
-  } else {
-    text = await readServerFile(path);
+    return _addNodes(ref, path, await ref.read(apiProvider).parseLinks((await _qrOfFile(ref, path) ?? const []).join('\n')), test: test);
   }
+  final data = await readServerBytes(path);
+  final text = serverText(data);
+  if (isOpenVpnFile(path, text)) return [await n.addOpenVpn(serverNameOf(path), text, test: test)];
+  final nodes = await n.readFile(path, data);
+  if (nodes.needsPassword) throw const StoreError('A certificate in it needs its password: import this file by itself.');
+  return _addNodes(ref, path, nodes, test: test);
+}
+
+Future<List<String>> _addNodes(WidgetRef ref, String path, pb.Nodes nodes, {bool test = true}) async {
   final name = serverNameOf(path);
-  if (isOpenVpnFile(path, text)) return [await n.addOpenVpn(name, text, test: test)];
-  // Share links, a WireGuard file, sing-box JSON: read like pasted text.
-  final r = await n.addFromText(text, wireGuardName: name.isEmpty ? null : name, test: test);
+  // A WireGuard file has no name for its server; a profile does.
+  final r = await ref.read(serversProvider.notifier).addNodes(nodes, wireGuardName: name.isEmpty || isClientFile(path) ? null : name, test: test);
   if (r.added == 0) throw StoreError(r.skipped.isEmpty ? 'No server found in the file.' : r.skipped.join('\n'));
   return r.ids;
 }

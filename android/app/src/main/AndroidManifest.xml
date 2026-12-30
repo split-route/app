@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- The core runs as a foreground service with a notification, so a phone's battery manager does not kill the VPN in the background. -->
@@ -97,13 +97,15 @@
                 <data android:scheme="clashmeta"/>
                 <data android:scheme="sing-box"/>
             </intent-filter>
-            <!-- OpenVPN and WireGuard files from a file manager ("Open with"). Android has no type for .ovpn, so most apps hand it over as
-                 octet-stream; where the address has the name, the extension is enough. The app asks before it adds anything. -->
+            <!-- OpenVPN and WireGuard files, and those of other VPN clients, from a file manager ("Open with"). Android has no type for most, so
+                 apps hand them over as octet-stream; where the address has the name, the extension is enough. The app asks before it adds anything. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:scheme="content"/>
                 <data android:mimeType="application/x-openvpn-profile"/>
+                <data android:mimeType="application/x-apple-aspen-config"/>
+                <data android:mimeType="application/vnd.strongswan.profile"/>
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>
             <intent-filter>
@@ -112,6 +114,17 @@
                 <data android:scheme="content" android:host="*" android:mimeType="*/*"/>
                 <data android:pathPattern=".*\\.ovpn"/>
                 <data android:pathPattern=".*\\.conf"/>
+                <data android:pathPattern=".*\\.mobileconfig"/>
+                <data android:pathPattern=".*\\.sswan"/>
+                <data android:pathPattern=".*\\.pcf"/>
+                <data android:pathPattern=".*\\.pbk"/>
+                <!-- pathPattern stops at a dot earlier in the name; Android 12 and later match the end itself. -->
+                <data android:pathSuffix=".ovpn" tools:targetApi="31"/>
+                <data android:pathSuffix=".conf" tools:targetApi="31"/>
+                <data android:pathSuffix=".mobileconfig" tools:targetApi="31"/>
+                <data android:pathSuffix=".sswan" tools:targetApi="31"/>
+                <data android:pathSuffix=".pcf" tools:targetApi="31"/>
+                <data android:pathSuffix=".pbk" tools:targetApi="31"/>
             </intent-filter>
             <!-- Several files at once: Android can only share them. -->
             <intent-filter>
@@ -119,6 +132,8 @@
                 <action android:name="android.intent.action.SEND_MULTIPLE"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="application/x-openvpn-profile"/>
+                <data android:mimeType="application/x-apple-aspen-config"/>
+                <data android:mimeType="application/vnd.strongswan.profile"/>
                 <data android:mimeType="application/octet-stream"/>
             </intent-filter>
             <!-- The link goes to our own handler (splitroute/links), not to Flutter's navigator as an initial route. -->

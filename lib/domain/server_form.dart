@@ -258,17 +258,17 @@ final _networks = _c([('', 'TCP'), ('ws', 'WebSocket'), ('http', 'HTTP/2'), ('gr
 
 final _packetEncoding = Field('Packet encoding', ['packet_encoding'], Kind.choice, choices: _c([('', 'None'), ('xudp', 'xudp'), ('packetaddr', 'packetaddr')]), advanced: true);
 
-/// Every protocol the dialog edits, in the order the Type menu lists them.
-const order = ['vless', 'vmess', 'trojan', 'shadowsocks', 'hysteria2', 'tuic', 'anytls', 'hysteria', 'socks', 'http', 'naive', 'ssh', 'snell', 'wireguard', 'masque', 'openconnect', 'sstp', 'ikev2'];
+/// Every protocol the dialog edits, in the order the Type menu lists them: the most used first, the deprecated ones last.
+const order = ['vless', 'vmess', 'trojan', 'shadowsocks', 'hysteria2', 'wireguard', 'tuic', 'openconnect', 'ikev2', 'sstp', 'anytls', 'naive', 'masque', 'snell', 'ssh', 'socks', 'http', 'hysteria', 'ikev1'];
 
 /// The kinds that are endpoints in sing-box, not outbounds.
-const endpointKinds = {'wireguard', 'masque', 'openconnect', 'sstp', 'ikev2'};
+const endpointKinds = {'wireguard', 'masque', 'openconnect', 'sstp', 'ikev2', 'ikev1'};
 
 /// Hysteria2 finds its server through a realm instead of an address.
 bool hasRealm(Options o) => value(o, ['realm']) is Map;
 
 /// The kinds whose `type` in sing-box is not their own name.
-const _types = {'sstp': 'sstp-client', 'ikev2': 'ikev2-client', 'masque': 'masque-client'};
+const _types = {'sstp': 'sstp-client', 'ikev2': 'ikev2-client', 'ikev1': 'ikev1-client', 'masque': 'masque-client'};
 String typeOf(String kind) => _types[kind] ?? kind;
 String kindOf(String type) => _types.entries.where((e) => e.value == type).firstOrNull?.key ?? type;
 
@@ -292,6 +292,8 @@ List<Section> sections(String kind) {
     main = _openConnect();
   } else if (kind == 'ikev2') {
     main = _ikev2();
+  } else if (kind == 'ikev1') {
+    main = _ikev1();
   } else {
     main = [
       if (kind == 'hysteria2') _findBy,
@@ -309,7 +311,7 @@ List<Section> sections(String kind) {
       for (var i = 1; i < maxPeers; i++) Section('Peer ${i + 1}', _wireguardPeer(i)),
     if (shadowTlsKinds.contains(kind)) Section('ShadowTLS', _shadowTls(kind)),
     if (_multiplexed.contains(kind)) Section('Multiplex', _multiplex()),
-    if (_dial(kind).isNotEmpty) Section('Advanced', _dial(kind)),
+    if (kind != 'ikev1') Section('Advanced', _dial(kind)),
   ];
 }
 
@@ -623,6 +625,30 @@ List<Field> _ikev2() => [
       ..._udpNat,
     ];
 
+/// The engine's own endpoint (the core's config/ikev1.go): sing-box has no IKEv1.
+List<Field> _ikev1() => [
+      const Field('Address', ['server'], Kind.text, placeholder: 'vpn.example.com'),
+      const Field('Port', ['server_port'], Kind.int, placeholder: '500', advanced: true),
+      const Field('Group', ['group'], Kind.text, placeholder: 'Optional', hint: "Cisco's group name (IPSec ID). Uses Aggressive Mode, which lets anyone on the path guess a weak pre-shared key."),
+      _secret('Pre-shared key', ['pre_shared_key'], optional: true, hint: "The group's password, or the server's shared secret."),
+      Field('Sign-in', ['xauth'], Kind.choice, choices: _c([('', 'User name and password'), ('none', 'None')]), hint: 'XAUTH, after the shared key or the certificate.',
+          read: (o) => value(o, ['xauth']) == false ? 'none' : '', apply: (o, v) => set(o, ['xauth'], v.isEmpty ? null : false)),
+      const Field('Allow weak encryption', ['weak_crypto'], Kind.toggle, hint: '3DES, MD5 and 1024-bit keys, for an old server that has nothing better. Others may be able to read the traffic.'),
+      const Field('Local ID', ['local_id'], Kind.text, placeholder: 'Optional', advanced: true),
+      const Field('Remote ID', ['remote_id'], Kind.text, placeholder: 'Any', advanced: true),
+      Field('Mode', ['mode'], Kind.choice, choices: _c([('', 'Automatic'), ('main', 'Main'), ('aggressive', 'Aggressive')]), hint: 'Automatic: Aggressive with a group, Main without one.', advanced: true),
+      const Field('Client certificate', ['client_certificate'], Kind.pem, hint: 'In place of the pre-shared key; RSA only.', advanced: true),
+      const Field('Client key', ['client_key'], Kind.pem, advanced: true),
+      const Field('Server certificate (CA)', ['certificate'], Kind.pem, hint: 'For a server whose certificate is not from a public authority.', advanced: true),
+      const Field('MTU', ['mtu'], Kind.stepper, range: (576, 1500), start: 1400, advanced: true),
+      const Field('Dead peer detection', ['dpd_interval'], Kind.text, placeholder: '30s', advanced: true),
+      const Field('IKE proposals', ['ike_proposals'], Kind.list, placeholder: 'aes256-sha256-modp2048', advanced: true),
+      const Field('ESP proposals', ['esp_proposals'], Kind.list, placeholder: 'aes256-sha256', advanced: true),
+      const Field('IKE lifetime', ['ike_lifetime'], Kind.text, placeholder: '24h', advanced: true),
+      const Field('Child lifetime', ['child_lifetime'], Kind.text, placeholder: '1h', advanced: true),
+      const Field('NAT traversal port', ['nat_traversal_port'], Kind.int, placeholder: '4500', advanced: true),
+    ];
+
 List<Field> _openConnect() => [
       const Field('Server', ['server'], Kind.text, placeholder: 'vpn.example.com', hint: "An https address; add :port when it isn't 443."),
       Field('VPN family', ['flavor'], Kind.choice,
@@ -863,7 +889,7 @@ Options converted(Options o, String kind) {
   if (kind == 'openconnect' || kindOf('${src['type']}') == 'openconnect') src.remove('tls');
   if (kind == 'openconnect') src.remove('server_port'); // the port is part of its address
   // IKEv2 has its own ports, and its `transport` is a name where the proxies have an object.
-  if (kind == 'ikev2') src.remove('server_port');
+  if (kind == 'ikev2' || kind == 'ikev1') src.remove('server_port');
   if (kind == 'ikev2' || kindOf('${src['type']}') == 'ikev2') src.remove('transport');
   if (kind == 'wireguard' && value(src, ['server']) is String && src['peers'] == null) {
     set(src, ['peers', '0', 'address'], src['server']);
@@ -896,7 +922,7 @@ Options blank(String kind) {
     set(o, ['peers', '0', 'port'], 51820);
     return o;
   }
-  if (kind == 'openconnect' || kind == 'ikev2') return o; // no port: it is in the address, or the protocol's own
+  if (kind == 'openconnect' || kind == 'ikev2' || kind == 'ikev1') return o; // no port: it is in the address, or the protocol's own
   o['server_port'] = const {'socks': 1080, 'http': 8080, 'ssh': 22}[kind] ?? 443;
   if (_alwaysTls.contains(kind)) set(o, ['tls', 'enabled'], true);
   return o;
@@ -935,9 +961,10 @@ String? problem(String kind, Options o) {
   } else {
     if (string(o, ['server']).trim().isEmpty) return 'The address is empty.';
     final port = value(o, ['server_port']);
-    final own = port == null && const {'ikev2', 'sstp', 'masque', 'naive'}.contains(kind); // left out: the protocol's own
+    final own = port == null && const {'ikev2', 'ikev1', 'sstp', 'masque', 'naive'}.contains(kind); // left out: the protocol's own
     if (!own && (port is! int || port < 1 || port > 65535)) return 'The port must be a number from 1 to 65535.';
     if (listOf(o, ['client_certificate']).isEmpty != listOf(o, ['client_key']).isEmpty) return 'A client certificate needs its key, and the key its certificate.';
+    if (kind == 'ikev1' && string(o, ['pre_shared_key']).isEmpty && listOf(o, ['client_certificate']).isEmpty) return 'IKEv1 needs a pre-shared key or a client certificate.';
   }
   final st = value(o, ['shadowtls']);
   if (st is Map) {

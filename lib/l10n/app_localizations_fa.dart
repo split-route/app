@@ -564,6 +564,37 @@ class AppL10nFa extends AppL10n {
       'فقط فایل‌هایی را وارد کنید که به منبعشان اعتماد دارید.';
 
   @override
+  String get protocolDeprecated => 'منسوخ';
+
+  @override
+  String get ikev1Why =>
+      'IKEv1 منسوخ است: IKEv2 جایگزین آن شده و رمزنگاری‌های قدیمی‌اش شکستنی است. فقط برای سروری استفاده کنید که گزینهٔ جدیدتری ندارد.';
+
+  @override
+  String get hysteriaWhy =>
+      'Hysteria منسوخ است: Hysteria2 جایگزین آن شده است. فقط برای سروری استفاده کنید که گزینهٔ جدیدتری ندارد.';
+
+  @override
+  String get fileImportTitle => 'وارد کردن سرورها';
+
+  @override
+  String get fileImportSigned =>
+      'این فایل امضا دارد، ولی برنامه بررسی نمی‌کند چه کسی آن را امضا کرده است. فقط اگر به منبعش اعتماد دارید واردش کنید.';
+
+  @override
+  String get fileImportSkipped => 'کنار گذاشته شد';
+
+  @override
+  String get filePassword => 'رمز گواهی';
+
+  @override
+  String get filePasswordNote =>
+      'گواهی داخل این فایل با رمز باز می‌شود. رمز را از کسی بگیرید که فایل را به شما داده است.';
+
+  @override
+  String get fileOpen => 'باز کردن';
+
+  @override
   String filesImported(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2881,6 +2912,32 @@ class AppL10nFa extends AppL10n {
   @override
   String get tunExcludeOldService =>
       'اعمال نشده: سرویس نصب‌شده قدیمی است. آن را از پایین همین صفحه به‌روز کنید.';
+
+  @override
+  String get otherVpn => 'نشانی در VPN دیگر';
+
+  @override
+  String get otherVpnDesc =>
+      'می‌گذارد VPN دیگری مانند NetBird با کلید قطع اضطراری روشن کار کند.';
+
+  @override
+  String get otherVpnNote =>
+      'نشانی خودتان در آن VPN، هر خط یکی. ترافیک آن از قوانین و کلید قطع اضطراری عبور می‌کند.';
+
+  @override
+  String otherVpnInvalid(String entry) {
+    return '«$entry» یک نشانی IPv4 تکی نیست.';
+  }
+
+  @override
+  String otherVpnNetwork(String entry) {
+    return '«$entry» نشانی این مک در شبکهٔ شماست و کلید قطع اضطراری را برای همه چیز بی‌اثر می‌کند.';
+  }
+
+  @override
+  String otherVpnTooMany(int n) {
+    return 'حداکثر $n نشانی.';
+  }
 
   @override
   String get trayRecent => 'اخیر';

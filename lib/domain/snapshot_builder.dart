@@ -10,6 +10,7 @@ import 'dns_hosts.dart';
 import 'dns_list.dart';
 import 'fake_ip_range.dart';
 import 'names.dart';
+import 'other_vpn.dart';
 import 'resolver_address.dart';
 import 'tun_exclude.dart';
 import 'warp.dart' show warpServer;
@@ -61,6 +62,7 @@ class SnapshotInput {
     this.preferServerDns = true,
     this.tunStack = '',
     this.tunExclude = '',
+    this.otherVpn = '',
     this.tunMtu = 0,
     this.killSwitch = false,
     this.killSwitchAlways = false,
@@ -108,7 +110,8 @@ class SnapshotInput {
       dnsPath,
       fakeIpRange,
       tunStack,
-      tunExclude;
+      tunExclude,
+      otherVpn;
   /// The resolvers after the first one the tunnels use ([dnsType] and the rest), asked in turn; and the ones for direct names (empty:
   /// the service's default, the system's own). Sent from [dnsListsRev] on.
   final List<DnsEntry> dnsFallback, dnsDirect;
@@ -208,8 +211,9 @@ const _newProtocols = {'masque', 'naive'};
 /// the DNS cache's settings and how the tunnel keeps UDP flows.
 const networkRev = 47;
 
-/// The service revision that refuses the encrypted DNS applications ask by themselves. An older one ignores the setting.
-const dnsBypassRev = 52;
+/// The service revision that refuses the encrypted DNS applications ask by themselves. An older one ignores the setting, so it is not
+/// shown. No service does it yet: this becomes the revision that brings it.
+const dnsBypassRev = 55;
 
 /// The problem of a WARP server with no account yet (`warpSetupProvider` asks for one).
 const warpNoAccount = 'warp_no_account';
@@ -219,6 +223,12 @@ const warpRev = 48;
 
 /// The service revision whose kill switch can hold with the VPN switched off. An older one lifts its block then.
 const killAlwaysRev = 48;
+
+/// The service revision whose kill switch lets other VPNs' traffic pass. An older one blocks it.
+const otherVpnRev = 53;
+
+/// The service revision that knows IKEv1 servers and reads the files of other VPN clients.
+const filesRev = 54;
 
 /// The service revision from which a resolver may be a name, with its own port and DoH path.
 const dnsEndpointRev = 28;
@@ -245,6 +255,7 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
       continue;
     }
     if ((i.serviceRev ?? 0) < speedRev && const {'sstp', 'ikev2'}.contains(s.protocol) ||
+        (i.serviceRev ?? 0) < filesRev && s.protocol == 'ikev1' ||
         (i.serviceRev ?? 0) < newProtocolsRev && (_newProtocols.contains(s.protocol) || s.protocol == 'hysteria2' && _hasKey(s, 'realm'))) {
       problems[s.id] = 'This server needs a newer service. Update it from Settings > Advanced.';
       continue;
@@ -300,12 +311,14 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
         continue;
       }
       spec.options = utf8.encode(s.options);
-      // OpenConnect, SSTP and IKEv2: the options hold no sign-in; the service adds it in memory for the one login. An OpenConnect server
+      // OpenConnect, SSTP, IKEv1 and IKEv2: the options hold no sign-in; the service adds it in memory for the one login. An OpenConnect server
       // with a certificate can ask for a password too.
       if ((s.needsAuth || s.protocol == 'openconnect') &&
           sessionProtocols.contains(s.protocol) &&
           secret != null &&
-          secret.hasSignIn) {
+          secret.hasSignIn &&
+          // A file can bring the user name alone: the service then asks, instead of trying an empty password.
+          !(const {'sstp', 'ikev1', 'ikev2'}.contains(s.protocol) && secret.password.isEmpty)) {
         spec
           ..username = secret.username
           ..password = secret.password;
@@ -420,6 +433,8 @@ BuiltSnapshot buildSnapshot(SnapshotInput i) {
     killSwitch: i.killSwitch && !i.proxyInPlace,
     killSwitchAlways: i.killSwitch && i.killSwitchAlways && !i.proxyInPlace,
     killSwitchLan: i.killSwitchLan && !i.proxyInPlace,
+    // Only what the service accepts: one bad entry must not stop the VPN.
+    killSwitchFrom: i.proxyInPlace ? null : parseOtherVpn(i.otherVpn, fakeIpRange: i.fakeIpRange).addresses,
     retry: i.retry,
     loadAll: i.loadAll,
     tunnels: tunnels,

@@ -9,8 +9,9 @@ import 'package:grpc/grpc.dart' show GrpcError, StatusCode;
 import '../core/app_version.dart' show failureText;
 import '../domain/credentials.dart' show takeOvpnSignIn;
 import '../domain/describe.dart';
+import '../domain/server_file.dart' show isClientFile, serverText;
 import '../domain/server_form.dart' as form;
-import '../domain/snapshot_builder.dart' show Secret, autoMembers;
+import '../domain/snapshot_builder.dart' show Secret, autoMembers, filesRev;
 import '../domain/subscription_sync.dart';
 import '../domain/warp.dart' show shownWarp, warpServer;
 import '../link/daemon_link.dart' show streamApiRev;
@@ -518,10 +519,29 @@ class ServersNotifier extends Notifier<ServersState> {
   /// [wireGuardName] names a WireGuard configuration, which has no name of its own (its file's name). Without [test] the caller tests
   /// the servers itself ([testAfterSync]), several imports at once.
   Future<({int added, List<String> ids, List<String> skipped})> addFromText(String text, {String? subscriptionId, String? wireGuardName, bool test = true}) async {
-    final nodes = await ref.read(apiProvider).parseLinks(text);
+    return addNodes(await ref.read(apiProvider).parseLinks(text), subscriptionId: subscriptionId, wireGuardName: wireGuardName, test: test);
+  }
+
+  /// What a file holds. [password] opens the certificates in it (`needsPassword` in the answer). A service from before it could read files
+  /// is given the text.
+  Future<pb.Nodes> readFile(String path, List<int> data, {String password = ''}) {
+    final api = ref.read(apiProvider);
+    if ((ref.read(syncProvider).status?.apiRev ?? 0) >= filesRev) return api.parseFile(data, password: password);
+    if (isClientFile(path)) throw const StoreError('This file needs a newer service. Update it from Settings > Advanced.');
+    return api.parseLinks(serverText(data));
+  }
+
+  /// Adds the servers the service found in a text or a file, with the sign-ins that came beside them; the rest as in [addFromText].
+  Future<({int added, List<String> ids, List<String> skipped})> addNodes(pb.Nodes nodes, {String? subscriptionId, String? wireGuardName, bool test = true}) async {
     var added = 0;
     final ids = <String>[];
     for (final n in nodes.nodes) {
+      final signIn = Secret(username: n.username, password: n.password);
+      if (n.protocol == 'openvpn') {
+        ids.add(await addOpenVpn(n.name, utf8.decode(n.options), signIn: n.password.isEmpty ? null : signIn, test: false));
+        added++;
+        continue;
+      }
       final row = await _repo.addServer(
         name: nodes.nodes.length == 1 && n.protocol == 'wireguard' ? wireGuardName ?? n.name : n.name,
         protocol: n.protocol,
@@ -530,6 +550,7 @@ class ServersNotifier extends Notifier<ServersState> {
         sourceHash: ref.read(secretsProvider).hashOptions(utf8.decode(n.options)),
         warning: n.warning,
       );
+      if (signIn.hasSignIn) await ref.read(secretsProvider).saveServer(row.id, signIn);
       ids.add(row.id);
       added++;
     }

@@ -527,6 +527,26 @@ void overrideTests() {
     expect(snap(proxy: 1080).hasTun(), isFalse);
   });
 
+  test('addresses in other VPNs are sent as the service accepts them; a bad entry is left out, and proxy mode sends none', () {
+    pb.Snapshot snap({int proxy = 0}) => buildSnapshot(SnapshotInput(vpn: true, servers: const [], rules: const [], otherVpn: '100.92.0.7\n100.64.0.0/10', proxyPort: proxy)).snapshot;
+    expect(snap().killSwitchFrom, ['100.92.0.7']);
+    expect(snap(proxy: 1080).killSwitchFrom, isEmpty);
+  });
+
+  test('an older service gets no IKEv1 server, and a user name alone is not tried', () {
+    BuiltSnapshot build(int rev, String password) => buildSnapshot(SnapshotInput(
+      vpn: true,
+      rules: const [],
+      serviceRev: rev,
+      servers: [server('t1', 'old', protocol: 'ikev1', options: '{"server":"a.b"}', needsAuth: true)],
+      secrets: {'t1': Secret(username: 'u', password: password)},
+    ));
+    expect(build(filesRev - 1, 'p').problems.keys, ['t1']);
+    final t = build(filesRev, 'p').snapshot.tunnels.single;
+    expect((t.protocol, t.username, t.password), ('ikev1', 'u', 'p'));
+    expect(build(filesRev, '').snapshot.tunnels.single.username, isEmpty);
+  });
+
   test('SSTP, IKEv2 and OpenConnect servers get their sign-in; an older service gets neither of the first two', () {
     final s = [
       for (final p in ['sstp', 'ikev2', 'openconnect']) server('t-$p', p, protocol: p, options: '{"server":"a.b"}', needsAuth: true),

@@ -31,6 +31,34 @@
 			<key>LSHandlerRank</key>
 			<string>Alternate</string>
 		</dict>
+		<!-- The files of other VPN clients, in "Open With" too. A double-click on a .mobileconfig stays System Settings'. AnyConnect's .xml is
+		     left out: the app would be offered for every XML file. -->
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>Configuration profile</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>mobileconfig</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>VPN client profile</string>
+			<key>CFBundleTypeExtensions</key>
+			<array>
+				<string>sswan</string>
+				<string>pcf</string>
+				<string>pbk</string>
+			</array>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>

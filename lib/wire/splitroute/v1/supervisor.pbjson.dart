@@ -91,6 +91,8 @@ const Snapshot$json = {
       '5': 8,
       '10': 'killSwitchAlways'
     },
+    {'1': 'block_dns_bypass', '3': 29, '4': 1, '5': 8, '10': 'blockDnsBypass'},
+    {'1': 'kill_switch_from', '3': 30, '4': 3, '5': 9, '10': 'killSwitchFrom'},
     {
       '1': 'tunnels',
       '3': 17,
@@ -148,7 +150,6 @@ const Snapshot$json = {
       '10': 'warp'
     },
     {'1': 'exclude_apps', '3': 25, '4': 3, '5': 9, '10': 'excludeApps'},
-    {'1': 'block_dns_bypass', '3': 29, '4': 1, '5': 8, '10': 'blockDnsBypass'},
     {'1': 'usage', '3': 28, '4': 1, '5': 8, '10': 'usage'},
     {'1': 'ordered', '3': 24, '4': 1, '5': 8, '10': 'ordered'},
   ],
@@ -169,17 +170,17 @@ final $typed_data.Uint8List snapshotDescriptor = $convert.base64Decode(
     'QWxsEigKA2RucxgNIAEoCzIWLnNwbGl0cm91dGUudjEuRG5zU3BlY1IDZG5zEigKA3R1bhgOIA'
     'EoCzIWLnNwbGl0cm91dGUudjEuVHVuU3BlY1IDdHVuEh8KC2tpbGxfc3dpdGNoGA8gASgIUgpr'
     'aWxsU3dpdGNoEiYKD2tpbGxfc3dpdGNoX2xhbhgQIAEoCFINa2lsbFN3aXRjaExhbhIsChJraW'
-    'xsX3N3aXRjaF9hbHdheXMYGyABKAhSEGtpbGxTd2l0Y2hBbHdheXMSMwoHdHVubmVscxgRIAMo'
-    'CzIZLnNwbGl0cm91dGUudjEuVHVubmVsU3BlY1IHdHVubmVscxItCgVsaXN0cxgSIAMoCzIXLn'
-    'NwbGl0cm91dGUudjEuTGlzdFNwZWNSBWxpc3RzEiEKDHRsc19mcmFnbWVudBgUIAEoCFILdGxz'
-    'RnJhZ21lbnQSLgoTdGxzX3JlY29yZF9mcmFnbWVudBgVIAEoCFIRdGxzUmVjb3JkRnJhZ21lbn'
-    'QSNAoHbGF0ZW5jeRgXIAEoCzIaLnNwbGl0cm91dGUudjEuTGF0ZW5jeVNwZWNSB2xhdGVuY3kS'
-    'KwoEYXV0bxgWIAEoCzIXLnNwbGl0cm91dGUudjEuQXV0b1NwZWNSBGF1dG8SLgoFcHJveHkYEy'
-    'ABKAsyGC5zcGxpdHJvdXRlLnYxLlByb3h5U3BlY1IFcHJveHkSKwoEd2FycBgaIAEoCzIXLnNw'
-    'bGl0cm91dGUudjEuV2FycFNwZWNSBHdhcnASIQoMZXhjbHVkZV9hcHBzGBkgAygJUgtleGNsdW'
-    'RlQXBwcxIoChBibG9ja19kbnNfYnlwYXNzGB0gASgIUg5ibG9ja0Ruc0J5cGFzcxIUCgV1c2Fn'
-    'ZRgcIAEoCFIFdXNhZ2USGAoHb3JkZXJlZBgYIAEoCFIHb3JkZXJlZEoECAwQDVIJYm9vdHN0cm'
-    'Fw');
+    'xsX3N3aXRjaF9hbHdheXMYGyABKAhSEGtpbGxTd2l0Y2hBbHdheXMSKAoQYmxvY2tfZG5zX2J5'
+    'cGFzcxgdIAEoCFIOYmxvY2tEbnNCeXBhc3MSKAoQa2lsbF9zd2l0Y2hfZnJvbRgeIAMoCVIOa2'
+    'lsbFN3aXRjaEZyb20SMwoHdHVubmVscxgRIAMoCzIZLnNwbGl0cm91dGUudjEuVHVubmVsU3Bl'
+    'Y1IHdHVubmVscxItCgVsaXN0cxgSIAMoCzIXLnNwbGl0cm91dGUudjEuTGlzdFNwZWNSBWxpc3'
+    'RzEiEKDHRsc19mcmFnbWVudBgUIAEoCFILdGxzRnJhZ21lbnQSLgoTdGxzX3JlY29yZF9mcmFn'
+    'bWVudBgVIAEoCFIRdGxzUmVjb3JkRnJhZ21lbnQSNAoHbGF0ZW5jeRgXIAEoCzIaLnNwbGl0cm'
+    '91dGUudjEuTGF0ZW5jeVNwZWNSB2xhdGVuY3kSKwoEYXV0bxgWIAEoCzIXLnNwbGl0cm91dGUu'
+    'djEuQXV0b1NwZWNSBGF1dG8SLgoFcHJveHkYEyABKAsyGC5zcGxpdHJvdXRlLnYxLlByb3h5U3'
+    'BlY1IFcHJveHkSKwoEd2FycBgaIAEoCzIXLnNwbGl0cm91dGUudjEuV2FycFNwZWNSBHdhcnAS'
+    'IQoMZXhjbHVkZV9hcHBzGBkgAygJUgtleGNsdWRlQXBwcxIUCgV1c2FnZRgcIAEoCFIFdXNhZ2'
+    'USGAoHb3JkZXJlZBgYIAEoCFIHb3JkZXJlZEoECAwQDVIJYm9vdHN0cmFw');
 
 @$core.Deprecated('Use finalSpecDescriptor instead')
 const FinalSpec$json = {
@@ -1763,12 +1764,15 @@ const ParseLinksRequest$json = {
   '1': 'ParseLinksRequest',
   '2': [
     {'1': 'text', '3': 1, '4': 1, '5': 9, '10': 'text'},
+    {'1': 'data', '3': 2, '4': 1, '5': 12, '10': 'data'},
+    {'1': 'password', '3': 3, '4': 1, '5': 9, '10': 'password'},
   ],
 };
 
 /// Descriptor for `ParseLinksRequest`. Decode as a `google.protobuf.DescriptorProto`.
-final $typed_data.Uint8List parseLinksRequestDescriptor = $convert
-    .base64Decode('ChFQYXJzZUxpbmtzUmVxdWVzdBISCgR0ZXh0GAEgASgJUgR0ZXh0');
+final $typed_data.Uint8List parseLinksRequestDescriptor = $convert.base64Decode(
+    'ChFQYXJzZUxpbmtzUmVxdWVzdBISCgR0ZXh0GAEgASgJUgR0ZXh0EhIKBGRhdGEYAiABKAxSBG'
+    'RhdGESGgoIcGFzc3dvcmQYAyABKAlSCHBhc3N3b3Jk');
 
 @$core.Deprecated('Use nodesDescriptor instead')
 const Nodes$json = {
@@ -1790,13 +1794,16 @@ const Nodes$json = {
       '6': '.splitroute.v1.Skipped',
       '10': 'skipped'
     },
+    {'1': 'needs_password', '3': 3, '4': 1, '5': 8, '10': 'needsPassword'},
+    {'1': 'signed', '3': 4, '4': 1, '5': 8, '10': 'signed'},
   ],
 };
 
 /// Descriptor for `Nodes`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List nodesDescriptor = $convert.base64Decode(
     'CgVOb2RlcxIpCgVub2RlcxgBIAMoCzITLnNwbGl0cm91dGUudjEuTm9kZVIFbm9kZXMSMAoHc2'
-    'tpcHBlZBgCIAMoCzIWLnNwbGl0cm91dGUudjEuU2tpcHBlZFIHc2tpcHBlZA==');
+    'tpcHBlZBgCIAMoCzIWLnNwbGl0cm91dGUudjEuU2tpcHBlZFIHc2tpcHBlZBIlCg5uZWVkc19w'
+    'YXNzd29yZBgDIAEoCFINbmVlZHNQYXNzd29yZBIWCgZzaWduZWQYBCABKAhSBnNpZ25lZA==');
 
 @$core.Deprecated('Use nodeDescriptor instead')
 const Node$json = {
@@ -1807,6 +1814,8 @@ const Node$json = {
     {'1': 'options', '3': 3, '4': 1, '5': 12, '10': 'options'},
     {'1': 'server', '3': 4, '4': 1, '5': 9, '10': 'server'},
     {'1': 'warning', '3': 5, '4': 1, '5': 9, '10': 'warning'},
+    {'1': 'username', '3': 6, '4': 1, '5': 9, '10': 'username'},
+    {'1': 'password', '3': 7, '4': 1, '5': 9, '10': 'password'},
   ],
 };
 
@@ -1814,7 +1823,8 @@ const Node$json = {
 final $typed_data.Uint8List nodeDescriptor = $convert.base64Decode(
     'CgROb2RlEhIKBG5hbWUYASABKAlSBG5hbWUSGgoIcHJvdG9jb2wYAiABKAlSCHByb3RvY29sEh'
     'gKB29wdGlvbnMYAyABKAxSB29wdGlvbnMSFgoGc2VydmVyGAQgASgJUgZzZXJ2ZXISGAoHd2Fy'
-    'bmluZxgFIAEoCVIHd2FybmluZw==');
+    'bmluZxgFIAEoCVIHd2FybmluZxIaCgh1c2VybmFtZRgGIAEoCVIIdXNlcm5hbWUSGgoIcGFzc3'
+    'dvcmQYByABKAlSCHBhc3N3b3Jk');
 
 @$core.Deprecated('Use skippedDescriptor instead')
 const Skipped$json = {
