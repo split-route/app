@@ -43,7 +43,7 @@ class ConnectionCard extends ConsumerWidget {
     final button = SprButton(
       wantsOn ? l.disconnect : l.connect,
       icon: wantsOn ? LucideIcons.square : LucideIcons.power,
-      tone: wantsOn ? null : c.accentText,
+      tone: wantsOn ? c.danger : c.accentText,
       size: SprSize.medium,
       onPressed: () => toggleConnection(context, ref),
     );

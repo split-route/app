@@ -22,7 +22,7 @@ What the app looks like and why. The code is `lib/core/theme/` (tokens) and `lib
 | `accentFill` | `#2476CF` | `#1F78C2` | Solid buttons, under `onAccent` |
 | `success` | `#55D68B` | `#176B35` | Protected, passed |
 | `warning` | `#F5BA3E` | `#A84A08` | Needs attention. Nothing else |
-| `danger` | `#FF7B72` | `#B92828` | Errors and Block. Nothing else |
+| `danger` | `#FF7B72` | `#B92828` | Errors, Block, and what ends or deletes something (Disconnect, Uninstall). Nothing else |
 | `dataDown`, `dataUp` | `#4CC9E0`, `#B794FF` | `#0B6A84`, `#6D3FD1` | Download, upload |
 | `routeProxy`, `routeDirect`, `routeBlock` | `success`, `#52A5F5`, `danger` | `success`, `#1A66A8`, `danger` | Where traffic goes |
 | `auto` | `#E9B949` | `#8A5E05` | Auto select |
