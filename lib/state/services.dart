@@ -145,6 +145,7 @@ const snapshotPrefs = <PrefKey<dynamic>>[
   K.tunStack,
   K.tunMtu,
   K.tunExclude,
+  K.otherVpn,
   K.dnsHosts, K.mdns, K.dnsCache, K.dnsCacheSize, K.dnsStale, //
   K.udpTimeout, K.udpMapping, K.udpFiltering, K.udpNatMax, //
   K.warp, K.warpProtocol, K.warpMtu, K.warpServer, K.warpPort, K.warpName, //
@@ -385,6 +386,7 @@ class SyncNotifier extends Notifier<SyncState> {
         tunStack: p.get(K.tunStack),
         tunMtu: p.get(K.tunMtu),
         tunExclude: p.get(K.tunExclude),
+        otherVpn: p.get(K.otherVpn),
         dnsHosts: p.get(K.dnsHosts),
         mdns: p.get(K.mdns),
         dnsCache: p.get(K.dnsCache),

@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 /// The protocols that are a login session of their own: loaded only when used, and never a member of Auto.
-const sessionProtocols = {'openvpn', 'openconnect', 'sstp', 'ikev2'};
+const sessionProtocols = {'openvpn', 'openconnect', 'sstp', 'ikev2', 'ikev1'};
 
 /// Whether a server signs in with a user name and a password, which are never in its [options] (OpenVPN's profile is checked by the
 /// service instead). One that signs in with a certificate or a pre-shared key does not.
@@ -13,6 +13,7 @@ bool needsSignIn(String protocol, String options) {
     return switch (protocol) {
       'openconnect' => !(tls is Map && tls['client_certificate'] != null),
       'ikev2' => !const ['pre_shared_key', 'client_certificate', 'eap_tls'].any(o.containsKey),
+      'ikev1' => o['xauth'] != false,
       _ => !o.containsKey('eap_tls'),
     };
   } catch (_) {
@@ -45,6 +46,7 @@ String describeProtocol(String protocol, String options) {
     'openconnect': 'OpenConnect',
     'sstp': 'SSTP',
     'ikev2': 'IKEv2',
+    'ikev1': 'IKEv1',
     'warp': 'Cloudflare',
   };
   final name = names[protocol] ?? protocol;
@@ -105,3 +107,6 @@ String? flagEmojiCode(String emoji) {
   final rest = String.fromCharCodes(r.skip(n)).trim();
   return rest.isEmpty ? null : (flag: String.fromCharCodes(r.take(n)), name: rest);
 }
+
+/// Protocols that a newer one replaced: marked in the list, still there for old servers.
+const deprecatedProtocols = {'ikev1', 'hysteria'};

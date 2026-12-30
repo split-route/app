@@ -26,7 +26,7 @@ import 'action.dart';
 import 'lookup.dart';
 import 'undo.dart';
 
-final _serverFile = RegExp(r'\.(ovpn|conf|json|ya?ml|txt)$', caseSensitive: false);
+final _serverFile = RegExp(r'\.(ovpn|conf|json|ya?ml|txt|mobileconfig|sswan|pcf|pbk|xml)$', caseSensitive: false);
 
 const _name = {'type': 'string', 'minLength': 1, 'maxLength': 256};
 const _server = {..._name, 'description': 'A server, by id or name'};
@@ -237,7 +237,7 @@ final serverActions = <ControlAction>[
       return {'added': [for (final s in await ref.repo.servers()) if (r.ids.contains(s.id)) _serverRow(ref, s, groups)], if (r.skipped.isNotEmpty) 'skipped': r.skipped};
     });
   }, properties: const {'text': {'type': 'string', 'minLength': 1}, 'name': {..._name, 'description': 'Name of a WireGuard configuration, which has none of its own'}}, required: const ['text']),
-  ControlAction('add_server_file', 'Adds the servers of a file on this computer: OpenVPN (.ovpn), WireGuard (.conf), sing-box (.json), Clash (.yaml) or share links (.txt). Give the path and do not read the file yourself: it holds private keys, which then stay on this computer. The engine checks each server first and one it can not run is refused with the reason; test_servers then shows whether it connects.', (ref, a) async {
+  ControlAction('add_server_file', 'Adds the servers of a file on this computer: OpenVPN (.ovpn), WireGuard (.conf), sing-box (.json), Clash (.yaml), share links (.txt), or the file of another VPN client: an Apple profile (.mobileconfig), strongSwan (.sswan), Cisco (.pcf, .xml) or Windows (.pbk). Give the path and do not read the file yourself: it holds private keys, which then stay on this computer. The engine checks each server first and one it can not run is refused with the reason; test_servers then shows whether it connects.', (ref, a) async {
     var path = a['path']! as String;
     if (path.startsWith('~/')) path = '${Platform.environment['HOME'] ?? ''}${path.substring(1)}';
     if (!p.isAbsolute(path)) throw const ControlError('Give the full path of the file.');
@@ -248,14 +248,15 @@ final serverActions = <ControlAction>[
       throw const ControlError('There is no such file, or the app may not open it.');
     }
     // Not any file: what the app says of one it can't use could tell what is in it.
-    if (!_serverFile.hasMatch(real) || !FileSystemEntity.isFileSync(real)) throw const ControlError('Not a server file: .ovpn, .conf, .json, .yaml, .yml or .txt.');
+    if (!_serverFile.hasMatch(real) || !FileSystemEntity.isFileSync(real)) throw const ControlError('Not a server file: .ovpn, .conf, .json, .yaml, .yml, .txt, .mobileconfig, .sswan, .pcf, .pbk or .xml.');
     return Plan(() async {
-      final String text;
+      final List<int> data;
       try {
-        text = await readServerFile(real);
+        data = await readServerBytes(real);
       } on FileSystemException {
         throw const ControlError('The app may not open this file. macOS may have asked the person for access to its folder: they can allow it and you can try again.');
       }
+      final text = serverText(data);
       final n = ref.read(serversProvider.notifier), name = textOf(a, 'name').isEmpty ? serverNameOf(path) : textOf(a, 'name');
       final List<String> ids;
       var skipped = 0;
@@ -263,7 +264,9 @@ final serverActions = <ControlAction>[
       if (isOpenVpnFile(real, text)) {
         ids = [await n.addOpenVpn(name, text)];
       } else {
-        final r = await n.addFromText(text, wireGuardName: name);
+        final nodes = await n.readFile(real, data);
+        if (nodes.needsPassword) throw const ControlError('A certificate in the file needs its password: the person can import the file in the app, which asks for it.');
+        final r = await n.addNodes(nodes, wireGuardName: isClientFile(real) ? null : name);
         ids = r.ids;
         skipped = r.skipped.length;
         if (ids.isEmpty) throw const ControlError('No server was found in the file.');

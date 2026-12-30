@@ -298,6 +298,7 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
           options: form.order.contains(kind) ? form.order : [kind, ...form.order],
           selected: kind,
           label: protocolName,
+          badgeOf: (k) => deprecatedProtocols.contains(k) ? (text: l.protocolDeprecated, tone: c.warning) : null,
           onChanged: (k) {
             if (_asJson && !_readJson()) return;
             _fieldCtl.clear();
@@ -307,6 +308,17 @@ class _ServerFormViewState extends ConsumerState<ServerFormView> {
           field: true,
         ),
       ),
+      if (deprecatedProtocols.contains(kind))
+        Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: c.warning.withValues(alpha: 0.1),
+            borderRadius: BorderRadius.circular(Radii.row),
+            border: Border.all(color: c.warning.withValues(alpha: 0.35)),
+          ),
+          child: SprNote(kind == 'ikev1' ? l.ikev1Why : l.hysteriaWhy),
+        ),
       if (_asJson)
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Padding(padding: const EdgeInsets.only(bottom: 6), child: Text(l.serverOptionsNote, style: AppText.secondary.copyWith(color: c.inkSecondary))),

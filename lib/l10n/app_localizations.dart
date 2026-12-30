@@ -1075,6 +1075,60 @@ abstract class AppL10n {
   /// **'Only import files from a source you trust.'**
   String get openFilesMsg;
 
+  /// No description provided for @protocolDeprecated.
+  ///
+  /// In en, this message translates to:
+  /// **'Deprecated'**
+  String get protocolDeprecated;
+
+  /// No description provided for @ikev1Why.
+  ///
+  /// In en, this message translates to:
+  /// **'IKEv1 is deprecated: IKEv2 replaced it, and its old ciphers can be broken. Use it only for a server that has nothing newer.'**
+  String get ikev1Why;
+
+  /// No description provided for @hysteriaWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'Hysteria is deprecated: Hysteria2 replaced it. Use it only for a server that has nothing newer.'**
+  String get hysteriaWhy;
+
+  /// No description provided for @fileImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import servers'**
+  String get fileImportTitle;
+
+  /// No description provided for @fileImportSigned.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is signed, but the app does not check who signed it. Import it only if you trust where it came from.'**
+  String get fileImportSigned;
+
+  /// No description provided for @fileImportSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Left out'**
+  String get fileImportSkipped;
+
+  /// No description provided for @filePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Certificate password'**
+  String get filePassword;
+
+  /// No description provided for @filePasswordNote.
+  ///
+  /// In en, this message translates to:
+  /// **'A certificate in this file opens with a password. Whoever gave you the file has it.'**
+  String get filePasswordNote;
+
+  /// No description provided for @fileOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get fileOpen;
+
   /// No description provided for @filesImported.
   ///
   /// In en, this message translates to:
@@ -5160,6 +5214,42 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Not in effect: the installed service is too old. Update it below.'**
   String get tunExcludeOldService;
+
+  /// No description provided for @otherVpn.
+  ///
+  /// In en, this message translates to:
+  /// **'Other VPN\'s address'**
+  String get otherVpn;
+
+  /// No description provided for @otherVpnDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Lets another VPN, such as NetBird, work while the kill switch is on.'**
+  String get otherVpnDesc;
+
+  /// No description provided for @otherVpnNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Your own address in that VPN, one per line. Its traffic skips rules and the kill switch.'**
+  String get otherVpnNote;
+
+  /// No description provided for @otherVpnInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{entry}\" is not a single IPv4 address.'**
+  String otherVpnInvalid(String entry);
+
+  /// No description provided for @otherVpnNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'\"{entry}\" is this Mac\'s address on your network. It would turn the kill switch off for everything.'**
+  String otherVpnNetwork(String entry);
+
+  /// No description provided for @otherVpnTooMany.
+  ///
+  /// In en, this message translates to:
+  /// **'At most {n} addresses.'**
+  String otherVpnTooMany(int n);
 
   /// No description provided for @trayRecent.
   ///

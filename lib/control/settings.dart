@@ -7,6 +7,7 @@ import '../domain/dns_hosts.dart';
 import '../domain/dns_list.dart';
 import '../domain/fake_ip_range.dart';
 import '../domain/hotkey.dart';
+import '../domain/other_vpn.dart';
 import '../domain/proxy_credentials.dart';
 import '../domain/resolver_address.dart' show parseResolverEndpoint;
 import '../domain/tun_exclude.dart';
@@ -235,7 +236,7 @@ final controlSettings = <ControlSetting>[
   ],
 
   _bool('block_stun', 'Block STUN, which can show the real address to websites (WebRTC)', K.blockStun, asks: _off),
-  _bool('block_dns_bypass', 'Block DNS over TLS, QUIC and well-known HTTPS resolvers that apps ask by themselves, around the rules (VPN mode only)', K.blockDnsBypass, asks: _off),
+  _bool('block_dns_bypass', 'Block DNS over TLS, QUIC and well-known HTTPS resolvers that apps ask by themselves, around the rules (VPN mode only). Does nothing yet: it waits for a newer service', K.blockDnsBypass, asks: _off),
   _bool('block_quic', 'Block QUIC (HTTP/3)', K.blockQuic, asks: _off),
   _choice('tls_fingerprint', 'Browser whose TLS handshake is imitated; "" is automatic', K.tlsFingerprint, const ['', 'chrome', 'firefox', 'safari', 'edge', 'ios', 'android', 'random']),
   _bool('tls_fragment', 'Split the TLS handshake into pieces', K.tlsFragment),
@@ -275,6 +276,17 @@ final controlSettings = <ControlSetting>[
       return n.networks.join('\n');
     },
     set: (ref, v) => _put(ref, K.tunExclude, v as String),
+    asks: _always,
+  ),
+  ControlSetting(
+    'other_vpn_addresses', 'This Mac\'s own addresses in other VPNs, such as "100.92.0.7": the kill switch lets their traffic pass', 'array',
+    get: (ref) => parseOtherVpn(_pref(ref, K.otherVpn), fakeIpRange: _pref(ref, K.fakeIpRange)).addresses,
+    check: (ref, v) {
+      final n = parseOtherVpn(_lines('other_vpn_addresses', v).join('\n'), fakeIpRange: _pref(ref, K.fakeIpRange));
+      if (n.bad case (final e, final why)?) _refuse('other_vpn_addresses', '"$e" can not be used (${why.name}).');
+      return n.addresses.join('\n');
+    },
+    set: (ref, v) => _put(ref, K.otherVpn, v as String),
     asks: _always,
   ),
   _choice('udp_timeout_seconds', 'Seconds an idle UDP flow is kept; 0 is the default', K.udpTimeout, const [0, 30, 60, 900, 1800, 3600]),

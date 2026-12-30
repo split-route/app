@@ -64,7 +64,7 @@ class MorePage extends ConsumerWidget {
       tone: c.warning,
       title: 'WARP',
       hint: l.moreWarpHint,
-      glimpse: _Pill(warpPositionName(l, position), position.isEmpty ? c.inkSecondary : c.success),
+      glimpse: SprPill(warpPositionName(l, position), position.isEmpty ? c.inkSecondary : c.success),
       onTap: () => openWarp(context, ref),
     );
     final live = _Tile(icon: LucideIcons.activity, tone: c.success, title: l.connections, hint: l.moreLiveHint, onTap: () => openConnections(context, ref));
@@ -89,7 +89,7 @@ class MorePage extends ConsumerWidget {
       tone: c.pink,
       title: l.controlTitle,
       hint: l.moreControlHint,
-      glimpse: _Pill(ref.pref(K.control) ? l.on : l.off, ref.pref(K.control) ? c.success : c.inkSecondary),
+      glimpse: SprPill(ref.pref(K.control) ? l.on : l.off, ref.pref(K.control) ? c.success : c.inkSecondary),
       onTap: () => openControl(context, ref),
     );
     final protected = ref.watch(threatsBlockedProvider);
@@ -98,7 +98,7 @@ class MorePage extends ConsumerWidget {
       tone: c.danger,
       title: l.threatsTitle,
       hint: l.moreThreatsHint,
-      glimpse: _Pill(protected ? l.on : l.off, protected ? c.success : c.inkSecondary),
+      glimpse: SprPill(protected ? l.on : l.off, protected ? c.success : c.inkSecondary),
       onTap: () => openThreats(context, ref),
     );
     final bad = ref.watch(securityProvider).where((r) => r.count > 0 && !r.check.advice).length;
@@ -107,7 +107,7 @@ class MorePage extends ConsumerWidget {
       tone: c.success,
       title: l.secTitle,
       hint: l.moreSecHint,
-      glimpse: _Pill(bad == 0 ? l.secGood : l.secCount(bad), bad == 0 ? c.success : c.warning),
+      glimpse: SprPill(bad == 0 ? l.secGood : l.secCount(bad), bad == 0 ? c.success : c.warning),
       onTap: () => openSecurity(context, ref),
     );
     return SprPageScaffold(
@@ -171,20 +171,6 @@ class _Tile extends StatelessWidget {
             ),
     );
   }
-}
-
-class _Pill extends StatelessWidget {
-  const _Pill(this.text, this.tone);
-  final String text;
-  final Color tone;
-
-  @override
-  Widget build(BuildContext context) => AnimatedContainer(
-    duration: kMed,
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    decoration: BoxDecoration(color: tone.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
-    child: SprFadeText(text, style: AppText.secondary.copyWith(color: tone, fontWeight: FontWeight.w600)),
-  );
 }
 
 /// The steps of the last check, a mark each in the color of what it found.

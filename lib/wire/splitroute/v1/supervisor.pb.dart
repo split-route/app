@@ -150,6 +150,7 @@ class Snapshot extends $pb.GeneratedMessage {
     $core.bool? killSwitchAlways,
     $core.bool? usage,
     $core.bool? blockDnsBypass,
+    $core.Iterable<$core.String>? killSwitchFrom,
   }) {
     final result = Snapshot._();
     if (vpn != null) result.vpn = vpn;
@@ -180,6 +181,7 @@ class Snapshot extends $pb.GeneratedMessage {
     if (killSwitchAlways != null) result.killSwitchAlways = killSwitchAlways;
     if (usage != null) result.usage = usage;
     if (blockDnsBypass != null) result.blockDnsBypass = blockDnsBypass;
+    if (killSwitchFrom != null) result.killSwitchFrom.addAll(killSwitchFrom);
     return result;
   }
 
@@ -233,6 +235,7 @@ class Snapshot extends $pb.GeneratedMessage {
     ..aOB(27, _omitFieldNames ? '' : 'killSwitchAlways')
     ..aOB(28, _omitFieldNames ? '' : 'usage')
     ..aOB(29, _omitFieldNames ? '' : 'blockDnsBypass')
+    ..pPS(30, _omitFieldNames ? '' : 'killSwitchFrom')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -496,6 +499,11 @@ class Snapshot extends $pb.GeneratedMessage {
   $core.bool hasBlockDnsBypass() => $_has(27);
   @$pb.TagNumber(29)
   void clearBlockDnsBypass() => $_clearField(29);
+
+  /// API rev 53: this machine's own IPv4 addresses in other VPNs, such as NetBird: the kill switch lets what leaves from them pass. macOS only;
+  /// other systems ignore it, and an older service blocks that traffic.
+  @$pb.TagNumber(30)
+  $pb.PbList<$core.String> get killSwitchFrom => $_getList(28);
 }
 
 class FinalSpec extends $pb.GeneratedMessage {
@@ -7273,9 +7281,13 @@ class TunnelCheck extends $pb.GeneratedMessage {
 class ParseLinksRequest extends $pb.GeneratedMessage {
   factory ParseLinksRequest({
     $core.String? text,
+    $core.List<$core.int>? data,
+    $core.String? password,
   }) {
     final result = ParseLinksRequest._();
     if (text != null) result.text = text;
+    if (data != null) result.data = data;
+    if (password != null) result.password = password;
     return result;
   }
 
@@ -7293,6 +7305,9 @@ class ParseLinksRequest extends $pb.GeneratedMessage {
       package: const $pb.PackageName(_omitMessageNames ? '' : 'splitroute.v1'),
       createEmptyInstance: ParseLinksRequest.$_createMessage)
     ..aOS(1, _omitFieldNames ? '' : 'text')
+    ..a<$core.List<$core.int>>(
+        2, _omitFieldNames ? '' : 'data', $pb.PbFieldType.OY)
+    ..aOS(3, _omitFieldNames ? '' : 'password')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -7325,16 +7340,38 @@ class ParseLinksRequest extends $pb.GeneratedMessage {
   $core.bool hasText() => $_has(0);
   @$pb.TagNumber(1)
   void clearText() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.List<$core.int> get data => $_getN(1);
+  @$pb.TagNumber(2)
+  set data($core.List<$core.int> value) => $_setBytes(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasData() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearData() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get password => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set password($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasPassword() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearPassword() => $_clearField(3);
 }
 
 class Nodes extends $pb.GeneratedMessage {
   factory Nodes({
     $core.Iterable<Node>? nodes,
     $core.Iterable<Skipped>? skipped,
+    $core.bool? needsPassword,
+    $core.bool? signed,
   }) {
     final result = Nodes._();
     if (nodes != null) result.nodes.addAll(nodes);
     if (skipped != null) result.skipped.addAll(skipped);
+    if (needsPassword != null) result.needsPassword = needsPassword;
+    if (signed != null) result.signed = signed;
     return result;
   }
 
@@ -7355,6 +7392,8 @@ class Nodes extends $pb.GeneratedMessage {
         subBuilder: Node.$_createMessage)
     ..pPM<Skipped>(2, _omitFieldNames ? '' : 'skipped',
         subBuilder: Skipped.$_createMessage)
+    ..aOB(3, _omitFieldNames ? '' : 'needsPassword')
+    ..aOB(4, _omitFieldNames ? '' : 'signed')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -7382,6 +7421,24 @@ class Nodes extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(2)
   $pb.PbList<Skipped> get skipped => $_getList(1);
+
+  @$pb.TagNumber(3)
+  $core.bool get needsPassword => $_getBF(2);
+  @$pb.TagNumber(3)
+  set needsPassword($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasNeedsPassword() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearNeedsPassword() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.bool get signed => $_getBF(3);
+  @$pb.TagNumber(4)
+  set signed($core.bool value) => $_setBool(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasSigned() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearSigned() => $_clearField(4);
 }
 
 class Node extends $pb.GeneratedMessage {
@@ -7391,6 +7448,8 @@ class Node extends $pb.GeneratedMessage {
     $core.List<$core.int>? options,
     $core.String? server,
     $core.String? warning,
+    $core.String? username,
+    $core.String? password,
   }) {
     final result = Node._();
     if (name != null) result.name = name;
@@ -7398,6 +7457,8 @@ class Node extends $pb.GeneratedMessage {
     if (options != null) result.options = options;
     if (server != null) result.server = server;
     if (warning != null) result.warning = warning;
+    if (username != null) result.username = username;
+    if (password != null) result.password = password;
     return result;
   }
 
@@ -7420,6 +7481,8 @@ class Node extends $pb.GeneratedMessage {
         3, _omitFieldNames ? '' : 'options', $pb.PbFieldType.OY)
     ..aOS(4, _omitFieldNames ? '' : 'server')
     ..aOS(5, _omitFieldNames ? '' : 'warning')
+    ..aOS(6, _omitFieldNames ? '' : 'username')
+    ..aOS(7, _omitFieldNames ? '' : 'password')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -7486,6 +7549,24 @@ class Node extends $pb.GeneratedMessage {
   $core.bool hasWarning() => $_has(4);
   @$pb.TagNumber(5)
   void clearWarning() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get username => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set username($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasUsername() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearUsername() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $core.String get password => $_getSZ(6);
+  @$pb.TagNumber(7)
+  set password($core.String value) => $_setString(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasPassword() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearPassword() => $_clearField(7);
 }
 
 class Skipped extends $pb.GeneratedMessage {

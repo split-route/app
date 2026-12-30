@@ -875,3 +875,18 @@ class SprRowHighlight extends StatelessWidget {
     );
   }
 }
+
+/// A word in its own color on a tint of it: a state, or a warning beside a name.
+class SprPill extends StatelessWidget {
+  const SprPill(this.text, this.tone, {super.key});
+  final String text;
+  final Color tone;
+
+  @override
+  Widget build(BuildContext context) => AnimatedContainer(
+    duration: kMed,
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(color: tone.withValues(alpha: .12), borderRadius: BorderRadius.circular(20)),
+    child: SprFadeText(text, style: AppText.secondary.copyWith(color: tone, fontWeight: FontWeight.w600)),
+  );
+}

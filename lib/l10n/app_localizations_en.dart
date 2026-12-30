@@ -569,6 +569,37 @@ class AppL10nEn extends AppL10n {
   String get openFilesMsg => 'Only import files from a source you trust.';
 
   @override
+  String get protocolDeprecated => 'Deprecated';
+
+  @override
+  String get ikev1Why =>
+      'IKEv1 is deprecated: IKEv2 replaced it, and its old ciphers can be broken. Use it only for a server that has nothing newer.';
+
+  @override
+  String get hysteriaWhy =>
+      'Hysteria is deprecated: Hysteria2 replaced it. Use it only for a server that has nothing newer.';
+
+  @override
+  String get fileImportTitle => 'Import servers';
+
+  @override
+  String get fileImportSigned =>
+      'The file is signed, but the app does not check who signed it. Import it only if you trust where it came from.';
+
+  @override
+  String get fileImportSkipped => 'Left out';
+
+  @override
+  String get filePassword => 'Certificate password';
+
+  @override
+  String get filePasswordNote =>
+      'A certificate in this file opens with a password. Whoever gave you the file has it.';
+
+  @override
+  String get fileOpen => 'Open';
+
+  @override
   String filesImported(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -2907,6 +2938,32 @@ class AppL10nEn extends AppL10n {
   @override
   String get tunExcludeOldService =>
       'Not in effect: the installed service is too old. Update it below.';
+
+  @override
+  String get otherVpn => 'Other VPN\'s address';
+
+  @override
+  String get otherVpnDesc =>
+      'Lets another VPN, such as NetBird, work while the kill switch is on.';
+
+  @override
+  String get otherVpnNote =>
+      'Your own address in that VPN, one per line. Its traffic skips rules and the kill switch.';
+
+  @override
+  String otherVpnInvalid(String entry) {
+    return '\"$entry\" is not a single IPv4 address.';
+  }
+
+  @override
+  String otherVpnNetwork(String entry) {
+    return '\"$entry\" is this Mac\'s address on your network. It would turn the kill switch off for everything.';
+  }
+
+  @override
+  String otherVpnTooMany(int n) {
+    return 'At most $n addresses.';
+  }
 
   @override
   String get trayRecent => 'Recent';

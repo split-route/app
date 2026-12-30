@@ -243,7 +243,11 @@ class FakeService implements ServiceApi {
   Future<void> answer(String id, String username, String password) async {}
   @override
   Future<void> restart() async {}
+  /// What [parseFile] answers, by the password it was given; without an answer the file is read as text.
+  Map<String, pb.Nodes> files = {};
   @override
+  Future<pb.Nodes> parseFile(List<int> data, {String password = ''}) async =>
+      files[password] ?? (files.isEmpty ? await parseLinks(utf8.decode(data, allowMalformed: true)) : throw const GrpcError.invalidArgument('the certificate password is wrong'));
   @override
   Future<pb.Nodes> parseLinks(String text) async {
     // A sing-box configuration with one outbound or endpoint comes back as one node (the real importer does the same, with its checks).

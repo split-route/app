@@ -57,6 +57,9 @@ abstract interface class ServiceApi {
 
   // The stateless parsers (the core's Tools service).
   Future<pb.Nodes> parseLinks(String text);
+
+  /// Reads the servers of a file (API rev 54). [password] opens the certificates in it.
+  Future<pb.Nodes> parseFile(List<int> data, {String password = ''});
   Future<pb.TunnelCheck> checkProfile(String text);
   Future<pb.Entries> parseEntries(String text, {String format = 'import', bool wantLines = false});
   Future<void> checkRules(pb.RuleSpec rules);
@@ -146,8 +149,9 @@ class LinkedService implements ServiceApi {
   @override
   Future<void> restart() => _call(() => link.supervisor.restart(pb.RestartRequest()).then((_) {}));
   @override
-  @override
   Future<pb.Nodes> parseLinks(String text) => _call(() => link.tools.parseLinks(pb.ParseLinksRequest(text: text)));
+  @override
+  Future<pb.Nodes> parseFile(List<int> data, {String password = ''}) => _call(() => link.tools.parseLinks(pb.ParseLinksRequest(data: data, password: password)));
   @override
   Future<pb.TunnelCheck> checkProfile(String text) => _call(() => link.tools.checkProfile(pb.CheckProfileRequest(text: text)));
   @override
