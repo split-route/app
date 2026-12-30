@@ -151,6 +151,10 @@ void main() {
       await t.enterText(find.descendant(of: find.byType(SprDialog), matching: find.byType(TextField)), 'aaaaaaaa-bbbbbbbb-ccccWXYZ');
       await t.tap(button(go));
       await settle();
+      // Until it is connected, however busy the computer is; what is expected says when it never is.
+      for (var i = 0; i < 10 && c.read(connectionProvider).phase != Phase.on; i++) {
+        await settle();
+      }
       expect(h.service.warpAsked, ['//masque/', 'dev1/tok/masque/aaaaaaaa-bbbbbbbb-ccccWXYZ']);
       expect(c.read(connectionProvider).phase, Phase.on);
       expect((h.service.applied!.selected, h.service.applied!.tunnels.single.warp.keys.join(), h.service.applied!.hasWarp()), ('warp', '123', false));
