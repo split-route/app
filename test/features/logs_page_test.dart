@@ -81,11 +81,14 @@ void main() {
       // Scrolled up, the lines hold still while new ones come.
       await t.drag(find.byType(ListView), const Offset(0, 300));
       await settle();
-      final held = t.getTopLeft(find.textContaining('site50.example', findRichText: true));
+      // One that is in sight: how many lines fit depends on the machine's fonts.
+      final seen = find.textContaining(RegExp(r'site\d+\.example'), findRichText: true).hitTestable();
+      final site = RegExp(r'site\d+\.example').stringMatch(t.widget<RichText>(find.descendant(of: seen.first, matching: find.byType(RichText), matchRoot: true).first).text.toPlainText())!;
+      final line = find.textContaining(site, findRichText: true), held = t.getTopLeft(line);
       h.service.logLines = [...h.service.logLines, _line('INFO', 70, 'newest')];
       times();
       await settle();
-      expect(t.getTopLeft(find.textContaining('site50.example', findRichText: true)), held);
+      expect(t.getTopLeft(line), held);
       await _shot('logs_held_$name');
       await t.tap(find.text(l.logsLatest));
       await settle();
