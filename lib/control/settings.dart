@@ -237,7 +237,7 @@ final controlSettings = <ControlSetting>[
   ],
 
   _bool('block_stun', 'Block STUN, which can show the real address to websites (WebRTC)', K.blockStun, asks: _off),
-  _bool('block_dns_bypass', 'Block DNS over TLS, QUIC and well-known HTTPS resolvers that apps ask by themselves, around the rules (VPN mode only). Does nothing yet: it waits for a newer service', K.blockDnsBypass, asks: _off),
+  _bool('block_dns_bypass', 'Block DNS over TLS, QUIC and well-known HTTPS resolvers that apps ask by themselves, around the rules (VPN mode only). An older service ignores it', K.blockDnsBypass, asks: _off),
   _bool('block_quic', 'Block QUIC (HTTP/3)', K.blockQuic, asks: _off),
   _choice('tls_fingerprint', 'Browser whose TLS handshake is imitated; "" is automatic', K.tlsFingerprint, const ['', 'chrome', 'firefox', 'safari', 'edge', 'ios', 'android', 'random']),
   _bool('tls_fragment', 'Split the TLS handshake into pieces', K.tlsFragment),
